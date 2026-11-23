@@ -1598,6 +1598,24 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
       run.patchId = patch.id;
     }
 
+    // Write the summary again now the upload is done, so build history's
+    // timing counts it, as a release's does (see finalizeRelease). The trace
+    // session is the last platform's, so that is the summary refreshed.
+    artifactBuilder.writeBuildTraceSummary();
+    final lastPlatform = patchers.last.releaseType.releasePlatform;
+    final lastMetadata = platformMetadata[lastPlatform]!;
+    final finalMetadata = metadata.copyWith(
+      platforms: {
+        ...platformMetadata,
+        lastPlatform: lastMetadata.copyWith(
+          buildTraceSummary: buildTraceSession.summary?.toJson(),
+        ),
+      },
+    );
+    for (final run in _buildRuns) {
+      run.metadata = finalMetadata.toJson();
+    }
+
     return [
       for (final patcher in patchers)
         PublishedPatch(
