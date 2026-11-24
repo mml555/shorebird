@@ -16,6 +16,7 @@ class AppMetadata {
     required this.createdAt,
     required this.updatedAt,
     this.organizationId,
+    this.crashReportingEnabled = false,
     this.patchSigningRequired,
     this.enterpriseName,
     this.latestReleaseVersion,
@@ -35,6 +36,8 @@ class AppMetadata {
         appId: json['app_id'] as String,
         organizationId: json['organization_id'] as int?,
         displayName: json['display_name'] as String,
+        crashReportingEnabled:
+            (json['crash_reporting_enabled'] as bool?) ?? false,
         patchSigningRequired: json['patch_signing_required'] as bool?,
         enterpriseName: json['enterprise_name'] as String?,
         latestReleaseVersion: json['latest_release_version'] as String?,
@@ -82,6 +85,12 @@ class AppMetadata {
 
   /// The display name of the app.
   final String displayName;
+
+  /// Whether the app's owner opted it in to Crash Reporting under the
+  /// Crash Reporting Terms of Service. Server-set, and never changed
+  /// through this payload. A symbol upload for an app whose answer is
+  /// false is refused.
+  final bool crashReportingEnabled;
 
   /// Whether the enterprise the app's organization is in requires
   /// every release and patch of the app to be signed, so the server
@@ -145,6 +154,7 @@ class AppMetadata {
       'app_id': appId,
       'organization_id': ?organizationId,
       'display_name': displayName,
+      'crash_reporting_enabled': crashReportingEnabled,
       'patch_signing_required': ?patchSigningRequired,
       'enterprise_name': ?enterpriseName,
       'latest_release_version': ?latestReleaseVersion,
@@ -167,6 +177,7 @@ class AppMetadata {
     appId,
     organizationId,
     displayName,
+    crashReportingEnabled,
     patchSigningRequired,
     enterpriseName,
     latestReleaseVersion,
@@ -186,6 +197,7 @@ class AppMetadata {
         appId == other.appId &&
         organizationId == other.organizationId &&
         displayName == other.displayName &&
+        crashReportingEnabled == other.crashReportingEnabled &&
         patchSigningRequired == other.patchSigningRequired &&
         enterpriseName == other.enterpriseName &&
         latestReleaseVersion == other.latestReleaseVersion &&

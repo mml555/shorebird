@@ -800,6 +800,9 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
     await cache.updateAll();
 
     final app = await codePushClientWrapper.getApp(appId: appId);
+    for (final patcher in patchers) {
+      patcher.crashReportingEnabled = app.crashReportingEnabled;
+    }
 
     final resolved = await _resolveRelease(patchers);
     final release = resolved.release;
@@ -1596,6 +1599,18 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
     );
     for (final run in _buildRuns) {
       run.patchId = patch.id;
+    }
+    // Best-effort and last: the patch is already published, and the upload
+    // reports its own failure without failing the run.
+    if (app.crashReportingEnabled) {
+      for (final patcher in patchers) {
+        await patcher.uploadSymbolArtifacts(
+          appId: appId,
+          patchId: patch.id,
+          architectures:
+              bundles[patcher.releaseType.releasePlatform]?.keys ?? const [],
+        );
+      }
     }
 
     return [
