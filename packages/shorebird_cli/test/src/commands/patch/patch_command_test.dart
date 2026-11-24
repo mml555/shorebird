@@ -3406,14 +3406,14 @@ A patch cannot change the Flutter version a release was built with. To fix this,
 
         verifyInOrder([
           artifactBuilder.writeBuildTraceSummary,
-          () => patcher.uploadPatchArtifacts(
+          () => codePushClientWrapper.publishPatch(
             appId: any(named: 'appId'),
             releaseId: any(named: 'releaseId'),
             metadata: any(named: 'metadata'),
             track: any(named: 'track'),
-            artifacts: any(named: 'artifacts'),
+            patchArtifactBundles: any(named: 'patchArtifactBundles'),
+            sidecars: any(named: 'sidecars'),
             rolloutPercentage: any(named: 'rolloutPercentage'),
-            rolloutSchedule: any(named: 'rolloutSchedule'),
           ),
           artifactBuilder.writeBuildTraceSummary,
           () => codePushClient.createBuildRun(
@@ -3431,34 +3431,29 @@ A patch cannot change the Flutter version a release was built with. To fix this,
             platform: summaries.removeAt(0),
           );
         });
-        when(
-          () => patcher.updatedCreatePatchMetadata(any()),
-        ).thenAnswer(
-          (invocation) async =>
-              invocation.positionalArguments.single as CreatePatchMetadata,
-        );
 
         await runWithOverrides(command.run);
 
         final sentMetadata =
             verify(
-                  () => patcher.uploadPatchArtifacts(
+                  () => codePushClientWrapper.publishPatch(
                     appId: any(named: 'appId'),
                     releaseId: any(named: 'releaseId'),
-                    metadata: captureAny(named: 'metadata'),
                     track: any(named: 'track'),
-                    artifacts: any(named: 'artifacts'),
+                    patchArtifactBundles: any(named: 'patchArtifactBundles'),
+                    sidecars: any(named: 'sidecars'),
+                    metadata: captureAny(named: 'metadata'),
                     rolloutPercentage: any(named: 'rolloutPercentage'),
-                    rolloutSchedule: any(named: 'rolloutSchedule'),
                   ),
                 ).captured.single
                 as Json;
+        final sent = CreatePatchMetadata.fromJson(sentMetadata);
         expect(
-          (sentMetadata['build_trace_summary'] as Json)['platform'],
+          sent.platforms[releasePlatform]!.buildTraceSummary!['platform'],
           equals('before upload'),
         );
-        final runSummary = sentRun().metadata!['build_trace_summary'] as Json;
-        expect(runSummary['platform'], equals('after upload'));
+        final run = platformMetadata(sentRun());
+        expect(run.buildTraceSummary!['platform'], equals('after upload'));
       });
 
       test('records a link percentage below the minimum', () async {
