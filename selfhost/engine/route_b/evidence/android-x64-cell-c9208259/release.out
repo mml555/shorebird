@@ -10,7 +10,7 @@ ProcessException: fatal: ref HEAD is not a symbolic ref
 
   Command: git symbolic-ref HEAD
 APK=build/app/outputs/apk/release/app-release.apk
--rw-------@ 1 mendel  staff  45072851 Nov 27 16:53 ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/release.apk
+-rw-------@ 1 <user>  staff  45072851 Nov 27 16:53 ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/release.apk
 69eb652f900fb483833d0dc6c5b7db04681e080d5e49ce122a42ed3d94e87805  ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/release.apk
 Failure [DELETE_FAILED_INTERNAL_ERROR]
 Performing Streamed Install

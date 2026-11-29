@@ -1,4 +1,4 @@
-# read from ci-build on 2026-11-29 after the run (the AVD the run used); home path shown as ~
+# read from ci-build on 2026-11-29 UTC after the run (the AVD the run used); home path shown as ~
 == ~/avd/x64api34.ini
 path=~/avd/x64api34.avd
 target=android-34
