@@ -91,8 +91,6 @@ class DartSdkCompatibility {
   /// refusing them would block patching apps already released on them, and
   /// their defect (an app aborts before main when a patch payload does not
   /// load) needs a payload that the matching compiler does not produce.
-  /// c9208259 is superseded by e987fc45 (same engine, a compiler with analysis
-  /// 25) and has no defect: it is not listed, and its releases keep working.
   /// See selfhost/compatibility.yaml.
   static const withdrawnRevisions = <String, String>{
     // Withdrawn: their Dart SDK zips carry a stale revision label.
@@ -254,7 +252,7 @@ class WithdrawnEngineException implements Exception {
   final String reason;
 
   /// The supported cell.
-  static const supportedCell = 'e987fc45';
+  static const supportedCell = 'c9208259';
 
   @override
   String toString() =>
