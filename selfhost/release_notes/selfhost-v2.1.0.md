@@ -3,9 +3,11 @@
 The annotated tag message and the GitHub release text for `selfhost-v2.1.0`.
 Order matters, and it is the owner's to run:
 
-1. Merge the CLI re-pin PR (#324) first, with a merge commit. The tag's
-   `selfhost/compatibility.yaml` and `SUPPORTED_STATE.yaml` are what the
-   bootstrap reads, so the tag must contain `cli_revision` `7f14e427`.
+1. Merge the CLI re-pin PR (#324) first, with a merge commit, not a squash.
+   `7f14e427` is a commit inside #324, and only a merge commit keeps it
+   reachable from `main`. The tag's `selfhost/compatibility.yaml` and
+   `SUPPORTED_STATE.yaml` are what the bootstrap reads, so the tag must contain
+   `cli_revision` `7f14e427`.
 2. Merge the PR that adds this file, then create `selfhost-v2.1.0` on its merge
    commit:
 
@@ -66,8 +68,9 @@ published.
 - The supported CLI `7f14e427` was not itself run through the chain or on a
   device. The chain and the iPhone run used `312e26d2`; the two differ only in
   the text of the withdrawn-engine refusal, its test and a doc comment.
-- The iPhone run does not show analysis 25 against `c9208259`'s analyzer; the
-  unit tests of #316 cover that.
+- The iPhone run on `e987fc45` is a regression check only. Its patch does not
+  use anything that analysis 25 newly accepts. The unit tests of #316 cover
+  analysis 25 itself.
 
 ## What changed for users since selfhost-v2.0.0
 
@@ -91,6 +94,11 @@ published.
   When the release embeds your own public key, a patch with a different one
   exits with both key fingerprints. `--allow-asset-diffs` does not bypass it.
   A device would have rejected such a patch and marked it bad.
+- **Analysis 24 (#254), first shipped in cell `9995f957`.** Before a patch is
+  accepted, its `await`s and chained Future calls are checked against what the
+  release kept. So a patch that v2.0.0's cell accepted can now be refused at
+  `shorebird patch`, and the message names the call. This applies only to
+  releases cut on a newer cell. #291, #295 and analysis 25 narrow the check.
 - **Analysis 25 (#316).** An `await` of a value the analyzer can prove is a
   `_Future` no longer causes a refusal.
 - **iOS releases keep more of the Future API (#291, #295).** A patch may
@@ -107,7 +115,9 @@ published.
 Not changed: patch signing. With `--public-key-path` a release embeds your key
 and every patch must be signed with it. A release on a self-hosted server built
 without a key is still built unsigned, with no refusal and no flag needed; this
-release does not make signing mandatory. Pass `--public-key-path` to
+release does not make signing mandatory. A later release will refuse a
+self-hosted release without a key unless `--no-patch-signing` is passed. Scripts
+that should stay unsigned can pass that flag now: it already exists. Pass `--public-key-path` to
 `shorebird release` and `--private-key-path` with `--public-key-path` to
 `shorebird patch`. Signed patches were run on devices on `f2458551`,
 `c9208259` and `e987fc45` (iOS only on the last).
@@ -121,9 +131,12 @@ that cell's analyzer, and do not gain analysis 25. Only releases cut on
 
 ## Upgrading from selfhost-v2.0.0
 
-1. Server: nothing to do. Keep `ghcr.io/mml555/code-push-server:2.0.0`; no `.env`,
-   compose, Caddyfile or migration change. (`git pull` on a checkout moves only
-   the compose comments and `PRODUCTION.md`.)
+1. Server: nothing to do. Keep `ghcr.io/mml555/code-push-server:2.0.0`. There
+   is no `.env`, compose, server Caddyfile or migration change, and `git pull`
+   on a checkout changes only the compose comments and `PRODUCTION.md`. The
+   download mirror's `selfhost/cdn/Caddyfile` did change: it gained the new
+   cells' font-subset hashes and a new `must_be_local_pkgs` pattern. If you run
+   the mirror, reload it with the new file.
 2. Run the bootstrap with the new tag (below). It checks out the CLI at
    `cli_revision`, downloads the `cell-e987fc45` engine (about 1.6 GB) and
    verifies it against `SUPPORTED_STATE.yaml`.
