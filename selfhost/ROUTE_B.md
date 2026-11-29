@@ -639,9 +639,13 @@ entry asks only for what every release has, and a release that allocates a
 fetch()`. Not narrowed: an interface call (`obj.fetch()`, since an override may return
 another `Future`), a variable, parameter, field or tear-off call, and a non-`async`
 function that returns a `Future`; those are reported as in 24. This is an analyzer-only
-change: `routeBCompatibilityRevision` does not move, so patches to releases built on an
-older cell of the same engine gain the narrowing once a cell carrying analysis 25 is
-the supported one, and the release's own retention checks still decide every patch. The
+change: `routeBCompatibilityRevision` does not move. A patch is analyzed by the compiler of
+the cell its release was built on (the patcher resolves the compiler by the release's
+recorded `provenance.engineRevision`, which is that cell), not by the supported cell. So
+only releases cut on a cell that carries analysis 25 (`e987fc45` and later) gain the
+narrowing; a release cut on `c9208259` or an older cell of the same engine keeps the
+analyzer of its own cell, and a patch to it is analyzed as in 24. The release's own
+retention checks still decide every patch. The
 CLI learns version 25 (`knownRouteBAnalysisVersions`) before the cell that writes it is
 minted.
 

@@ -1,0 +1,96 @@
+
+== preflight (host side) ==
+  ok      shape: 40 lowercase hex
+  ok      resolves to a published cell in the overlay
+  ok      publishes android-arm64-release/linux-x64.zip (2.1M)
+  ok      CDN serves it: HTTP 200
+  REVISION ACCEPTED  e987fc45b94a695ca7033d2957064b5bb0ecb11a
+bootstrap closure guard
+  ok      candidate flutter_revision (R12_FLUTTER_REVISION): 38eec0481707dd785befa219edf7fb1141df901e
+  ok      owned mirror contains the pinned revision
+  ok      engine.version resolves: e987fc45b94a695ca7033d2957064b5bb0ecb11a
+  ok      owned cell exists for the supported engine
+  ok      dart-sdk-linux-x64.zip  227472064 bytes  sha256 ed82214af934688e…
+  ok      engine_stamp.json  246 bytes  sha256 374e3be93f000557…
+  ok      closure manifest rows for this engine: 2
+  ok      proxy mapping pinned: manifest b47efa2235cad068… -> flutter_engine_revision 371f77202a73e8df…
+
+  CLOSURE OK  38eec0481707dd785befa219edf7fb1141df901e -> e987fc45b94a695ca7033d2957064b5bb0ecb11a  (2 artifacts, size + sha256 verified)
+   owned flutter mirror     : serves 38eec0481707dd785befa219edf7fb1141df901e
+   CDN                      : https://host.docker.internal:8087/flutter_infra_release/flutter/ -> 200
+
+== builder memory headroom ==
+   docker VM MemTotal      : 38071832576 bytes
+   co-tenant containers    :
+r12-cdn-sealed 24.46MiB / 54.45GiB
+r12cold-artifact-proxy-1 4.852MiB / 54.45GiB
+cranky_jennings 2.452GiB / 54.45GiB
+r12-flutter-git 3.035MiB / 54.45GiB
+r12-discovery-rp 32.27MiB / 54.45GiB
+shorebird-cdn-cdn-cache-1 31.3MiB / 8GiB
+shorebird-cdn-artifact-proxy-1 2.074MiB / 54.45GiB
+signed-in-chrome-chrome-1 193.5MiB / 6GiB
+browser-pool-chrome-1 356MiB / 6GiB
+browser-pool-edge-1 275.1MiB / 3GiB
+browser-pool-firefox-1 114MiB / 3GiB
+browser-pool-hub-1 256.1MiB / 54.45GiB
+
+== arm BOOT1 — fresh container, no host mounts ==
+
+== container cleanliness ==
+   arm label                : BOOT1
+   uname                    : Linux/x86_64
+   HOME                     : /r12home
+   flutter/dart/shorebird   : absent from PATH (as required)
+   caches                   : none present
+   CI detection vars        : none set
+
+== control-plane loopback forwarder ==
+   localhost:18081          : not checked (bootstrap-only)
+
+== gradle configuration ==
+   GRADLE_USER_HOME         : /r12home/.gradle (location only)
+   gradle properties        : NONE — the fixture's android/gradle.properties
+                              governs, including its -Xmx8G
+
+== trusting the mirror CA ==
+   CA installed             : system bundle + JDK cacerts
+   mirror over TLS          : https://host.docker.internal:8087 -> 502 (CA validation enforced)
+
+== bootstrap the OWNED toolchain ==
+   repo                     : https://github.com/mml555/shorebird.git
+   sha                      : 312e26d259cc38788bd61d47688dd2eea4b5a298
+   checked out              : 312e26d259cc38788bd61d47688dd2eea4b5a298
+   flutter.version (pinned) : 38eec0481707dd785befa219edf7fb1141df901e
+   flutter git url          : git://host.docker.internal:9418/flutter.git
+   artifact CDN (flutter)   : https://host.docker.internal:8087
+   artifact CDN (shorebird) : https://host.docker.internal:8087 / download.shorebird.dev
+
+== first shorebird invocation (this is what performs the bootstrap) ==
+   bootstrap OK
+     | Framework • revision 38eec04817 (41 minutes ago) • 2026-11-28 19:11:28 -0500
+     | Engine • hash 63e3628abfbd3622a3caaabd8d3d2b7bfe6f1160 (revision e987fc45b9) (43 hours ago) • 2026-11-27 05:05:47.000Z
+     | Tools • Dart 3.14.0 • DevTools 2.61.0
+     | Building Shorebird...
+     | Got dependencies in `/r12src`.
+     | Shorebird 1.6.144+selfhost.1 • git@github.com:shorebirdtech/shorebird.git
+     | Flutter • revision 38eec0481707dd785befa219edf7fb1141df901e
+     | Engine • revision e987fc45b94a695ca7033d2957064b5bb0ecb11a
+   shorebird                : /r12src/bin/shorebird
+     | Shorebird 1.6.144+selfhost.1 • git@github.com:shorebirdtech/shorebird.git
+     | Flutter • revision 38eec0481707dd785befa219edf7fb1141df901e
+     | Engine • revision e987fc45b94a695ca7033d2957064b5bb0ecb11a
+   bootstrapped flutter sha : 38eec0481707dd785befa219edf7fb1141df901e
+
+== BOOTSTRAP-ONLY — THIS IS NOT A DECISIVE ARM ==
+   The owned toolchain bootstrapped on clean Linux/x64. NO release and NO
+   patch ran, no credential was used, and nothing here bears on R12's
+   release/patch rows. It discharges exactly one checkpoint: that the
+   supported environment is CONSTRUCTIBLE from owned bytes.
+
+== collecting evidence ==
+   container state          : exit=0 oomkilled=false error= started=2026-11-29T00:49:10.476080443Z finished=2026-11-29T00:52:56.78394839Z
+   evidence                 : /srv/ci-cache/shorebird-engine/promo-e987fc45/evidence/arms/arm-BOOT1
+
+== arm BOOT1 exit 0 ==
+EXIT=0

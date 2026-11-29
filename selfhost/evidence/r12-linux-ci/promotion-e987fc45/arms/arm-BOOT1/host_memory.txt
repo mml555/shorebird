@@ -1,0 +1,15 @@
+# docker VM and co-tenants at collection time
+MemTotal=36184395776 NCPU=32
+xenodochial_lederberg 2.276GiB / 54.45GiB 4.18%
+r12-cdn-sealed 33.99MiB / 54.45GiB 0.06%
+r12cold-artifact-proxy-1 4.891MiB / 54.45GiB 0.01%
+r12-flutter-git 417.2MiB / 54.45GiB 0.75%
+r12-discovery-rp 32.27MiB / 54.45GiB 0.06%
+shorebird-cdn-cdn-cache-1 28.53MiB / 8GiB 0.35%
+shorebird-cdn-artifact-proxy-1 2.102MiB / 54.45GiB 0.00%
+signed-in-chrome-chrome-1 194.5MiB / 6GiB 3.17%
+browser-pool-chrome-1 356.8MiB / 6GiB 5.81%
+browser-pool-edge-1 275.2MiB / 3GiB 8.96%
+browser-pool-firefox-1 115.5MiB / 3GiB 3.76%
+browser-pool-hub-1 266.4MiB / 54.45GiB 0.48%
+browser-pool-playwright-1 41.14MiB / 6GiB 0.67%
