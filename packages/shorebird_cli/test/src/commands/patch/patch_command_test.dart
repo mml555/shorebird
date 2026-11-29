@@ -962,6 +962,53 @@ void main() {
         }
       });
 
+      test(
+        'refreshes every platform\'s trace summary after the upload',
+        () async {
+          var writes = 0;
+          when(
+            () => artifactBuilder.prepareBuildTrace(
+              platform: any(named: 'platform'),
+            ),
+          ).thenAnswer((invocation) async {
+            buildTraceSession.platform =
+                invocation.namedArguments[#platform] as String;
+          });
+          when(artifactBuilder.writeBuildTraceSummary).thenAnswer((_) {
+            writes++;
+            buildTraceSession.summary = BuildTraceSummary.fromEvents(
+              const [],
+              platform: '${buildTraceSession.platform}-$writes',
+            );
+          });
+
+          await runWithOverrides(command.run);
+
+          final runs = verify(
+            () => codePushClient.createBuildRun(
+              appId: appId,
+              request: captureAny(named: 'request'),
+            ),
+          ).captured.cast<CreateBuildRunRequest>();
+          for (final run in runs) {
+            final platforms = CreatePatchMetadata.fromJson(
+              run.metadata!,
+            ).platforms;
+            // Two writes while building (android, ios), then one per platform
+            // once the upload is done.
+            expect(
+              platforms[ReleasePlatform.android]!
+                  .buildTraceSummary!['platform'],
+              equals('android-3'),
+            );
+            expect(
+              platforms[ReleasePlatform.ios]!.buildTraceSummary!['platform'],
+              equals('ios-4'),
+            );
+          }
+        },
+      );
+
       test('records every platform with the one patch they publish', () async {
         await runWithOverrides(command.run);
 

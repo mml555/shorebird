@@ -559,7 +559,10 @@ void main() {
                     .having(
                       (e) => e.hint,
                       'hint',
-                      contains('--flutter-version=3.50.0'),
+                      allOf(
+                        contains('SHOREBIRD_APP_ID'),
+                        contains('without --flavor'),
+                      ),
                     )
                     .having(
                       (e) => e.exitCode,

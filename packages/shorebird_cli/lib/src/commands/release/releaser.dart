@@ -151,9 +151,9 @@ abstract class Releaser {
   /// shorebird.yaml, as [readBundledShorebirdYaml] returns it (null if the
   /// build has none), doesn't carry [moduleAppId]. The apps that embed it
   /// would check for patches under that other app ID and never get this
-  /// release's. Flutter before 3.50.0 (shorebirdtech/flutter#358) ignores the
-  /// app ID the CLI hands it and builds every module with the top-level
-  /// `app_id` (shorebird#3746). Does nothing without `--flavor`.
+  /// release's. A shorebird-flutter without shorebirdtech/flutter#358
+  /// ignores the app ID the CLI hands it and builds every module with the
+  /// top-level `app_id` (shorebird#3746). Does nothing without `--flavor`.
   Future<void> assertModuleCarriesAppId(
     Future<String?> Function() readBundledShorebirdYaml,
   ) async {
@@ -177,12 +177,14 @@ abstract class Releaser {
       message:
           'This module was built with app ID $actual, not $expected, the app '
           'ID of flavor "$flavor" in shorebird.yaml, so the apps that embed '
-          'it would never get its patches. This Flutter version builds a '
-          'module with the top-level app_id only.',
+          'it would never get its patches. The shorebird-flutter this CLI '
+          'uses does not read SHOREBIRD_APP_ID, so it builds a module with '
+          'the top-level app_id only.',
       hint:
-          'Release with Flutter 3.50.0 or newer '
-          '(--flutter-version=3.50.0), or with the '
-          "flavor's app ID as the top-level app_id and no --flavor.",
+          'A flavored add-to-app release needs a selfhost release whose '
+          'Flutter carries SHOREBIRD_APP_ID support (shorebirdtech/flutter#358). '
+          "Until then, release without --flavor, with the flavor's app ID "
+          'as the top-level app_id in shorebird.yaml.',
       exitCode: ExitCode.config,
     );
   }
