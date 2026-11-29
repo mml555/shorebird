@@ -3403,19 +3403,16 @@ class Api {
       for (final row in writes)
         row.id: (stored: row.rolloutSchedule, before: _nextStepOf(row)),
     };
-    // What to promote beside the raise. A patch live nowhere is promoted whole.
-    // With `platforms`, the named ones it is not live for. Without, a live
-    // patch is raised, plus any platform it was rolled back for: promoting
-    // again brings that back (see [Repository.promote]).
-    final Set<String>? promoteSet;
-    if (liveRows.isEmpty) {
-      promoteSet = requested ?? const <String>{};
-    } else if (requested != null) {
-      promoteSet = uncovered;
-    } else {
-      final rolledBack = await repo.rolledBackPlatforms(patchId);
-      promoteSet = uncovered.intersection(rolledBack);
-    }
+    // What to promote beside the raise. A patch live nowhere is promoted
+    // whole. With `platforms`, the named ones it is not live for, and a
+    // platform it was rolled back for on this channel comes back (see
+    // [Repository.promote]). Without `platforms` a live patch is only raised
+    // and nothing rolled back is touched, as before `platforms` existed.
+    final promoteSet = liveRows.isEmpty
+        ? (requested ?? const <String>{})
+        : requested != null
+        ? uncovered
+        : const <String>{};
     final bool ok;
     if (liveRows.isEmpty || promoteSet.isNotEmpty) {
       ok = await repo.promote(
@@ -3426,6 +3423,7 @@ class Api {
         platforms: liveRows.isEmpty && requested == null ? null : promoteSet,
         raise: raise,
         raisePlatforms: target,
+        clearRolledBack: requested != null,
       );
     } else if (raise.isNotEmpty) {
       ok = await repo.setRolloutPlatforms(

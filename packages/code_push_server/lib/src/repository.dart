@@ -811,6 +811,26 @@ class Repository {
   @visibleForTesting
   Future<void> migrate() => _migrate();
 
+  /// High half of the advisory-lock key [_lockPatch] builds (its low half is
+  /// the patch id), so it cannot meet [migrationLockKey].
+  static const _patchLockClass = 0x504c5243;
+
+  /// Serializes the transactions that split, narrow or write the channel rows
+  /// of one patch for the rest of transaction [s]. Postgres only: SQLite
+  /// already serializes transactions.
+  ///
+  /// A `platforms` request reads a row and then splits it. Under READ COMMITTED
+  /// two such requests for different platforms of the same patch both read the
+  /// unsplit row, and the second one's write is lost: both answer 200 and the
+  /// other platform stays live. Taking this lock first makes the second wait,
+  /// and every read after it sees the first's commit.
+  Future<void> _lockPatch(DbSession s, int patchId) async {
+    if (_db.dialect != Dialect.postgres) return;
+    await s.query('SELECT pg_advisory_xact_lock(@k)', {
+      'k': (_patchLockClass << 32) | patchId,
+    });
+  }
+
   /// Key of the Postgres advisory lock that serializes migrations.
   static const migrationLockKey = 0x5348524d;
 
@@ -825,26 +845,6 @@ class Repository {
   /// There is deliberately no lock_timeout: a replica queued behind a long
   /// migration should wait for it, and an orchestrator healthcheck decides how
   /// long is too long.
-  /// High half of the advisory-lock key [_lockPatch] builds (its low half is
-  /// the patch id), so it cannot meet [migrationLockKey].
-  static const _patchLockClass = 0x504c5243;
-
-  /// Serializes the transactions that split, narrow or write the channel rows
-  /// of one patch for the rest of transaction [s]. Postgres only: SQLite
-  /// already serializes transactions.
-  ///
-  /// A `platforms` request reads a row and then splits it. Under READ COMMITTED
-  /// two such requests for different platforms of the same patch both read the
-  /// unsplit row, and the second one's write is lost (the reviewer saw two 200
-  /// rollbacks and the ios row still live). Taking this lock first makes the
-  /// second wait, and every read after it sees the first's commit.
-  Future<void> _lockPatch(DbSession s, int patchId) async {
-    if (_db.dialect != Dialect.postgres) return;
-    await s.query('SELECT pg_advisory_xact_lock(@k)', {
-      'k': (_patchLockClass << 32) | patchId,
-    });
-  }
-
   Future<void> _lockMigrations(DbSession s) async {
     if (_db.dialect != Dialect.postgres) return;
     await s.query('SELECT pg_advisory_xact_lock(@k)', {'k': migrationLockKey});
@@ -1949,12 +1949,15 @@ class Repository {
   /// only those, and only patches whose platforms all lie inside them are
   /// superseded. Omitted means every platform the patch carries.
   ///
-  /// Promoting a platform the patch was rolled back for clears that rolled-back
-  /// state, on every channel, so the platform is live again and no device is
-  /// told to revert it: the rows that carried it lose their `rolled_back` mark
-  /// (split first when they carried more). Without this a re-promote would add
-  /// a live row beside the stale one, and a device would be offered the patch
-  /// and told to roll it back in one response.
+  /// With [clearRolledBack] (the request named `platforms`), promoting a
+  /// platform the patch was rolled back for on [channelId] clears that
+  /// rolled-back state there, so the platform is live again and no device on
+  /// the channel is told to revert it: the rows that carried it lose their
+  /// `rolled_back` mark (split first when they carried more). Other channels
+  /// keep theirs. Without it a re-promote would add a live row beside the
+  /// stale one, and a device would be offered the patch and told to roll it
+  /// back in one response. Not set, nothing is cleared, as before `platforms`
+  /// existed.
   ///
   /// [raise] (the rows of the patch already live on [channelId] that [raisePlatforms]
   /// names, with the schedule the caller read, as for [setRolloutPlatforms]) is
@@ -1968,6 +1971,7 @@ class Repository {
     Set<String>? platforms,
     Map<int, ({String? stored, DateTime? before})>? raise,
     Set<String> raisePlatforms = const {},
+    bool clearRolledBack = false,
   }) async {
     try {
       await _promoteTx(
@@ -1978,6 +1982,7 @@ class Repository {
         platforms: platforms,
         raise: raise,
         raisePlatforms: raisePlatforms,
+        clearRolledBack: clearRolledBack,
       );
       return true;
     } on _RolloutRace {
@@ -1993,6 +1998,7 @@ class Repository {
     Set<String>? platforms,
     Map<int, ({String? stored, DateTime? before})>? raise,
     required Set<String> raisePlatforms,
+    required bool clearRolledBack,
   }) => _db.tx((s) async {
     await _lockPatch(s, patchId);
     final full = await _patchPlatformsIn(s, patchId);
@@ -2010,11 +2016,14 @@ class Repository {
       );
     }
     // Clear the rolled-back state of the platforms being promoted.
-    final stale = await s.query(
-      'SELECT id, platforms FROM channel_patches '
-      'WHERE patch_id = @p AND rolled_back = true ORDER BY id',
-      {'p': patchId},
-    );
+    final stale = clearRolledBack
+        ? await s.query(
+            'SELECT id, platforms FROM channel_patches '
+            'WHERE patch_id = @p AND channel_id = @c AND rolled_back = true '
+            'ORDER BY id',
+            {'p': patchId, 'c': channelId},
+          )
+        : const <Map<String, Object?>>[];
     for (final m in stale) {
       final eff = _platformSet(m['platforms']) ?? full;
       final hit = eff.intersection(incoming);

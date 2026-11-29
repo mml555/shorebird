@@ -13,7 +13,8 @@ import 'package:test/test.dart';
 /// A `platforms` request reads a channel row and splits it. Under Postgres
 /// READ COMMITTED, without the per-patch advisory lock, both requests read the
 /// unsplit row and one write was lost: both answered 200 and the other
-/// platform stayed live. Needs a Postgres database in `DATABASE_URL`:
+/// platform stayed live. Needs only `INTEGRATION=1` and a Postgres database in
+/// `DATABASE_URL`:
 ///
 ///   INTEGRATION=1 DATABASE_URL=postgres://cps:pw@localhost:5432/db \
 ///   dart test --tags integration test/integration/platform_rollback_pg_test.dart

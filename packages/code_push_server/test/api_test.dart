@@ -4778,15 +4778,58 @@ void main() {
     );
 
     test(
-      'promoting a fully rolled-back patch again brings back every platform',
+      'promoting on one channel leaves another channel rolled back',
+      () async {
+        final id = await make();
+        await promote(id);
+        await rollback(id);
+        expect((await check('android'))['rolled_back_patch_numbers'], [1]);
+        final beta = await repo.createChannel(s.appId, 'beta');
+        final r = await send(
+          'POST',
+          '${base()}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {
+            'patch_id': id,
+            'channel_id': beta.id,
+            'platforms': ['android', 'ios'],
+          },
+        );
+        expect(r.statusCode, HttpStatus.noContent);
+        // Stable's devices are still told to drop the patch.
+        expect((await check('android'))['rolled_back_patch_numbers'], [1]);
+        expect(await offered('android'), isNull);
+        // Beta's are not.
+        final c = await jsonOf(
+          await send(
+            'POST',
+            '/api/v1/patches/check',
+            json: {
+              'app_id': s.appId,
+              'release_version': '1.0.0',
+              'platform': 'android',
+              'arch': 'aarch64',
+              'channel': 'beta',
+              'current_patch_number': 0,
+            },
+          ),
+        );
+        expect((c['patch'] as Map)['number'], 1);
+        expect(c['rolled_back_patch_numbers'], isEmpty);
+      },
+    );
+
+    test(
+      'promoting a fully rolled-back patch with platforms brings them back',
       () async {
         final id = await make();
         await promote(id);
         expect((await rollback(id)).statusCode, HttpStatus.ok);
         expect(await offered('android'), isNull);
-
-        // Without `platforms`: the whole patch.
-        expect((await promote(id)).statusCode, HttpStatus.noContent);
+        expect(
+          (await promote(id, platforms: ['android', 'ios'])).statusCode,
+          HttpStatus.noContent,
+        );
         for (final platform in ['android', 'ios']) {
           final c = await check(platform);
           expect((c['patch'] as Map)['number'], 1);
@@ -4797,15 +4840,21 @@ void main() {
     );
 
     test(
-      'a promote without platforms revives only what was rolled back',
+      'a promote without platforms revives nothing, as before platforms existed',
       () async {
         final id = await make();
         await promote(id);
         await rollback(id, platforms: ['ios']);
         expect((await promote(id)).statusCode, HttpStatus.noContent);
-        expect(await offered('ios'), 1);
-        expect(await offered('android'), 1);
-        expect((await check('ios'))['rolled_back_patch_numbers'], isEmpty);
+        expect(await offered('ios'), isNull);
+        expect(await repo.rolledBackPlatforms(id), {'ios'});
+        // Fully rolled back: a promote without platforms still leaves the
+        // rolled-back state in place.
+        final other = await make();
+        await promote(other);
+        await rollback(other);
+        expect((await promote(other)).statusCode, HttpStatus.noContent);
+        expect(await repo.rolledBackPlatforms(other), {'android', 'ios'});
       },
     );
 
