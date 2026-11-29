@@ -135,6 +135,34 @@ abstract class MBase { Future<int> inst() async => 1; }
 mixin MixSuper on MBase {
   Future<void> viaMixSuper() async { await super.inst(); }
 }
+Future<void> cbWhenComplete(Future<int> f, Ticker t) async {
+  await f.whenComplete(() => t);
+}
+void cbCatchError(Future<int> f, Ticker t) { f.catchError((e) => t); }
+void cbTimeout(Future<int> f, Ticker t) {
+  f.timeout(Duration.zero, onTimeout: () => t);
+}
+void cbTimeoutPlain(Future<int> f) { f.timeout(Duration.zero); }
+void cbDelayed(Ticker t) { Future.delayed(Duration.zero, () => t); }
+void cbDelayedInt() { Future.delayed(Duration.zero, () => 1); }
+void cbMicrotask(Ticker t) { Future.microtask(() => t); }
+void cbSync(Ticker t) { Future.sync(() => t); }
+void cbUnnamed(Ticker t) { Future(() => t); }
+void cbForEach(Ticker t) { Future.forEach<int>([1], (i) => t); }
+void cbDoWhile(FutureOr<bool> b) { Future.doWhile(() => b); }
+void cbAsyncMap(Stream<int> s, Ticker t) { s.asyncMap((i) => t); }
+void cbAsyncMapInt(Stream<int> s) { s.asyncMap((i) => i + 1); }
+void cbAsyncClosure(Future<int> f) { f.whenComplete(() async {}); }
+void cbDynamic(Future<int> f, dynamic d) { f.catchError((e) => d); }
+void cbVoid(Future<int> f, void Function() g) { f.whenComplete(g); }
+void cbFutureOr(Future<int> f, FutureOr<int> o) { f.catchError((e) => o); }
+void cbTearOff(Future<int> f, Ticker Function() g) { f.whenComplete(g); }
+void cbObject(Future<int> f, Object o) { f.whenComplete(o as dynamic); }
+void cbOnTicker(Ticker t, Ticker u) { t.whenComplete(() => u); }
+void cbThen(Future<int> f, Ticker t) { f.then((_) => t); }
+void cbThenInt(Future<int> f) { f.then((v) => v + 1); }
+void cbThenAsync(Future<int> f) { f.then((_) async => 1); }
+void cbNotAFuture(List<int> l) { l.map((i) => i + 1); }
 void main() {}
 ''';
 
@@ -218,7 +246,7 @@ void main() {
     final core = CoreTypes(c);
     final env = TypeEnvironment(core, ClassHierarchy(c, core));
 
-    check(analysisVersion == 25, 'analysis version is 25');
+    check(analysisVersion == 26, 'analysis version is 26');
 
     List<Map<String, Object?>> then(String n) =>
         _then(c, env, n, world: FutureWorld(env));
@@ -330,21 +358,27 @@ void main() {
       unnarrowed('awaitUnnamedCtor'),
       'await Future(computation) is unnarrowed',
     );
+    // The await is unnarrowed, and (since 26) the callback's `Ticker` result
+    // is its own entry.
+    bool awaitAndTicker(String n) =>
+        then(n).length == 2 &&
+        then(n).any((e) => !e.containsKey('receiverClass')) &&
+        then(n).any((e) => e['receiverClass'] == 'Ticker');
     check(
-      unnarrowed('awaitDelayedTicker'),
-      'await Future.delayed(d, () => ticker) is unnarrowed',
+      awaitAndTicker('awaitDelayedTicker'),
+      'await Future.delayed(d, () => ticker): unnarrowed await and Ticker',
     );
     check(
-      unnarrowed('awaitMicrotaskTicker'),
-      'await Future.microtask(() => ticker) is unnarrowed',
+      awaitAndTicker('awaitMicrotaskTicker'),
+      'await Future.microtask(() => ticker): unnarrowed await and Ticker',
     );
     check(
       unnarrowed('explicitThen'),
       'an explicit .then on an async call never carries a receiver',
     );
     check(
-      unnarrowed('awaitSyncTicker'),
-      'await Future.sync(() => ticker) is not a _Future: unnarrowed',
+      awaitAndTicker('awaitSyncTicker'),
+      'await Future.sync(() => ticker) is not a _Future: unnarrowed, and Ticker',
     );
     check(
       unnarrowed('viaMixSuper'),
@@ -388,6 +422,53 @@ void main() {
           !_then(c, env, 'iface').single.containsKey('receiverClass'),
       'no world: an interface is not narrowed',
     );
+
+    // Analysis 26: the result of a callback is chained with `then`.
+    check(
+      then('cbWhenComplete').length == 2 &&
+          then('cbWhenComplete').any((e) => e['receiverClass'] == 'Ticker') &&
+          then('cbWhenComplete').any((e) => !e.containsKey('receiverClass')),
+      'whenComplete(() => ticker) names Ticker (and the await is unnarrowed)',
+    );
+    check(exactly('cbCatchError', {'Ticker'}), 'catchError(() => ticker)');
+    check(exactly('cbTimeout', {'Ticker'}), 'timeout(onTimeout: () => ticker)');
+    check(nothing('cbTimeoutPlain'), 'timeout with no callback: nothing');
+    check(exactly('cbDelayed', {'Ticker'}), 'Future.delayed computation');
+    check(nothing('cbDelayedInt'), 'Future.delayed computation of an int');
+    check(exactly('cbMicrotask', {'Ticker'}), 'Future.microtask computation');
+    check(exactly('cbSync', {'Ticker'}), 'Future.sync computation');
+    check(exactly('cbUnnamed', {'Ticker'}), 'Future(computation)');
+    check(exactly('cbForEach', {'Ticker'}), 'Future.forEach callback');
+    check(unnarrowed('cbDoWhile'), 'Future.doWhile callback of FutureOr<bool>');
+    check(exactly('cbAsyncMap', {'Ticker'}), 'Stream.asyncMap callback');
+    check(nothing('cbAsyncMapInt'), 'Stream.asyncMap callback of an int');
+    check(
+      futureImpl('cbAsyncClosure'),
+      'an async closure returns a _Future, which is chained without then',
+    );
+    check(unnarrowed('cbDynamic'), 'a callback returning dynamic: unnarrowed');
+    check(unnarrowed('cbVoid'), 'a void callback is unnarrowed');
+    check(unnarrowed('cbFutureOr'), 'a callback returning FutureOr');
+    check(exactly('cbTearOff', {'Ticker'}), 'a tear-off or variable callback');
+    check(unnarrowed('cbObject'), 'a dynamic callback value is unnarrowed');
+    check(
+      exactly('cbOnTicker', {'Ticker'}),
+      'whenComplete on a Future subtype',
+    );
+    check(
+      then('cbThen').any((e) => e['receiverClass'] == 'Ticker'),
+      'then((_) => ticker) names Ticker',
+    );
+    check(
+      then('cbThenInt').length == 1 &&
+          !then('cbThenInt').single.containsKey('receiverClass'),
+      'then((v) => int): only the explicit then, no callback entry',
+    );
+    check(
+      then('cbThenAsync').any((e) => e['receiverClass'] == '_Future'),
+      'then((_) async => 1) names _Future',
+    );
+    check(nothing('cbNotAFuture'), 'Iterable.map is not a chain');
 
     // The release's classes count: `Gone` is only in the base.
     final base = _compile(host, dir, 'base', _baseSource);
