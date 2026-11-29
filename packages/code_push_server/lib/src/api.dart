@@ -3371,26 +3371,6 @@ class Api {
     if (requested != null) {
       _audit(req)?.note(detail: {'platforms': requested.toList()..sort()});
     }
-    // `/patches/assets` has no channel, so a platform rolled back on any
-    // channel serves no assets anywhere. Reviving it here while another channel
-    // still has it rolled back would offer a device the patch with no assets.
-    if (requested != null) {
-      final elsewhere = {
-        for (final e in (await repo.rolledBackPlatformsByChannel(
-          patchId,
-        )).entries)
-          if (e.key != channel.name && e.value.any(requested.contains)) e.key,
-      };
-      if (elsewhere.isNotEmpty) {
-        throw conflict(
-          'Patch ${patch.number} is rolled back for '
-          '${(requested.toList()..sort()).join(', ')} on '
-          '${(elsewhere.toList()..sort()).join(', ')}, so it cannot be '
-          'promoted for it on ${channel.name}: its assets are withheld '
-          'wherever a channel has it rolled back.',
-        );
-      }
-    }
     final full = await repo.patchPlatforms(patchId);
     final target = requested ?? full;
     final liveRows = await repo.activeChannelRowsForPatch(channelId, patchId);
@@ -3435,16 +3415,25 @@ class Api {
         : const <String>{};
     final bool ok;
     if (liveRows.isEmpty || promoteSet.isNotEmpty) {
-      ok = await repo.promote(
-        channelId,
-        patchId,
-        rolloutBps: rolloutBps,
-        schedule: schedule,
-        platforms: liveRows.isEmpty && requested == null ? null : promoteSet,
-        raise: raise,
-        raisePlatforms: target,
-        clearRolledBack: requested != null,
-      );
+      try {
+        ok = await repo.promote(
+          channelId,
+          patchId,
+          rolloutBps: rolloutBps,
+          schedule: schedule,
+          platforms: liveRows.isEmpty && requested == null ? null : promoteSet,
+          raise: raise,
+          raisePlatforms: target,
+          clearRolledBack: requested != null,
+        );
+      } on RolledBackElsewhere catch (e) {
+        throw conflict(
+          'Patch ${patch.number} is rolled back on '
+          '${(e.channels.toList()..sort()).join(', ')}, so it cannot be '
+          'promoted on ${channel.name}: its assets are withheld wherever a '
+          'channel has it rolled back.',
+        );
+      }
     } else if (raise.isNotEmpty) {
       ok = await repo.setRolloutPlatforms(
         channelId,

@@ -2003,6 +2003,19 @@ class Repository {
     await _lockPatch(s, patchId);
     final full = await _patchPlatformsIn(s, patchId);
     final incoming = platforms ?? full;
+    // `/patches/assets` names no channel and withholds a patch's assets
+    // wherever any channel has it rolled back, so promoting it here while
+    // another channel has it rolled back would offer a device the patch with
+    // no assets. Checked under the patch lock, so a rollback cannot land
+    // between the check and the write.
+    final elsewhere = await _rolledBackElsewhereIn(
+      s,
+      patchId,
+      channelId,
+      incoming,
+      full,
+    );
+    if (elsewhere.isNotEmpty) throw RolledBackElsewhere(elsewhere);
     if (raise != null && raise.isNotEmpty) {
       await _raiseIn(
         s,
@@ -2272,26 +2285,27 @@ class Repository {
     return {for (final m in r) ...(_platformSet(m['platforms']) ?? full)};
   }
 
-  /// The platforms [patchId] is rolled back for, by the name of the channel
-  /// whose rows say so (channels with none are left out).
-  Future<Map<String, Set<String>>> rolledBackPlatformsByChannel(
+  /// The names of the other live (not deleted) channels where [patchId] is
+  /// rolled back for any of [platforms], read inside transaction [s].
+  Future<Set<String>> _rolledBackElsewhereIn(
+    DbSession s,
     int patchId,
+    int channelId,
+    Set<String> platforms,
+    Set<String> full,
   ) async {
-    final r = await _q(
+    final r = await s.query(
       'SELECT c.name AS channel, cp.platforms AS platforms '
       'FROM channel_patches cp JOIN channels c ON c.id = cp.channel_id '
-      'WHERE cp.patch_id = @p AND cp.rolled_back = true ORDER BY cp.id',
-      {'p': patchId},
+      'WHERE cp.patch_id = @p AND cp.rolled_back = true '
+      'AND cp.channel_id <> @c AND c.deleted_at IS NULL',
+      {'p': patchId, 'c': channelId},
     );
-    if (r.isEmpty) return const {};
-    final full = await patchPlatforms(patchId);
-    final out = <String, Set<String>>{};
-    for (final m in r) {
-      (out[m['channel']! as String] ??= {}).addAll(
-        _platformSet(m['platforms']) ?? full,
-      );
-    }
-    return out;
+    return {
+      for (final m in r)
+        if ((_platformSet(m['platforms']) ?? full).any(platforms.contains))
+          m['channel']! as String,
+    };
   }
 
   /// Records one platform of a CLI run in [appId]'s build history. A record
@@ -3898,3 +3912,10 @@ class Repository {
 
 /// Thrown inside a transaction to abandon it when a guarded write lost a race.
 class _RolloutRace implements Exception {}
+
+/// A promote was refused because the patch is rolled back, for a platform it
+/// would serve, on other live channels ([channels], by name).
+class RolledBackElsewhere implements Exception {
+  RolledBackElsewhere(this.channels);
+  final Set<String> channels;
+}

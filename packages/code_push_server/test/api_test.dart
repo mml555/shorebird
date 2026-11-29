@@ -4823,6 +4823,50 @@ void main() {
     );
 
     test(
+      'a promote without platforms is also a 409 while another channel has it rolled back',
+      () async {
+        final id = await make();
+        await promote(id);
+        await rollback(id);
+        final beta = await repo.createChannel(s.appId, 'beta');
+        final r = await send(
+          'POST',
+          '${base()}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {'patch_id': id, 'channel_id': beta.id},
+        );
+        expect(r.statusCode, HttpStatus.conflict);
+        expect(await r.readAsString(), contains('stable'));
+        expect(await repo.activeChannelRowsForPatch(beta.id, id), isEmpty);
+      },
+    );
+
+    test(
+      'a deleted channel that has it rolled back does not block a promote',
+      () async {
+        final id = await make();
+        await promote(id);
+        await rollback(id);
+        await repo.deleteChannel(s.channelId);
+        final beta = await repo.createChannel(s.appId, 'beta');
+        for (final body in [
+          <String, Object?>{},
+          {
+            'platforms': ['ios'],
+          },
+        ]) {
+          final r = await send(
+            'POST',
+            '${base()}/patches/promote',
+            bearer: _bootstrapKey,
+            json: {'patch_id': id, 'channel_id': beta.id, ...body},
+          );
+          expect(r.statusCode, HttpStatus.noContent);
+        }
+      },
+    );
+
+    test(
       'promoting a fully rolled-back patch with platforms brings them back',
       () async {
         final id = await make();
