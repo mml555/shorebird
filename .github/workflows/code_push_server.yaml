@@ -212,7 +212,14 @@ jobs:
         env:
           INTEGRATION: "1"
           DATABASE_URL: postgres://cps:cps_ci_password@localhost:${{ job.services.postgres.ports['5432'] }}/code_push
-        run: dart test --tags integration -j 1 test/integration/migration_lock_pg_test.dart
+        # A skipped suite reports success, so a skip fails the step.
+        shell: bash
+        run: |
+          dart test --tags integration -j 1 test/integration/migration_lock_pg_test.dart | tee "$RUNNER_TEMP/migration_lock.txt"
+          if grep -q 'skipped' "$RUNNER_TEMP/migration_lock.txt"; then
+            echo "::error::migration_lock_pg_test.dart was skipped, so it tested nothing"
+            exit 1
+          fi
 
       # DATABASE_URL selects the Postgres backend; S3_ENDPOINT is left unset so
       # artifacts use the filesystem store under DATA_DIR.

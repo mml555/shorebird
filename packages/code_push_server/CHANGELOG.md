@@ -8,6 +8,10 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Fixed
+
+- Replicas started together against an empty Postgres database no longer crash on boot. Migrations were already serialized, but the default org and owner seeded after them were not, so all but one replica died on a duplicate key in `users` and had to be restarted. CI's concurrent-migration test (`migration_lock_pg_test.dart`) would have caught this, but it never ran: a tag-level `skip:` in `dart_test.yaml` skipped it even with `INTEGRATION=1`, and the step reported success. The tag no longer skips, and the step fails if the test is skipped.
+
 ### Changed
 
 - Docs and tools that run `shorebird release` against this server pass `--public-key-path` or `--no-patch-signing`, because the CLI (1.6.144+selfhost.1 and later builds) now refuses a self-hosted release with neither. See `selfhost/SIGNING.md`.
