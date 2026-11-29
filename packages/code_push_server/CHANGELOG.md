@@ -16,6 +16,9 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   migration 23). An archived app serves no patch and takes no new release or
   patch (409) until unarchived. `GET /apps` leaves archived apps out unless
   `includeArchived=true`, and an archived app's metadata carries `archived_at`.
+  Its patch check sends no `rolled_back_patch_numbers`. Promotes, rollouts,
+  release updates and artifact uploads to its existing releases still work, so
+  it can be readied before it is unarchived; devices get nothing until then.
   A server older than this answers the new commands with 404; the list flag is
   ignored by it.
 

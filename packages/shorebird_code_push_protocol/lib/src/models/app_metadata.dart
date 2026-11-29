@@ -86,8 +86,7 @@ class AppMetadata {
   final String displayName;
 
   /// When the app was archived. Absent while it is not archived. An
-  /// archived app serves no patches, takes no new release or patch,
-  /// and does not count against its account's app quota.
+  /// archived app serves no patches and takes no new release or patch.
   final DateTime? archivedAt;
 
   /// Whether the enterprise the app's organization is in requires

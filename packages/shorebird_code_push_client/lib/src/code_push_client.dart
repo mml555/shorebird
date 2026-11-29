@@ -781,8 +781,7 @@ class CodePushClient {
     }
   }
 
-  /// Archive the app with the provided [appId], stopping it serving patches
-  /// and taking it out of its account's app quota.
+  /// Archive the app with the provided [appId], stopping it serving patches.
   ///
   /// Idempotent: archiving an already archived app succeeds and changes
   /// nothing.
@@ -797,7 +796,7 @@ class CodePushClient {
   }
 
   /// Unarchive the app with the provided [appId], putting it back to serving
-  /// patches and counting against its account's app quota.
+  /// patches.
   ///
   /// Idempotent, as [archiveApp] is.
   Future<void> unarchiveApp({required String appId}) async {

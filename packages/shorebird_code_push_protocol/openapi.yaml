@@ -611,9 +611,9 @@ paths:
         - apps
       summary: Archive the app.
       description: |
-        Stops the app serving patches and takes it out of its account's app
-        quota, keeping its releases, patches and artifacts. A device that
-        checks in is told there is no new patch and keeps the one it has.
+        Stops the app serving patches, keeping its releases, patches and
+        artifacts. A device that checks in is told there is no new patch and
+        keeps the one it has.
         Creating a release or a patch on it is refused until it is
         unarchived. Requires the `apps.update` permission.
 
@@ -655,8 +655,7 @@ paths:
         - apps
       summary: Bring an archived app back.
       description: |
-        Puts the app back to serving patches and counting against its
-        account's app quota. Requires the `apps.update` permission.
+        Puts the app back to serving patches. Requires the `apps.update` permission.
 
         Unarchiving an app that is not archived changes nothing and still
         answers 204, as archiving an archived one does.
@@ -4986,8 +4985,7 @@ components:
           format: date-time
           description: |
             When the app was archived. Absent while it is not archived. An
-            archived app serves no patches, takes no new release or patch,
-            and does not count against its account's app quota.
+            archived app serves no patches and takes no new release or patch.
         patch_signing_required:
           type: boolean
           description: |

@@ -21,7 +21,7 @@ class AppsArchiveCommand extends ShorebirdCommand with AppScopedCommand {
 
   @override
   String get description =>
-      'Stops an app serving patches and takes it out of your app quota.\n\n'
+      'Stops an app serving patches.\n\n'
       'Its releases, patches and artifacts are kept, and a device that '
       'checks in keeps the patch it has. Creating a release or a patch on an '
       'archived app is refused. Run "shorebird apps unarchive" to bring it '
