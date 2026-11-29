@@ -6,15 +6,15 @@
 #   MINT_ENV=<env file> bash publish_cell.sh --check-ci   # PLAN plus the read-only ssh check below
 #   MINT_ENV=<env file> bash publish_cell.sh --run
 #
-# --run first runs a read-only ssh check on ci-build: its live Caddyfile groups must end in the engine E
-# (or already in this cell) and the engine overlay for E must be installed. If not, it STOPS before it
+# --run first runs a read-only ssh check on ci-build: its live Caddyfile groups must end in the engine E,
+# in this cell, or (a re-cell) in an earlier cell whose selector tag in SEL_CLONE has E as its parent and the engine overlay for E must be installed. If not, it STOPS before it
 # pushes a branch or a tag or creates a release. --check-ci runs only that check.
 #
 # The env file needs SEL_CLONE (a clone of the engine repo that holds the selector branch) and CLI (the
 # full sha on the cell repo whose tree names the cell: it holds cell_manifests/<A>.v2).
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); . "$HERE/lib.sh"; load_env
-RUN=0; CHECK_CI=0; case "${1:-}" in --run) RUN=1; CHECK_CI=1;; --check-ci) CHECK_CI=1;; "") ;; *) die "usage: $0 [--check-ci|--run]";; esac
+AFTER=""; RUN=0; CHECK_CI=0; case "${1:-}" in --run) RUN=1; CHECK_CI=1;; --check-ci) CHECK_CI=1;; "") ;; *) die "usage: $0 [--check-ci|--run]";; esac
 [[ -f $OUT/ADDRESS ]] || die "no $OUT/ADDRESS: run stage_mint.sh --run first"
 A=$(cat "$OUT/ADDRESS"); hex40 address "$A"; D=$OUT/dist; ST=$OUT/ci-stage; A8=${A:0:8}
 C=${SEL_CLONE:?set SEL_CLONE=<clone with the selector branch> in $MINT_ENV}
@@ -46,7 +46,17 @@ if [[ $CHECK_CI == 1 ]]; then
   say "read-only check on $CI_HOST: live Caddyfile and the engine overlay for $E"
   live=$(ssh "$CI_HOST" "cd $CI_CDN && python3 -I - derive Caddyfile" < "$HERE/cell_edits.py") \
     || die "cannot read the live Caddyfile groups on $CI_HOST (they may be ambiguous): nothing was pushed"
-  [[ $live == "$E" || $live == "$A" ]] || die "live Caddyfile groups on $CI_HOST end in $live, not in engine $E: install the engine first (publish_engine.sh --run). Nothing was pushed."
+  if [[ $live != "$E" && $live != "$A" ]]; then
+    # A re-cell over E: the groups end in an earlier cell minted over E. Its selector tag proves that:
+    # its parent is E and its only line, engine.version, is that cell.
+    lt=selfhost-flutter-cell-${live:0:8}
+    lsel=$(git -C "$C" rev-parse -q --verify "refs/tags/$lt^{commit}") \
+      || die "live Caddyfile groups on $CI_HOST end in $live: not engine $E, and $C has no selector tag $lt for a cell over it. Install the engine first (publish_engine.sh --run). Nothing was pushed."
+    [[ "$(git -C "$C" rev-parse "$lsel^")" == "$E" && "$(git -C "$C" show "$lsel:bin/internal/engine.version")" == "$live" ]] \
+      || die "live Caddyfile groups on $CI_HOST end in $live, which its selector tag $lt does not place over engine $E. Nothing was pushed."
+    echo "re-cell: the groups end in cell $live, minted over $E (selector tag $lt)"
+    AFTER=$live
+  fi
   for d in flutter_infra_release/flutter/$E download.shorebird.dev/shorebird/$E; do
     ssh "$CI_HOST" "test -n \"\$(ls -A $CI_CDN/overlay/$d 2>/dev/null)\"" || die "engine overlay for $E is not installed on $CI_HOST ($CI_CDN/overlay/$d is empty or missing). Nothing was pushed."
   done
@@ -66,7 +76,7 @@ gh release create "cell-$A8" -R "$CELL_REPO" --target "$CLI" --latest=false --ti
   --notes "Cell $A over engine $E, fallback $FB (Shorebird $FB_BRANCH). Selector $SEL on $BR (tag $TAG). The tar is in parts (GitHub's 2 GiB asset limit): cat cell-$A.tar.part-* > cell-$A.tar, then shasum -a 256 -c MANIFEST.sha256. See cell_manifest.v2." \
   "$P/cell-$A.tar.part-"* "$P/PARTS.sha256" "$D/cell_manifest.v2" "$D/files.sha256" "$D/MANIFEST.sha256"
 T=$CI_TMP/cell-$A8
-{ echo "E=$E"; echo "FB=$FB"; echo "FLUTTER_LINE=$FLUTTER_LINE"; echo "CONTAINER=$CONTAINER"; echo "CI_CDN=$CI_CDN"; } > "$ST/remote.env"
+{ echo "E=$E"; echo "FB=$FB"; echo "FLUTTER_LINE=$FLUTTER_LINE"; echo "CONTAINER=$CONTAINER"; echo "CI_CDN=$CI_CDN"; echo "CELL_AFTER=$AFTER"; } > "$ST/remote.env"
 ssh "$CI_HOST" "mkdir -p $T"
 scp "$ST/cell-$A.tar" "$ST/files.sha256" "$ST/names" "$ST/tar.sha" "$ST/remote.env" "$HERE/install_on_ci.sh" "$HERE/cell_edits.py" "$CI_HOST:$T/"
 ssh "$CI_HOST" "ADDR=$A bash $T/install_on_ci.sh cell --run" 2>&1 | tee "$OUT/install_cell.log"
