@@ -1,0 +1,63 @@
+{'apps': 1, 'channel': 1, 'created_releases': 6, 'created_patches': 6, 'releases': 6, 'patches': 6, 'promotes': 6, 'errors': 0}
+acked releases 6 patches 6 promotes 6 (created releases 6 patches 6 )
+db releases 6 patches 6
+MISSING 0
+request lines: 62  5xx in log: 0  unhandled: 0
+sample:
+POST /api/v1/apps -> 200 (5ms) [req_a7cc9a9d55a028bf5bc211cae3763404]
+POST /api/v1/apps/b3f89e91-8d75-b015-eeba-f1a7bf71a8b7/channels -> 200 (6ms) [req_8bca90834c0f4af8444056cc5221dab9]
+{'apps': 1, 'channel': 1, 'created_releases': 160, 'created_patches': 160, 'releases': 160, 'patches': 160, 'promotes': 160, 'errors': 0}
+acked releases 160 patches 160 promotes 160 (created releases 160 patches 160 )
+db releases 160 patches 160
+MISSING 0
+request lines: 1602  5xx in log: 0  unhandled: 0
+sample:
+POST /api/v1/apps -> 200 (4ms) [req_667b7ec9140a4eecfcf818c90fe72280]
+POST /api/v1/apps/b0248eda-d8d5-b2d2-1256-7c45ed410434/channels -> 200 (1ms) [req_d1999ca0a2faa3c1bbc661e55d0840b9]
+{'apps': 1, 'channel': 1, 'created_releases': 80, 'created_patches': 80, 'releases': 80, 'patches': 80, 'promotes': 80, 'errors': 0}
+acked releases 80 patches 80 promotes 80 (created releases 80 patches 80 )
+db releases 80 patches 80
+MISSING 0
+request lines: 802  5xx in log: 0  unhandled: 0
+sample:
+POST /api/v1/apps -> 200 (2ms) [req_4c5761c313e962bc3f8455505f173e4e]
+POST /api/v1/apps/b5098559-b24d-e16f-8e3d-5f5cda954669/channels -> 200 (1ms) [req_35685d609e4830814489316658f5a6f5]
+{'apps': 1, 'channel': 1, 'created_releases': 80, 'created_patches': 80, 'releases': 80, 'patches': 80, 'promotes': 80, 'errors': 0}
+acked releases 80 patches 80 promotes 80 (created releases 80 patches 80 )
+db releases 80 patches 80
+MISSING 0
+request lines: 1440  5xx in log: 0  unhandled: 0
+sample:
+POST /api/v1/apps -> 200 (7ms) [req_30b3a142330961c0d788ca770a177810]
+POST /api/v1/apps/d0e89543-c1d0-fcea-a55d-6fbdfe072a38/channels -> 200 (4ms) [req_fd5537c5253aaf93f9468edf2192d393]
+kill 1 at 15:46:28: sampled in-flight requests just before SIGKILL = 3; driver still running = yes
+kill 2 at 15:46:30: sampled in-flight requests just before SIGKILL = 9; driver still running = yes
+kill 3 at 15:46:31: sampled in-flight requests just before SIGKILL = 9; driver still running = yes
+kills done: 3 of 3 requested
+{'apps': 1, 'channel': 1, 'created_releases': 80, 'created_patches': 66, 'releases': 66, 'patches': 65, 'promotes': 65, 'errors': 15}
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+acked releases 66 patches 65 promotes 65 (created releases 80 patches 66 )
+db releases 80 patches 67
+MISSING 0
+artifacts by status: {'uploading': 15, 'verified': 198}
+request lines: 705  5xx in log: 0  unhandled: 0
+sample:
+POST /api/v1/apps -> 200 (9ms) [req_71dcd76a565eaf25625c2d9c03e10618]
+POST /api/v1/apps/f0f43f60-ca7d-2dfb-b37c-4b50717c0b9b/channels -> 200 (9ms) [req_7b743126bcb32ae090f8a3d5041b1a56]
+{'apps': 1, 'channel': 1, 'created_releases': 48, 'created_patches': 48, 'releases': 48, 'patches': 48, 'promotes': 48, 'errors': 0}
+acked releases 48 patches 48 promotes 48 (created releases 48 patches 48 )
+db releases 48 patches 48
+MISSING 0
+request lines: 482  5xx in log: 0  unhandled: 0
+sample:
+POST /api/v1/apps -> 200 (2ms) [req_1388fedb60407243fe0df0793370df53]
+POST /api/v1/apps/7169a13c-44f9-5c91-6903-dffda0748f92/channels -> 200 (1ms) [req_41838f62733b5a2eba59a348943363f5]

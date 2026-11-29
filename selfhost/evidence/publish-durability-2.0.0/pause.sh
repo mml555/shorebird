@@ -1,4 +1,5 @@
 #!/bin/bash
+# 2.0.0 copy of the 1.4.0 pause.sh, unchanged.
 # pause.sh NAME PORT: a starved server (0.3 CPU, 256 MB) paused 3 s out of every 5 during the run.
 . "$(dirname "$0")/lib.sh"
 start_server --cpus 0.3 --memory 256m

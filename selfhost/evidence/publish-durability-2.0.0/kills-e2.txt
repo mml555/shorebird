@@ -1,0 +1,5 @@
+kill 1 at 15:46:28: sampled in-flight requests just before SIGKILL = 3; driver still running = yes
+kill 2 at 15:46:30: sampled in-flight requests just before SIGKILL = 9; driver still running = yes
+kill 3 at 15:46:31: sampled in-flight requests just before SIGKILL = 9; driver still running = yes
+kills done: 3 of 3 requested
+artifacts by status: {'uploading': 15, 'verified': 198}

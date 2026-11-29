@@ -1,0 +1,4 @@
+request lines: 1602  5xx in log: 0  unhandled: 0
+sample:
+POST /api/v1/apps -> 200 (4ms) [req_667b7ec9140a4eecfcf818c90fe72280]
+POST /api/v1/apps/b0248eda-d8d5-b2d2-1256-7c45ed410434/channels -> 200 (1ms) [req_d1999ca0a2faa3c1bbc661e55d0840b9]
