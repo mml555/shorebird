@@ -182,7 +182,17 @@ expire_later() {
     trap '[[ -n "$nap" ]] && kill "$nap" 2>/dev/null; exit 0' TERM
     sleep "$ttl" &
     nap=$!
-    wait "$nap" || exit 0
+    # A sleep killed from outside ends the TTL early rather than never.
+    wait "$nap" || true
+    # From here the timer finishes what it starts. A TERM from stop (or
+    # start) now would end it inside stop_one, after it removed a pid file
+    # but before its kill -9, and nothing would retry: the process would
+    # outlive the mirror with no pid file naming it.
+    trap '' TERM
+    me="$(exec sh -c 'echo "$PPID"')"
+    if [[ "$(cat "$STATE/timer.pid" 2>/dev/null || true)" == "$me" ]]; then
+      rm -f "$STATE/timer.pid"
+    fi
     local pair name pid
     for pair in "caddy:$caddy_pid" "artifact_proxy:$proxy_pid"; do
       name="${pair%%:*}"; pid="${pair#*:}"
