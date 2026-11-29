@@ -50,9 +50,9 @@ if [[ $CHECK_CI == 1 ]]; then
     # A re-cell over E: the groups end in an earlier cell minted over E. Its selector tag proves that:
     # its parent is E and its only line, engine.version, is that cell.
     lt=selfhost-flutter-cell-${live:0:8}
-    lsel=$(git -C "$C" rev-parse -q --verify "refs/tags/$lt^{commit}") \
+    prev_sel=$(git -C "$C" rev-parse -q --verify "refs/tags/$lt^{commit}") \
       || die "live Caddyfile groups on $CI_HOST end in $live: not engine $E, and $C has no selector tag $lt for a cell over it. Install the engine first (publish_engine.sh --run). Nothing was pushed."
-    [[ "$(git -C "$C" rev-parse "$lsel^")" == "$E" && "$(git -C "$C" show "$lsel:bin/internal/engine.version")" == "$live" ]] \
+    [[ "$(git -C "$C" rev-parse "$prev_sel^")" == "$E" && "$(git -C "$C" show "$prev_sel:bin/internal/engine.version")" == "$live" ]] \
       || die "live Caddyfile groups on $CI_HOST end in $live, which its selector tag $lt does not place over engine $E. Nothing was pushed."
     echo "re-cell: the groups end in cell $live, minted over $E (selector tag $lt)"
     AFTER=$live
