@@ -299,7 +299,9 @@ lineage:
   # files (route_b_producer.dart, route_b_release_kernels.dart, the route_b_scope
   # fixture pair and route_b_producer_test.dart), the iOS release and patch path,
   # which the Linux chain's steps do not run.
-  cli_revision: 7f14e427c01368d9307bcbbc9f6ebddaea948f04   # this PR's third commit (the first changes the refusal, the third a doc comment): the refusal for a withdrawn engine names e987fc45. Its packages/shorebird_cli (fa4101a4) differs from c794c10a's (edc0ffc3) only in DartSdkCompatibility's refusal message, which now names e987fc45 instead of c9208259, a doc comment naming e987fc45, and the test; the chain and the iPhone run used 312e26d2 (edc0ffc3), and the message is shown only for a withdrawn or superseded engine, which neither ran. bin/internal (ddf55108) and packages/code_push_server equal c794c10a's. cli_version 1.6.144+selfhost.1.
+  cli_revision: 20187589813a58d670a5085fa44e367b938b9fb9   # PR #327's merge of main (after #324 and #325): a self-hosted release with no patch signing key is refused unless --no-patch-signing is given. Its packages/shorebird_cli (b4db409c) differs from 7f14e427's (fa4101a4) only in releaser.dart, release_command.dart and their tests (the refusal before the build); bin/internal (ddf55108) is unchanged, so flutter.version still selects 38eec048. Neither the chain nor a device ran this CLI; the refusal it adds fires only when no key is given, and a release with a key takes the same path as before. cli_version 1.6.144+selfhost.1.
+  # e987fc45's second pin, kept as written:
+  # cli_revision: 7f14e427c01368d9307bcbbc9f6ebddaea948f04   # this PR's third commit (the first changes the refusal, the third a doc comment): the refusal for a withdrawn engine names e987fc45. Its packages/shorebird_cli (fa4101a4) differs from c794c10a's (edc0ffc3) only in DartSdkCompatibility's refusal message, which now names e987fc45 instead of c9208259, a doc comment naming e987fc45, and the test; the chain and the iPhone run used 312e26d2 (edc0ffc3), and the message is shown only for a withdrawn or superseded engine, which neither ran. bin/internal (ddf55108) and packages/code_push_server equal c794c10a's. cli_version 1.6.144+selfhost.1.
   # e987fc45's first pin, kept as written:
   # cli_revision: c794c10a3e0b29ec420bc4a12e6cf91463245d9c   # the merge of PR #321, which selects e987fc45 (flutter.version 38eec048). Its packages/shorebird_cli (edc0ffc3), bin/internal (ddf55108) and packages/code_push_server (0c1cb168) trees equal those of #321's head 312e26d2, the CLI the promotion chain and the iPhone run used (git rev-parse on both). cli_version 1.6.144+selfhost.1 at the merge.
   # c9208259's line, kept as written:
@@ -539,7 +541,9 @@ lineage:
   # is a change to what "qualified" was established against. Re-qualifying is a
   # matter of re-running the verifier and updating two lines here.
   cli_product_tree:
-    packages_shorebird_cli: fa4101a4230fb363c168760cae3d1ac3d733b02c   # at 7f14e427; differs from edc0ffc3 (c794c10a and 312e26d2, the chain's and the iPhone run's CLI) only in the refusal message and its test
+    packages_shorebird_cli: b4db409c903aa7df63627c2ed02e33e023b8f15b   # at 20187589 (#327); differs from fa4101a4 (7f14e427) only in the unsigned self-hosted release refusal and its tests
+    # e987fc45's second line, kept as written:
+    # packages_shorebird_cli: fa4101a4230fb363c168760cae3d1ac3d733b02c   # at 7f14e427; differs from edc0ffc3 (c794c10a and 312e26d2, the chain's and the iPhone run's CLI) only in the refusal message and its test
     # e987fc45's first line, kept as written:
     # packages_shorebird_cli: edc0ffc3683613e7076bf439ccbf037efb446e56   # at c794c10a and #321's head 312e26d2 (the chain's and the iPhone run's CLI); was 9b4f836e at 4a7b75ee
   # c9208259's line, kept as written:
