@@ -72,7 +72,10 @@ def protect(cdn, prev, adds, dry):
             if in_checker != CHECKER_LISTS:
                 die('Caddyfile names %s but check_protection_matchers.py has it %d times, not %d' % (new, in_checker, CHECKER_LISTS))
             print('already protected: %s' % new)
-            prev = new
+            # A re-cell over a protected engine adds only the cell: the groups still end at the
+            # last cell, so follow the hash only when the groups do end there.
+            if sum(l.count(new + ')') for l in code_lines(s)) == GROUPS:
+                prev = new
             continue
         tail = prev + ')'
         if sum(l.count(tail) for l in code_lines(s)) != GROUPS:
