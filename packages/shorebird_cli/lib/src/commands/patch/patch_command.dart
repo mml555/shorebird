@@ -1622,7 +1622,19 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
           ..platform = saved.platform
           ..windowStartedAt = saved.windowStartedAt;
       }
-      artifactBuilder.writeBuildTraceSummary();
+      // Cleared first so a write that returns early leaves nothing behind to
+      // be mistaken for this platform's (the one from before the upload
+      // stays). Best effort: the patch is already published, so a failure
+      // here is logged and the remaining platforms still refresh.
+      buildTraceSession.summary = null;
+      try {
+        artifactBuilder.writeBuildTraceSummary();
+      } on Exception catch (error) {
+        logger.detail(
+          'Could not refresh the ${releasePlatform.name} build trace '
+          'summary: $error',
+        );
+      }
       refreshed[releasePlatform] = platformMetadata[releasePlatform]!.copyWith(
         buildTraceSummary: buildTraceSession.summary?.toJson(),
       );

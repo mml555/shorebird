@@ -1009,6 +1009,84 @@ void main() {
         },
       );
 
+      group('refreshing trace summaries after the upload', () {
+        late int writes;
+
+        void stubWrites(void Function(int write, String? platform) onWrite) {
+          writes = 0;
+          when(
+            () => artifactBuilder.prepareBuildTrace(
+              platform: any(named: 'platform'),
+            ),
+          ).thenAnswer((invocation) async {
+            buildTraceSession.platform =
+                invocation.namedArguments[#platform] as String;
+          });
+          when(artifactBuilder.writeBuildTraceSummary).thenAnswer((_) {
+            writes++;
+            onWrite(writes, buildTraceSession.platform);
+          });
+        }
+
+        void setSummary(String? platform, int write) {
+          buildTraceSession.summary = BuildTraceSummary.fromEvents(
+            const [],
+            platform: '$platform-$write',
+          );
+        }
+
+        Map<ReleasePlatform, CreatePatchPlatformMetadata> sentPlatforms() {
+          final runs = verify(
+            () => codePushClient.createBuildRun(
+              appId: appId,
+              request: captureAny(named: 'request'),
+            ),
+          ).captured.cast<CreateBuildRunRequest>();
+          return CreatePatchMetadata.fromJson(runs.first.metadata!).platforms;
+        }
+
+        test('a failed write does not fail the command and the rest '
+            'still refresh', () async {
+          stubWrites((write, platform) {
+            if (write == 3) throw Exception('disk full');
+            setSummary(platform, write);
+          });
+
+          await runWithOverrides(command.run);
+
+          final platforms = sentPlatforms();
+          // Android's refresh failed: it keeps the summary from the build.
+          expect(
+            platforms[ReleasePlatform.android]!.buildTraceSummary!['platform'],
+            equals('android-1'),
+          );
+          expect(
+            platforms[ReleasePlatform.ios]!.buildTraceSummary!['platform'],
+            equals('ios-4'),
+          );
+        });
+
+        test('a write that sets no summary leaves out the previous '
+            'platform summary', () async {
+          stubWrites((write, platform) {
+            if (write == 4) return;
+            setSummary(platform, write);
+          });
+
+          await runWithOverrides(command.run);
+
+          final platforms = sentPlatforms();
+          expect(
+            platforms[ReleasePlatform.android]!.buildTraceSummary!['platform'],
+            equals('android-3'),
+          );
+          expect(
+            platforms[ReleasePlatform.ios]!.buildTraceSummary!['platform'],
+            equals('ios-2'),
+          );
+        });
+      });
+
       test('records every platform with the one patch they publish', () async {
         await runWithOverrides(command.run);
 
