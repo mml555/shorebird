@@ -61,9 +61,11 @@ class OAuthService {
     if (parts.length != 3) return IdTokenResult.rejected('malformed_id_token');
     final Map<String, dynamic> payload;
     try {
-      payload = jsonDecode(
-        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
-      ) as Map<String, dynamic>;
+      payload =
+          jsonDecode(
+                utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+              )
+              as Map<String, dynamic>;
     } catch (_) {
       return IdTokenResult.rejected('malformed_id_token');
     }

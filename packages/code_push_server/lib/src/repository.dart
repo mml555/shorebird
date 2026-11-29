@@ -825,6 +825,26 @@ class Repository {
   /// There is deliberately no lock_timeout: a replica queued behind a long
   /// migration should wait for it, and an orchestrator healthcheck decides how
   /// long is too long.
+  /// High half of the advisory-lock key [_lockPatch] builds (its low half is
+  /// the patch id), so it cannot meet [migrationLockKey].
+  static const _patchLockClass = 0x504c5243;
+
+  /// Serializes the transactions that split, narrow or write the channel rows
+  /// of one patch for the rest of transaction [s]. Postgres only: SQLite
+  /// already serializes transactions.
+  ///
+  /// A `platforms` request reads a row and then splits it. Under READ COMMITTED
+  /// two such requests for different platforms of the same patch both read the
+  /// unsplit row, and the second one's write is lost (the reviewer saw two 200
+  /// rollbacks and the ios row still live). Taking this lock first makes the
+  /// second wait, and every read after it sees the first's commit.
+  Future<void> _lockPatch(DbSession s, int patchId) async {
+    if (_db.dialect != Dialect.postgres) return;
+    await s.query('SELECT pg_advisory_xact_lock(@k)', {
+      'k': (_patchLockClass << 32) | patchId,
+    });
+  }
+
   Future<void> _lockMigrations(DbSession s) async {
     if (_db.dialect != Dialect.postgres) return;
     await s.query('SELECT pg_advisory_xact_lock(@k)', {'k': migrationLockKey});
@@ -838,9 +858,9 @@ class Repository {
         'version INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())',
       );
     });
-    final applied = (await _q('SELECT version FROM schema_migrations'))
-        .map((m) => _int(m['version']))
-        .toSet();
+    final applied = (await _q(
+      'SELECT version FROM schema_migrations',
+    )).map((m) => _int(m['version'])).toSet();
 
     // A database migrated by a NEWER server than this one. The migration loop
     // below simply skips versions it does not know, so without this the old
@@ -1599,25 +1619,26 @@ class Repository {
   /// Removes [platform] from [releaseId]: its release artifacts and its status
   /// row. The release and its other platforms stay. Returns the storage keys
   /// of the removed artifacts.
-  Future<List<String>> deleteReleasePlatform(int releaseId, String platform) =>
-      _db.tx((s) async {
-        final p = {'r': releaseId, 'p': platform};
-        const where =
-            "owner_kind = 'release' AND owner_id = @r AND platform = @p";
-        final keys = (await s.query(
-          'SELECT storage_key FROM artifacts WHERE $where',
-          p,
-        )).map((m) => m['storage_key'] as String).toList();
-        await s.query('DELETE FROM artifacts WHERE $where', p);
-        await s.query(
-          'DELETE FROM release_platform_status WHERE release_id = @r AND platform = @p',
-          p,
-        );
-        await s.query('UPDATE releases SET updated_at = now() WHERE id = @r', {
-          'r': releaseId,
-        });
-        return keys;
-      });
+  Future<List<String>> deleteReleasePlatform(
+    int releaseId,
+    String platform,
+  ) => _db.tx((s) async {
+    final p = {'r': releaseId, 'p': platform};
+    const where = "owner_kind = 'release' AND owner_id = @r AND platform = @p";
+    final keys = (await s.query(
+      'SELECT storage_key FROM artifacts WHERE $where',
+      p,
+    )).map((m) => m['storage_key'] as String).toList();
+    await s.query('DELETE FROM artifacts WHERE $where', p);
+    await s.query(
+      'DELETE FROM release_platform_status WHERE release_id = @r AND platform = @p',
+      p,
+    );
+    await s.query('UPDATE releases SET updated_at = now() WHERE id = @r', {
+      'r': releaseId,
+    });
+    return keys;
+  });
 
   // ---- Patches ----
 
@@ -1927,15 +1948,84 @@ class Repository {
   /// With [platforms] (a subset of the patch's platforms) the new row serves
   /// only those, and only patches whose platforms all lie inside them are
   /// superseded. Omitted means every platform the patch carries.
-  Future<void> promote(
+  ///
+  /// Promoting a platform the patch was rolled back for clears that rolled-back
+  /// state, on every channel, so the platform is live again and no device is
+  /// told to revert it: the rows that carried it lose their `rolled_back` mark
+  /// (split first when they carried more). Without this a re-promote would add
+  /// a live row beside the stale one, and a device would be offered the patch
+  /// and told to roll it back in one response.
+  ///
+  /// [raise] (the rows of the patch already live on [channelId] that [raisePlatforms]
+  /// names, with the schedule the caller read, as for [setRolloutPlatforms]) is
+  /// raised in the same transaction. False, with nothing written, when a guard
+  /// on one of them fails.
+  Future<bool> promote(
     int channelId,
     int patchId, {
     int rolloutBps = 10000,
     RolloutSchedule? schedule,
     Set<String>? platforms,
+    Map<int, ({String? stored, DateTime? before})>? raise,
+    Set<String> raisePlatforms = const {},
+  }) async {
+    try {
+      await _promoteTx(
+        channelId,
+        patchId,
+        rolloutBps: rolloutBps,
+        schedule: schedule,
+        platforms: platforms,
+        raise: raise,
+        raisePlatforms: raisePlatforms,
+      );
+      return true;
+    } on _RolloutRace {
+      return false;
+    }
+  }
+
+  Future<void> _promoteTx(
+    int channelId,
+    int patchId, {
+    required int rolloutBps,
+    RolloutSchedule? schedule,
+    Set<String>? platforms,
+    Map<int, ({String? stored, DateTime? before})>? raise,
+    required Set<String> raisePlatforms,
   }) => _db.tx((s) async {
+    await _lockPatch(s, patchId);
     final full = await _patchPlatformsIn(s, patchId);
     final incoming = platforms ?? full;
+    if (raise != null && raise.isNotEmpty) {
+      await _raiseIn(
+        s,
+        channelId,
+        patchId,
+        rolloutBps,
+        raisePlatforms,
+        schedule,
+        raise,
+        full,
+      );
+    }
+    // Clear the rolled-back state of the platforms being promoted.
+    final stale = await s.query(
+      'SELECT id, platforms FROM channel_patches '
+      'WHERE patch_id = @p AND rolled_back = true ORDER BY id',
+      {'p': patchId},
+    );
+    for (final m in stale) {
+      final eff = _platformSet(m['platforms']) ?? full;
+      final hit = eff.intersection(incoming);
+      if (hit.isEmpty) continue;
+      final id = await _splitRow(s, _int(m['id']), eff, hit, full);
+      await s.query(
+        'UPDATE channel_patches SET rolled_back = false, superseded = false '
+        'WHERE id = @id',
+        {'id': id},
+      );
+    }
     // Only patches of the incoming patch's own release: numbers and platforms
     // mean something per release, and a channel can carry several live
     // releases. A patch with no artifacts has an empty platform set and so
@@ -2332,48 +2422,73 @@ class Repository {
   }) async {
     try {
       return await _db.tx((s) async {
+        await _lockPatch(s, patchId);
         final full = await _patchPlatformsIn(s, patchId);
-        for (final MapEntry(key: id, value: guard) in expected.entries) {
-          final cur = await s.query(
-            'SELECT platforms FROM channel_patches WHERE id = @id '
-            'AND channel_id = @c AND patch_id = @p AND status = @s',
-            {
-              'id': id,
-              'c': channelId,
-              'p': patchId,
-              's': ChannelPatchStatus.active.name,
-            },
-          );
-          if (cur.isEmpty) throw _RolloutRace();
-          final eff = _platformSet(cur.first['platforms']) ?? full;
-          final hit = platforms.isEmpty ? eff : eff.intersection(platforms);
-          final rowId = await _splitRow(s, id, eff, hit, full);
-          final done = await s.query(
-            'UPDATE channel_patches SET rollout = @r, rollout_bps = @b, '
-            'rollout_schedule = @sch '
-            'WHERE id = @id AND status = @s '
-            '${guard.stored == null ? 'AND rollout_schedule IS NULL ' : 'AND rollout_schedule = @exp '}'
-            '${guard.before == null ? '' : 'AND now() < @before '}'
-            '${guard.stored != null ? '' : 'AND (CASE WHEN rollout_bps IS NOT NULL '
-                      'AND rollout_bps / 100 = rollout THEN rollout_bps '
-                      'ELSE rollout * 100 END) <= @b '}'
-            'RETURNING id',
-            {
-              'r': rolloutBps ~/ 100,
-              'b': rolloutBps,
-              'sch': schedule?.toStored(),
-              'id': rowId,
-              's': ChannelPatchStatus.active.name,
-              if (guard.stored != null) 'exp': guard.stored,
-              if (guard.before != null) 'before': guard.before!.toUtc(),
-            },
-          );
-          if (done.isEmpty) throw _RolloutRace();
-        }
+        await _raiseIn(
+          s,
+          channelId,
+          patchId,
+          rolloutBps,
+          platforms,
+          schedule,
+          expected,
+          full,
+        );
         return true;
       });
     } on _RolloutRace {
       return false;
+    }
+  }
+
+  /// The writes of [setRolloutPlatforms], inside transaction [s]; throws
+  /// [_RolloutRace] when a guard fails.
+  Future<void> _raiseIn(
+    DbSession s,
+    int channelId,
+    int patchId,
+    int rolloutBps,
+    Set<String> platforms,
+    RolloutSchedule? schedule,
+    Map<int, ({String? stored, DateTime? before})> expected,
+    Set<String> full,
+  ) async {
+    for (final MapEntry(key: id, value: guard) in expected.entries) {
+      final cur = await s.query(
+        'SELECT platforms FROM channel_patches WHERE id = @id '
+        'AND channel_id = @c AND patch_id = @p AND status = @s',
+        {
+          'id': id,
+          'c': channelId,
+          'p': patchId,
+          's': ChannelPatchStatus.active.name,
+        },
+      );
+      if (cur.isEmpty) throw _RolloutRace();
+      final eff = _platformSet(cur.first['platforms']) ?? full;
+      final hit = platforms.isEmpty ? eff : eff.intersection(platforms);
+      final rowId = await _splitRow(s, id, eff, hit, full);
+      final done = await s.query(
+        'UPDATE channel_patches SET rollout = @r, rollout_bps = @b, '
+        'rollout_schedule = @sch '
+        'WHERE id = @id AND status = @s '
+        '${guard.stored == null ? 'AND rollout_schedule IS NULL ' : 'AND rollout_schedule = @exp '}'
+        '${guard.before == null ? '' : 'AND now() < @before '}'
+        '${guard.stored != null ? '' : 'AND (CASE WHEN rollout_bps IS NOT NULL '
+                  'AND rollout_bps / 100 = rollout THEN rollout_bps '
+                  'ELSE rollout * 100 END) <= @b '}'
+        'RETURNING id',
+        {
+          'r': rolloutBps ~/ 100,
+          'b': rolloutBps,
+          'sch': schedule?.toStored(),
+          'id': rowId,
+          's': ChannelPatchStatus.active.name,
+          if (guard.stored != null) 'exp': guard.stored,
+          if (guard.before != null) 'before': guard.before!.toUtc(),
+        },
+      );
+      if (done.isEmpty) throw _RolloutRace();
     }
   }
 
@@ -2442,6 +2557,7 @@ class Repository {
     int patchId, {
     Set<String>? platforms,
   }) => _db.tx((s) async {
+    await _lockPatch(s, patchId);
     final full = await _patchPlatformsIn(s, patchId);
     if (platforms != null &&
         platforms.isNotEmpty &&
@@ -2534,6 +2650,7 @@ class Repository {
     int channelId,
     int patchId,
   ) => _db.tx((s) async {
+    await _lockPatch(s, patchId);
     final won = await s.query(
       'UPDATE channel_patches SET status = @w, withdrawn_at = now(), '
       'rolled_back = true WHERE channel_id = @c AND patch_id = @p '

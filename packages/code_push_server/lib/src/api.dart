@@ -1737,8 +1737,9 @@ class Api {
   /// the same thing on every row: the role the request asked to end at.
   void _noteRequestedGrant(Request req, String? email) {
     final role = req.url.queryParameters['role'];
-    _audit(req)
-        ?.note(target: email, detail: {if (role != null) 'role_after': role});
+    _audit(
+      req,
+    )?.note(target: email, detail: {if (role != null) 'role_after': role});
   }
 
   /// Authorizes the caller for [appId] via org membership or collaboration.
@@ -1883,9 +1884,9 @@ class Api {
     final orgId = await repo.appOrgId(appId);
     final app = orgId == null
         ? null
-        : (await repo.apps(orgIds: [orgId]))
-              .where((a) => a.appId == appId)
-              .firstOrNull;
+        : (await repo.apps(
+            orgIds: [orgId],
+          )).where((a) => a.appId == appId).firstOrNull;
     if (app == null) throw notFound('App not found');
     return _json(await _appMetadata(app));
   }
@@ -1929,9 +1930,9 @@ class Api {
   }
 
   Future<Response> _getApps(Request req) async {
-    final orgIds = (await repo.memberships(_uid(req)))
-        .map((m) => m.orgId)
-        .toList();
+    final orgIds = (await repo.memberships(
+      _uid(req),
+    )).map((m) => m.orgId).toList();
     final apps = await repo.apps(orgIds: orgIds);
     final out = <Map<String, Object?>>[
       for (final a in apps) await _appMetadata(a),
@@ -2081,10 +2082,6 @@ class Api {
     return _json({'id': p.id, 'number': p.number, 'notes': p.notes});
   }
 
-  /// `PATCH /api/v1/apps/{appId}/patches/{patchId}` with `{"notes": "..."}`.
-  ///
-  /// Same null-means-unchanged / empty-means-clear semantics as the release
-  /// endpoint. Returns the patch so a caller can confirm what was stored.
   /// The platforms a request body's `platforms` names, checked against what
   /// [patch] carries; null when it names none (every platform of the patch).
   /// A platform the patch has no artifacts for is a 400: there is nothing of
@@ -2120,6 +2117,10 @@ class Api {
     return named;
   }
 
+  /// `PATCH /api/v1/apps/{appId}/patches/{patchId}` with `{"notes": "..."}`.
+  ///
+  /// Same null-means-unchanged / empty-means-clear semantics as the release
+  /// endpoint. Returns the patch so a caller can confirm what was stored.
   /// Upstream's release-scoped rollback. It names no channel, so it rolls the
   /// patch back everywhere ([Repository.rollbackAndRestore], one transaction):
   /// on each channel where it is active it is withdrawn and the prior patch is
@@ -3001,10 +3002,9 @@ class Api {
 
   /// When the timed rollout on [row] next steps up, or null for a fixed or
   /// finished one: the instant a write that read the current step must beat.
-  DateTime? _nextStepOf(ChannelPatchRow row) =>
-      RolloutSchedule.tryParse(row.rolloutSchedule)
-          ?.positionAt(rolloutClock())
-          .nextStepAt;
+  DateTime? _nextStepOf(ChannelPatchRow row) => RolloutSchedule.tryParse(
+    row.rolloutSchedule,
+  )?.positionAt(rolloutClock()).nextStepAt;
 
   /// The timed rollout schedule a request body asks for, or null when it has
   /// no `rollout_steps`. A body that sets the weekend pause or zone without
@@ -3108,6 +3108,19 @@ class Api {
       throw conflict(
         'Patch ${patch.number} is on no channel${requested == null ? '' : ' for ${(requested.toList()..sort()).join(', ')}'}, '
         'so it has no rollout to raise. Promote it first.',
+      );
+    }
+    // Naming a platform with no live row on the channel is a 409, not a
+    // silent success for the others.
+    final served = {for (final r in rows) ...(r.platforms ?? full)};
+    final notLive = requested == null
+        ? const <String>{}
+        : requested.difference(served);
+    if (notLive.isNotEmpty) {
+      throw conflict(
+        'Patch ${patch.number} is not live on ${channel.name} for '
+        '${(notLive.toList()..sort()).join(', ')}, so it has no rollout to '
+        'raise there. Promote it first.',
       );
     }
     _audit(req)?.note(track: channel.name);
@@ -3355,6 +3368,9 @@ class Api {
     // rows for it: it is refused with 409 below what is in force, and
     // otherwise changes the one row in place.
     final requested = await _requestedPlatforms(patch, body);
+    if (requested != null) {
+      _audit(req)?.note(detail: {'platforms': requested.toList()..sort()});
+    }
     final full = await repo.patchPlatforms(patchId);
     final target = requested ?? full;
     final liveRows = await repo.activeChannelRowsForPatch(channelId, patchId);
@@ -3365,44 +3381,69 @@ class Api {
     // Platforms of the request no active row of the patch serves yet.
     final covered = {for (final r in liveRows) ...(r.platforms ?? full)};
     final uncovered = target.difference(covered);
-    if (overlapping.isNotEmpty) {
-      for (final row in overlapping) {
-        final floor = await _rolloutFloor(row);
-        if (rolloutBps < floor) {
-          throw conflict(
-            'Patch ${patch.number} is already live on ${channel.name} at '
-            '${percentageOf(floor)}% of devices, and a rollout can only be '
-            'raised.',
-          );
-        }
+    for (final row in overlapping) {
+      final floor = await _rolloutFloor(row);
+      if (rolloutBps < floor) {
+        throw conflict(
+          'Patch ${patch.number} is already live on ${channel.name} at '
+          '${percentageOf(floor)}% of devices, and a rollout can only be '
+          'raised.',
+        );
       }
-      if (!await repo.setRolloutPlatforms(
+    }
+    // A row already at this percentage, on a fixed rollout, needs no write.
+    final writes = [
+      for (final row in overlapping)
+        if (schedule != null ||
+            rolloutBps > row.rolloutBps ||
+            row.rolloutSchedule != null)
+          row,
+    ];
+    final raise = {
+      for (final row in writes)
+        row.id: (stored: row.rolloutSchedule, before: _nextStepOf(row)),
+    };
+    // What to promote beside the raise. A patch live nowhere is promoted whole.
+    // With `platforms`, the named ones it is not live for. Without, a live
+    // patch is raised, plus any platform it was rolled back for: promoting
+    // again brings that back (see [Repository.promote]).
+    final Set<String>? promoteSet;
+    if (liveRows.isEmpty) {
+      promoteSet = requested ?? const <String>{};
+    } else if (requested != null) {
+      promoteSet = uncovered;
+    } else {
+      final rolledBack = await repo.rolledBackPlatforms(patchId);
+      promoteSet = uncovered.intersection(rolledBack);
+    }
+    final bool ok;
+    if (liveRows.isEmpty || promoteSet.isNotEmpty) {
+      ok = await repo.promote(
+        channelId,
+        patchId,
+        rolloutBps: rolloutBps,
+        schedule: schedule,
+        platforms: liveRows.isEmpty && requested == null ? null : promoteSet,
+        raise: raise,
+        raisePlatforms: target,
+      );
+    } else if (raise.isNotEmpty) {
+      ok = await repo.setRolloutPlatforms(
         channelId,
         patchId,
         rolloutBps,
         target,
         schedule: schedule,
-        expected: {
-          for (final row in overlapping)
-            row.id: (stored: row.rolloutSchedule, before: _nextStepOf(row)),
-        },
-      )) {
-        throw conflict(
-          'Patch ${patch.number} was changed on ${channel.name} by another '
-          'request, or its next rollout step applied, meanwhile. Check its '
-          'rollout and retry.',
-        );
-      }
+        expected: raise,
+      );
+    } else {
+      ok = true;
     }
-    // Without `platforms`, a patch already live is only raised, as ever. With
-    // it, the named platforms the patch is not live for are promoted.
-    if (liveRows.isEmpty || (requested != null && uncovered.isNotEmpty)) {
-      await repo.promote(
-        channelId,
-        patchId,
-        rolloutBps: rolloutBps,
-        schedule: schedule,
-        platforms: requested == null ? null : uncovered,
+    if (!ok) {
+      throw conflict(
+        'Patch ${patch.number} was changed on ${channel.name} by another '
+        'request, or its next rollout step applied, meanwhile. Check its '
+        'rollout and retry.',
       );
     }
     return Response(HttpStatus.noContent);

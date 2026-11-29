@@ -4744,6 +4744,166 @@ void main() {
       ];
       expect(after, [80, 80]);
     });
+
+    Future<int> rowsOf(int id) async => (await repo.db.query(
+      'SELECT id FROM channel_patches WHERE patch_id = @p',
+      {'p': id},
+    )).length;
+
+    test(
+      'promoting a rolled-back platform again makes it live, coherently',
+      () async {
+        final id = await make();
+        expect((await promote(id)).statusCode, HttpStatus.noContent);
+        expect(
+          (await rollback(id, platforms: ['ios'])).statusCode,
+          HttpStatus.ok,
+        );
+        expect(await offered('ios'), isNull);
+
+        expect(
+          (await promote(id, platforms: ['ios'])).statusCode,
+          HttpStatus.noContent,
+        );
+        // The device is offered the patch and is not told to revert it.
+        final c = await check('ios');
+        expect((c['patch'] as Map)['number'], 1);
+        expect(c['rolled_back_patch_numbers'], isEmpty);
+        expect(await offered('android'), 1);
+        expect(await repo.rolledBackPlatforms(id), isEmpty);
+        final p = await listed(id);
+        expect(p['is_rolled_back'], isFalse);
+        expect(p.keys, isNot(contains('rolled_back_platforms')));
+      },
+    );
+
+    test(
+      'promoting a fully rolled-back patch again brings back every platform',
+      () async {
+        final id = await make();
+        await promote(id);
+        expect((await rollback(id)).statusCode, HttpStatus.ok);
+        expect(await offered('android'), isNull);
+
+        // Without `platforms`: the whole patch.
+        expect((await promote(id)).statusCode, HttpStatus.noContent);
+        for (final platform in ['android', 'ios']) {
+          final c = await check(platform);
+          expect((c['patch'] as Map)['number'], 1);
+          expect(c['rolled_back_patch_numbers'], isEmpty);
+        }
+        expect(await repo.patchRolledBack(id), isFalse);
+      },
+    );
+
+    test(
+      'a promote without platforms revives only what was rolled back',
+      () async {
+        final id = await make();
+        await promote(id);
+        await rollback(id, platforms: ['ios']);
+        expect((await promote(id)).statusCode, HttpStatus.noContent);
+        expect(await offered('ios'), 1);
+        expect(await offered('android'), 1);
+        expect((await check('ios'))['rolled_back_patch_numbers'], isEmpty);
+      },
+    );
+
+    test(
+      'a rollout naming a platform that is not live is a 409 and splits nothing',
+      () async {
+        final id = await make();
+        await promote(id, platforms: ['android'], rollout: 10);
+        final rows = await rowsOf(id);
+        expect(
+          (await rollout(id, 50, platforms: ['ios'])).statusCode,
+          HttpStatus.conflict,
+        );
+        // One of the two not live: nothing is raised for the other either.
+        expect(
+          (await rollout(id, 50, platforms: ['android', 'ios'])).statusCode,
+          HttpStatus.conflict,
+        );
+        expect(await rowsOf(id), rows);
+        expect(
+          ((await listed(id))['deployments'] as List)
+              .single['rollout_percentage'],
+          10,
+        );
+      },
+    );
+
+    test('a request that changes nothing splits no row', () async {
+      final id = await make();
+      await promote(id, rollout: 50);
+      expect(await rowsOf(id), 1);
+      expect(
+        (await rollout(id, 50, platforms: ['ios'])).statusCode,
+        HttpStatus.noContent,
+      );
+      expect(
+        (await promote(id, platforms: ['ios'], rollout: 50)).statusCode,
+        HttpStatus.noContent,
+      );
+      expect(await rowsOf(id), 1);
+    });
+
+    test(
+      'a promote that raises a live platform and adds another is one write',
+      () async {
+        final id = await make();
+        await promote(id, platforms: ['android'], rollout: 10);
+        expect(
+          (await promote(
+            id,
+            platforms: ['android', 'ios'],
+            rollout: 60,
+          )).statusCode,
+          HttpStatus.noContent,
+        );
+        final percents = [
+          for (final d in (await listed(id))['deployments'] as List)
+            (d as Map)['rollout_percentage'],
+        ];
+        // One row per platform subset: the raised android row and the new ios one.
+        expect(percents, [60, 60]);
+        // Below the live floor: 409 and the ios platform is not added either.
+        final other = await make();
+        await promote(other, platforms: ['android'], rollout: 70);
+        expect(
+          (await promote(
+            other,
+            platforms: ['android', 'ios'],
+            rollout: 20,
+          )).statusCode,
+          HttpStatus.conflict,
+        );
+        expect(await offered('ios'), 1);
+      },
+    );
+
+    test('the promote audit row records the platforms', () async {
+      final id = await make();
+      await promote(id, platforms: ['ios']);
+      final audit = await repo.db.query(
+        "SELECT detail FROM audit_log WHERE action = 'patch.promote' "
+        'ORDER BY id DESC LIMIT 1',
+      );
+      final detail = jsonDecode(audit.single['detail']! as String) as Map;
+      expect(detail['platforms'], ['ios']);
+    });
+
+    test('a malformed platforms body on rollback is a 400', () async {
+      final id = await make();
+      await promote(id);
+      final r = await send(
+        'POST',
+        '${patchBase(id)}/rollback',
+        bearer: _bootstrapKey,
+        json: {'platforms': 'ios'},
+      );
+      expect(r.statusCode, HttpStatus.badRequest);
+    });
   });
 
   // Rolling back the newest patch puts devices back on the previous one, as the
