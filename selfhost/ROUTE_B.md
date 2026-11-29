@@ -680,7 +680,11 @@ since #291; a block body that returns nothing adds none.
 
 **Not covered.** `StreamController.addStream` and any other SDK or package code
 that calls `then` on a future it was given are not reported: the analyzer sees only
-the body's own spelling. A patch can still reach a missing `then` that way, in a
+the body's own spelling. Nor is a callback passed to a function value whose tear-off
+is outside the patch: a function-typed parameter (`w(() => t)`), or a field unchanged
+code assigned (`late final w = f.whenComplete`) when only a method calling it changes;
+the tear-off is reported where it is written, so the patch carries no entry for it.
+A patch can still reach a missing `then` that way, in a
 release that did not compile `then` on a subtype (cut before #291).
 
 A cell below 24 cannot see any of this, so the CLI refuses its patches (unless

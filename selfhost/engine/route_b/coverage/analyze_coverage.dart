@@ -397,12 +397,14 @@ import 'package:kernel/type_environment.dart';
 /// `async` closure reports `receiverClass` `_Future`; any other callback
 /// reports what its function type returns, as an `await` of that type would
 /// (`() => ticker` names `TickerFuture`; `FutureOr`, `dynamic` and `void`
-/// report with no receiver), as does any other non-interface type or a bare `Function`. The handler
-/// of `Future.onError` is a callback too. A tear-off of any of these members
-/// (`final w = f.whenComplete; w(() => t)`) reports with no receiver, since the
-/// call that passes the callback cannot be followed. Still NOT reported:
-/// `StreamController.addStream` and any other SDK or package code that calls
-/// `then` on a future it was given.
+/// report with no receiver), as does any other non-interface type or a bare
+/// `Function`. The handler of `Future.onError` is a callback too. A tear-off of
+/// any of these members (`final w = f.whenComplete; w(() => t)`) reports with
+/// no receiver, since the call that passes the callback cannot be followed.
+/// Still NOT reported: `StreamController.addStream`, any other SDK or package
+/// code that calls `then` on a future it was given, and a callback passed to a
+/// function value whose tear-off is outside the patch (a function-typed
+/// parameter, or a field the unchanged code assigned).
 const analysisVersion = 26;
 
 /// How the VM names a member of a given kind. ONE place, so no caller has to
