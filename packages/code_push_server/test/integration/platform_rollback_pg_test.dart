@@ -100,7 +100,7 @@ void main() {
           b
               .promote(beta.id, p.id, platforms: {'android'})
               .then((_) => 'ok')
-              .catchError((_) => 'refused'),
+              .onError<RolledBackElsewhere>((_, _) => 'refused'),
         ]);
         expect(results, hasLength(2));
         expect(await a.activeChannelRowsForPatch(stable.id, p.id), isEmpty);

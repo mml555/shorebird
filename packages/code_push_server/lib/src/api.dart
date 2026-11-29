@@ -3436,8 +3436,8 @@ class Api {
         throw conflict(
           'Patch ${patch.number} is rolled back on $where, so it cannot be '
           'promoted on ${channel.name}: its assets are withheld wherever a '
-          'channel has it rolled back, and a rolled-back patch is never '
-          'revived by a promote. Publish a new patch.',
+          'channel has it rolled back, and a promote cannot revive a '
+          'platform rolled back on another channel. Publish a new patch.',
         );
       }
     } else if (raise.isNotEmpty) {
