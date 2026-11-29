@@ -260,7 +260,7 @@ android_release_patch() {
   #
   # Keeping the flag would make this gate weaker than the shipping path, which
   # is the opposite of what it is for.
-  "$SHOREBIRD_ROOT/bin/shorebird" release android --no-confirm --artifact=apk \
+  "$SHOREBIRD_ROOT/bin/shorebird" release android --no-confirm --artifact=apk --no-patch-signing \
     --flutter-version="$FLREV" || return 1
   local rel; rel="$(app_release_version)"
   [[ -n "$rel" ]] || { echo "could not read version: from $APP_DIR/pubspec.yaml" >&2; return 1; }
@@ -568,7 +568,7 @@ ios_release_patch() {
 
   # DEFAULT --dd-max-bytes on purpose: the DdSupport probe must auto-disable
   # DD on a vanilla-Dart engine. Passing 0 here would mask a broken probe.
-  "$SHOREBIRD_ROOT/bin/shorebird" release ios --no-confirm --verbose \
+  "$SHOREBIRD_ROOT/bin/shorebird" release ios --no-confirm --verbose --no-patch-signing \
     ${AIRGAP_IOS_EXPORT_ARGS:---export-method development} \
     --flutter-version="$FLREV" || return 1
   # No DD artifacts may exist (probe must have disabled the pass).

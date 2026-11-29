@@ -1865,23 +1865,70 @@ Did you mean --release-version=1.0.0+1?''',
           },
         );
 
-        group('unsigned releases warn whenever no key is provided', () {
+        group('a self-hosted release with no key is refused', () {
+          Future<void> expectUnsignedRefusal() async {
+            await expectLater(run, exitsWithCode(ExitCode.usage));
+            verify(
+              () => logger.err(selfHostedUnsignedReleaseMessage),
+            ).called(1);
+            verifyNever(() => logger.warn(unsignedWarning));
+          }
+
           test('when patch_verification is OMITTED', () async {
-            // The case the previous condition left silent, and the most common
-            // one. Strict-without-a-key skips verification outright, so this
-            // release verifies nothing either.
             withYaml(null);
             withKey(path: false);
-            await run();
-            verify(() => logger.warn(unsignedWarning)).called(1);
+            await expectUnsignedRefusal();
           });
 
           test('when patch_verification is strict', () async {
             withYaml(PatchVerification.strict);
             withKey(path: false);
-            await run();
-            verify(() => logger.warn(unsignedWarning)).called(1);
+            await expectUnsignedRefusal();
           });
+
+          test('before anything is built or created', () async {
+            withYaml(null);
+            withKey(path: false);
+            await expectLater(
+              () => runWithOverrides(command.run),
+              exitsWithCode(ExitCode.usage),
+            );
+            verifyNever(() => releaser.buildReleaseArtifacts());
+          });
+
+          test('and the message says how to fix it', () {
+            expect(
+              selfHostedUnsignedReleaseMessage,
+              allOf(
+                contains('--public-key-path'),
+                contains('--public-key-cmd'),
+                contains('--private-key-path'),
+                contains('--sign-cmd'),
+                contains('--no-patch-signing'),
+              ),
+            );
+          });
+
+          test('unless --no-patch-signing is passed', () async {
+            withYaml(null);
+            withKey(path: false);
+            when(
+              () => argResults[CommonArguments.patchSigningArg.name],
+            ).thenReturn(false);
+            await run();
+            verifyNever(() => logger.err(any()));
+          });
+        });
+
+        test('a Shorebird-hosted release with no key is not refused', () async {
+          when(
+            () => shorebirdEnv.hostedEnvironment,
+          ).thenReturn(productionEnvironment);
+          withYaml(null);
+          withKey(path: false);
+          await run();
+          verifyNever(() => logger.err(any()));
+          verifyNever(() => logger.warn(unsignedWarning));
         });
 
         group('no warning when a key IS provided', () {

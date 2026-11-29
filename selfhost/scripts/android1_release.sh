@@ -102,7 +102,7 @@ echo "  pubspec version: $(grep '^version:' "$APP/pubspec.yaml")"
 echo "  FLUTTER_VER=${FLUTTER_VER:-<pinned selector>}"
 set +e
 ( cd "$APP" && SHOREBIRD_HOSTED_URL="$BASE" SHOREBIRD_TOKEN="$API_KEY" \
-  "$SB" release android --artifact apk --no-confirm ${FLUTTER_VER:+--flutter-version=$FLUTTER_VER} ) \
+  "$SB" release android --artifact apk --no-confirm --no-patch-signing ${FLUTTER_VER:+--flutter-version=$FLUTTER_VER} ) \
   > "$WORK/release.log" 2>&1
 RC=$?
 set -e

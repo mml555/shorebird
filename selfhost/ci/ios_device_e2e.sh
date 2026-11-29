@@ -468,7 +468,11 @@ make_release() { # V | W, extra release flags
   # records a Podfile.lock hash (a plugin-less app has no Podfile at all).
   perl -0pi -e 's/^dependencies:\n/dependencies:\n  e2e_plugin_a:\n    path: ..\/e2e_plugin_a\n/m' "$dir/pubspec.yaml"
   grep -q "PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE;" "$dir/ios/Runner.xcodeproj/project.pbxproj" || die "the project's bundle id is not $BUNDLE"
-  (cd "$dir" && cli "release_$name" "$SB" release ios --no-codesign --no-confirm "$@")
+  # A self-hosted release with no key is refused, so one that is not given a
+  # key says it ships unsigned.
+  local sign_args=(--no-patch-signing)
+  (( $# > 0 )) && sign_args=()
+  (cd "$dir" && cli "release_$name" "$SB" release ios --no-codesign --no-confirm ${sign_args[@]+"${sign_args[@]}"} "$@")
   app_b=$(find "$dir/build/ios/archive" -name Runner.app -path '*Products/Applications*' | head -1)
   [[ -n $app_b ]] || die "no Runner.app in the $name archive"
   IOS_DEVICE_UDID=$UDID "$CLI/packages/code_push_server/tool/ios_resign.sh" "$app_b" "$IDENTITY" "$PROFILE" "$TEAM" "$BUNDLE" >"$WORK/resign_$name.log" 2>&1 ||
@@ -567,7 +571,7 @@ if [[ $PHASE == install ]]; then
   # A throwaway release of the V project, so (i) publishes somewhere that is
   # neither V nor W and their patch numbering stays clean.
   perl -pi -e "s/^version: .*/version: $VER_T/" "$APPV/pubspec.yaml"
-  (cd "$APPV" && cli release_throwaway "$SB" release ios --no-codesign --no-confirm)
+  (cd "$APPV" && cli release_throwaway "$SB" release ios --no-codesign --no-confirm --no-patch-signing)
   perl -pi -e "s/^version: .*/version: $VER_V/" "$APPV/pubspec.yaml"
   expect_equal "$(server_releases)" "$VER_V $VER_W $VER_T" "the releases on the server"
   delegate=$APPV/ios/Runner/AppDelegate.swift

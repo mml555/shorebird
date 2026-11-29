@@ -369,7 +369,7 @@ note "release version          : $BASE_VERSION"
 # where $BASE_VERSION was read from in the first place.
 rc1=0
 run_in "$APP_DIR" "arm 1 — release, NO --json" "$NOTTY_LOG" \
-  release android --no-confirm || rc1=$?
+  release android --no-confirm --no-patch-signing || rc1=$?
 if [[ "$rc1" -ne 0 ]]; then
   note "arm 1 release FAILED (exit $rc1)"; fail_count=$((fail_count + 1))
 else

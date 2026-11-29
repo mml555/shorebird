@@ -406,6 +406,87 @@ void main() {
         );
       });
 
+      group('on a self-hosted server', () {
+        setUp(() {
+          when(() => shorebirdEnv.hostedEnvironment).thenReturn(null);
+        });
+
+        test('refuses a release with no key, before any fetch', () async {
+          when(
+            () => argResults[CommonArguments.patchSigningArg.name],
+          ).thenReturn(true);
+
+          await expectLater(
+            () => runWithOverrides(releaser.resolvePatchSigningKey),
+            exitsWithCode(ExitCode.usage),
+          );
+
+          verify(() => logger.err(selfHostedUnsignedReleaseMessage)).called(1);
+          expect(releaser.signing, isNull);
+          verifyNever(
+            () =>
+                codePushClientWrapper.getSigningKey(appId: any(named: 'appId')),
+          );
+        });
+
+        test('says how to fix the refusal', () {
+          expect(
+            selfHostedUnsignedReleaseMessage,
+            allOf(
+              contains('--public-key-path'),
+              contains('--public-key-cmd'),
+              contains('--private-key-path'),
+              contains('--sign-cmd'),
+              contains('--no-patch-signing'),
+            ),
+          );
+        });
+
+        test('builds unsigned with --no-patch-signing', () async {
+          when(
+            () => argResults[CommonArguments.patchSigningArg.name],
+          ).thenReturn(false);
+
+          final key = await runWithOverrides(releaser.resolvePatchSigningKey);
+
+          expect(key, isNull);
+          expect(
+            releaser.signing,
+            equals(
+              const ArtifactSigningRequest(mode: ReleaseSigningMode.unsigned),
+            ),
+          );
+          verifyNever(() => logger.err(any()));
+        });
+
+        test('embeds the customer key', () async {
+          when(
+            () => argResults[CommonArguments.patchSigningArg.name],
+          ).thenReturn(true);
+          final publicKeyFile = File(p.join(projectRoot.path, 'public.pem'))
+            ..writeAsStringSync('customer-pem');
+          when(
+            () => argResults[CommonArguments.publicKeyArg.name],
+          ).thenReturn(publicKeyFile.path);
+          when(
+            () => codeSigner.canonicalPublicKeyPem('customer-pem'),
+          ).thenReturn('customer-pem');
+          when(
+            () => codeSigner.base64PublicKeyFromPem('customer-pem'),
+          ).thenReturn('Y3VzdG9tZXI=');
+
+          final key = await runWithOverrides(releaser.resolvePatchSigningKey);
+
+          expect(key, equals('Y3VzdG9tZXI='));
+          expect(
+            releaser.signing,
+            equals(
+              const ArtifactSigningRequest(mode: ReleaseSigningMode.customer),
+            ),
+          );
+        });
+      });
+
       test('embeds the customer key from --public-key-path', () async {
         final publicKeyFile = File(p.join(projectRoot.path, 'public.pem'))
           ..writeAsStringSync('customer-pem');

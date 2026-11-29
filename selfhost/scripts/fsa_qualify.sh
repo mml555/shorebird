@@ -46,7 +46,7 @@ run_release(){
   local name=$1; shift
   set +e
   ( cd "$APP" && env "$@" SHOREBIRD_TOKEN="$KEY" \
-      "$SB" release android --artifact apk --no-confirm ) > "$WORK/$name.log" 2>&1
+      "$SB" release android --artifact apk --no-confirm --no-patch-signing ) > "$WORK/$name.log" 2>&1
   echo $? > "$WORK/$name.rc"
   set -e
   # NOT `ls -t ... | head -1`: under `pipefail` the head closing early gives ls

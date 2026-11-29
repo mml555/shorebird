@@ -52,5 +52,5 @@ echo "== releasing from LINUX so libapp.so comes from OUR gen_snapshot =="
 # --no-tree-shake-icons is REQUIRED on a self-built engine: icon tree shaking runs
 # const_finder, a kernel snapshot stamped with the SDK hash of whatever Dart built
 # it, so ours fails with "Invalid SDK hash".
-nice -n 10 shorebird release android --no-confirm --artifact=apk \
+nice -n 10 shorebird release android --no-confirm --artifact=apk --no-patch-signing \
   --flutter-version="$FLREV" -- --no-tree-shake-icons 2>&1 | tail -25

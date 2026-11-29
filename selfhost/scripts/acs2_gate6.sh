@@ -115,7 +115,7 @@ step "3. shorebird release android --artifact apk, against the new cell"
 BEFORE=$(wc -l < "$REQ")
 set +e
 ( cd "$APP" && SHOREBIRD_ARTIFACT_ORIGIN="$ORIGIN" SHOREBIRD_HOSTED_URL="$BASE" \
-  SHOREBIRD_TOKEN="$API_KEY" "$SB" release android --artifact apk --no-confirm ) \
+  SHOREBIRD_TOKEN="$API_KEY" "$SB" release android --artifact apk --no-confirm --no-patch-signing ) \
   > "$WORK/release.log" 2>&1
 RC=$?
 set -e

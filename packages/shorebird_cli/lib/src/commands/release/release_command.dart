@@ -810,19 +810,14 @@ Use patch_verification: strict.''',
 
     // A self-hosted control plane has no Shorebird-managed signing key to
     // embed (see Releaser.resolvePatchSigningKey), so without a key of the
-    // user's own the release verifies nothing: Strict without a public key
-    // skips verification outright. Say so, with the security consequence
-    // rather than the config interaction.
+    // user's own the release verifies nothing. Refuse it here, before the
+    // build, rather than after: --no-patch-signing is the explicit way to
+    // ship unsigned.
     if (!hasPublicKey &&
         shorebirdEnv.hostedEnvironment == null &&
         results.patchSigningEnabled) {
-      logger.warn(
-        'No patch public key was provided. Patches for this release will not '
-        'be cryptographically verified on the device.\n'
-        'To enable verification, provide '
-        '--${CommonArguments.publicKeyArg.name} or '
-        '--${CommonArguments.publicKeyCmd.name}.',
-      );
+      logger.err(selfHostedUnsignedReleaseMessage);
+      throw ProcessExit(ExitCode.usage.code);
     }
     if (hasPublicKey && !results.patchSigningEnabled) {
       usageException(

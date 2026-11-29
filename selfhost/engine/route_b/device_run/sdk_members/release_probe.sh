@@ -30,7 +30,7 @@ cp "$R/gen/main_release.dart" "$APP/lib/main.dart"
 cd "$APP"
 "$FLUTTER" pub get > "$R/logs/pubget.log" 2>&1 || die "pub get"
 "$FLUTTER" analyze --no-fatal-infos --no-fatal-warnings lib > "$R/logs/analyze.log" 2>&1 || { head -30 "$R/logs/analyze.log"; die "analyze"; }
-nice -n 10 "$SB" release ios --no-codesign --no-confirm -v > "$R/logs/release.log" 2>&1; rc=$?
+nice -n 10 "$SB" release ios --no-codesign --no-confirm --no-patch-signing -v > "$R/logs/release.log" 2>&1; rc=$?
 echo "release exit=$rc"; tail -4 "$R/logs/release.log" | cut -c1-200
 [ $rc = 0 ] || die "shorebird release"
 if [ -n "${KEPT_GATE:-}" ]; then

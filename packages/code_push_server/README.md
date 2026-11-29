@@ -40,8 +40,8 @@ export SHOREBIRD_HOSTED_URL=<the URL setup.sh printed>
 export SHOREBIRD_TOKEN=<the API key setup.sh printed>
 shorebird init          # add `base_url: <that URL>` to shorebird.yaml
                         # (shorebird is this fork's CLI: see GETTING_STARTED.md)
-shorebird release android
-shorebird patch android
+shorebird release android --public-key-path public.pem   # or --no-patch-signing
+shorebird patch android --public-key-path public.pem --private-key-path private.pem
 ```
 
 Stop it with `./setup.sh --down`.

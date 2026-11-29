@@ -72,7 +72,7 @@ echo "app_id=$APPID  base_url=$BASE"
 
 say "release ($PLATFORM)"
 if [ "$PLATFORM" = android ]; then
-  yes | shorebird release android --artifact apk --target-platform android-arm64 2>&1 | grep -E "Published Release|error|Error" | head -3 || true
+  yes | shorebird release android --artifact apk --no-patch-signing --target-platform android-arm64 2>&1 | grep -E "Published Release|error|Error" | head -3 || true
   APK="$APP_DIR/build/app/outputs/flutter-apk/app-release.apk"
   adb -s "$DEVICE" uninstall "$PKG" >/dev/null 2>&1 || true
   adb -s "$DEVICE" install "$APK" | tail -1
@@ -86,7 +86,7 @@ else
   # Only IOS_PROFILE is required now — team + bundle are read from the profile,
   # and the identity is auto-selected if there's exactly one (else set IOS_IDENTITY).
   : "${IOS_PROFILE:?set IOS_PROFILE to a .mobileprovision path that includes this device}"
-  yes | shorebird release ios --no-codesign 2>&1 | grep -E "Published Release|error|Error|Reason" | head -5 || true
+  yes | shorebird release ios --no-codesign --no-patch-signing 2>&1 | grep -E "Published Release|error|Error|Reason" | head -5 || true
   APP_BUNDLE=$(find "$APP_DIR/build/ios/archive" -name "Runner.app" -path "*Products/Applications*" 2>/dev/null | head -1)
   echo "app bundle: $APP_BUNDLE"
   IOS_DEVICE_UDID="$DEVICE" "$(dirname "$0")/ios_resign.sh" "$APP_BUNDLE" "${IOS_IDENTITY:-}" "$IOS_PROFILE"

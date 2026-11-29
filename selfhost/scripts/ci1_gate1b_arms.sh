@@ -60,13 +60,13 @@ step "1 - CONFIRMATION: is a mutation approved without an explicit flag?"
 # mutation proceeds. Measured here on its own version so nothing else can
 # explain the result.
 ver 2.0.0+1
-r=$(arm conf_noflag closed release android --artifact apk)
+r=$(arm conf_noflag closed release android --artifact apk --no-patch-signing)
 inv confirmation "conf_noflag" "$r" "stdin CLOSED, no --no-confirm: does it approve itself?"
 ver 2.1.0+1
-r=$(arm conf_flag closed release android --artifact apk --no-confirm)
+r=$(arm conf_flag closed release android --artifact apk --no-patch-signing --no-confirm)
 inv confirmation "conf_flag" "$r" "stdin CLOSED, --no-confirm: the candidate mechanism"
 ver 2.2.0+1
-r=$(arm conf_devnull devnull release android --artifact apk)
+r=$(arm conf_devnull devnull release android --artifact apk --no-patch-signing)
 inv confirmation "conf_devnull" "$r" "stdin=/dev/null, no flag: CONTRAST only"
 
 step "2 - SELECTION: the chooser, with ambiguity it cannot shortcut"

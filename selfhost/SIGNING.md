@@ -2,8 +2,9 @@
 
 # Patch signing: what verifies on the device, and what does not
 
-> **A self-hosted release is unsigned unless you pass your own public key.**
-> Without a key, the device accepts any patch the server serves it. Anyone who can
+> **A self-hosted release is refused unless you pass your own public key or
+> `--no-patch-signing`.** An unsigned release (`--no-patch-signing`) makes the
+> device accept any patch the server serves it. Anyone who can
 > publish a patch to your server, or answer the device's update check in its
 > place, can run code in your app. The server does not make up for this.
 
@@ -26,7 +27,8 @@ the [Evidence](#evidence) section at the end says what was checked and how.
    the key in a KMS or HSM and sign with `--sign-cmd`, so no copyable key file
    exists. If you lose the key you cannot patch the releases built with it (see
    [Keys: backup and rotation](#keys-backup-and-rotation)).
-4. Do not ignore the warning the CLI prints when no key is given.
+4. `--no-patch-signing` is for releases that must stay unsigned. Without a key or that
+   flag, `shorebird release` refuses before it builds.
 
 ## The three signing modes
 
@@ -46,9 +48,10 @@ field of the upload (parsed by `_parseSigning` in
 `packages/shorebird_cli/lib/src/commands/release/releaser.dart` decides:
 
 1. A key passed with `--public-key-path` or `--public-key-cmd`: **customer**.
-2. Otherwise, if `--no-patch-signing` was passed, **or**
-   `shorebirdEnv.hostedEnvironment == null`: **unsigned**, with no key embedded.
-3. Otherwise **managed**: it fetches the server's key and embeds it.
+2. Otherwise, if `--no-patch-signing` was passed: **unsigned**, with no key embedded.
+3. Otherwise, if `shorebirdEnv.hostedEnvironment == null` (a self-hosted server): the
+   release is **refused** with exit code 64 (`ExitCode.usage`), before the build.
+4. Otherwise **managed**: it fetches the server's key and embeds it.
 
 `hostedEnvironment` (in `shorebird_env.dart`) is null for a server named by
 `base_url` in `shorebird.yaml` or by `SHOREBIRD_HOSTED_URL` whose host is not one
@@ -56,8 +59,9 @@ of Shorebird's own. (With neither set the CLI talks to Shorebird's production
 server, not yours, and does pick managed. A server of yours reached under
 Shorebird's host name, through a proxy or DNS override, or with `--dev`, counts as
 Shorebird's.) So **on a self-hosted server the CLI never picks managed**, and a
-release is unsigned unless you pass a customer key. `assertArgsAreValid` in `release_command.dart` prints a warning in that case
-and carries on.
+release is refused unless you pass a customer key or `--no-patch-signing`.
+`assertArgsAreValid` in `release_command.dart` refuses it before the build, and
+`resolvePatchSigningKey` refuses it again as a backstop.
 
 The consequence: the server's managed-signing code (`PatchSigner` in
 `patch_signing.dart`, the `signing_keys` table, and the `PATCH_SIGNING_KEY_SECRET`
@@ -172,7 +176,7 @@ checked by `assertAbsentOrValidKeyPairOrCommands()` in
 
 | configuration | valid |
 |---|---|
-| nothing provided | yes; on a self-hosted server that means unsigned |
+| nothing provided | yes on Shorebird's hosted service (managed key); on a self-hosted server the release is refused unless `--no-patch-signing` |
 | `--public-key-path` + `--private-key-path` | yes, file-based |
 | `--public-key-cmd` + `--sign-cmd` | yes, command-based (a KMS or HSM goes here) |
 | `--public-key-path` + `--sign-cmd` | yes, mixed |
@@ -190,7 +194,8 @@ embedded. A patch signed with a different key than the release's is accepted,
 promoted and served, and every device refuses it. Use the same key files, and
 try a patch on a test device before rolling it out.
 
-`--no-patch-signing` builds an unsigned release and cannot be combined with a key.
+`--no-patch-signing` builds an unsigned release and cannot be combined with a key. On a
+self-hosted server it is the only way to release without a key.
 
 ## Keys: backup and rotation
 
