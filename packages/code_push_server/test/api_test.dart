@@ -4866,7 +4866,7 @@ void main() {
             (d as Map)['rollout_percentage'],
         ];
         // One row per platform subset: the raised android row and the new ios one.
-        expect(percents, [60, 60]);
+        expect(percents, [100, 100]);
         // Below the live floor: 409 and the ios platform is not added either.
         final other = await make();
         await promote(other, platforms: ['android'], rollout: 70);
