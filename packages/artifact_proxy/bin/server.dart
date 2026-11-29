@@ -16,7 +16,7 @@ Future<void> main() async {
           storageBaseUrl: Platform.environment['STORAGE_BASE_URL']!,
         )
       : artifactProxyHandler(client: client);
-  final ip = InternetAddress.anyIPv6;
+  final ip = bindAddressFromEnvironment(Platform.environment);
   final port = int.parse(Platform.environment['PORT'] ?? '8080');
 
   // Hot-reload is enabled when the DEBUG environment variable is set to true.

@@ -22,6 +22,10 @@ And then in a separate terminal:
 FLUTTER_STORAGE_BASE_URL=http://localhost:8080 flutter precache -a
 ```
 
+The server listens on every interface, port 8080, by default. `PORT` changes
+the port, and `BIND_ADDRESS` (an IP address such as `127.0.0.1`, not a host
+name) the address. Leave `BIND_ADDRESS` unset in Docker.
+
 You should use a separate checkout of Flutter when running this, so you don't
 poison the cache of your main Flutter checkout.
 

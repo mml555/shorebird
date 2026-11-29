@@ -44,6 +44,12 @@ into `.native/` and rewrites the container paths there, and it refuses to start 
 are left. `--overlay` and `--map` point it at an overlay and hash map other than the ones
 in this directory.
 
+`artifact_proxy` listens on `127.0.0.1` only here (`BIND_ADDRESS`; in Docker it stays on
+every interface inside the container network). `PROXY_PORT` (default 8081) moves its port.
+A job that can be hard-killed, such as a CI runner, sets `MIRROR_TTL=<seconds>`: the two
+processes then stop on their own after that long if `stop` never ran. It only stops the
+processes this `start` launched, checked the way `stop` checks them.
+
 ## Point the CLI at it
 
 The two source patches (`cache.dart` + `shorebird_process.dart`) that make the
