@@ -4455,14 +4455,11 @@ void main() {
   });
 
   // Upstream main after v1.6.149 (protocol sync #4409, then #4484, #4485 and
-  // #4487; unreleased, so no released CLI sends these) adds cross-platform
-  // patch linking fields (`link_key`, `git_sha`, `git_dirty`, `platform` on
-  // create-patch and `platforms` on rollback, rollout and promote). This server
-  // reads none of them: unknown fields are accepted and ignored. This group
-  // pins that current behavior; the create-patch response keys and the
-  // `platforms` handling below are meant to change when `platforms` and
-  // linking are implemented, and these tests change with them.
-  group('upstream main fields after 1.6.149 are tolerated', () {
+  // #4487; unreleased) adds cross-platform patch linking fields (`link_key`,
+  // `git_sha`, `git_dirty`, `platform` on create-patch). The link fields are
+  // accepted and ignored. `platforms` on rollback, rollout and promote is
+  // implemented (migration 25) and tested in 'per-platform lifecycle' below.
+  group('upstream main link fields after 1.6.149 are tolerated', () {
     late ({String appId, int releaseId, int channelId}) s;
 
     setUp(() async {
@@ -4497,95 +4494,255 @@ void main() {
       expect(first.keys, isNot(contains('link')));
     });
 
-    group('with platforms', () {
-      late int patchId;
+    // The 501 is thrown before the body is read, so this pins only that
+    // rollforward stays unsupported, not how `platforms` is treated.
+    test('rollforward still answers 501', () async {
+      final id = (await createPatch({}))['id'] as int;
+      final r = await send(
+        'POST',
+        '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+            '/patches/$id/rollforward',
+        bearer: _bootstrapKey,
+        json: {
+          'platforms': ['android'],
+        },
+      );
+      expect(r.statusCode, HttpStatus.notImplemented);
+    });
+  });
 
-      setUp(() async {
-        patchId = (await createPatch({}))['id'] as int;
-        await uploadPatchArtifact(s.appId, patchId);
-      });
+  // `platforms` on promote, rollout and rollback acts on those platforms of a
+  // patch that carries several (one `channel_patches` row per platform subset,
+  // migration 25). Omitted, it is every platform the patch carries.
+  group('per-platform lifecycle', () {
+    late ({String appId, int releaseId, int channelId}) s;
 
-      test('promote and rollout take the patch and ignore platforms', () async {
-        final promote = await send(
-          'POST',
-          '/api/v1/apps/${s.appId}/patches/promote',
-          bearer: _bootstrapKey,
-          json: {
-            'patch_id': patchId,
-            'channel_id': s.channelId,
-            'rollout_percentage': 10,
-            'platforms': ['android', 'ios'],
-          },
-        );
-        expect(promote.statusCode, HttpStatus.noContent);
-        final rollout = await send(
-          'PUT',
-          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
-              '/patches/$patchId/rollout',
-          bearer: _bootstrapKey,
-          json: {
-            'rollout_percentage': 50,
-            'platforms': ['android'],
-          },
-        );
-        expect(rollout.statusCode, HttpStatus.noContent);
-      });
+    setUp(() async {
+      s = await seedApp();
+    });
 
-      test('rollback of a multi-platform patch ignores platforms and rolls '
-          'back every platform', () async {
-        // A patch carrying android and ios artifacts, as this repo's CLI
-        // publishes for --platforms=android,ios.
-        await uploadPatchArtifact(s.appId, patchId, platform: 'ios');
+    String base() => '/api/v1/apps/${s.appId}';
+    String patchBase(int id) => '${base()}/releases/${s.releaseId}/patches/$id';
+
+    /// A ready patch with one artifact per platform, not yet promoted.
+    Future<int> make([
+      List<String> platforms = const ['android', 'ios'],
+    ]) async {
+      final p = await jsonOf(
         await send(
           'POST',
-          '/api/v1/apps/${s.appId}/patches/promote',
+          '${base()}/patches',
           bearer: _bootstrapKey,
-          json: {'patch_id': patchId, 'channel_id': s.channelId},
-        );
-        Future<Map<String, dynamic>> check(String platform) async => jsonOf(
-          await send(
-            'POST',
-            '/api/v1/patches/check',
-            json: {
-              'app_id': s.appId,
-              'release_version': '1.0.0',
-              'platform': platform,
-              'arch': 'aarch64',
-              'channel': 'stable',
-              'current_patch_number': 0,
-            },
-          ),
-        );
-        expect((await check('android'))['patch_available'], isTrue);
-        expect((await check('ios'))['patch_available'], isTrue);
+          json: {'release_id': s.releaseId},
+        ),
+      );
+      final id = p['id'] as int;
+      for (final platform in platforms) {
+        await uploadPatchArtifact(s.appId, id, platform: platform);
+      }
+      return id;
+    }
 
-        final r = await send(
+    Future<Response> promote(int id, {List<String>? platforms, num? rollout}) =>
+        send(
           'POST',
-          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
-              '/patches/$patchId/rollback',
+          '${base()}/patches/promote',
           bearer: _bootstrapKey,
           json: {
-            'platforms': ['ios'],
+            'patch_id': id,
+            'channel_id': s.channelId,
+            'rollout_percentage': ?rollout,
+            'platforms': ?platforms,
           },
         );
-        expect(r.statusCode, HttpStatus.ok);
-        expect((await jsonOf(r))['rolled_back'], isTrue);
-        // Naming ios did not spare android.
-        expect((await check('android'))['patch_available'], isFalse);
-        expect((await check('ios'))['patch_available'], isFalse);
-      });
 
-      // The 501 is thrown before the body is read, so this pins only that
-      // rollforward stays unsupported, not how `platforms` is treated.
-      test('rollforward still answers 501', () async {
-        final r = await send(
-          'POST',
-          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
-              '/patches/$patchId/rollforward',
+    Future<Response> rollout(int id, num pct, {List<String>? platforms}) =>
+        send(
+          'PUT',
+          '${patchBase(id)}/rollout',
           bearer: _bootstrapKey,
+          json: {'rollout_percentage': pct, 'platforms': ?platforms},
         );
-        expect(r.statusCode, HttpStatus.notImplemented);
-      });
+
+    Future<Response> rollback(int id, {List<String>? platforms}) => send(
+      'POST',
+      '${patchBase(id)}/rollback',
+      bearer: _bootstrapKey,
+      json: {'platforms': ?platforms},
+    );
+
+    Future<Map<String, dynamic>> check(String platform) async => jsonOf(
+      await send(
+        'POST',
+        '/api/v1/patches/check',
+        json: {
+          'app_id': s.appId,
+          'release_version': '1.0.0',
+          'platform': platform,
+          'arch': 'aarch64',
+          'channel': 'stable',
+          'current_patch_number': 0,
+        },
+      ),
+    );
+
+    Future<int?> offered(String platform) async =>
+        ((await check(platform))['patch'] as Map?)?['number'] as int?;
+
+    Future<Map<String, dynamic>> listed(int id) async {
+      final r = await jsonOf(
+        await send(
+          'GET',
+          '${base()}/releases/${s.releaseId}/patches',
+          bearer: _bootstrapKey,
+        ),
+      );
+      return (r['patches'] as List).cast<Map<String, dynamic>>().firstWhere(
+        (p) => p['id'] == id,
+      );
+    }
+
+    test('rolling back one platform leaves the others live', () async {
+      final id = await make();
+      expect((await promote(id)).statusCode, HttpStatus.noContent);
+      expect(await offered('android'), 1);
+      expect(await offered('ios'), 1);
+
+      final r = await rollback(id, platforms: ['ios']);
+      expect(r.statusCode, HttpStatus.ok);
+      final body = await jsonOf(r);
+      expect(body['rolled_back_platforms'], ['ios']);
+      expect(await offered('android'), 1);
+      expect(await offered('ios'), isNull);
+      // Only the ios device is told to revert.
+      expect((await check('ios'))['rolled_back_patch_numbers'], [1]);
+      expect((await check('android'))['rolled_back_patch_numbers'], isEmpty);
+      // Not rolled back as a whole until every platform is.
+      final p = await listed(id);
+      expect(p['is_rolled_back'], isFalse);
+      expect(p['rolled_back_platforms'], ['ios']);
+      // Again: nothing to do.
+      expect(
+        (await rollback(id, platforms: ['ios'])).statusCode,
+        HttpStatus.notModified,
+      );
+
+      // The rest, with no platforms.
+      expect((await rollback(id)).statusCode, HttpStatus.ok);
+      expect(await offered('android'), isNull);
+      final done = await listed(id);
+      expect(done['is_rolled_back'], isTrue);
+      expect(done['rolled_back_platforms'], ['android', 'ios']);
+      expect((await rollback(id)).statusCode, HttpStatus.notModified);
+    });
+
+    test('rolling back every platform by name is the whole patch', () async {
+      final id = await make();
+      await promote(id);
+      final r = await rollback(id, platforms: ['ios', 'android']);
+      expect(r.statusCode, HttpStatus.ok);
+      expect((await listed(id))['is_rolled_back'], isTrue);
+      expect(await offered('android'), isNull);
+    });
+
+    test('a platform the patch has no artifacts for is a 400', () async {
+      final id = await make(['android']);
+      await promote(id);
+      for (final call in [
+        () => rollback(id, platforms: ['ios']),
+        () => rollout(id, 50, platforms: ['ios']),
+        () => promote(id, platforms: ['ios']),
+        () => rollback(id, platforms: ['bogus']),
+      ]) {
+        expect((await call()).statusCode, HttpStatus.badRequest);
+      }
+      // Nothing changed.
+      expect(await offered('android'), 1);
+      expect((await listed(id))['rolled_back_platforms'], isNull);
+    });
+
+    test('rolling back one platform restores the prior patch for it', () async {
+      final p1 = await make();
+      await promote(p1);
+      final p2 = await make();
+      await promote(p2);
+      expect(await offered('ios'), 2);
+
+      final r = await jsonOf(await rollback(p2, platforms: ['ios']));
+      expect(r['restored'], [
+        {'patch_id': p1, 'number': 1, 'channel': 'stable', 'rollout': 100},
+      ]);
+      expect(await offered('ios'), 1);
+      // android was not rolled back and still has the newer patch.
+      expect(await offered('android'), 2);
+    });
+
+    test('promote with platforms promotes only those', () async {
+      final id = await make();
+      expect(
+        (await promote(id, platforms: ['android'])).statusCode,
+        HttpStatus.noContent,
+      );
+      expect(await offered('android'), 1);
+      expect(await offered('ios'), isNull);
+      expect(
+        (await promote(id, platforms: ['ios'], rollout: 100)).statusCode,
+        HttpStatus.noContent,
+      );
+      expect(await offered('ios'), 1);
+      final deployments = (await listed(id))['deployments'] as List;
+      expect(deployments.length, 2);
+      expect(
+        {for (final d in deployments) (d as Map)['platforms'].toString()},
+        {'[android]', '[ios]'},
+      );
+    });
+
+    test('a partial promote supersedes only patches it fully covers', () async {
+      final p1 = await make();
+      await promote(p1);
+      final p2 = await make();
+      await promote(p2, platforms: ['ios']);
+      // p1 also serves android, so it stays live there.
+      expect(await offered('android'), 1);
+      expect(await offered('ios'), 2);
+      expect((await listed(p1))['deployments'], [
+        isA<Map>().having((d) => d['status'], 'status', 'active'),
+      ]);
+    });
+
+    test('rollout with platforms changes only those', () async {
+      final id = await make();
+      await promote(id, rollout: 10);
+      expect(
+        (await rollout(id, 50, platforms: ['ios'])).statusCode,
+        HttpStatus.noContent,
+      );
+      final byPlatform = {
+        for (final d in (await listed(id))['deployments'] as List)
+          (d as Map)['platforms'].toString(): d['rollout_percentage'],
+      };
+      expect(byPlatform, {'[android]': 10, '[ios]': 50});
+    });
+
+    test('rollout checks every target floor before changing any', () async {
+      final id = await make();
+      await promote(id, rollout: 10);
+      await rollout(id, 50, platforms: ['ios']);
+      // 30 is above android's 10 but below ios's 50: nothing changes.
+      expect((await rollout(id, 30)).statusCode, HttpStatus.conflict);
+      final byPlatform = {
+        for (final d in (await listed(id))['deployments'] as List)
+          (d as Map)['platforms'].toString(): d['rollout_percentage'],
+      };
+      expect(byPlatform, {'[android]': 10, '[ios]': 50});
+      // Above both: both rise.
+      expect((await rollout(id, 80)).statusCode, HttpStatus.noContent);
+      final after = [
+        for (final d in (await listed(id))['deployments'] as List)
+          (d as Map)['rollout_percentage'],
+      ];
+      expect(after, [80, 80]);
     });
   });
 
@@ -7465,12 +7622,12 @@ class _RaisingRepo extends Repository {
   final int patchId;
 
   @override
-  Future<ChannelPatchRow?> activeChannelPatchForPatch(
+  Future<List<ChannelPatchRow>> activeChannelRowsForPatch(
     int channelId,
     int patchId,
   ) async {
-    final row = await super.activeChannelPatchForPatch(channelId, patchId);
+    final rows = await super.activeChannelRowsForPatch(channelId, patchId);
     if (patchId == this.patchId) await setRollout(channelId, patchId, 5000);
-    return row;
+    return rows;
   }
 }
