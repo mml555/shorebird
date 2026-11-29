@@ -963,7 +963,7 @@ void main() {
       });
 
       test(
-        'refreshes every platform\'s trace summary after the upload',
+      test("refreshes every platform's trace summary after the upload", () async {
         () async {
           var writes = 0;
           when(
