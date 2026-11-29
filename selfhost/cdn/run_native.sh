@@ -103,9 +103,18 @@ port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 # Stops what a pid file names, but only if it is still our binary: a stale pid
 # file (a reboot, a long-lived runner) must not kill an unrelated process.
+# `start` launches the binary by the state dir's path as it spelled it, which
+# it records in state_path, so a `stop` given the same dir another way (a
+# relative path, a symlink) still recognises the process.
 stop_one() {
-  local name="$1" pid="$2" i
-  [[ "$(ps -p "$pid" -o command= 2>/dev/null || true)" == "$STATE/bin/$name"* ]] || return 0
+  local name="$1" pid="$2" i proc started="$STATE"
+  [[ -f "$STATE/state_path" ]] && started="$(cat "$STATE/state_path")"
+  proc="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+  [[ -n "$proc" ]] || return 0
+  if [[ "$proc" != "$started/bin/$name"* ]]; then
+    note "left pid $pid alone: it is not $started/bin/$name (a stale pid file?)"
+    return 0
+  fi
   kill "$pid" 2>/dev/null || return 0
   for i in $(seq 1 20); do
     kill -0 "$pid" 2>/dev/null || break
@@ -293,6 +302,7 @@ case "$cmd" in
     [[ "$MIRROR_TTL" =~ ^[0-9]{1,7}$ ]] || die "MIRROR_TTL must be a whole number of seconds (at most 7 digits), not '$MIRROR_TTL'"
     MIRROR_TTL=$((10#$MIRROR_TTL))   # base 10: [[ 08 -gt 0 ]] would read 08 as octal and fail
     stop
+    printf '%s\n' "$STATE" > "$STATE/state_path"
     ports=("$PROXY_PORT" "$HTTP_PORT")
     [[ "$TLS" == 1 ]] && ports+=("$HTTPS_PORT")
     for p in "${ports[@]}"; do
@@ -330,6 +340,10 @@ case "$cmd" in
     note "mirror up: http://localhost:$HTTP_PORT$([[ "$TLS" == 1 ]] && echo " and https://localhost:$HTTPS_PORT")$([[ "$SEALED" == 1 ]] && echo " (sealed)")"
     note "logs: $STATE/caddy.log, $STATE/artifact_proxy.log; stop with: $0 stop --state $STATE"
     ;;
-  stop) stop ;;
+  stop)
+    # A relative --state is read from here, as `start` reads it.
+    if [[ -d "$STATE" ]]; then STATE="$(cd -- "$STATE" && pwd)"; fi
+    stop
+    ;;
   *) die "usage: run_native.sh start|stop [options]; see the header" ;;
 esac
