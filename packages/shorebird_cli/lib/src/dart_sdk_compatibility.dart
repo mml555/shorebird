@@ -76,6 +76,8 @@ class DartSdkCompatibility {
     // Flutter 3.50 engine 93adf4fb and the cell c9208259 minted over it (Dart e3f6fa90). selfhost/cdn/experimental_hashes.map.
     '93adf4fb': 'e3f6fa90',
     'c9208259': 'e3f6fa90',
+    // The cell e987fc45, re-minted over 93adf4fb with analysis 25 (#316). selfhost/cdn/experimental_hashes.map.
+    'e987fc45': 'e3f6fa90',
   };
 
   /// Engines and cells that were published and must never be built against,
