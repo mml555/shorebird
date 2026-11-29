@@ -44,6 +44,7 @@ class Config {
     required this.storageBackend,
     required this.dataDir,
     required this.maxUploadBytes,
+    this.maxSymbolsBytes = 268435456,
     required this.logFormat,
     required this.dbSslMode,
     required this.loginEmail,
@@ -104,6 +105,8 @@ class Config {
       dataDir: env['DATA_DIR'] ?? './data',
       // 512 MiB default; rejects larger artifact uploads with 413.
       maxUploadBytes: int.parse(env['MAX_UPLOAD_BYTES'] ?? '536870912'),
+      // 256 MiB default; a debug-symbols (SBSY) upload over it is refused 413.
+      maxSymbolsBytes: int.parse(env['MAX_SYMBOLS_BYTES'] ?? '268435456'),
       // Request/error log format: 'text' (human-readable, default) or 'json'
       // (one structured object per line, for log aggregators).
       logFormat: env['LOG_FORMAT'] == 'json' ? 'json' : 'text',
@@ -507,6 +510,9 @@ class Config {
 
   /// Max artifact upload size in bytes; larger uploads are rejected with 413.
   final int maxUploadBytes;
+
+  /// Max debug-symbols upload size in bytes; larger ones are refused with 413.
+  final int maxSymbolsBytes;
 
   /// Request/error log format: `text` (human-readable, default) or `json`
   /// (one structured object per line, for aggregators like Loki/ELK).

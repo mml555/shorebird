@@ -168,6 +168,14 @@ AuditRoute? classifyMutation(String method, List<String> segments) {
     return AuditRoute('artifact.upload', '$method /api/v1/uploads/{token}');
   }
 
+  // Debug-symbols upload; the token is a credential, as above.
+  if (method == 'PUT' && seg.length == 2 && seg[0] == 'symbol-uploads') {
+    return const AuditRoute(
+      'symbols.upload',
+      'PUT /api/v1/symbol-uploads/{token}',
+    );
+  }
+
   if (seg.length == 1 && seg[0] == 'apps' && method == 'POST') {
     return const AuditRoute('app.create', 'POST /api/v1/apps');
   }
@@ -274,6 +282,14 @@ AuditRoute? classifyMutation(String method, List<String> segments) {
         releaseId: id(rest[1]),
       );
     }
+    if (rest.length == 3 && rest[2] == 'symbols' && method == 'POST') {
+      return AuditRoute(
+        'release.symbols.create',
+        'POST /api/v1/apps/{app}/releases/{release}/symbols',
+        appId: appId,
+        releaseId: id(rest[1]),
+      );
+    }
     if (rest.length == 3 && rest[2] == 'artifacts' && method == 'POST') {
       return AuditRoute(
         'release.artifact.create',
@@ -333,6 +349,14 @@ AuditRoute? classifyMutation(String method, List<String> segments) {
       return AuditRoute(
         'patch.update',
         'PATCH /api/v1/apps/{app}/patches/{patch}',
+        appId: appId,
+        patchId: id(rest[1]),
+      );
+    }
+    if (rest.length == 3 && rest[2] == 'symbols' && method == 'POST') {
+      return AuditRoute(
+        'patch.symbols.create',
+        'POST /api/v1/apps/{app}/patches/{patch}/symbols',
         appId: appId,
         patchId: id(rest[1]),
       );

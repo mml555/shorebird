@@ -8,6 +8,10 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- Debug symbols (SBSY): `POST /apps/{app}/releases/{release}/symbols` and `POST /apps/{app}/patches/{patch}/symbols` register an upload, and `PUT /symbol-uploads/{token}` takes the bytes (resumable, `Content-Range`). Stored in the artifact store with a `symbols` table (migration 24), capped by `MAX_SYMBOLS_BYTES` (default 256 MiB), removed with their release. App metadata now carries `crash_reporting_enabled: true`, which is what makes upstream's CLI send them. A symbols upload never affects a release's or patch's readiness.
+
 ### Changed
 
 - Docs and tools that run `shorebird release` against this server pass `--public-key-path` or `--no-patch-signing`, because the CLI (1.6.144+selfhost.1 and later builds) now refuses a self-hosted release with neither. See `selfhost/SIGNING.md`.

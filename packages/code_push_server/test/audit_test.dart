@@ -221,6 +221,13 @@ void main() {
           'patch.artifact.create',
         ),
         ('POST', '/api/v1/apps/a1/channels', 'channel.create'),
+        (
+          'POST',
+          '/api/v1/apps/a1/releases/7/symbols',
+          'release.symbols.create',
+        ),
+        ('POST', '/api/v1/apps/a1/patches/3/symbols', 'patch.symbols.create'),
+        ('PUT', '/api/v1/symbol-uploads/tok', 'symbols.upload'),
         ('POST', '/api/v1/uploads/tok', 'artifact.upload'),
         ('PUT', '/api/v1/uploads/tok', 'artifact.upload'),
         ('POST', '/admin/apps/a1/patches/3/withdraw', 'patch.withdraw'),

@@ -161,6 +161,49 @@ class RollbackOutcome {
       activeChannelIds.isNotEmpty || markedChannelIds.isNotEmpty;
 }
 
+/// One debug-symbols (SBSY) upload: see migration 24.
+class SymbolsRow {
+  const SymbolsRow({
+    required this.id,
+    required this.token,
+    required this.ownerKind,
+    required this.ownerId,
+    required this.platform,
+    required this.arch,
+    required this.format,
+    required this.compression,
+    required this.size,
+    required this.verified,
+    required this.storageKey,
+  });
+
+  factory SymbolsRow.fromMap(Map<String, Object?> m) => SymbolsRow(
+    id: (m['id']! as num).toInt(),
+    token: m['token']! as String,
+    ownerKind: m['owner_kind']! as String,
+    ownerId: (m['owner_id']! as num).toInt(),
+    platform: m['platform']! as String,
+    arch: m['arch']! as String,
+    format: m['format']! as String,
+    compression: m['compression']! as String,
+    size: (m['size']! as num).toInt(),
+    verified: m['status'] == 'verified',
+    storageKey: m['storage_key']! as String,
+  );
+
+  final int id;
+  final String token;
+  final String ownerKind;
+  final int ownerId;
+  final String platform;
+  final String arch;
+  final String format;
+  final String compression;
+  final int size;
+  final bool verified;
+  final String storageKey;
+}
+
 class ArtifactRow {
   ArtifactRow({
     required this.id,
@@ -764,6 +807,30 @@ class Repository {
             "AND a2.platform = artifacts.platform AND a2.status <> 'failed')",
         'CREATE UNIQUE INDEX IF NOT EXISTS artifacts_one_live '
             "ON artifacts(owner_kind, owner_id, arch, platform) WHERE owner_kind = 'patch' AND status <> 'failed'",
+      ],
+    ),
+    (
+      // Debug symbols (SBSY) the CLI uploads after a release or patch. Kept out
+      // of `artifacts` so a symbols upload can never gate a release's or a
+      // patch's readiness. One row per owner, platform, arch and format: a
+      // second upload of the same four replaces the first.
+      24,
+      [
+        '''CREATE TABLE IF NOT EXISTS symbols(
+              id SERIAL PRIMARY KEY,
+              token TEXT UNIQUE NOT NULL,
+              owner_kind TEXT NOT NULL,
+              owner_id INTEGER NOT NULL,
+              platform TEXT NOT NULL,
+              arch TEXT NOT NULL,
+              format TEXT NOT NULL,
+              compression TEXT NOT NULL,
+              size INTEGER NOT NULL,
+              status TEXT NOT NULL,
+              storage_key TEXT NOT NULL,
+              created_at TIMESTAMPTZ NOT NULL DEFAULT now())''',
+        'CREATE UNIQUE INDEX IF NOT EXISTS symbols_one_per_target '
+            'ON symbols(owner_kind, owner_id, platform, arch, format)',
       ],
     ),
   ];
@@ -1565,6 +1632,7 @@ class Repository {
       p,
     )).map((m) => m['storage_key'] as String).toList();
     await s.query('DELETE FROM artifacts WHERE $mine', p);
+    keys.addAll(await _deleteSymbolsWhere(s, mine, p));
     await s.query(
       'DELETE FROM channel_patches WHERE patch_id IN '
       '(SELECT id FROM patches WHERE release_id = @r)',
@@ -1593,6 +1661,7 @@ class Repository {
       p,
     )).map((m) => m['storage_key'] as String).toList();
     await s.query('DELETE FROM artifacts WHERE $where', p);
+    keys.addAll(await _deleteSymbolsWhere(s, where, p));
     await s.query(
       'DELETE FROM release_platform_status WHERE release_id = @r AND platform = @p',
       p,
@@ -1602,6 +1671,92 @@ class Repository {
     });
     return keys;
   });
+
+  /// Deletes the `symbols` rows matching [where] (written against the same
+  /// owner columns as `artifacts`) and returns their storage keys.
+  Future<List<String>> _deleteSymbolsWhere(
+    DbSession s,
+    String where,
+    Map<String, Object?> params,
+  ) async {
+    final keys = (await s.query(
+      'SELECT storage_key FROM symbols WHERE $where',
+      params,
+    )).map((m) => m['storage_key'] as String).toList();
+    await s.query('DELETE FROM symbols WHERE $where', params);
+    return keys;
+  }
+
+  // ---- Symbols ----
+
+  /// Registers a symbols upload for ([ownerKind], [ownerId]) and returns its
+  /// row, `pending`. A previous row for the same platform, arch and format is
+  /// replaced; its storage key comes back as `replacedKey` so the caller can
+  /// drop the object.
+  Future<({SymbolsRow row, String? replacedKey})> registerSymbols({
+    required String ownerKind,
+    required int ownerId,
+    required String platform,
+    required String arch,
+    required String format,
+    required String compression,
+    required int size,
+  }) => _db.tx((s) async {
+    final target = {
+      'ok': ownerKind,
+      'oi': ownerId,
+      'pl': platform,
+      'ar': arch,
+      'f': format,
+    };
+    const match =
+        'owner_kind = @ok AND owner_id = @oi AND platform = @pl '
+        'AND arch = @ar AND format = @f';
+    final old = await s.query(
+      'SELECT storage_key FROM symbols WHERE $match',
+      target,
+    );
+    await s.query('DELETE FROM symbols WHERE $match', target);
+    final token = newToken();
+    final key = 'symbols/$ownerKind/$ownerId/$token';
+    await s.query(
+      'INSERT INTO symbols(token, owner_kind, owner_id, platform, arch, format, '
+      'compression, size, status, storage_key) '
+      "VALUES (@t,@ok,@oi,@pl,@ar,@f,@c,@sz,'pending',@sk)",
+      {...target, 't': token, 'c': compression, 'sz': size, 'sk': key},
+    );
+    final row = (await s.query('SELECT * FROM symbols WHERE token = @t', {
+      't': token,
+    })).first;
+    return (
+      row: SymbolsRow.fromMap(row),
+      replacedKey: old.isEmpty ? null : old.first['storage_key'] as String,
+    );
+  });
+
+  Future<SymbolsRow?> symbolsByToken(String token) async {
+    final r = await _q('SELECT * FROM symbols WHERE token = @t', {'t': token});
+    return r.isEmpty ? null : SymbolsRow.fromMap(r.first);
+  }
+
+  /// Flips a `pending` symbols row to `verified`. False if it was not pending.
+  Future<bool> markSymbolsVerified(int id) async {
+    final r = await _q(
+      "UPDATE symbols SET status = 'verified' WHERE id = @i AND status = 'pending' "
+      'RETURNING id',
+      {'i': id},
+    );
+    return r.isNotEmpty;
+  }
+
+  /// The symbols rows of one release or patch; for tests and diagnostics.
+  Future<List<SymbolsRow>> symbolsFor(String ownerKind, int ownerId) async {
+    final r = await _q(
+      'SELECT * FROM symbols WHERE owner_kind = @ok AND owner_id = @oi ORDER BY id',
+      {'ok': ownerKind, 'oi': ownerId},
+    );
+    return [for (final m in r) SymbolsRow.fromMap(m)];
+  }
 
   // ---- Patches ----
 

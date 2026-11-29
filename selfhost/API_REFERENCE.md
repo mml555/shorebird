@@ -95,6 +95,17 @@ Register returns an upload `url` + `upload_method`. The bytes are then uploaded
 (see **Uploads**). The server verifies `sha256(bytes) == hash` and `size`; a
 mismatch fails the artifact (`400` on upload) and the release cannot finalize.
 
+### Debug symbols
+
+Upstream 1.6.149's CLI uploads an SBSY symbol file after a release or patch is published, best-effort, when the app's metadata says `crash_reporting_enabled` (this server always does). A failed upload never fails the release or patch, and does not change their state.
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/apps/{appId}/releases/{releaseId}/symbols` | `{"platform":"android\|ios\|linux\|macos\|windows","arch","format":"sbsymbols","compression":"gzip\|zstd","size"}` | `{"url":"…/api/v1/symbol-uploads/<token>","upload_method"}` · **400** on an unknown platform, format or compression, or a non-positive `size` · **413** over `MAX_SYMBOLS_BYTES` (default 256 MiB) · **404** for a release of another app. A second registration of the same platform, arch and format replaces the first and deletes its object. Audited `release.symbols.create` |
+| POST | `/apps/{appId}/patches/{patchId}/symbols` | the same | the same · Audited `patch.symbols.create` |
+
+Symbols are kept in the artifact store (S3 or the data directory) under `symbols/<release or patch>/<id>/<token>`, with a row in `symbols` (migration 24). There is no read route: neither the pinned CLI nor the console downloads them. Deleting a release removes its and its patches' symbols; deleting one platform from a release removes that release's symbols for it. Upstream keeps them 90 days; this server keeps them until the release is deleted, so retention is an operator decision (an S3 lifecycle rule on the `symbols/` prefix does it).
+
 ### Patches
 
 | Method | Path | Body | Response |
@@ -247,6 +258,7 @@ Notable choices:
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | POST | `/uploads/{token}` | multipart, file field `file` | multipart upload (default) |
+| PUT | `/symbol-uploads/{token}` | chunk bytes + `Content-Range` (`bytes a-b/TOTAL`; `TOTAL` must equal the registered `size`, else 400) | the session a symbols registration opened (see **Debug symbols**): `308` + `Range` while incomplete, `200` once every byte is stored (a repeat after that is `200` too). Access to the app, as for `/uploads`. Audited `symbols.upload` |
 | PUT | `/uploads/{token}` | chunk bytes + `Content-Range` | GCS-style resumable (`308` + `Range` while incomplete, `2xx` on completion). Enable with `UPLOAD_METHOD=resumable`. |
 
 ### Diagnostics (CLI `doctor`)
