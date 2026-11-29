@@ -159,6 +159,7 @@ lineage:
   # The CLI pin: the merge of PR #321 (c794c10a). The chain and the iPhone run used #321's head 312e26d2; its packages/shorebird_cli (edc0ffc3), bin/internal (ddf55108) and
   # packages/code_push_server (0c1cb168) trees equal the merge's (git rev-parse on both). iPhone-run 2026-11-28 (a regression check: the signed trio patch applied 3/3; see
   # cells.e987fc45....physically_qualified). See PROMOTION_e987fc45.md.
+  # Re-pinned to 4f10e1a9 (the refusal message names e987fc45), whose packages/shorebird_cli differs from c794c10a's (edc0ffc3) only in DartSdkCompatibility's refusal message, which now names e987fc45 instead of c9208259, and its test; the chain and the iPhone run used 312e26d2 (edc0ffc3), and the message is shown only for a withdrawn or superseded engine, which neither ran.
   # c9208259's lineage text, kept as written:
   # Re-engined 2026-11-27 (ROUTE-B-CELL-C9208259), second move that day: a NEW ENGINE COMMIT, 93adf4fb, replacing cell 83198f59's engine. Previous identity retained:
   #   superseded: cli_revision 910ff2502d7923768750c7940e43e6013f712af5
@@ -298,7 +299,9 @@ lineage:
   # files (route_b_producer.dart, route_b_release_kernels.dart, the route_b_scope
   # fixture pair and route_b_producer_test.dart), the iOS release and patch path,
   # which the Linux chain's steps do not run.
-  cli_revision: c794c10a3e0b29ec420bc4a12e6cf91463245d9c   # the merge of PR #321, which selects e987fc45 (flutter.version 38eec048). Its packages/shorebird_cli (edc0ffc3), bin/internal (ddf55108) and packages/code_push_server (0c1cb168) trees equal those of #321's head 312e26d2, the CLI the promotion chain and the iPhone run used (git rev-parse on both). cli_version 1.6.144+selfhost.1 at the merge.
+  cli_revision: 4f10e1a94492d996bd92d741eda8247fe1cf597a   # this PR's first commit: the refusal for a withdrawn engine names e987fc45. Its packages/shorebird_cli (291a1399) differs from c794c10a's (edc0ffc3) only in DartSdkCompatibility's refusal message, which now names e987fc45 instead of c9208259, and its test; the chain and the iPhone run used 312e26d2 (edc0ffc3), and the message is shown only for a withdrawn or superseded engine, which neither ran. bin/internal (ddf55108) and packages/code_push_server equal c794c10a's. cli_version 1.6.144+selfhost.1.
+  # e987fc45's first pin, kept as written:
+  # cli_revision: c794c10a3e0b29ec420bc4a12e6cf91463245d9c   # the merge of PR #321, which selects e987fc45 (flutter.version 38eec048). Its packages/shorebird_cli (edc0ffc3), bin/internal (ddf55108) and packages/code_push_server (0c1cb168) trees equal those of #321's head 312e26d2, the CLI the promotion chain and the iPhone run used (git rev-parse on both). cli_version 1.6.144+selfhost.1 at the merge.
   # c9208259's line, kept as written:
   # cli_revision: 4a7b75ee690815ab9470fda2dbb23663b8b8503d   # the merge of PR #313, which selects c9208259. Its packages/shorebird_cli (9b4f836e), bin/internal (58bdb1f8) and packages/code_push_server (afba38b5) trees equal those of #313's head 4a3adb1d, the CLI the promotion chain and both device runs used (git rev-parse on both). cli_version 1.6.144+selfhost.1 at the merge.
   # 83198f59's line, kept as written:
@@ -536,7 +539,9 @@ lineage:
   # is a change to what "qualified" was established against. Re-qualifying is a
   # matter of re-running the verifier and updating two lines here.
   cli_product_tree:
-    packages_shorebird_cli: edc0ffc3683613e7076bf439ccbf037efb446e56   # at c794c10a and #321's head 312e26d2 (the chain's and the iPhone run's CLI); was 9b4f836e at 4a7b75ee
+    packages_shorebird_cli: 291a139928f8ba65dab20711a7c8be6bc4bb48a1   # at 4f10e1a9; differs from edc0ffc3 (c794c10a and 312e26d2, the chain's and the iPhone run's CLI) only in the refusal message and its test
+    # e987fc45's first line, kept as written:
+    # packages_shorebird_cli: edc0ffc3683613e7076bf439ccbf037efb446e56   # at c794c10a and #321's head 312e26d2 (the chain's and the iPhone run's CLI); was 9b4f836e at 4a7b75ee
   # c9208259's line, kept as written:
     # packages_shorebird_cli: 9b4f836e6c70a2be909659d73d021ce42dc7e311   # at 4a7b75ee and #313's head 4a3adb1d (the chain's and both device runs' CLI); was dea83097 at 910ff250
   # 83198f59's line, kept as written:
