@@ -15,6 +15,11 @@
 /// as concrete when it is in [routeBVmFixedIdClasses] and not in
 /// [routeBSdkAbstractBases], and is skipped otherwise.
 ///
+/// A document from analysis 26 carries the release kernel's own abstractness
+/// (`RouteBSdkClasses`), which wins over [routeBSdkAbstractBases] and
+/// [routeBVmFixedIdAbstractClasses] for a class it names (#253). These lists
+/// remain for a patch analyzed by an older cell.
+///
 /// Both lists come from engine d0714887 (release 1.0.0+70; Dart in
 /// `engine/src/flutter/third_party/dart`).
 /// `test/fixtures/route_b_sdk_kept/stubless_sdk_bases.tsv` pins the 198 such

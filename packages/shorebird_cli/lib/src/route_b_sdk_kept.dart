@@ -42,8 +42,9 @@ class RouteBSnapshotKept {
     this._hasCode,
     this._super,
     this._interfaces,
-    this._allocated,
-  );
+    this._allocated, [
+    this._kernelClasses,
+  ]);
 
   /// Reads a snapshot profile. Throws a [FormatException] for anything that is
   /// not one, including a table whose shape is wrong.
@@ -312,6 +313,23 @@ class RouteBSnapshotKept {
     );
   }
 
+  /// This snapshot with the release kernel's [classes] (analysis 26), which
+  /// decide whether a `dart:` class is abstract instead of the heuristic.
+  /// Null [classes] is this snapshot unchanged.
+  RouteBSnapshotKept withKernelClasses(RouteBSdkClasses? classes) =>
+      classes == null
+      ? this
+      : RouteBSnapshotKept._(
+          _name,
+          _library,
+          _functions,
+          _hasCode,
+          _super,
+          _interfaces,
+          _allocated,
+          classes,
+        );
+
   /// Reads the profile at [file]. [expectedSha256] is the digest the release's
   /// provenance recorded for it; a file that does not hash to it is not the
   /// release's profile.
@@ -375,6 +393,10 @@ class RouteBSnapshotKept {
   /// const instance in the snapshot). Never an abstract class; not every
   /// concrete one.
   final Set<int> _allocated;
+
+  /// The release kernel's `dart:` classes by abstractness, when the analysis
+  /// (version 26 or later) reported them.
+  final RouteBSdkClasses? _kernelClasses;
   Map<int, List<int>>? _subs;
 
   /// The `dart:` classes named [name] (private-library suffix ignored).
@@ -512,21 +534,34 @@ class RouteBSnapshotKept {
       _reachesObject(c) &&
       (_allocated.contains(c) || (_mayBeConcrete(c) && (_hasCode[c] ?? false)));
 
-  /// A HEURISTIC (the profile does not flag abstract classes; #253 takes it
-  /// from the release kernel instead). A class may be concrete when it is:
+  /// Whether class node [c] may hold an instance. A class the release kernel
+  /// says is abstract (analysis 26, [RouteBSdkClasses]) never can. Without
+  /// that answer, a HEURISTIC (the profile does not flag abstract classes):
+  /// a class may be concrete when it is:
   ///   * a leaf (no other class extends, implements or mixes it in): the VM
   ///     allocates some leaves (`_List`, `_OneByteString`) with no stub, so a
   ///     leaf is asked even with no allocation seen;
   ///   * a class the release is seen to allocate ([_allocated]);
   ///   * a `dart:` base class the VM allocates with no per-class stub (one in
-  ///     [routeBVmFixedIdClasses]) that is not known abstract.
+  ///     [routeBVmFixedIdClasses]) that is not abstract.
   /// Any other base class with no allocation seen has no instance: compiled
   /// code allocates an ordinary class only through its own stub (see
   /// `route_b_sdk_base_classes.dart`).
-  bool _mayBeConcrete(int c) =>
-      !_subtypeEdges.containsKey(c) ||
-      _allocated.contains(c) ||
-      isVmAllocatedSdkClass(_library[c]!, _name[c]!);
+  ///
+  /// The kernel decides abstractness only; whether a concrete base class is
+  /// ever allocated is still read from the profile. A class the kernel does
+  /// not name (it has no `dart:` library, or the profile holds a class the
+  /// kernel lacks) falls back to the heuristic's lists.
+  bool _mayBeConcrete(int c) {
+    final library = _library[c]!;
+    final name = _name[c]!;
+    final abstract = _kernelClasses?.isAbstract(library, name);
+    if (abstract ?? false) return false;
+    return !_subtypeEdges.containsKey(c) ||
+        _allocated.contains(c) ||
+        (routeBVmFixedIdClasses.contains('$library#$name') &&
+            (abstract != null || !isKnownAbstractSdkClass(library, name)));
+  }
 
   /// Whether `dart:` class [name] of [library] is one the VM allocates with
   /// no per-class stub ([routeBVmFixedIdClasses]) and is not known abstract.
@@ -742,4 +777,47 @@ class RouteBSnapshotKept {
   /// `_OneByteString@0150898` -> `_OneByteString`.
   static String _className(String raw) =>
       raw.replaceFirst(RegExp(r'@\d+$'), '');
+}
+
+/// The release kernel's `dart:` classes by abstractness, as the analyzer
+/// reports them from analysis 26 (`releaseSdkClasses`): `library#Class` keys,
+/// the kernel's own `Class.isAbstract` split. It replaces the CLI's list of
+/// abstract SDK bases (`route_b_sdk_base_classes.dart`) for a release whose
+/// patch was analyzed by a cell that writes it.
+class RouteBSdkClasses {
+  /// Creates a [RouteBSdkClasses].
+  const RouteBSdkClasses({required this.abstract, required this.concrete});
+
+  /// Reads the analyzer's `releaseSdkClasses` object. Throws a
+  /// [FormatException] for one that is not two lists of strings, rather than
+  /// reading a malformed answer as "nothing is abstract".
+  factory RouteBSdkClasses.fromJson(Object? json) {
+    List<String> list(String key) {
+      final value = json is Map<String, dynamic> ? json[key] : null;
+      if (value is! List || value.any((e) => e is! String)) {
+        throw FormatException('the analysis "releaseSdkClasses" has no "$key"');
+      }
+      return value.cast<String>();
+    }
+
+    return RouteBSdkClasses(
+      abstract: list('abstract').toSet(),
+      concrete: list('concrete').toSet(),
+    );
+  }
+
+  /// `library#Class` of each abstract class.
+  final Set<String> abstract;
+
+  /// `library#Class` of each class that is not abstract.
+  final Set<String> concrete;
+
+  /// Whether `dart:` class [name] of [library] is abstract: null when the
+  /// kernel does not name it, which is not the same as concrete.
+  bool? isAbstract(String library, String name) {
+    final key = '$library#$name';
+    if (abstract.contains(key)) return true;
+    if (concrete.contains(key)) return false;
+    return null;
+  }
 }

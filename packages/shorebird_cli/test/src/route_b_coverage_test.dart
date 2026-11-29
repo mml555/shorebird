@@ -559,17 +559,71 @@ JSON
         );
       });
 
+      group('releaseSdkClasses (analysis 26)', () {
+        RouteBCoverage read(
+          int version, {
+          Object? classes,
+          bool explicitNull = false,
+        }) => RouteBCoverage.fromJson(
+          jsonEncode({
+            'analysisVersion': version,
+            'verdict': 'inert',
+            'changed': <String>[],
+            'carried': <String>[],
+            'callers': <String, Object?>{},
+            'added': <String>[],
+            'helpers': <String>[],
+            'unusedHelpers': <String>[],
+            'removed': <String>[],
+            'patchable': <String>[],
+            'conditional': <String>[],
+            'externalReferences': <String, Object?>{},
+            'rejections': <Object>[],
+            'refusalSummary': null,
+            if (classes != null || explicitNull) 'releaseSdkClasses': classes,
+          }),
+        );
+
+        const classes = {
+          'abstract': ['dart:core#num'],
+          'concrete': ['dart:core#_Smi'],
+        };
+
+        test('are read from 26', () {
+          final got = read(26, classes: classes).releaseSdkClasses;
+          expect(got?.isAbstract('dart:core', 'num'), isTrue);
+          expect(got?.isAbstract('dart:core', '_Smi'), isFalse);
+        });
+
+        test('null or absent is not measured', () {
+          expect(read(26).releaseSdkClasses, isNull);
+          expect(read(26, explicitNull: true).releaseSdkClasses, isNull);
+        });
+
+        test('are not believed below 26', () {
+          expect(read(25, classes: classes).releaseSdkClasses, isNull);
+        });
+
+        test('a malformed object is refused', () {
+          expect(
+            () => read(26, classes: {'abstract': <String>[]}),
+            throwsFormatException,
+          );
+        });
+      });
+
       test('an unknown version is refused, and names what is understood', () {
         expect(
-          () => RouteBCoverage.fromJson(doc(26, body)),
+          () => RouteBCoverage.fromJson(doc(27, body)),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
               'message',
               allOf(
-                contains('version 26'),
+                contains('version 27'),
                 contains(
-                  '11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25',
+                  '11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, '
+                  '25, 26',
                 ),
               ),
             ),

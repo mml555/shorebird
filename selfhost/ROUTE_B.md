@@ -649,6 +649,28 @@ retention checks still decide every patch. The
 CLI learns version 25 (`knownRouteBAnalysisVersions`) before the cell that writes it is
 minted.
 
+**Class abstractness from the release kernel (analysis 26).** The per-release kept
+check asks every class that can be the runtime receiver of an SDK member. The snapshot
+profile does not mark a class abstract, so the CLI used to infer it: a class counts as
+concrete when the release allocates it, when it is a leaf, or when it is a `dart:` class
+the VM allocates with no stub (`routeBVmFixedIdClasses`) and is not in the pinned list of
+abstract SDK bases (`routeBSdkAbstractBases`). A class allocated only inline by the VM
+(`_GrowableList`, `_List`, `_Closure`, typed data) is a leaf today; an SDK change that
+made one a base class would have been asked as concrete or skipped by a list nobody
+re-read. Analysis 26 reports the release kernel's own `Class.isAbstract` as
+`releaseSdkClasses` (`abstract` and `concrete`, each a sorted list of `library#Class`,
+`dart:` libraries only; `null` when the release kernel has no platform to read). The kept
+check then drops a class the kernel says is abstract, including an abstract leaf, which
+the heuristic always asked. Allocation evidence still decides whether a concrete base
+class has instances (the kernel says nothing about that), a class seen allocated is asked
+even if the kernel calls it abstract, and a class the kernel does not name keeps the
+heuristic, so every disagreement stays on the conservative side. The pinned lists remain
+for a document below 26. This is an analyzer-only change: `routeBCompatibilityRevision`
+does not move. A patch is analyzed by the compiler of the cell its release was built on,
+so only releases cut on a cell that carries analysis 26 gain it; the CLI knows 26
+(`knownRouteBAnalysisVersions`) before that cell is minted, and a new cell mint is needed
+to ship it.
+
 **Not covered (follow-up issue).** A `Future` returned by a callback (`then`,
 `whenComplete`, `catchError`, `Future.delayed`, `Future.doWhile`, `Future.forEach`,
 `Future.microtask`, `Future.sync`'s computation, `timeout(onTimeout:)`,

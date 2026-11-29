@@ -22,6 +22,7 @@ import 'package:meta/meta.dart';
 import 'package:scoped_deps/scoped_deps.dart';
 
 import 'package:shorebird_cli/src/route_b_compiler.dart';
+import 'package:shorebird_cli/src/route_b_sdk_kept.dart';
 
 /// A reference to a [RouteBCoverageAnalyzer] instance.
 final routeBCoverageAnalyzerRef = create(RouteBCoverageAnalyzer.new);
@@ -70,7 +71,7 @@ const supportedRouteBAnalysisVersion = 11;
 /// Each version's absent fields keep their own meaning; see
 /// [RouteBLowering.privateConstructions] for the asymmetry that matters.
 const knownRouteBAnalysisVersions = {
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, //
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, //
 };
 
 /// The first analyzer version that compares fields, `const`s, constructors and
@@ -153,6 +154,13 @@ const routeBAwaitAnalysisVersion = 24;
 /// `then`, so the kept check lets that entry through. A document below it
 /// never has the marking, and one that carries it anyway is not believed.
 const routeBProvableFutureAnalysisVersion = 25;
+
+/// The first analyzer version that reports the release kernel's `dart:`
+/// classes split by `isAbstract` (`releaseSdkClasses`), so the kept check
+/// takes abstractness from the kernel instead of inferring it from the
+/// snapshot profile. A document below it never has the field, and one that
+/// carries it anyway is not believed.
+const routeBKernelClassesAnalysisVersion = 26;
 
 /// A construction of a private class inside a replaced body.
 ///
@@ -926,6 +934,7 @@ class RouteBCoverage {
     required this.conditional,
     required this.rejections,
     required this.refusalSummary,
+    this.releaseSdkClasses,
     this.signatures = const {},
     this.sources = const {},
     this.lowering = const {},
@@ -1223,8 +1232,17 @@ class RouteBCoverage {
       };
     }
 
+    // VERSION 26. Null (or absent) means "not measured": the release kernel
+    // had no platform to read, or the analyzer predates it.
+    RouteBSdkClasses? releaseSdkClasses;
+    if (analysisVersion >= routeBKernelClassesAnalysisVersion) {
+      final raw = map['releaseSdkClasses'];
+      if (raw != null) releaseSdkClasses = RouteBSdkClasses.fromJson(raw);
+    }
+
     return RouteBCoverage(
       analysisVersion: analysisVersion,
+      releaseSdkClasses: releaseSdkClasses,
       verdict: verdict,
       canCarry: analysisVersion >= routeBCarryAnalysisVersion,
       carried: analysisVersion >= routeBCarryAnalysisVersion
@@ -1255,6 +1273,10 @@ class RouteBCoverage {
   /// The version of the analyzer that wrote this document, one of
   /// [knownRouteBAnalysisVersions].
   final int analysisVersion;
+
+  /// The release kernel's `dart:` classes by abstractness (analysis 26), or
+  /// null when the analyzer did not measure them.
+  final RouteBSdkClasses? releaseSdkClasses;
 
   /// The whole-patch outcome.
   final RouteBVerdict verdict;
