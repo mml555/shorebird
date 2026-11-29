@@ -6,9 +6,10 @@
 #   MINT_ENV=<env file> bash publish_cell.sh --check-ci   # PLAN plus the read-only ssh check below
 #   MINT_ENV=<env file> bash publish_cell.sh --run
 #
-# --run first runs a read-only ssh check on ci-build: its live Caddyfile groups must end in the engine E,
-# in this cell, or (a re-cell) in an earlier cell whose selector tag in SEL_CLONE has E as its parent and the engine overlay for E must be installed. If not, it STOPS before it
-# pushes a branch or a tag or creates a release. --check-ci runs only that check.
+# --run first runs a read-only ssh check on ci-build. Its live Caddyfile groups must end in the engine E,
+# in this cell, or (a re-cell) in an earlier cell whose published selector tag has parent E. The engine
+# overlay for E must be installed. If not, it STOPS before it pushes a branch or a tag or creates a
+# release. --check-ci runs only that check.
 #
 # The env file needs SEL_CLONE (a clone of the engine repo that holds the selector branch) and CLI (the
 # full sha on the cell repo whose tree names the cell: it holds cell_manifests/<A>.v2).
@@ -54,6 +55,10 @@ if [[ $CHECK_CI == 1 ]]; then
       || die "live Caddyfile groups on $CI_HOST end in $live: not engine $E, and $C has no selector tag $lt for a cell over it. Install the engine first (publish_engine.sh --run). Nothing was pushed."
     [[ "$(git -C "$C" rev-parse "$prev_sel^")" == "$E" && "$(git -C "$C" show "$prev_sel:bin/internal/engine.version")" == "$live" ]] \
       || die "live Caddyfile groups on $CI_HOST end in $live, which its selector tag $lt does not place over engine $E. Nothing was pushed."
+    [[ "$(git -C "$C" diff --name-only "$prev_sel^" "$prev_sel")" == bin/internal/engine.version ]] \
+      || die "selector tag $lt changes more than bin/internal/engine.version. Nothing was pushed."
+    [[ "$(gh api "repos/$ENGINE_REPO/commits/refs/tags/$lt" -q .sha 2>/dev/null)" == "$prev_sel" ]] \
+      || die "selector tag $lt in $C is not the one published on $ENGINE_REPO. Nothing was pushed."
     echo "re-cell: the groups end in cell $live, minted over $E (selector tag $lt)"
     AFTER=$live
   fi
