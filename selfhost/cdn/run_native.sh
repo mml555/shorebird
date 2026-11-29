@@ -101,18 +101,32 @@ done
 # True when something accepts TCP connections on 127.0.0.1:<port>.
 port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
+# The state dir as `start` spelled it when it launched the binaries, which it
+# records in state_path. A `stop` given the same dir another way (a relative
+# path, a symlink) still recognises the processes by it. The record is used
+# only if it names this same directory; an empty, unreadable or foreign one
+# falls back to $STATE, as before state_path existed.
+started_as() {
+  local rec here there
+  rec="$(cat "$STATE/state_path" 2>/dev/null || true)"
+  here="$(cd -- "$STATE" 2>/dev/null && pwd -P || true)"
+  there="$( [[ "$rec" == /* ]] && cd -- "$rec" 2>/dev/null && pwd -P || true)"
+  if [[ -n "$here" && "$there" == "$here" ]]; then
+    printf '%s\n' "$rec"
+  else
+    printf '%s\n' "$STATE"
+  fi
+}
+
 # Stops what a pid file names, but only if it is still our binary: a stale pid
 # file (a reboot, a long-lived runner) must not kill an unrelated process.
-# `start` launches the binary by the state dir's path as it spelled it, which
-# it records in state_path, so a `stop` given the same dir another way (a
-# relative path, a symlink) still recognises the process.
 stop_one() {
-  local name="$1" pid="$2" i proc started="$STATE"
-  [[ -f "$STATE/state_path" ]] && started="$(cat "$STATE/state_path")"
+  local name="$1" pid="$2" i proc started
+  started="$(started_as)"
   proc="$(ps -p "$pid" -o command= 2>/dev/null || true)"
   [[ -n "$proc" ]] || return 0
   if [[ "$proc" != "$started/bin/$name"* ]]; then
-    note "left pid $pid alone: it is not $started/bin/$name (a stale pid file?)"
+    note "left pid $pid alone: it is not $started/bin/$name (a stale pid file, or a start that named this dir another way)"
     return 0
   fi
   kill "$pid" 2>/dev/null || return 0
@@ -342,7 +356,7 @@ case "$cmd" in
     ;;
   stop)
     # A relative --state is read from here, as `start` reads it.
-    if [[ -d "$STATE" ]]; then STATE="$(cd -- "$STATE" && pwd)"; fi
+    if [[ -d "$STATE" ]]; then STATE="$(cd -- "$STATE" && pwd)" || die "cannot enter state dir $STATE"; fi
     stop
     ;;
   *) die "usage: run_native.sh start|stop [options]; see the header" ;;
