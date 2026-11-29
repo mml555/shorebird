@@ -1,0 +1,47 @@
+11-27 22:05:59.520  7371  7371 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+11-27 22:05:59.521  7371  7371 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+11-27 22:05:59.579  7371  7371 I flutter : updater::updater: [shorebird] Reporting launch start.
+11-27 22:05:59.624  7371  7371 I flutter : updater::updater: [shorebird] Reporting launch paused.
+11-27 22:05:59.638  7371  7371 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+11-27 22:05:59.697  7371  7371 I flutter : updater::updater: [shorebird] Reporting successful launch.
+11-27 22:05:59.701  7371  7371 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+11-27 22:05:59.713  7371  7398 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 57bf8f6b-8752-0f89-206b-127380250d70, channel: stable, release_version: 1.0.1+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: x86_64, current_patch_number: Some(1)
+11-27 22:05:59.748  7371  7398 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([2]) }
+11-27 22:05:59.750  7371  7398 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+11-27 22:05:59.760  7371  7392 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+11-27 22:05:59.788  7371  7371 I flutter : shape:init=I1
+11-27 22:05:59.788  7371  7371 I flutter : shape:home-build=H1 0
+11-27 22:05:59.788  7371  7371 I flutter : shape:future-builder=FB1 null
+11-27 22:05:59.788  7371  7371 I flutter : shape:label=L1
+11-27 22:05:59.790  7371  7371 I flutter : shape:future-builder=FB1 G4
+11-27 22:06:00.208  7371  7371 I flutter : shape:count=1
+11-27 22:06:00.224  7371  7371 I flutter : shape:home-build=H1 1
+11-27 22:06:00.227  7371  7371 I flutter : shape:future-builder=FB1 G4
+11-27 22:06:00.509  7371  7371 I flutter : shape:count=2
+11-27 22:06:01.208  7371  7371 I flutter : shape:home-build=H1 2
+11-27 22:06:01.209  7371  7371 I flutter : shape:future-builder=FB1 G4
+11-27 22:06:01.210  7371  7371 I flutter : shape:count=3
+11-27 22:06:01.211  7371  7371 I flutter : shape:greeting=G4
+11-27 22:06:01.218  7371  7371 I flutter : shape:home-build=H1 3
+11-27 22:06:01.219  7371  7371 I flutter : shape:future-builder=FB1 G4
+11-27 22:06:01.397  7371  7371 I flutter : shape:stream=T0
+11-27 22:06:01.397  7371  7371 I flutter : shape:future-builder=FB1 G4
+11-27 22:06:01.458  7371  7371 I flutter : shape:stream=T1
+11-27 22:06:01.511  7371  7371 I flutter : shape:stream=T2
+11-27 22:06:01.511  7371  7371 I flutter : shape:poly=circle1
+11-27 22:06:01.511  7371  7371 I flutter : shape:poly=square1
+11-27 22:06:01.512  7371  7371 I flutter : shape:mood=M1
+11-27 22:06:01.512  7371  7371 I flutter : shape:const=KT1
+11-27 22:06:01.514  7371  7371 I flutter : shape:level=hi1
+11-27 22:06:01.514  7371  7371 I flutter : shape:result=ok 7
+11-27 22:06:01.514  7371  7371 I flutter : shape:stars=***
+11-27 22:06:01.514  7371  7371 I flutter : shape:static=S1
+11-27 22:06:01.515  7371  7371 I flutter : shape:decorate=[P1:3]
+11-27 22:06:01.515  7371  7371 I flutter : shape:arith=2:false
+11-27 22:06:01.516  7371  7371 I flutter : shape:half=1.5
+11-27 22:06:01.516  7371  7371 I flutter : shape:box=T1
+11-27 22:06:01.516  7371  7371 I flutter : shape:generic=F1
+11-27 22:06:01.539  7371  7371 I flutter : shape:stamp=2026-11-15
+11-27 22:06:01.540  7371  7371 I flutter : shape:tally=K1 3 |||
+11-27 22:06:01.540  7371  7371 I flutter : shape:events=0
+11-27 22:06:01.540  7371  7371 I flutter : shape:done=START-DONE

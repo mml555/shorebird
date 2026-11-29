@@ -1,0 +1,2 @@
+11-27 21:53:25.666  6336  6336 W t.untab.android: Unexpected CPU variant for x86: x86_64.
+11-27 21:53:26.192  6336  6336 D nativeloader: Configuring clns-6 for other apk /data/app/~~pk_VLk0hgRsX6RvWdh8yUw==/dev.selfhost.untab.android-ZiQhNcgM4gQEnmQ8Vp2Wzw==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~pk_VLk0hgRsX6RvWdh8yUw==/dev.selfhost.untab.android-ZiQhNcgM4gQEnmQ8Vp2Wzw==/lib/x86_64:/data/app/~~pk_VLk0hgRsX6RvWdh8yUw==/dev.selfhost.untab.android-ZiQh

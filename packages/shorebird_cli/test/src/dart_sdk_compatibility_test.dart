@@ -93,7 +93,7 @@ void main() {
                         'message',
                         allOf(
                           contains(revision),
-                          contains('c9208259'),
+                          contains('e987fc45'),
                           contains('selfhost-v'),
                         ),
                       ),
@@ -109,6 +109,8 @@ void main() {
           '88a7bf8c',
           'c920825972cdc7e096fa114bbb616b306914c4c7',
           'c9208259',
+          'e987fc45b94a695ca7033d2957064b5bb0ecb11a',
+          'e987fc45',
           '93adf4fb',
           '1234567890abcdef1234567890abcdef12345678',
         ]) {

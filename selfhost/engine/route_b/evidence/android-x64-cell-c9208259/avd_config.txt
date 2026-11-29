@@ -1,0 +1,21 @@
+# read from ci-build on 2026-11-29 UTC after the run (the AVD the run used); home path shown as ~
+== ~/avd/x64api34.ini
+path=~/avd/x64api34.avd
+target=android-34
+== ~/avd/x64api34.avd/config.ini
+PlayStore.enabled=no
+abi.type=x86_64
+hw.cpu.arch=x86_64
+hw.ramSize=1536M
+image.sysdir.1=system-images/android-34/google_apis/x86_64/
+tag.id=google_apis
+hw.ramSize=3072
+== /opt/android-sdk/system-images/android-34/google_apis/x86_64/source.properties
+Pkg.Revision=14
+AndroidVersion.ApiLevel=34
+AndroidVersion.ExtensionLevel=7
+AndroidVersion.IsBaseSdk=true
+SystemImage.Abi=x86_64
+SystemImage.TagId=google_apis
+SystemImage.TagDisplay=Google APIs
+SystemImage.GpuSupport=true

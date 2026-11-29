@@ -1,0 +1,11 @@
+Connection to 127.0.0.1 port 18185 [tcp/opsec-omi] succeeded!
+Connection to 127.0.0.1 port 18188 [tcp/*] succeeded!
+descriptor 200 4141
+bootstrap exit=0
+Shorebird Engine • revision c920825972cdc7e096fa114bbb616b306914c4c7
+Flutter 3.50.1-0.0.pre-278 • channel [user-branch] • https://github.com/mml555/shorebird-flutter.git
+Engine • hash 63e3628abfbd3622a3caaabd8d3d2b7bfe6f1160 (revision c920825972) (16 hours ago) • 2026-11-27 05:05:47.000Z
+Flutter • revision 246fd6f6fc70f2c4a7fb9b563eda5fcdccba2104
+adb reverse tcp:18290 ok
+UP_DONE
+up exit=0
