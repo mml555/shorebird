@@ -1,0 +1,66 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 246fd6f6fc70f2c4a7fb9b563eda5fcdccba2104 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/cli/bin/cache/flutter/246fd6f6fc70f2c4a7fb9b563eda5fcdccba2104)
+Exited with code 0
+[Process.run] git for-each-ref --contains 246fd6f6fc70f2c4a7fb9b563eda5fcdccba2104 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/cli/bin/cache/flutter/246fd6f6fc70f2c4a7fb9b563eda5fcdccba2104)
+Exited with code 0
+Starting Downloading patch......
+[Process.run] git for-each-ref --contains 246fd6f6fc70f2c4a7fb9b563eda5fcdccba2104 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/cli/bin/cache/flutter/246fd6f6fc70f2c4a7fb9b563eda5fcdccba2104)
+Exited with code 0
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/c920825972cdc7e096fa114bbb616b306914c4c7/patch-darwin-arm64.zip
+Done Downloading patch...
+Starting Extracting patch......
+...
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[ +116 ms] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+COHERENT platform=android engine=c920825972cdc7e096fa114bbb616b306914c4c7 | iOS Route B capability: NOT EVALUATED | iOS engine identity: NOT EVALUATED
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterEngineStamp' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterEngineStamp' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Running Gradle task 'bundleRelease'...
+[        ] executing: [~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/work/untab/android/] ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/work/untab/android/gradlew --full-stacktrace --info -Pverbose=true -Ptarget-platform=android-arm,android-arm64,android-x64 -Ptarget=lib/main
+[        ] Kotlin source files: ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/cli/bin/cache/flutter/246fd6f6fc70f2c4a7fb9b563eda5fcdccba2104/packages/flutter_tools/gradle/src/main/kotlin/VersionUtils.kt, ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/cli/bin/cache/flutter/246f
+[        ] Task name matched 'bundleRelease'
+[        ] Selected primary task 'bundleRelease' from project :
+[ +693 ms] Tasks to be executed: [task ':app:validateCompileSdkVersion', task ':app:preBuild', task ':app:preReleaseBuild', task ':app:extractReleaseVersionControlInfo', task ':app:compileFlutterBuildRelease', task ':app:copyFlutterAssetsRelease', task ':app:generateReleaseAssets', task ':app:mergeR
+[        ] Resolve mutations for :app:preReleaseBuild (Thread[#76,Execution worker Thread 3,5,main]) started.
+[        ] :app:preReleaseBuild (Thread[#76,Execution worker Thread 3,5,main]) started.
+[  +96 ms] > Task :app:preReleaseBuild
+[        ] Skipping task ':app:preReleaseBuild' as it has no actions.
+[        ] Resolve mutations for :app:extractReleaseVersionControlInfo (Thread[#76,Execution worker Thread 3,5,main]) started.
+[        ] :app:extractReleaseVersionControlInfo (Thread[#76,Execution worker Thread 3,5,main]) started.
+[  +97 ms] > Task :app:extractReleaseVersionControlInfo
+[        ] Caching disabled for task ':app:extractReleaseVersionControlInfo' because:
+[        ] Task ':app:extractReleaseVersionControlInfo' is not up-to-date because:
+[        ] Resolve mutations for :app:compileFlutterBuildRelease (Thread[#76,Execution worker Thread 3,5,main]) started.
+[        ] :app:compileFlutterBuildRelease (Thread[#76,Execution worker Thread 3,5,main]) started.
+...
+To create a patch for this release, run shorebird patch --platforms=android --release-version=1.0.1+1
+[HTTP] POST http://localhost:18290/api/v1/apps/57bf8f6b-8752-0f89-206b-127380250d70/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/android-x64-cell-c9208259/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

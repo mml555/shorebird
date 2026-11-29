@@ -1,0 +1,49 @@
+11-27 21:57:48.911  6779  6779 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+11-27 21:57:48.912  6779  6779 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+11-27 21:57:48.969  6779  6779 I flutter : updater::updater: [shorebird] Reporting launch start.
+11-27 21:57:49.079  6779  6779 I flutter : updater::updater: [shorebird] Reporting launch paused.
+11-27 21:57:49.118  6779  6779 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+11-27 21:57:49.170  6779  6779 I flutter : updater::updater: [shorebird] Reporting successful launch.
+11-27 21:57:49.175  6779  6779 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+11-27 21:57:49.189  6779  6800 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+11-27 21:57:49.215  6779  6806 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 57bf8f6b-8752-0f89-206b-127380250d70, channel: stable, release_version: 1.0.1+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: x86_64, current_patch_number: Some(1)
+11-27 21:57:49.259  6779  6806 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+11-27 21:57:49.268  6779  6806 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+11-27 21:57:49.356  6779  6779 I flutter : shape:init=I1
+11-27 21:57:49.357  6779  6779 I flutter : shape:home-build=H1 0
+11-27 21:57:49.358  6779  6779 I flutter : shape:future-builder=FB1 null
+11-27 21:57:49.358  6779  6779 I flutter : shape:label=L1
+11-27 21:57:49.361  6779  6779 I flutter : shape:future-builder=FB1 G4
+11-27 21:57:49.847  6779  6779 I flutter : shape:count=1
+11-27 21:57:49.882  6779  6779 I flutter : shape:home-build=H1 1
+11-27 21:57:49.885  6779  6779 I flutter : shape:future-builder=FB1 G4
+11-27 21:57:50.149  6779  6779 I flutter : shape:count=2
+11-27 21:57:50.966  6779  6779 I flutter : shape:home-build=H1 2
+11-27 21:57:50.969  6779  6779 I flutter : shape:future-builder=FB1 G4
+11-27 21:57:50.979  6779  6779 I flutter : shape:count=3
+11-27 21:57:50.986  6779  6779 I flutter : shape:greeting=G4
+11-27 21:57:50.996  6779  6779 I flutter : shape:home-build=H1 3
+11-27 21:57:50.999  6779  6779 I flutter : shape:future-builder=FB1 G4
+11-27 21:57:51.057  6779  6779 I flutter : shape:stream=T0
+11-27 21:57:51.118  6779  6779 I flutter : shape:stream=T1
+11-27 21:57:51.173  6779  6779 I flutter : shape:stream=T2
+11-27 21:57:51.180  6779  6779 I flutter : shape:poly=circle1
+11-27 21:57:51.180  6779  6779 I flutter : shape:poly=square1
+11-27 21:57:51.181  6779  6779 I flutter : shape:mood=M1
+11-27 21:57:51.181  6779  6779 I flutter : shape:const=KT1
+11-27 21:57:51.181  6779  6779 I flutter : shape:level=hi1
+11-27 21:57:51.181  6779  6779 I flutter : shape:result=ok 7
+11-27 21:57:51.182  6779  6779 I flutter : shape:stars=***
+11-27 21:57:51.182  6779  6779 I flutter : shape:static=S1
+11-27 21:57:51.182  6779  6779 I flutter : shape:decorate=[P1:3]
+11-27 21:57:51.182  6779  6779 I flutter : shape:arith=2:false
+11-27 21:57:51.184  6779  6779 I flutter : shape:half=1.5
+11-27 21:57:51.184  6779  6779 I flutter : shape:box=T1
+11-27 21:57:51.184  6779  6779 I flutter : shape:generic=F1
+11-27 21:57:51.201  6779  6779 I flutter : shape:stamp=2026-11-15
+11-27 21:57:51.206  6779  6779 I flutter : shape:tally=K1 3 |||
+11-27 21:57:51.206  6779  6779 I flutter : shape:events=0
+11-27 21:57:51.206  6779  6779 I flutter : shape:done=START-DONE
+11-27 21:57:51.207  6779  6779 I flutter : shape:future-builder=FB1 G4
+11-27 21:57:51.207  6779  6779 I flutter : shape:route=R1 /detail
+11-27 21:57:51.333  6779  6779 I flutter : shape:detail=D1
