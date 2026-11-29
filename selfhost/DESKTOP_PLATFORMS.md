@@ -73,7 +73,7 @@ Build **on Windows**.
 
 ```bash
 # Release (registers the release + uploads artifacts to your control plane)
-shorebird release windows
+shorebird release windows --public-key-path public.pem   # or --no-patch-signing
 
 # Patch an existing release
 shorebird patch windows
@@ -100,7 +100,7 @@ works without special-casing.
 Build **on Linux**.
 
 ```bash
-shorebird release linux
+shorebird release linux --public-key-path public.pem   # or --no-patch-signing
 shorebird patch linux
 ```
 
@@ -122,7 +122,7 @@ Artifact tags:
 Build **on macOS** (the one desktop target the primary dev host can produce).
 
 ```bash
-shorebird release macos
+shorebird release macos --public-key-path public.pem   # or --no-patch-signing
 shorebird patch macos
 ```
 
@@ -146,11 +146,15 @@ multi-ABI patches use — no server change needed.
 
 | Platform | Build host | Release cmd | Patch cmd | Server change |
 |---|---|---|---|---|
-| Android | any (with Android SDK) | `shorebird release android` | `shorebird patch android` | none (device-verified) |
-| iOS | macOS | `shorebird release ios` | `shorebird patch ios` | none (device-verified) |
-| macOS | macOS | `shorebird release macos` | `shorebird patch macos` | none (untested) |
-| Windows | Windows | `shorebird release windows` | `shorebird patch windows` | none (untested) |
-| Linux | Linux | `shorebird release linux` | `shorebird patch linux` | none (untested) |
+| Android | any (with Android SDK) | `shorebird release android --public-key-path <pem>` | `shorebird patch android` | none (device-verified) |
+| iOS | macOS | `shorebird release ios --public-key-path <pem>` | `shorebird patch ios` | none (device-verified) |
+| macOS | macOS | `shorebird release macos --public-key-path <pem>` | `shorebird patch macos` | none (untested) |
+| Windows | Windows | `shorebird release windows --public-key-path <pem>` | `shorebird patch windows` | none (untested) |
+| Linux | Linux | `shorebird release linux --public-key-path <pem>` | `shorebird patch linux` | none (untested) |
+
+On a self-hosted server `shorebird release` needs a signing key (`--public-key-path` or
+`--public-key-cmd`, with `--private-key-path` or `--sign-cmd` on `shorebird patch`) or
+`--no-patch-signing`, and is refused without one. See [`SIGNING.md`](SIGNING.md).
 
 The only thing you add per platform is a **build host** — never a server code
 change.

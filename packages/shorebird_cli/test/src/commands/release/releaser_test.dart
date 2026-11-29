@@ -10,6 +10,7 @@ import 'package:shorebird_cli/src/artifact_manager.dart';
 import 'package:shorebird_cli/src/build_flags.dart';
 import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
 import 'package:shorebird_cli/src/code_signer.dart';
+import 'package:shorebird_cli/src/command_error.dart';
 import 'package:shorebird_cli/src/commands/release/releaser.dart';
 import 'package:shorebird_cli/src/common_arguments.dart';
 import 'package:shorebird_cli/src/config/config.dart';
@@ -418,10 +419,15 @@ void main() {
 
           await expectLater(
             () => runWithOverrides(releaser.resolvePatchSigningKey),
-            exitsWithCode(ExitCode.usage),
+            throwsA(
+              isA<CommandError>().having(
+                (e) => e.exitCode,
+                'exitCode',
+                ExitCode.usage.code,
+              ),
+            ),
           );
 
-          verify(() => logger.err(selfHostedUnsignedReleaseMessage)).called(1);
           expect(releaser.signing, isNull);
           verifyNever(
             () =>
@@ -430,8 +436,9 @@ void main() {
         });
 
         test('says how to fix the refusal', () {
+          final error = selfHostedUnsignedReleaseError();
           expect(
-            selfHostedUnsignedReleaseMessage,
+            '${error.message}\n${error.hint}',
             allOf(
               contains('--public-key-path'),
               contains('--public-key-cmd'),

@@ -180,8 +180,9 @@ app_id: <from `shorebird init`>
 base_url: https://cps.yourco.com
 ```
 
-Then the normal workflow: `shorebird release <platform>` / `shorebird patch
-<platform>`, with `SHOREBIRD_HOSTED_URL` + `SHOREBIRD_TOKEN` set to your server
+Then the normal workflow: `shorebird release <platform> --public-key-path <pem>`
+(or `--no-patch-signing`: a self-hosted release with neither is refused; see
+[`SIGNING.md`](SIGNING.md)) / `shorebird patch <platform>`, with `SHOREBIRD_HOSTED_URL` + `SHOREBIRD_TOKEN` set to your server
 and API key.
 
 Non-interactively (CI, `--json`, no terminal), pass `--release-version=<version>`

@@ -816,8 +816,7 @@ Use patch_verification: strict.''',
     if (!hasPublicKey &&
         shorebirdEnv.hostedEnvironment == null &&
         results.patchSigningEnabled) {
-      logger.err(selfHostedUnsignedReleaseMessage);
-      throw ProcessExit(ExitCode.usage.code);
+      throw selfHostedUnsignedReleaseError();
     }
     if (hasPublicKey && !results.patchSigningEnabled) {
       usageException(

@@ -13,6 +13,7 @@ import 'package:shorebird_cli/src/artifact_builder/shorebird_tracer.dart';
 import 'package:shorebird_cli/src/build_history.dart';
 import 'package:shorebird_cli/src/cache.dart';
 import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
+import 'package:shorebird_cli/src/command_error.dart';
 import 'package:shorebird_cli/src/commands/release/release.dart';
 import 'package:shorebird_cli/src/common_arguments.dart';
 import 'package:shorebird_cli/src/config/config.dart';
@@ -1867,10 +1868,14 @@ Did you mean --release-version=1.0.0+1?''',
 
         group('a self-hosted release with no key is refused', () {
           Future<void> expectUnsignedRefusal() async {
-            await expectLater(run, exitsWithCode(ExitCode.usage));
-            verify(
-              () => logger.err(selfHostedUnsignedReleaseMessage),
-            ).called(1);
+            await expectLater(
+              run,
+              throwsA(
+                isA<CommandError>()
+                    .having((e) => e.exitCode, 'exitCode', ExitCode.usage.code)
+                    .having((e) => e.code, 'code', JsonErrorCode.usageError),
+              ),
+            );
             verifyNever(() => logger.warn(unsignedWarning));
           }
 
@@ -1886,6 +1891,20 @@ Did you mean --release-version=1.0.0+1?''',
             await expectUnsignedRefusal();
           });
 
+          test('when only --public-key-cmd is missing a path key', () async {
+            // No key of either kind: neither --public-key-path nor
+            // --public-key-cmd was parsed.
+            withYaml(null);
+            withKey(path: false);
+            await expectUnsignedRefusal();
+          });
+
+          test('and --public-key-cmd is accepted as a key', () async {
+            withYaml(null);
+            withKey(path: false, cmd: true);
+            await run();
+          });
+
           test('before anything is built or created', () async {
             withYaml(null);
             withKey(path: false);
@@ -1894,11 +1913,21 @@ Did you mean --release-version=1.0.0+1?''',
               exitsWithCode(ExitCode.usage),
             );
             verifyNever(() => releaser.buildReleaseArtifacts());
+            verifyNever(
+              () => codePushClientWrapper.getApp(appId: any(named: 'appId')),
+            );
+            verifyNever(
+              () => shorebirdFlutter.installRevision(
+                revision: any(named: 'revision'),
+                releasePlatform: any(named: 'releasePlatform'),
+              ),
+            );
           });
 
           test('and the message says how to fix it', () {
+            final error = selfHostedUnsignedReleaseError();
             expect(
-              selfHostedUnsignedReleaseMessage,
+              '${error.message}\n${error.hint}',
               allOf(
                 contains('--public-key-path'),
                 contains('--public-key-cmd'),

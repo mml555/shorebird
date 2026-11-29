@@ -29,16 +29,20 @@ import 'package:shorebird_code_push_protocol/shorebird_code_push_protocol.dart';
 
 export 'package:pub_semver/pub_semver.dart';
 
-/// Why a self-hosted release with no signing key is refused, and what to do.
-final String selfHostedUnsignedReleaseMessage =
-    'This release would be unsigned: a self-hosted server has no managed '
-    'patch signing key, and no key was given.\n'
-    'To sign patches, pass --${CommonArguments.publicKeyArg.name} or '
-    '--${CommonArguments.publicKeyCmd.name} to release, and sign each patch '
-    'with the matching private key (--${CommonArguments.privateKeyArg.name} '
-    'or --${CommonArguments.signCmd.name} on patch).\n'
-    'To release unsigned (patches will not be verified on the device), pass '
-    '--no-${CommonArguments.patchSigningArg.name}.';
+/// The error for a self-hosted release with no signing key: what is wrong,
+/// and how to fix it. Reported like any other command error, `--json` too.
+CommandError selfHostedUnsignedReleaseError() => CommandError(
+  message:
+      'This release would be unsigned: a self-hosted server has no managed '
+      'patch signing key, and no key was given.',
+  hint:
+      'To sign patches, pass --${CommonArguments.publicKeyArg.name} or '
+      '--${CommonArguments.publicKeyCmd.name} to release, and sign each patch '
+      'with the matching private key (--${CommonArguments.privateKeyArg.name} '
+      'or --${CommonArguments.signCmd.name} on patch).\n'
+      'To release unsigned (patches will not be verified on the device), pass '
+      '--no-${CommonArguments.patchSigningArg.name}.',
+);
 
 /// {@template releaser}
 /// Executes platform-specific functionality to create a release.
@@ -251,8 +255,7 @@ abstract class Releaser {
     // release whose devices never verify a patch: --no-patch-signing is the
     // explicit way to ship unsigned.
     if (shorebirdEnv.hostedEnvironment == null) {
-      logger.err(selfHostedUnsignedReleaseMessage);
-      throw ProcessExit(ExitCode.usage.code);
+      throw selfHostedUnsignedReleaseError();
     }
     final SigningKey signingKey;
     try {

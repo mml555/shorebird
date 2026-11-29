@@ -111,7 +111,7 @@ apply. The `tool/ios_*.sh` scripts handle all three paths and pick one for you:
 
 | Mode | When | Command |
 |---|---|---|
-| **auto** | Xcode already signs (Apple ID in Xcode or `DEVELOPMENT_TEAM` set) | plain `shorebird release ios` |
+| **auto** | Xcode already signs (Apple ID in Xcode or `DEVELOPMENT_TEAM` set) | plain `shorebird release ios` (plus `--public-key-path` or `--no-patch-signing`) |
 | **manual** | Headless / CI — you have a `.p12` cert + provisioning profile | `--export-options-plist` (generated for you) |
 | **resign** | No Apple ID in Xcode — resign an unsigned build with an existing cert + profile | `--no-codesign` + `tool/ios_resign.sh` |
 

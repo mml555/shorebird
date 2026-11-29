@@ -69,7 +69,8 @@ Then export the mirror env vars (host port is **8085** in this setup):
 export FLUTTER_STORAGE_BASE_URL=http://localhost:8085   # Flow A: Flutter engine
 export SHOREBIRD_STORAGE_BASE_URL=http://localhost:8085 # Flow B: shorebird CLI cache
 export SHOREBIRD_STORAGE_BUCKET=download.shorebird.dev
-shorebird release android   # or patch — pulls through the mirror
+shorebird release android --no-patch-signing   # or patch — pulls through the mirror
+# (a self-hosted release needs --public-key-path or --no-patch-signing; see ../SIGNING.md)
 ```
 
 **Verified (Flow B):** with the above, `shorebird patch android` fetched
@@ -163,7 +164,7 @@ export SHOREBIRD_STORAGE_BASE_URL=https://localhost:8443
 ## Warm the cache
 
 ```bash
-shorebird release android      # first run pulls artifacts through the cache
+shorebird release android --no-patch-signing   # first run pulls artifacts through the cache
 ```
 
 Watch cache status in the `cdn-cache` logs (`Cache-Status` response header also
