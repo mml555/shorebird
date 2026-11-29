@@ -7,9 +7,10 @@
 # on macOS. This runs the same two services as docker-compose.cdn.yaml as plain
 # processes:
 #
-#   artifact_proxy  packages/artifact_proxy, AOT-compiled, on port 8081. It
-#                   binds every interface (it has no bind-address setting),
-#                   where compose keeps it inside the container network.
+#   artifact_proxy  packages/artifact_proxy, AOT-compiled, on PROXY_PORT (8081).
+#                   Bound to 127.0.0.1 only (BIND_ADDRESS), so it is not
+#                   reachable from the network; compose keeps it inside the
+#                   container network instead.
 #   caddy           this directory's Caddyfile, built with the same plugins as
 #                   ./Dockerfile, on the ports docker-compose publishes
 #
@@ -28,6 +29,16 @@
 # Environment:
 #   HTTP_PORT   default 8085, the host port docker-compose maps to the container's 8080
 #   HTTPS_PORT  default 8443
+#   PROXY_PORT  default 8081, artifact_proxy's port on 127.0.0.1
+#   MIRROR_TTL  seconds after which start's two processes are stopped on their own,
+#               default 0 (never). A job that is hard-killed (a force-cancel, a
+#               runner crash) never reaches `stop`, and would leave both running.
+#               Set it a little above the longest job. It only stops the
+#               processes this start launched, the way `stop` does, and does
+#               nothing if `stop` or a later `start` already replaced them.
+#               A kill of the whole process group takes the timer down with
+#               the two processes; it matters only when the job dies and they
+#               live on.
 #   CADDY       an existing Caddy that has cache-handler and nuts storage; skips the build.
 #               It must link NutsDB with nutsdb-v1.0.4-key-copy.patch (as this script's
 #               own build does), or the mirror loads its whole cache into memory on
@@ -64,7 +75,8 @@ NUTSDB_PATCH="$HERE/nutsdb-v1.0.4-key-copy.patch"
 
 HTTP_PORT="${HTTP_PORT:-8085}"
 HTTPS_PORT="${HTTPS_PORT:-8443}"
-PROXY_PORT=8081
+PROXY_PORT="${PROXY_PORT:-8081}"
+MIRROR_TTL="${MIRROR_TTL:-0}"
 
 die() { echo "run_native.sh: $*" >&2; exit 1; }
 note() { echo "==> $*"; }
@@ -91,21 +103,49 @@ port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
 # Stops what a pid file names, but only if it is still our binary: a stale pid
 # file (a reboot, a long-lived runner) must not kill an unrelated process.
+stop_one() {
+  local name="$1" pid="$2" i
+  [[ "$(ps -p "$pid" -o command= 2>/dev/null || true)" == "$STATE/bin/$name"* ]] || return 0
+  kill "$pid" 2>/dev/null || return 0
+  for i in $(seq 1 20); do
+    kill -0 "$pid" 2>/dev/null || break
+    [[ "$i" == 20 ]] && kill -9 "$pid" 2>/dev/null
+    sleep 0.5
+  done
+  note "stopped $name ($pid)"
+}
+
 stop() {
-  local name pid i
+  local name pid
   for name in caddy artifact_proxy; do
     [[ -f "$STATE/$name.pid" ]] || continue
     pid="$(cat "$STATE/$name.pid")"
     rm -f "$STATE/$name.pid"
-    [[ "$(ps -p "$pid" -o command= 2>/dev/null || true)" == "$STATE/bin/$name"* ]] || continue
-    kill "$pid" 2>/dev/null || continue
-    for i in $(seq 1 20); do
-      kill -0 "$pid" 2>/dev/null || break
-      [[ "$i" == 20 ]] && kill -9 "$pid" 2>/dev/null
-      sleep 0.5
-    done
-    note "stopped $name ($pid)"
+    stop_one "$name" "$pid"
   done
+}
+
+# Stops the two processes after MIRROR_TTL seconds, even if nothing calls
+# `stop` (see MIRROR_TTL). It runs detached, with its output closed so a job
+# that captures this script's output does not wait for it, and it survives a
+# hard kill of this script. A pid file that is gone or names another pid means
+# `stop` or a newer `start` took over, and then it leaves everything alone.
+expire_later() {
+  local ttl="$1" caddy_pid proxy_pid   # validated and made base 10 by start
+  [[ "$ttl" -gt 0 ]] || return 0
+  caddy_pid="$(cat "$STATE/caddy.pid")"; proxy_pid="$(cat "$STATE/artifact_proxy.pid")"
+  (
+    trap - EXIT
+    trap '' HUP
+    sleep "$ttl"
+    local pair name pid
+    for pair in "caddy:$caddy_pid" "artifact_proxy:$proxy_pid"; do
+      name="${pair%%:*}"; pid="${pair#*:}"
+      [[ -f "$STATE/$name.pid" && "$(cat "$STATE/$name.pid")" == "$pid" ]] || continue
+      rm -f "$STATE/$name.pid"
+      stop_one "$name" "$pid"
+    done
+  ) > /dev/null 2>&1 < /dev/null &
 }
 
 # Waits for the process's port to accept connections. A TCP connect, not an
@@ -250,6 +290,8 @@ case "$cmd" in
     mkdir -p "$STATE/bin"
     STATE="$(cd -- "$STATE" && pwd)"
     OVERLAY="$(cd -- "$OVERLAY" 2>/dev/null && pwd)" || die "no overlay dir at $OVERLAY"
+    [[ "$MIRROR_TTL" =~ ^[0-9]{1,7}$ ]] || die "MIRROR_TTL must be a whole number of seconds (at most 7 digits), not '$MIRROR_TTL'"
+    MIRROR_TTL=$((10#$MIRROR_TTL))   # base 10: [[ 08 -gt 0 ]] would read 08 as octal and fail
     stop
     ports=("$PROXY_PORT" "$HTTP_PORT")
     [[ "$TLS" == 1 ]] && ports+=("$HTTPS_PORT")
@@ -263,7 +305,8 @@ case "$cmd" in
     # From here a failure must not leave half a mirror running.
     trap stop EXIT
 
-    PORT="$PROXY_PORT" MANIFEST_BASE_URL="http://127.0.0.1:$HTTP_PORT/download.shorebird.dev" \
+    # BIND_ADDRESS: this mirror is for this machine only.
+    BIND_ADDRESS=127.0.0.1 PORT="$PROXY_PORT" MANIFEST_BASE_URL="http://127.0.0.1:$HTTP_PORT/download.shorebird.dev" \
       nohup "$STATE/bin/artifact_proxy" > "$STATE/artifact_proxy.log" 2>&1 < /dev/null &
     echo $! > "$STATE/artifact_proxy.pid"
     wait_up artifact_proxy "$PROXY_PORT" "$(cat "$STATE/artifact_proxy.pid")"
@@ -273,6 +316,7 @@ case "$cmd" in
       nohup "$STATE/bin/caddy" run --config "$STATE/etc/Caddyfile" --adapter caddyfile \
       > "$STATE/caddy.log" 2>&1 < /dev/null &
     echo $! > "$STATE/caddy.pid"
+    expire_later "$MIRROR_TTL"
     wait_up caddy "$HTTP_PORT" "$(cat "$STATE/caddy.pid")"
     # storages/nuts only logs a configuration it cannot read and falls back to
     # NutsDB defaults, which keep every cached body in memory. Refuse to run so.
