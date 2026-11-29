@@ -186,7 +186,7 @@ class RolloutCommand extends ShorebirdCommand
         releaseVersion: releaseVersion,
         suggested: [
           for (final p in targets)
-            if (p.channel == onTrack?.channel) ?p.resolvedPlatform,
+            if (p.channel == onTrack?.channel) ...p.platforms,
         ],
         extraArgs: _rolloutArguments(percentage, schedule),
         reason:
@@ -232,7 +232,7 @@ class RolloutCommand extends ShorebirdCommand
       if (higher.isNotEmpty) {
         final raisable = [
           for (final p in targets)
-            if (!higher.contains(p)) ?p.resolvedPlatform,
+            if (!higher.contains(p)) ...p.platforms,
         ];
         final rerun = raisable.isEmpty
             ? null
@@ -296,7 +296,7 @@ class RolloutCommand extends ShorebirdCommand
         releaseVersion: releaseVersion,
         suggested: [
           for (final p in targets)
-            if (p.channel == channel) ?p.resolvedPlatform,
+            if (p.channel == channel) ...p.platforms,
         ],
         extraArgs: _rolloutArguments(percentage, schedule),
       );

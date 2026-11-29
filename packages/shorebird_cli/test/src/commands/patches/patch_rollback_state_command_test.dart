@@ -450,6 +450,61 @@ void main() {
       });
     });
 
+    group('when one patch spans several platforms', () {
+      PatchArtifact artifact(ReleasePlatform platform) => PatchArtifact(
+        id: 1,
+        patchId: 42,
+        arch: 'aarch64',
+        platform: platform,
+        hash: '#',
+        size: 1,
+        createdAt: DateTime(2023),
+      );
+
+      setUp(() {
+        stubPatches([
+          ReleasePatch(
+            id: 42,
+            number: patchNumber,
+            channel: 'stable',
+            isRolledBack: false,
+            artifacts: [
+              artifact(ReleasePlatform.android),
+              artifact(ReleasePlatform.ios),
+            ],
+          ),
+        ]);
+        when(() => shorebirdEnv.canAcceptUserInput).thenReturn(true);
+        when(() => logger.confirm(any())).thenReturn(true);
+      });
+
+      test('--platforms for one of them sends only that one', () async {
+        when(() => argResults['platforms']).thenReturn(['ios']);
+
+        final result = await runWithOverrides(command.run);
+
+        expect(result, equals(ExitCode.success.code));
+        expect(command.calls.single.patchId, equals(42));
+        expect(command.platformsSent.single, equals([ReleasePlatform.ios]));
+        verifyNever(() => logger.confirm(any()));
+        verify(
+          () => logger.success(
+            'Patch $patchNumber on release $releaseVersion has been flipped '
+            '(iOS).',
+          ),
+        ).called(1);
+      });
+
+      test('rejects a platform the patch has no artifacts for', () async {
+        when(() => argResults['platforms']).thenReturn(['macos']);
+
+        final result = await runWithOverrides(command.run);
+
+        expect(result, equals(ExitCode.usage.code));
+        expect(command.calls, isEmpty);
+      });
+    });
+
     group('when patches for several platforms share the number', () {
       const androidPatch = ReleasePatch(
         id: 42,

@@ -10,8 +10,14 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The create-patch, rollback, rollforward, rollout and promote routes now have tests that pin how they treat the fields upstream main adds after v1.6.149 (protocol sync #4409, #4484, #4485, #4487; unreleased, so no released CLI sends them): `link_key`, `git_sha`, `git_dirty`, `platform` and `platforms` are accepted and ignored, as they always were. Read from upstream's source, not run against this server. One consequence: `platforms` has no effect here, so upstream main's `shorebird patches rollback --platforms <p>` on a patch carrying several platforms (what this repo's CLI publishes for `--platforms=android,ios`) is refused client-side for every platform but the first artifact's, and for that one the server rolls back every platform. A later change makes `platforms` work. The server never emits `patch_platforms_differ`.
+- The create-patch route accepts and ignores the fields upstream main adds after v1.6.149 (protocol sync #4409, #4484; unreleased, so no released CLI sends them): `link_key`, `git_sha`, `git_dirty` and `platform`. The fork keeps its single multi-platform patch per publish and skips #4484's linking. Rollforward stays a 501. The server never emits `patch_platforms_differ`.
+- `patches list` and `patches info` do not show a partial rollback: the server adds `rolled_back_platforms` to the patch list, which the CLI does not read.
+
 - Docs and tools that run `shorebird release` against this server pass `--public-key-path` or `--no-patch-signing`, because the CLI (1.6.144+selfhost.1 and later builds) now refuses a self-hosted release with neither. See `selfhost/SIGNING.md`.
+
+### Added
+
+- `platforms` on rollback, `PUT .../rollout` and promote (upstream #4485, #4487): per-platform rollout and rollback state for a multi-platform patch, stored in `channel_patches.platforms` (migration 25, forward-only; undo by restoring a backup). Omitted means every platform the patch carries. Rolling back one platform leaves the others live; the patch is `is_rolled_back` only when all its platforms are, and `rolled_back_platforms` lists them. A platform the patch has no artifacts for is a 400. Rollout checks every target's floor before writing. The update check serves a device only what is live for its platform.
 
 ## 2.0.0 — 2026-11-19
 

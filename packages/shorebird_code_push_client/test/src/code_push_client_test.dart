@@ -3248,6 +3248,28 @@ void main() {
         );
       });
 
+      test('sends platforms when given', () async {
+        codePushClient
+            .promotePatch(
+              appId: appId,
+              patchId: patchId,
+              channelId: channelId,
+              platforms: [ReleasePlatform.android],
+            )
+            .ignore();
+        final request =
+            verify(() => httpClient.send(captureAny())).captured.single
+                as http.Request;
+        expect(
+          json.decode(request.body),
+          equals({
+            'patch_id': patchId,
+            'channel_id': channelId,
+            'platforms': ['android'],
+          }),
+        );
+      });
+
       test('sends the timed rollout schedule when given', () async {
         codePushClient
             .promotePatch(

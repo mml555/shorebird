@@ -964,6 +964,7 @@ class CodePushClient {
     List<RolloutStep>? rolloutSteps,
     bool? rolloutPauseWeekends,
     String? rolloutTimezone,
+    List<ReleasePlatform>? platforms,
   }) async {
     final response = await _httpClient.post(
       Uri.parse('$_v1/apps/$appId/patches/promote'),
@@ -975,6 +976,7 @@ class CodePushClient {
           rolloutSteps: rolloutSteps,
           rolloutPauseWeekends: rolloutPauseWeekends,
           rolloutTimezone: rolloutTimezone,
+          platforms: platforms,
         ).toJson(),
       ),
     );

@@ -175,9 +175,14 @@ abstract class PatchRollbackStateCommand extends ShorebirdCommand
       return reportError(message: alreadyInStateMessage(patchNumber));
     }
 
+    // One patch can serve several platforms, and `--platforms` can change only
+    // some of them: it is rolled back as a whole only when all are.
+    final all =
+        chosen.platforms == null ||
+        patch.platforms.every(chosen.platforms!.contains);
     final updatedPatches = [
       for (final p in chosen.patches)
-        p.copyWith(isRolledBack: targetIsRolledBack),
+        p.copyWith(isRolledBack: all ? targetIsRolledBack : p.isRolledBack),
     ];
     final updatedPatch = updatedPatches.first;
 
@@ -195,8 +200,11 @@ abstract class PatchRollbackStateCommand extends ShorebirdCommand
     }
 
     final several = patch.platforms.length > 1;
+    String nameOf(ReleasePatch p) => chosen.platforms == null
+        ? PatchNumber.platformName(p)
+        : chosen.platforms!.map((p) => p.displayName).join(' + ');
     final platformsLabel = several
-        ? ' (${updatedPatches.map(PatchNumber.platformName).join(', ')})'
+        ? ' (${updatedPatches.map(nameOf).join(', ')})'
         : '';
     if (changed) {
       logger.success(
@@ -207,7 +215,7 @@ abstract class PatchRollbackStateCommand extends ShorebirdCommand
       logger.info(alreadyInStateMessage(patchNumber));
     }
     for (final p in updatedPatches) {
-      if (several) logger.info('${PatchNumber.platformName(p)}:');
+      if (several) logger.info('${nameOf(p)}:');
       formatPatchDetails(p).forEach(several ? _indented : logger.info);
     }
     return ExitCode.success.code;

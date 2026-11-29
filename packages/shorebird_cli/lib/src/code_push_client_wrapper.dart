@@ -1710,12 +1710,16 @@ $name artifact already exists, continuing...''');
   /// Promotes a patch to a specific [channel], starting a rollout there at
   /// [rolloutPercentage], on the timed schedule [rolloutSchedule], or to
   /// every device on it when both are null.
+  ///
+  /// [platforms] limits the promotion to those platforms of the patch; without
+  /// it the server promotes every platform the patch carries.
   Future<void> promotePatch({
     required String appId,
     required int patchId,
     required Channel channel,
     double? rolloutPercentage,
     RolloutSchedule? rolloutSchedule,
+    List<ReleasePlatform>? platforms,
   }) {
     final share = switch ((rolloutPercentage, rolloutSchedule)) {
       (final double percentage, _) =>
@@ -1735,6 +1739,7 @@ $name artifact already exists, continuing...''');
         rolloutSteps: rolloutSchedule?.steps,
         rolloutPauseWeekends: rolloutSchedule?.pauseWeekends,
         rolloutTimezone: rolloutSchedule?.timezone,
+        platforms: platforms,
       ),
     );
   }
