@@ -8,6 +8,17 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- **App archiving (upstream 1.6.149 `shorebird apps archive` and `unarchive`).**
+  `POST /apps/{app}/archive` and `/unarchive` (app admin, idempotent, audited as
+  `app.archive` and `app.unarchive`) set or clear `apps.archived_at` (schema
+  migration 23). An archived app serves no patch and takes no new release or
+  patch (409) until unarchived. `GET /apps` leaves archived apps out unless
+  `includeArchived=true`, and an archived app's metadata carries `archived_at`.
+  A server older than this answers the new commands with 404; the list flag is
+  ignored by it.
+
 ### Changed
 
 - Docs and tools that run `shorebird release` against this server pass `--public-key-path` or `--no-patch-signing`, because the CLI (1.6.144+selfhost.1 and later builds) now refuses a self-hosted release with neither. See `selfhost/SIGNING.md`.

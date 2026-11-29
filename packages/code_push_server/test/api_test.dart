@@ -5248,6 +5248,154 @@ void main() {
       });
     });
 
+    group('archive and unarchive', () {
+      Future<Response> post(String action, {String bearer = _bootstrapKey}) =>
+          send(
+            'POST',
+            '/api/v1/apps/${s.appId}/$action',
+            bearer: bearer,
+          );
+
+      Future<List<dynamic>> listed({String query = ''}) async {
+        final r = await jsonOf(
+          await send('GET', '/api/v1/apps$query', bearer: _bootstrapKey),
+        );
+        return r['apps'] as List;
+      }
+
+      Future<Map<String, dynamic>> check() async => jsonOf(
+        await send(
+          'POST',
+          '/api/v1/patches/check',
+          json: {
+            'app_id': s.appId,
+            'release_version': '1.0.0',
+            'platform': 'android',
+            'arch': 'aarch64',
+            'channel': 'stable',
+            'current_patch_number': 0,
+          },
+        ),
+      );
+
+      Future<Response> createPatch() => send(
+        'POST',
+        '/api/v1/apps/${s.appId}/patches',
+        bearer: _bootstrapKey,
+        json: {'release_id': s.releaseId},
+      );
+
+      test('an org owner archives and unarchives, both idempotent', () async {
+        expect((await post('archive')).statusCode, HttpStatus.noContent);
+        final first = (await repo.apps()).single.archivedAt;
+        expect(first, isNotNull);
+        expect((await post('archive')).statusCode, HttpStatus.noContent);
+        expect((await repo.apps()).single.archivedAt, first);
+
+        expect((await post('unarchive')).statusCode, HttpStatus.noContent);
+        expect((await repo.apps()).single.archivedAt, isNull);
+        expect((await post('unarchive')).statusCode, HttpStatus.noContent);
+      });
+
+      test('an admin collaborator can, a developer cannot', () async {
+        final admin = await collaborator('admin@example.test', 'admin');
+        final dev = await collaborator('dev@example.test', 'developer');
+        final member1 = await member('member@example.test', 'developer');
+        for (final key in [dev.key, member1.key]) {
+          expect(
+            (await post('archive', bearer: key)).statusCode,
+            HttpStatus.forbidden,
+          );
+        }
+        expect(await repo.appArchived(s.appId), isFalse);
+        expect(
+          (await post('archive', bearer: admin.key)).statusCode,
+          HttpStatus.noContent,
+        );
+        expect(await repo.appArchived(s.appId), isTrue);
+        expect(
+          (await post('unarchive', bearer: dev.key)).statusCode,
+          HttpStatus.forbidden,
+        );
+        expect(await repo.appArchived(s.appId), isTrue);
+      });
+
+      test('a caller with no access to the app is refused', () async {
+        final other = await repo.upsertUser('other@example.test', 'o');
+        final key = await repo.createApiKey(other.id);
+        expect(
+          (await post('archive', bearer: key)).statusCode,
+          HttpStatus.forbidden,
+        );
+        expect(await repo.appArchived(s.appId), isFalse);
+      });
+
+      test('the list leaves archived apps out unless asked', () async {
+        await post('archive');
+        expect(await listed(), isEmpty);
+        for (final q in ['?includeArchived=true', '?include_archived=true']) {
+          final apps = await listed(query: q);
+          expect(apps, hasLength(1), reason: q);
+          expect((apps.single as Map)['archived_at'], isNotNull);
+        }
+        expect(await listed(query: '?includeArchived=false'), isEmpty);
+
+        await post('unarchive');
+        final apps = await listed();
+        expect(apps, hasLength(1));
+        expect((apps.single as Map).containsKey('archived_at'), isFalse);
+      });
+
+      test('GET /apps/{id} still answers for an archived app', () async {
+        await post('archive');
+        final r = await send(
+          'GET',
+          '/api/v1/apps/${s.appId}',
+          bearer: _bootstrapKey,
+        );
+        expect(r.statusCode, HttpStatus.ok);
+        expect((await jsonOf(r))['archived_at'], isNotNull);
+      });
+
+      test('an archived app takes no release or patch until unarchived', () async {
+        await post('archive');
+        expect((await createPatch()).statusCode, HttpStatus.conflict);
+        Future<Response> release() => send(
+          'POST',
+          '/api/v1/apps/${s.appId}/releases',
+          bearer: _bootstrapKey,
+          json: {'version': '2.0.0'},
+        );
+        expect((await release()).statusCode, HttpStatus.conflict);
+
+        await post('unarchive');
+        expect((await createPatch()).statusCode, HttpStatus.ok);
+        expect((await release()).statusCode, HttpStatus.ok);
+      });
+
+      test('an archived app serves no patch to a device', () async {
+        final p = await jsonOf(await createPatch());
+        final patchId = p['id'] as int;
+        await uploadPatchArtifact(s.appId, patchId);
+        final promoted = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {'patch_id': patchId, 'channel_id': s.channelId},
+        );
+        expect(promoted.statusCode, HttpStatus.noContent);
+        expect((await check())['patch_available'], isTrue);
+
+        await post('archive');
+        final archived = await check();
+        expect(archived['patch_available'], isFalse);
+        expect(archived['rolled_back_patch_numbers'], isEmpty);
+
+        await post('unarchive');
+        expect((await check())['patch_available'], isTrue);
+      });
+    });
+
     group('channel delete', () {
       late int patchId;
       late int qaId;
