@@ -36,9 +36,10 @@
 #               Set it a little above the longest job. It only stops the
 #               processes this start launched, the way `stop` does, and does
 #               nothing if `stop` or a later `start` already replaced them.
-#               A kill of the whole process group takes the timer down with
-#               the two processes; it matters only when the job dies and they
-#               live on.
+#               `stop` (which `start` also runs first) ends the timer, so it
+#               does not sleep on after the mirror it watched is gone. A kill
+#               of the whole process group takes the timer down with the two
+#               processes; it matters only when the job dies and they live on.
 #   CADDY       an existing Caddy that has cache-handler and nuts storage; skips the build.
 #               It must link NutsDB with nutsdb-v1.0.4-key-copy.patch (as this script's
 #               own build does), or the mirror loads its whole cache into memory on
@@ -138,8 +139,23 @@ stop_one() {
   note "stopped $name ($pid)"
 }
 
+# Ends the MIRROR_TTL timer that expire_later recorded in timer.pid. The pid is
+# checked the way stop_one checks its own, here against this script's name: a
+# stale file must not kill an unrelated process.
+stop_timer() {
+  local pid proc
+  [[ -f "$STATE/timer.pid" ]] || return 0
+  pid="$(cat "$STATE/timer.pid" 2>/dev/null || true)"
+  rm -f "$STATE/timer.pid"
+  [[ "$pid" =~ ^[0-9]+$ && "$pid" != "$$" ]] || return 0
+  proc="$(ps -p "$pid" -o command= 2>/dev/null || true)"
+  [[ "$proc" == *run_native.sh* ]] || return 0
+  kill "$pid" 2>/dev/null || true
+}
+
 stop() {
   local name pid
+  stop_timer
   for name in caddy artifact_proxy; do
     [[ -f "$STATE/$name.pid" ]] || continue
     pid="$(cat "$STATE/$name.pid")"
@@ -153,6 +169,8 @@ stop() {
 # that captures this script's output does not wait for it, and it survives a
 # hard kill of this script. A pid file that is gone or names another pid means
 # `stop` or a newer `start` took over, and then it leaves everything alone.
+# Its pid goes in timer.pid, for stop_timer. A TERM ends it and its sleep at
+# once; the sleep runs in the background so the trap fires during `wait`.
 expire_later() {
   local ttl="$1" caddy_pid proxy_pid   # validated and made base 10 by start
   [[ "$ttl" -gt 0 ]] || return 0
@@ -160,7 +178,21 @@ expire_later() {
   (
     trap - EXIT
     trap '' HUP
-    sleep "$ttl"
+    nap=""
+    trap '[[ -n "$nap" ]] && kill "$nap" 2>/dev/null; exit 0' TERM
+    sleep "$ttl" &
+    nap=$!
+    # A sleep killed from outside ends the TTL early rather than never.
+    wait "$nap" || true
+    # From here the timer finishes what it starts. A TERM from stop (or
+    # start) now would end it inside stop_one, after it removed a pid file
+    # but before its kill -9, and nothing would retry: the process would
+    # outlive the mirror with no pid file naming it.
+    trap '' TERM
+    me="$(exec sh -c 'echo "$PPID"')"
+    if [[ "$(cat "$STATE/timer.pid" 2>/dev/null || true)" == "$me" ]]; then
+      rm -f "$STATE/timer.pid"
+    fi
     local pair name pid
     for pair in "caddy:$caddy_pid" "artifact_proxy:$proxy_pid"; do
       name="${pair%%:*}"; pid="${pair#*:}"
@@ -169,6 +201,7 @@ expire_later() {
       stop_one "$name" "$pid"
     done
   ) > /dev/null 2>&1 < /dev/null &
+  echo $! > "$STATE/timer.pid"
 }
 
 # Waits for the process's port to accept connections. A TCP connect, not an
