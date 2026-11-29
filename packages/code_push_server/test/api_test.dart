@@ -4454,6 +4454,124 @@ void main() {
     });
   });
 
+  // Upstream 1.6.149 sends cross-platform patch linking fields
+  // (`link_key`, `git_sha`, `git_dirty`, `platform` on create-patch and
+  // `platforms` on rollback, rollout and promote). This server reads none of
+  // them: every one is accepted and ignored, so that CLI works against it, with
+  // one patch number per platform as before.
+  group('upstream 1.6.149 fields are tolerated', () {
+    late ({String appId, int releaseId, int channelId}) s;
+
+    setUp(() async {
+      s = await seedApp();
+    });
+
+    Future<Map<String, dynamic>> createPatch(Map<String, Object?> extra) async {
+      final r = await send(
+        'POST',
+        '/api/v1/apps/${s.appId}/patches',
+        bearer: _bootstrapKey,
+        json: {'release_id': s.releaseId, 'metadata': {}, ...extra},
+      );
+      expect(r.statusCode, HttpStatus.ok);
+      return jsonOf(r);
+    }
+
+    test('create-patch ignores the link fields and links nothing', () async {
+      final fields = {
+        'platform': 'android',
+        'link_key': 'abc123',
+        'git_sha': 'a' * 40,
+        'git_dirty': false,
+      };
+      final first = await createPatch(fields);
+      final second = await createPatch({...fields, 'platform': 'ios'});
+      expect(first['number'], 1);
+      // Not linked: the same key still takes the next number.
+      expect(second['number'], 2);
+      // The response carries none of the optional linking answers.
+      expect(first.keys, unorderedEquals(['id', 'number', 'notes']));
+    });
+
+    test('create-patch ignores link fields of any shape', () async {
+      final p = await createPatch({
+        'platform': 'web',
+        'link_key': 7,
+        'git_sha': ['x'],
+        'git_dirty': 'yes',
+      });
+      expect(p['number'], 1);
+    });
+
+    group('with platforms', () {
+      late int patchId;
+
+      setUp(() async {
+        patchId = (await createPatch({}))['id'] as int;
+        await uploadPatchArtifact(s.appId, patchId);
+      });
+
+      test('promote and rollout take the patch and ignore platforms', () async {
+        final promote = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {
+            'patch_id': patchId,
+            'channel_id': s.channelId,
+            'rollout_percentage': 10,
+            'platforms': ['android', 'ios'],
+          },
+        );
+        expect(promote.statusCode, HttpStatus.noContent);
+        final rollout = await send(
+          'PUT',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollout',
+          bearer: _bootstrapKey,
+          json: {
+            'rollout_percentage': 50,
+            'platforms': ['android'],
+          },
+        );
+        expect(rollout.statusCode, HttpStatus.noContent);
+      });
+
+      test('rollback ignores platforms and rolls the patch back', () async {
+        await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {'patch_id': patchId, 'channel_id': s.channelId},
+        );
+        final r = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollback',
+          bearer: _bootstrapKey,
+          json: {
+            'platforms': ['ios'],
+          },
+        );
+        expect(r.statusCode, HttpStatus.ok);
+        expect((await jsonOf(r))['rolled_back'], isTrue);
+      });
+
+      test('rollforward still answers 501 with platforms', () async {
+        final r = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollforward',
+          bearer: _bootstrapKey,
+          json: {
+            'platforms': ['android'],
+          },
+        );
+        expect(r.statusCode, HttpStatus.notImplemented);
+      });
+    });
+  });
+
   // Rolling back the newest patch puts devices back on the previous one, as the
   // CLI help says and upstream does. Publishing a patch supersedes the earlier
   // one on its channel, and the device deletes it when the newer one boots, so

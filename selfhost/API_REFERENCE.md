@@ -115,6 +115,8 @@ mismatch fails the artifact (`400` on upload) and the release cannot finalize.
 > `rollout` (optional, default `100`) added to this row 2026-08-13 — it was undocumented, and it is the only non-admin way to promote straight into a partial rollout (`_promotePatch`). PARITY.md §6 already counts it as part of the built rollout surface.
 | PATCH | `/apps/{appId}/patches/{patchId}` | `{"notes"?}` | `{"id","number","notes"}` |
 
+> **Upstream 1.6.149 fields (accepted, ignored).** Upstream's cross-platform patch linking adds `platform`, `link_key`, `git_sha` and `git_dirty` to the create-patch body, and `platforms` to the bodies of `rollback`, `rollforward`, `PUT .../rollout` and `promote`. This server reads none of them: unknown fields are never rejected, so a 1.6.149 CLI works against it, with one patch number per platform, as before. The create-patch response carries no `created` or `link`, which the CLI reads as "this server predates linking". `rollforward` is a 501 whatever it is sent. Because `platforms` is ignored, a `rollback`, `rollout` or `promote` that names one platform acts on the whole patch it is addressed by, and a patch that carries several platforms' artifacts (what this repo's own CLI publishes for `--platforms=android,ios`) is rolled back for all of them.
+
 ### Release & patch notes
 
 Freeform operator notes (max 4096 chars) on a release or a patch — "why did this
