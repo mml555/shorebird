@@ -677,6 +677,7 @@ cells:
       under patch 2). Rollback of patch 2 ('Rolled back: yes'): the learn boot still ran patch 2, the next two boots ran patch 1 (G4). Limits: no negative signing cases; under patch 1 the
       route=R1 and detail=D1 shape lines are missing because the harness's post-frame callback gets no frame (not a patch defect); one device, arm64 only. The Android CLI does not
       exercise the iOS engine change of this cell.
+      An x86_64 emulator run of the same steps passed too (evidence/android-x64-cell-c9208259/RESULT.md); no x86_64 run was made on e987fc45.
     producer_lineage: 93adf4fb25a26fe25e07bf953af33c0a48c435f2
     fallback_engine_revision: f0a7d29193ea6e077e02080a3511b405a4401b6f
     evidence: evidence/r12-linux-ci/PROMOTION_c9208259.md
