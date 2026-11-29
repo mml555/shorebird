@@ -1,10 +1,10 @@
 # iOS regression run through cell e987fc45 (2026-11-28)
 
-**Result: PASS as a regression check.** On the iPhone 7 (iOS 15.8.8), through cell `e987fc45b94a695ca7033d2957064b5bb0ecb11a` (Flutter 3.50, engine `93adf4fb`, Dart `e3f6fa90`, compiler archive with analysis 25), a fresh release `1.0.0+81` took a signed 3-target patch and ran it, and the steps that must be refused were refused.
+**Result: PASS as a regression check; no rollback ran (see the rollback row).** On the iPhone 7 (iOS 15.8.8), through cell `e987fc45b94a695ca7033d2957064b5bb0ecb11a` (Flutter 3.50, engine `93adf4fb`, Dart `e3f6fa90`, compiler archive with analysis 25), a fresh release `1.0.0+81` took a signed 3-target patch and ran it, and the steps that must be refused were refused.
 
 This cell is a compiler-only re-cell of `c9208259` over the same engine. Its descriptor differs from `c9208259`'s only in the compiler archive line (`8fc97128...` became `bce90728...`, carrying analysis 25 from #316). This run checks that the new cell still releases, patches and applies on a device. It does not show the analyzer's narrowing side by side with `c9208259`; the unit tests of #316 cover that.
 
-Times are the Mac's clock, 2026-11-28, 21:08 (`up`) to about 21:22 (last launch). `GO_DONE`, `RC steps 0` (`run.out`).
+Times are the Mac's clock (EST, UTC-5), 2026-11-28, 21:08 (`up`) to about 21:22 (last launch), which is 02:08Z to 02:22Z on 2026-11-29. `GO_DONE`, `RC steps 0` (`run.out`).
 
 ## What ran
 
@@ -19,6 +19,8 @@ Times are the Mac's clock, 2026-11-28, 21:08 (`up`) to about 21:22 (last launch)
 | Release | `Route B retention: 61 named SDK members kept (default set only ...)`, `verified 7160 patchable call sites`, `[route-b] recorded engine e987fc45...`, `COHERENT platform=ios engine=e987fc45... | iOS engine identity: VERIFIED against the published cell` (`release_cli.txt`). Route B release hash `ff1d533bf079274f7c94a7349761f3f5` (the `built-for` of the patched boots) |
 | Patch signing | a fresh key pair; only `public.pem` is kept here. The device logged `Patch signature is valid` for patch 1 (`trio_download.txt`) |
 | Device | iPhone 7, iOS 15.8.8 (`install.txt`) |
+
+"VERIFIED against the published cell" means the copy on ci-build's cdn-cache at run time, where `publish_cell.sh` had installed it. The cell's GitHub release assets were uploaded after this run: the descriptor at about 02:49Z and the tars at about 02:52Z.
 
 The step list is `harness/steps.sh`. The rest of the harness is `selfhost/engine/route_b/device_run`'s, unchanged.
 
