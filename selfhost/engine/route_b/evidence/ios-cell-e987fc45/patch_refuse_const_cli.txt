@@ -1,0 +1,55 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promoting it.
+No checksum provided for patch, skipping file corruption validation
+[... lines 5-6225 are the flutter build output and the usage text, not kept ...]
+[route-b] resolved compiler for engine e987fc45b94a695ca7033d2957064b5bb0ecb11a
+Route B producer tooling — one logical artifact, eight files.
+Never substitute any of them independently.
+
+engine revision  : 93adf4fb25a26fe25e07bf953af33c0a48c435f2
+
+built            : 2026-11-27T22:22:37Z
+host out         : /Users/mendel/shorebird-engine/flutter-350/engine/src/out/host_release_arm64_ddm
+dart revision    : e3f6fa90c141db6511844691bb58ca392ddda7da
+platform         : darwin-arm64
+
+dart2bytecode.aot : 6a468ead6de6a2426153f675d2648001e7cf6513d024d2513d2b2c1155777047
+dartaotruntime    : 830918c860b7d35ecae3fda294508227ee80ebcceb60062e2182ea71aec451ce
+vm_platform.dill  : 5758f36c4b16ee2698db86c30514f2c0f15c1498690939bc58916173015b2507
+route_b_analyze.aot : 5fcc335e806c838d03f74a626cc095e55413d3f1b33db3c79012dc66ba6d263d
+route_b_gen_kernel.aot : 229b1e8f33453f481c8b39bd504eb359960d0e258afc5162d12439ea5fa83d32
+route_b_gen_dynamic_interface.aot : 4e71422019bd9d03bacecbfefdf0b17a903e5503fe26ff5d1f91f1227efc327f
+route_b_release_probe.aot : 2f528912e2e301c6764c3e233e388f1d839a23987c2c6d23470268ab52768fe2
+flutter_platform_strong.dill : 316f4c786e383b26bd5643cc8998547763ec3e2527ac6836fb1a83536cf0c6fd
+
+The runtime and the snapshot are version-locked: a mismatched pair either
+refuses to start ("Wrong full snapshot version") or, worse, runs and produces
+bytecode that fails to bind at load time -- on device, long after the CLI
+reported success.
+
+This patch cannot be built: 1 of 2 changed members cannot be carried by a Route B patch.
+
+  package:untab/main.dart#kTitle
+      this constant changed; a patch is compiled against the release's declarations, so code naming it would still read the old value
+
+The whole patch is refused, not the part that failed. Shipping the rest would leave your app running some functions from the patch and some from the release. Nothing was uploaded.
+Build trace summary written to /Users/mendel/Developer/shorebird-wt/devrun/run-e987fc45/work/untab/build/shorebird/debug/build-trace-ios-summary.json
+[Process.run] xcodebuild -version
+Exited with code 0
+
+stdout:
+Xcode 27.2
+Build version 27B52
+
+[HTTP] POST http://10.0.0.115:18290/api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/runs
+[Process.run] git symbolic-ref HEAD (in /Users/mendel/Developer/shorebird-wt/devrun/run-e987fc45/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

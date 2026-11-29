@@ -350,6 +350,9 @@ overrides:
     ignoreWords: [DTSDK, NUMS, SDKROOT, appintentsmetadataprocessor, cryptexd, noindex, sdkstatcache, xctool, xctoolchain]
   - filename: "selfhost/engine/route_b/evidence/ios-cell-c9208259-forced-partial/**"
     ignoreWords: [DTSDK, NUMS, SDKROOT, appintentsmetadataprocessor, cryptexd, noindex, sdkstatcache, xctool, xctoolchain]
+  - filename: "selfhost/engine/route_b/evidence/ios-cell-e987fc45/**"
+    # cspell:disable-next-line
+    ignoreWords: [mende, vmfjjh, gjfnvaggwyqmeeelmfcydgguuoui, DTSDK, NUMS, SDKROOT, appintentsmetadataprocessor, cryptexd, noindex, sdkstatcache, xctool, xctoolchain]
   - filename: "selfhost/engine/route_b/evidence/ios-cell-97f91aff-activation-crash/**"
     ignoreWords: [runningboardd, DTSDK, NUMS, SDKROOT, appintentsmetadataprocessor, cryptexd, noindex, sdkstatcache, xctool, xctoolchain]
 

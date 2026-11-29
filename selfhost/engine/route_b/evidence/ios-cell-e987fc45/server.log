@@ -1,0 +1,115 @@
+WARNING: PUBLIC_BASE_URL (http://10.0.0.115:18290) is not localhost but PRODUCTION is not true: the server listens on all interfaces and skips the production-only checks (PATCH_SIGNING_KEY_SECRET, IDP_ISSUER, default credentials, https). Set PRODUCTION=true for a real deployment
+applied schema migration version=1
+applied schema migration version=2
+applied schema migration version=3
+applied schema migration version=4
+applied schema migration version=5
+applied schema migration version=6
+applied schema migration version=7
+applied schema migration version=8
+applied schema migration version=9
+applied schema migration version=10
+applied schema migration version=11
+applied schema migration version=12
+applied schema migration version=13
+applied schema migration version=14
+applied schema migration version=15
+applied schema migration version=16
+applied schema migration version=17
+applied schema migration version=18
+applied schema migration version=19
+applied schema migration version=20
+applied schema migration version=21
+applied schema migration version=22
+code_push_server listening on 18290
+  public base url : http://10.0.0.115:18290
+  database        : sqlite (/Users/mendel/Developer/shorebird-wt/devrun/run-e987fc45/data/code_push.db)
+  artifacts       : files (/Users/mendel/Developer/shorebird-wt/devrun/run-e987fc45/data/artifacts)
+  jwt issuer      : http://10.0.0.115:18290
+audit audit_id=1 timestamp=2026-11-29T02:09:50.989280Z request_id=req_9b9b107b81a526cb648c016eab3035f0 operation=app.create route=POST /api/v1/apps method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 result=success http_status=200 detail={"org_id":1}
+POST /api/v1/apps -> 200 (9ms) [req_9b9b107b81a526cb648c016eab3035f0]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2 -> 200 (2ms) [req_5f5227329e6e8da65e4cc248d2637309]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases -> 200 (1ms) [req_694586f8fdc1d6c0360d8348f71cf23c]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases -> 200 (0ms) [req_002dbb6dc8ad74c0c925f023c1d97a5f]
+audit audit_id=2 timestamp=2026-11-29T02:11:34.552087Z request_id=req_634785558d91d232b290e5c06bb91860 operation=release.create route=POST /api/v1/apps/{app}/releases method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=200 detail={"version":"1.0.0+81"}
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases -> 200 (3ms) [req_634785558d91d232b290e5c06bb91860]
+audit audit_id=3 timestamp=2026-11-29T02:11:34.557684Z request_id=req_b90768405ac0d414c6a3bb7db9bcb9ce operation=release.update route=PATCH /api/v1/apps/{app}/releases/{release} method=PATCH actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=204 detail={"status":"draft","platform":"ios"}
+PATCH /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1 -> 204 (2ms) [req_b90768405ac0d414c6a3bb7db9bcb9ce]
+audit audit_id=4 timestamp=2026-11-29T02:11:34.561595Z request_id=req_8e10dc107ddc270f7f77a73e0f2ec243 operation=release.update route=PATCH /api/v1/apps/{app}/releases/{release} method=PATCH actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=204 detail={"status":"draft","platform":"ios"}
+PATCH /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1 -> 204 (1ms) [req_8e10dc107ddc270f7f77a73e0f2ec243]
+audit audit_id=5 timestamp=2026-11-29T02:11:36.412343Z request_id=req_b38cef6bb90eb9be84b61f779973b549 operation=release.artifact.create route=POST /api/v1/apps/{app}/releases/{release}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=200 detail={"arch":"xcarchive","platform":"ios"}
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (6ms) [req_b38cef6bb90eb9be84b61f779973b549]
+artifact verified artifact=1 owner=release arch=xcarchive bytes=47937924
+audit audit_id=6 timestamp=2026-11-29T02:11:37.189820Z request_id=req_0c473828b3e961104d0eb25211c5020b operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=204 detail={"artifact_id":1,"owner_kind":"release","arch":"xcarchive","platform":"ios"}
+POST /api/v1/uploads/0141a1396e364679806b45afc953b2fb -> 204 (775ms) [req_0c473828b3e961104d0eb25211c5020b]
+audit audit_id=7 timestamp=2026-11-29T02:11:37.444826Z request_id=req_71f86766d0071900757ed9f6f9396532 operation=release.artifact.create route=POST /api/v1/apps/{app}/releases/{release}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=200 detail={"arch":"runner","platform":"ios"}
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (1ms) [req_71f86766d0071900757ed9f6f9396532]
+artifact verified artifact=2 owner=release arch=runner bytes=7484162
+audit audit_id=8 timestamp=2026-11-29T02:11:37.561520Z request_id=req_175a0b4bdf70b8276cc6ad2aa9b2b1cd operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=204 detail={"artifact_id":2,"owner_kind":"release","arch":"runner","platform":"ios"}
+POST /api/v1/uploads/9af6b60412b5ae091d88b72abd88a033 -> 204 (115ms) [req_175a0b4bdf70b8276cc6ad2aa9b2b1cd]
+audit audit_id=9 timestamp=2026-11-29T02:11:38.399421Z request_id=req_36c451a7a099301e2427b0be314d6121 operation=release.artifact.create route=POST /api/v1/apps/{app}/releases/{release}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=200 detail={"arch":"ios_supplement","platform":"ios"}
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (1ms) [req_36c451a7a099301e2427b0be314d6121]
+artifact verified artifact=3 owner=release arch=ios_supplement bytes=27383164
+audit audit_id=10 timestamp=2026-11-29T02:11:38.814031Z request_id=req_8eec7e6378385c5da9db46fc3d98f730 operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=204 detail={"artifact_id":3,"owner_kind":"release","arch":"ios_supplement","platform":"ios"}
+POST /api/v1/uploads/56c0dbfdf1ff7e1fe3d5e5910619787c -> 204 (413ms) [req_8eec7e6378385c5da9db46fc3d98f730]
+audit audit_id=12 timestamp=2026-11-29T02:11:38.901503Z request_id=req_674409e2ae8f54e04e1ede2d077849b8 operation=release.update route=PATCH /api/v1/apps/{app}/releases/{release} method=PATCH actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 result=success http_status=204 detail={"status":"active","platform":"ios"}
+PATCH /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1 -> 204 (4ms) [req_674409e2ae8f54e04e1ede2d077849b8]
+audit audit_id=13 timestamp=2026-11-29T02:11:38.908405Z request_id=req_64780b9b2f93bde863a8024d389964ef operation=build_run.record route=POST /api/v1/apps/{app}/runs method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 result=success http_status=201
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/runs -> 201 (2ms) [req_64780b9b2f93bde863a8024d389964ef]
+POST /api/v1/patches/check -> 200 (1ms) [req_9a0aa91581715ffea5a4da31022a7335]
+POST /api/v1/patches/check -> 200 (1ms) [req_7cbdaf5d106108633da4d0498ae6a1d4]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2 -> 200 (2ms) [req_c827f9eb74587ef093d9776c5a1916fc]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases -> 200 (1ms) [req_3d2f0302c47323c4d42914baa88d2a19]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (3ms) [req_139f79f30cadbcc36c9b383122ecb969]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (0ms) [req_49259ad1549900c1409ddfa75f01be48]
+GET /download/0141a1396e364679806b45afc953b2fb -> 200 (2ms) [req_bb2f8470af28c41bbbb8526164f4d14e]
+GET /download/56c0dbfdf1ff7e1fe3d5e5910619787c -> 200 (0ms) [req_116f09c82a3f0e8fd50257c7c272817f]
+audit audit_id=14 timestamp=2026-11-29T02:14:01.631855Z request_id=req_2c0d1f5c15ca47282103a576c8789ac4 operation=build_run.record route=POST /api/v1/apps/{app}/runs method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 result=success http_status=201
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/runs -> 201 (1ms) [req_2c0d1f5c15ca47282103a576c8789ac4]
+POST /api/v1/patches/check -> 200 (0ms) [req_dd61d74e70469c31091ad30c0da7fc28]
+POST /api/v1/patches/check -> 200 (1ms) [req_9ab2ac23d3baf4cfc68b241ee110355d]
+POST /api/v1/patches/check -> 200 (1ms) [req_2a8a82cd2917537bcde46b82b0f903a0]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2 -> 200 (0ms) [req_5bbb84d28fb2bd7640220edca3a2e349]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases -> 200 (0ms) [req_1e3820e828b639716598124c89b206a5]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (0ms) [req_923e51b5cbae580a6734966d376edff9]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (0ms) [req_fe922c92e32913b6bab0bb6f133aebe1]
+audit audit_id=15 timestamp=2026-11-29T02:16:45.032388Z request_id=req_773c5f317d31735cdaabe8100c3a3e5d operation=patch.create route=POST /api/v1/apps/{app}/patches method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 patch_id=1 patch_number=1 result=success http_status=200
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/patches -> 200 (2ms) [req_773c5f317d31735cdaabe8100c3a3e5d]
+audit audit_id=16 timestamp=2026-11-29T02:16:45.038545Z request_id=req_df84e1e17085d99d5e647890439382ea operation=patch.artifact.create route=POST /api/v1/apps/{app}/patches/{patch}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 patch_id=1 patch_number=1 result=success http_status=200 detail={"arch":"aarch64","platform":"ios"}
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/patches/1/artifacts -> 200 (2ms) [req_df84e1e17085d99d5e647890439382ea]
+artifact verified artifact=4 owner=patch arch=aarch64 bytes=3713
+audit audit_id=17 timestamp=2026-11-29T02:16:45.043037Z request_id=req_26e936c3ffb5e33f625fb4baaf165a96 operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 patch_id=1 patch_number=1 result=success http_status=204 detail={"artifact_id":4,"owner_kind":"patch","arch":"aarch64","platform":"ios"}
+POST /api/v1/uploads/e5d11643ab2dd0b79036e86439298533 -> 204 (2ms) [req_26e936c3ffb5e33f625fb4baaf165a96]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/channels -> 200 (0ms) [req_c3131a2d045a31e7a17fbdba19b00156]
+audit audit_id=18 timestamp=2026-11-29T02:16:45.047703Z request_id=req_6a698ca64c665d6831dc473561ee246f operation=channel.create route=POST /api/v1/apps/{app}/channels method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 track=stable result=success http_status=200 detail={"channel_id":1}
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/channels -> 200 (1ms) [req_6a698ca64c665d6831dc473561ee246f]
+audit audit_id=19 timestamp=2026-11-29T02:16:45.051553Z request_id=req_8ae30c71be82e52a8ae345edb24f8388 operation=patch.promote route=POST /api/v1/apps/{app}/patches/promote method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 release_id=1 patch_id=1 patch_number=1 track=stable result=success http_status=204 detail={"channel_id":1,"rollout":100}
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/patches/promote -> 204 (1ms) [req_8ae30c71be82e52a8ae345edb24f8388]
+audit audit_id=20 timestamp=2026-11-29T02:16:45.059813Z request_id=req_3a8521787370e341794512f80854a668 operation=build_run.record route=POST /api/v1/apps/{app}/runs method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 result=success http_status=201
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/runs -> 201 (1ms) [req_3a8521787370e341794512f80854a668]
+POST /api/v1/patches/check -> 200 (3ms) [req_59ea449596834b6e00705835dbe4a92c]
+GET /download/e5d11643ab2dd0b79036e86439298533 -> 200 (0ms) [req_f121cf37dd5c38168d8fa402e89d6455]
+patches/events body={"event":{"app_id":"1ee43326-a02f-8dea-852c-c366d5cbc2d2","arch":"aarch64","client_id":"544fce0a-9667-4b36-825d-e001bdad64a3","type":"__patch_download__","patch_number":1,"platform":"ios","release_version":"1.0.0+81","host_bundle_id":"dev.selfhost.untab","timestamp":1795918610,"message":null,"event_id":"3c333d5b-5421-4e47-bd3c-ad206064a4cb","updater_revision":"64a458f034c8"}}
+POST /api/v1/patches/events -> 204 (1ms) [req_944ca4ea96ab01c72e1df8eefb53d5d4]
+patches/events body={"event":{"app_id":"1ee43326-a02f-8dea-852c-c366d5cbc2d2","arch":"aarch64","client_id":"544fce0a-9667-4b36-825d-e001bdad64a3","type":"__patch_install__","patch_number":1,"platform":"ios","release_version":"1.0.0+81","host_bundle_id":"dev.selfhost.untab","timestamp":1795918654,"message":null,"event_id":"ab75b5e7-9709-4dbd-a76d-ec2a2e53a799","updater_revision":"64a458f034c8"}}
+POST /api/v1/patches/events -> 204 (2ms) [req_53f47a6ea5330b18e8c430170e004d55]
+POST /api/v1/patches/check -> 200 (0ms) [req_4fac63dc179ed19f29559f727ae08b91]
+POST /api/v1/patches/check -> 200 (1ms) [req_d0f2c326bd70877b1cfac8111404cead]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2 -> 200 (0ms) [req_2d38026c4ace22a9707b0b0c9eb47260]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases -> 200 (0ms) [req_107936e2c33db6adde432cf454b4af77]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (0ms) [req_4e30aadaef46808beb54d3d288e4ef8d]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (0ms) [req_27e1d6da9a7467f3daf34522f4979674]
+audit audit_id=21 timestamp=2026-11-29T02:19:29.966481Z request_id=req_0fa82eaff296654d2e74e481217d797e operation=build_run.record route=POST /api/v1/apps/{app}/runs method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 result=success http_status=201
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/runs -> 201 (2ms) [req_0fa82eaff296654d2e74e481217d797e]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2 -> 200 (0ms) [req_b591f21ad518b3323a1643ac454213f8]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases -> 200 (0ms) [req_6a886ffa1637c67fdd9837022adf2e2f]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (0ms) [req_79564bedb4cd8347b97522ddd1b59e3e]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/artifacts -> 200 (0ms) [req_c331ff6bc645c0b160cf94747e9683c3]
+audit audit_id=22 timestamp=2026-11-29T02:20:12.985295Z request_id=req_6aeab16062f609e7b11534f3cd75135b operation=build_run.record route=POST /api/v1/apps/{app}/runs method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:9c3ee3a9476d app_id=1ee43326-a02f-8dea-852c-c366d5cbc2d2 result=success http_status=201
+POST /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/runs -> 201 (1ms) [req_6aeab16062f609e7b11534f3cd75135b]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases -> 200 (0ms) [req_ec36015cbfdff837f83fa2327d80624d]
+GET /api/v1/apps/1ee43326-a02f-8dea-852c-c366d5cbc2d2/releases/1/patches -> 200 (2ms) [req_9ca3a5741a0feeab1b33b710a4f1483c]
+POST /api/v1/patches/check -> 200 (1ms) [req_c1c5d576f8c39a9f1dc562fdbba0a4b4]
+POST /api/v1/patches/check -> 200 (1ms) [req_82e03f9267077b5b0e215060193e57af]
+POST /api/v1/patches/check -> 200 (1ms) [req_ad2b40e31f875af7c9af8138962960b0]
+shutting down signal=SIGTERM

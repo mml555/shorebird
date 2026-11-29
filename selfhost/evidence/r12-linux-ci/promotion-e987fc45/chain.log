@@ -1,0 +1,113 @@
+== precondition 2026-11-29T00:44:57Z
+== 1-2 mirror serves the candidate 2026-11-29T00:44:57Z
+Unable to find image 'alpine:3.20' locally
+3.20: Pulling from library/alpine
+25f1d6b1951a: Pulling fs layer
+3a030ca3f633: Download complete
+d4050d56ebf2: Download complete
+25f1d6b1951a: Download complete
+25f1d6b1951a: Pull complete
+Digest: sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+Status: Downloaded newer image for alpine:3.20
+r12-flutter-git: serving refs/heads/selfhost/3.50-cell-e987fc45 -> 38eec0481707dd785befa219edf7fb1141df901e
+r12-flutter-git: serving refs/heads/selfhost/3.50-cell-e987fc45 -> 38eec0481707dd785befa219edf7fb1141df901e
+== 3 sealed cold bootstrap discovery 2026-11-29T00:45:06Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dn79bro7t4ow-6u"
+Last-Modified: Sun, 29 Nov 2026 00:10:26 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: e987fc45b94a695ca7033d2957064b5bb0ecb11a
+X-Overlay: hit
+Date: Sun, 29 Nov 2026 00:45:11 GMT
+
+
+== BOOTSTRAP COMPLETED under seal after 0 additions ==
+EXIT=0
+== 4 bank the bootstrap manifest 2026-11-29T00:48:34Z
+grep: /srv/ci-cache/shorebird-engine/promo-e987fc45/evidence/bootstrap_closure.tsv: No such file or directory
+/srv/ci-cache/shorebird-engine/promo-e987fc45/evidence/bootstrap_closure.tsv:e987fc45b94a695ca7033d2957064b5bb0ecb11a	dart-sdk-linux-x64.zip	227472064	ed82214af934688ea94091b9b87821cef6877de9f2a8dd735984d96e0b39986f	https://github.com/mml555/shorebird/releases/download/cell-e987fc45/cell-e987fc45b94a695ca7033d2957064b5bb0ecb11a.tar.part-*#flutter_infra_release/flutter/e987fc45b94a695ca7033d2957064b5bb0ecb11a/dart-sdk-linux-x64.zip
+/srv/ci-cache/shorebird-engine/promo-e987fc45/evidence/bootstrap_closure.tsv:e987fc45b94a695ca7033d2957064b5bb0ecb11a	engine_stamp.json	246	374e3be93f000557fad1c4f5f6cb6fce1df808c26d86734b56ee4ad601ff2183	https://github.com/mml555/shorebird/releases/download/cell-e987fc45/cell-e987fc45b94a695ca7033d2957064b5bb0ecb11a.tar#flutter_infra_release/flutter/e987fc45b94a695ca7033d2957064b5bb0ecb11a/engine_stamp.json
+/srv/ci-cache/shorebird-engine/promo-e987fc45/evidence/proxy_mapping.tsv:e987fc45b94a695ca7033d2957064b5bb0ecb11a	b47efa2235cad068985742c0cc911d4075b56f4e06783c47da5039ae73436e13	371f77202a73e8dff57a8b3bff75bca55c090aee
+== 5 bootstrap_closure_guard 2026-11-29T00:48:35Z
+  ok      proxy mapping pinned: manifest b47efa2235cad068… -> flutter_engine_revision 371f77202a73e8df…
+
+  CLOSURE OK  38eec0481707dd785befa219edf7fb1141df901e -> e987fc45b94a695ca7033d2957064b5bb0ecb11a  (2 artifacts, size + sha256 verified)
+== 6 fresh sealed cold bootstrap 2026-11-29T00:48:37Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dn79bro7t4ow-6u"
+Last-Modified: Sun, 29 Nov 2026 00:10:26 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: e987fc45b94a695ca7033d2957064b5bb0ecb11a
+X-Overlay: hit
+Date: Sun, 29 Nov 2026 00:48:57 GMT
+
+== arm BOOT1 exit 0 ==
+EXIT=0
+== 7 sealed release/patch discovery 2026-11-29T00:53:03Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dn79bro7t4ow-6u"
+Last-Modified: Sun, 29 Nov 2026 00:10:26 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: e987fc45b94a695ca7033d2957064b5bb0ecb11a
+X-Overlay: hit
+Date: Sun, 29 Nov 2026 00:53:33 GMT
+
+     | 
+     | == verdict ==
+     |    FAIL — 1 check(s) failed. Logs in /r12out/disc
+EXIT=1
+check_rp_arms: ok (arms 1 and 2 and both self-tests pass; arm 3 is the expected single-release exit 0)
+== 8 R12 arm A 2026-11-29T01:08:08Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dn79bro7t4ow-6u"
+Last-Modified: Sun, 29 Nov 2026 00:10:26 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: e987fc45b94a695ca7033d2957064b5bb0ecb11a
+X-Overlay: hit
+Date: Sun, 29 Nov 2026 01:08:24 GMT
+
+   evidence                 : /srv/ci-cache/shorebird-engine/promo-e987fc45/evidence/arms/arm-A
+
+== arm A exit 0 ==
+EXIT=0
+== CHAIN_DONE 2026-11-29T01:19:15Z
