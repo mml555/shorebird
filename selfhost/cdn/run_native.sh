@@ -36,6 +36,9 @@
 #               Set it a little above the longest job. It only stops the
 #               processes this start launched, the way `stop` does, and does
 #               nothing if `stop` or a later `start` already replaced them.
+#               A kill of the whole process group takes the timer down with
+#               the two processes; it matters only when the job dies and they
+#               live on.
 #   CADDY       an existing Caddy that has cache-handler and nuts storage; skips the build.
 #               It must link NutsDB with nutsdb-v1.0.4-key-copy.patch (as this script's
 #               own build does), or the mirror loads its whole cache into memory on
@@ -128,8 +131,7 @@ stop() {
 # hard kill of this script. A pid file that is gone or names another pid means
 # `stop` or a newer `start` took over, and then it leaves everything alone.
 expire_later() {
-  local ttl="$1" caddy_pid proxy_pid
-  [[ "$ttl" =~ ^[0-9]+$ ]] || die "MIRROR_TTL must be a number of seconds, not '$ttl'"
+  local ttl="$1" caddy_pid proxy_pid   # validated and made base 10 by start
   [[ "$ttl" -gt 0 ]] || return 0
   caddy_pid="$(cat "$STATE/caddy.pid")"; proxy_pid="$(cat "$STATE/artifact_proxy.pid")"
   (
@@ -288,7 +290,8 @@ case "$cmd" in
     mkdir -p "$STATE/bin"
     STATE="$(cd -- "$STATE" && pwd)"
     OVERLAY="$(cd -- "$OVERLAY" 2>/dev/null && pwd)" || die "no overlay dir at $OVERLAY"
-    [[ "$MIRROR_TTL" =~ ^[0-9]+$ ]] || die "MIRROR_TTL must be a number of seconds, not '$MIRROR_TTL'"
+    [[ "$MIRROR_TTL" =~ ^[0-9]{1,7}$ ]] || die "MIRROR_TTL must be a whole number of seconds (at most 7 digits), not '$MIRROR_TTL'"
+    MIRROR_TTL=$((10#$MIRROR_TTL))   # base 10: [[ 08 -gt 0 ]] would read 08 as octal and fail
     stop
     ports=("$PROXY_PORT" "$HTTP_PORT")
     [[ "$TLS" == 1 ]] && ports+=("$HTTPS_PORT")

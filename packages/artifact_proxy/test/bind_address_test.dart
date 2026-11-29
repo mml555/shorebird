@@ -30,6 +30,27 @@ void main() {
       );
     });
 
+    test('accepts the IPv4 any address', () {
+      expect(
+        bindAddressFromEnvironment({'BIND_ADDRESS': '0.0.0.0'}),
+        InternetAddress.anyIPv4,
+      );
+    });
+
+    test('refuses a value with surrounding whitespace', () {
+      expect(
+        () => bindAddressFromEnvironment({'BIND_ADDRESS': ' 127.0.0.1'}),
+        throwsFormatException,
+      );
+    });
+
+    test('refuses a bracketed IPv6 address', () {
+      expect(
+        () => bindAddressFromEnvironment({'BIND_ADDRESS': '[::1]'}),
+        throwsFormatException,
+      );
+    });
+
     test('refuses a host name instead of falling back to every interface', () {
       expect(
         () => bindAddressFromEnvironment({'BIND_ADDRESS': 'localhost'}),
