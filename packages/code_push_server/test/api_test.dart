@@ -4842,12 +4842,14 @@ void main() {
     );
 
     test(
-      'a deleted channel that has it rolled back does not block a promote',
+      'a rollback on a deleted channel still blocks a promote, as it still withholds assets',
       () async {
         final id = await make();
-        await promote(id);
+        // Live on a channel that can be deleted, then rolled back everywhere.
+        final qa = await repo.createChannel(s.appId, 'qa');
+        await repo.promote(qa.id, id);
         await rollback(id);
-        await repo.deleteChannel(s.channelId);
+        await repo.deleteChannel(qa.id);
         final beta = await repo.createChannel(s.appId, 'beta');
         for (final body in [
           <String, Object?>{},
@@ -4861,8 +4863,50 @@ void main() {
             bearer: _bootstrapKey,
             json: {'patch_id': id, 'channel_id': beta.id, ...body},
           );
-          expect(r.statusCode, HttpStatus.noContent);
+          expect(r.statusCode, HttpStatus.conflict);
+          final text = await r.readAsString();
+          // Only the platforms the request names are listed.
+          expect(
+            text,
+            contains(body.isEmpty ? 'qa (android, ios)' : 'qa (ios)'),
+          );
+          expect(text, contains('Publish a new patch'));
         }
+        // The assets route agrees: it withholds the patch's assets.
+        final assets = await jsonOf(
+          await send(
+            'POST',
+            '/api/v1/patches/assets',
+            json: {
+              'app_id': s.appId,
+              'release_version': '1.0.0',
+              'platform': 'ios',
+              'patch_number': 1,
+            },
+          ),
+        );
+        expect(assets['assets_available'], isFalse);
+        expect(await repo.rolledBackPlatforms(id), {'android', 'ios'});
+      },
+    );
+
+    test(
+      'a bare promote where the patch is already live stays a 204 while another channel has it rolled back',
+      () async {
+        final id = await make();
+        final beta = await repo.createChannel(s.appId, 'beta');
+        await repo.promote(beta.id, id);
+        await promote(id);
+        await rollback(id, platforms: ['ios']);
+        // ios is rolled back on stable and beta; android is still live on
+        // beta. A bare promote there only raises the live row: a 204.
+        final live = await send(
+          'POST',
+          '${base()}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {'patch_id': id, 'channel_id': beta.id},
+        );
+        expect(live.statusCode, HttpStatus.noContent);
       },
     );
 

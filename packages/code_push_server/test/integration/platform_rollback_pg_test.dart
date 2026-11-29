@@ -66,4 +66,53 @@ void main() {
       await b.db.close();
     }
   }, skip: skip);
+
+  test('a promote and a rollback of one patch serialize', () async {
+    final cfg = Config.fromEnv({'DATABASE_URL': url});
+    final a = await Repository.open(cfg);
+    final b = await Repository.open(cfg);
+    try {
+      final app = await a.createApp('pg-promote-race', 1);
+      final rel = await a.createRelease(
+        appId: app.appId,
+        version: '1.0.0+1',
+        flutterRevision: 'abc',
+      );
+      final stable = await a.createChannel(app.appId, 'stable');
+      final beta = await a.createChannel(app.appId, 'beta');
+      for (var i = 0; i < 20; i++) {
+        final p = await a.createPatch(app.appId, rel.id);
+        final art = await a.createArtifact(
+          ownerKind: 'patch',
+          ownerId: p.id,
+          arch: 'aarch64',
+          platform: 'android',
+          hash: 'h-${p.id}',
+          size: 10,
+        );
+        await a.setArtifactStatus(art.id, ArtifactStatus.verified);
+        await a.promote(stable.id, p.id);
+        // The rollback and a promote on another channel race. Either the
+        // promote lands first (and the rollback then withdraws it too), or
+        // it is refused: never a live row on beta beside a rolled-back one.
+        final results = await Future.wait([
+          a.rollbackAndRestore(p.id),
+          b
+              .promote(beta.id, p.id, platforms: {'android'})
+              .then((_) => 'ok')
+              .catchError((_) => 'refused'),
+        ]);
+        expect(results, hasLength(2));
+        expect(await a.activeChannelRowsForPatch(stable.id, p.id), isEmpty);
+        expect(
+          await a.activeChannelRowsForPatch(beta.id, p.id),
+          isEmpty,
+          reason: 'patch ${p.id}: live on beta beside a rollback',
+        );
+      }
+    } finally {
+      await a.db.close();
+      await b.db.close();
+    }
+  }, skip: skip);
 }

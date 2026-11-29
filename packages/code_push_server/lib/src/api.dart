@@ -3427,11 +3427,17 @@ class Api {
           clearRolledBack: requested != null,
         );
       } on RolledBackElsewhere catch (e) {
+        final where = [
+          for (final c
+              in e.channels.entries.toList()
+                ..sort((a, b) => a.key.compareTo(b.key)))
+            '${c.key} (${(c.value.toList()..sort()).join(', ')})',
+        ].join('; ');
         throw conflict(
-          'Patch ${patch.number} is rolled back on '
-          '${(e.channels.toList()..sort()).join(', ')}, so it cannot be '
+          'Patch ${patch.number} is rolled back on $where, so it cannot be '
           'promoted on ${channel.name}: its assets are withheld wherever a '
-          'channel has it rolled back.',
+          'channel has it rolled back, and a rolled-back patch is never '
+          'revived by a promote. Publish a new patch.',
         );
       }
     } else if (raise.isNotEmpty) {

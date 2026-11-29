@@ -2285,9 +2285,11 @@ class Repository {
     return {for (final m in r) ...(_platformSet(m['platforms']) ?? full)};
   }
 
-  /// The names of the other live (not deleted) channels where [patchId] is
-  /// rolled back for any of [platforms], read inside transaction [s].
-  Future<Set<String>> _rolledBackElsewhereIn(
+  /// The other channels (by name, deleted ones included, as
+  /// [rolledBackPlatforms] counts them) where [patchId] is rolled back for any
+  /// of [platforms], with the platforms of [platforms] it is rolled back for
+  /// there, read inside transaction [s].
+  Future<Map<String, Set<String>>> _rolledBackElsewhereIn(
     DbSession s,
     int patchId,
     int channelId,
@@ -2298,14 +2300,17 @@ class Repository {
       'SELECT c.name AS channel, cp.platforms AS platforms '
       'FROM channel_patches cp JOIN channels c ON c.id = cp.channel_id '
       'WHERE cp.patch_id = @p AND cp.rolled_back = true '
-      'AND cp.channel_id <> @c AND c.deleted_at IS NULL',
+      'AND cp.channel_id <> @c',
       {'p': patchId, 'c': channelId},
     );
-    return {
-      for (final m in r)
-        if ((_platformSet(m['platforms']) ?? full).any(platforms.contains))
-          m['channel']! as String,
-    };
+    final out = <String, Set<String>>{};
+    for (final m in r) {
+      final hit = (_platformSet(m['platforms']) ?? full).intersection(
+        platforms,
+      );
+      if (hit.isNotEmpty) (out[m['channel']! as String] ??= {}).addAll(hit);
+    }
+    return out;
   }
 
   /// Records one platform of a CLI run in [appId]'s build history. A record
@@ -2546,27 +2551,34 @@ class Repository {
     );
   }
 
+  /// Withdraws [patchId] on [channelId]. With [rollback] it also marks the row
+  /// rolled back, which takes the patch lock like every other write of
+  /// rolled-back state (see [_lockPatch]).
   Future<void> withdraw(int channelId, int patchId, {required bool rollback}) =>
-      _q(
-        'UPDATE channel_patches SET status = @w, withdrawn_at = now(), '
-        'rolled_back = @rb, superseded = false '
-        'WHERE channel_id = @c AND patch_id = @p AND status = @a',
-        {
-          'w': ChannelPatchStatus.withdrawn.name,
-          'rb': rollback,
-          'c': channelId,
-          'p': patchId,
-          'a': ChannelPatchStatus.active.name,
-        },
-      );
+      _db.tx((s) async {
+        if (rollback) await _lockPatch(s, patchId);
+        await s.query(
+          'UPDATE channel_patches SET status = @w, withdrawn_at = now(), '
+          'rolled_back = @rb, superseded = false '
+          'WHERE channel_id = @c AND patch_id = @p AND status = @a',
+          {
+            'w': ChannelPatchStatus.withdrawn.name,
+            'rb': rollback,
+            'c': channelId,
+            'p': patchId,
+            'a': ChannelPatchStatus.active.name,
+          },
+        );
+      });
 
   /// [withdraw] with `rollback: true` on every channel where [patchId] is
   /// active, for the release-scoped upstream rollback route, which names no
   /// channel. One statement, so a concurrent caller cannot also claim the
   /// change: the loser sees no rows. Returns the channel ids it rolled back;
   /// empty means nothing was active.
-  Future<List<int>> rollbackActive(int patchId) async {
-    final r = await _q(
+  Future<List<int>> rollbackActive(int patchId) => _db.tx((s) async {
+    await _lockPatch(s, patchId);
+    final r = await s.query(
       'UPDATE channel_patches SET status = @w, withdrawn_at = now(), rolled_back = true '
       'WHERE patch_id = @p AND status = @a RETURNING channel_id',
       {
@@ -2576,7 +2588,7 @@ class Repository {
       },
     );
     return r.map((m) => _int(m['channel_id'])).toList();
-  }
+  });
 
   /// Rolls [patchId] back everywhere and restores the prior patch where it was
   /// active, all in one transaction, so a failure between the two cannot leave
@@ -3914,8 +3926,9 @@ class Repository {
 class _RolloutRace implements Exception {}
 
 /// A promote was refused because the patch is rolled back, for a platform it
-/// would serve, on other live channels ([channels], by name).
+/// would serve, on other channels: [channels] maps each channel's name to the
+/// platforms it has the patch rolled back for.
 class RolledBackElsewhere implements Exception {
   RolledBackElsewhere(this.channels);
-  final Set<String> channels;
+  final Map<String, Set<String>> channels;
 }
