@@ -60,10 +60,11 @@ published.
   (`ios-cell-c9208259-forced-partial`).
 - Android: a OnePlus CPH2551 (Android 16, arm64 only) run with signed patches,
   including a rollback to the previous patch, on `c9208259`
-  (`android-cell-c9208259`). An x86_64 emulator run on `c9208259` is pending
-  (PR #325 is open).
+  (`android-cell-c9208259`). An x86_64 emulator run on `c9208259` repeated the
+  same steps: both signed patches verified and launched, and the rollback fell
+  back to patch 1 (`android-x64-cell-c9208259`).
 - `c9208259` has the same engine as `e987fc45` (`93adf4fb`) and differs only in
-  the compiler archive. The Android run and the forced-partial iPhone run were
+  the compiler archive. The Android runs and the forced-partial iPhone run were
   not repeated on `e987fc45`.
 - The supported CLI `7f14e427` was not itself run through the chain or on a
   device. The chain and the iPhone run used `312e26d2`; the two differ only in
