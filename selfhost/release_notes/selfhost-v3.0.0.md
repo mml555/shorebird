@@ -21,9 +21,11 @@ that worked stop working without a change on your side: `shorebird release`
 against a self-hosted server with no patch-signing key now refuses to build.
 There is no written versioning policy for `selfhost-v*` tags; this follows
 precedent. `code_push_server` went to 2.0.0, and `selfhost-v2.0.0` with it,
-because a setting became mandatory. Nothing else here is breaking: the server
-image pin (`2.0.0`), its `.env`, its compose files and its database are
-unchanged, and the toolchain is the same Flutter 3.50 cell as `selfhost-v2.1.0`.
+because a setting became mandatory. One smaller change can also need action:
+`run_native.sh`'s `artifact_proxy` now listens on loopback only (upgrade step
+5). Otherwise the server image pin (`2.0.0`), its `.env`, its compose files and
+its database are unchanged, and the toolchain is the same Flutter 3.50 cell as
+`selfhost-v2.1.0`.
 
 ## Pins
 
@@ -68,13 +70,20 @@ unchanged, so the Flutter selector and the cell are the same.
 - **`artifact_proxy` takes `BIND_ADDRESS` (#329).** An IP literal; a host name is
   refused. Unset keeps the old behavior (every interface), so the Docker mirror
   is unchanged.
-- **`selfhost/cdn/run_native.sh` (#329)**, the way to run the mirror without
-  Docker: it binds `artifact_proxy` to `127.0.0.1` (Caddy still listens on every
-  interface on `HTTP_PORT`), reads `PROXY_PORT` (default 8081), and, with
+- **`selfhost/cdn/run_native.sh` changed (#329)**. It is the way to run the
+  mirror without Docker, and was already in `selfhost-v2.1.0` with
+  `artifact_proxy` on every interface and its port fixed at 8081. It now binds
+  `artifact_proxy` to `127.0.0.1` (Caddy still listens on every interface on
+  `HTTP_PORT`), reads `PROXY_PORT` (default 8081), and, with
   `MIRROR_TTL=<seconds>` (default 0, never), stops Caddy and `artifact_proxy` on
   its own after that long if `stop` never ran. Set `MIRROR_TTL` a little above a
   CI job's timeout. `bootstrap_selfhost.sh --start-mirror` uses Docker and is
   not affected.
+- **`run_native.sh stop` finds its processes however `--state` is written
+  (#331).** Before, a relative `--state`, one with a trailing slash, or one
+  reached through a symlink made `stop` delete the pid files and leave Caddy and
+  `artifact_proxy` running, with no message. A pid file naming a process that
+  isn't the mirror's is still left alone, and now `stop` says so.
 - **Docs (#328).** `README.md` names server image `2.0.0` (amd64 and arm64), and
   `selfhost/STATUS.md` keeps one paragraph on withdrawn and superseded cells
   instead of three.
@@ -107,7 +116,8 @@ unchanged, so the Flutter selector and the cell are the same.
      `shorebird.yaml` makes the device re-check the signature on every boot.
    - Or keep releasing unsigned: add `--no-patch-signing` to
      `shorebird release`. Devices then accept whatever patch the server offers,
-     with no signature check. It cannot be combined with a key.
+     with no signature check: anyone who controls or breaks into your server
+     can ship code to every installed copy. It cannot be combined with a key.
 4. Apps already released are not affected: the refusal applies only to cutting a
    new release. An app already released unsigned stays unsigned, and patching it
    needs no key.
