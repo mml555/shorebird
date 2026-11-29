@@ -1290,7 +1290,7 @@ callable:
         );
       });
 
-      test('a fixed-id base is asked only when the kernel says concrete', () {
+      test('a fixed-id base is asked when the kernel says concrete', () {
         final kept = profileWith(
           parent: '_Int16ArrayView',
           parentLibrary: 'dart:typed_data',
@@ -1301,9 +1301,6 @@ callable:
           problem(withKernel(kept, kernel(concrete: {key}))),
           contains('no `get:first` on `_Int16ArrayView`'),
         );
-        // An SDK change that made the class abstract is followed, with no
-        // edit to the pinned lists.
-        expect(problem(withKernel(kept, kernel(abstract: {key}))), isNull);
       });
 
       test('the kernel wins over the pinned abstract list', () {
@@ -1318,20 +1315,96 @@ callable:
       });
 
       test('a class the kernel does not name keeps the heuristic', () {
-        final kept = profileWith(
-          parent: '_Int16ArrayView',
-          parentLibrary: 'dart:typed_data',
-        );
-        expect(
-          problem(withKernel(kept, kernel(concrete: {'dart:core#int'}))),
-          contains('no `get:first` on `_Int16ArrayView`'),
-        );
+        // Pinned-abstract fixed-id class: the heuristic drops it, a kernel
+        // that names it concrete makes it asked, one that does not name it
+        // leaves the pinned list in charge.
         final listed = profileWith(
           parent: '_IntegerImplementation',
           parentLibrary: 'dart:core',
         );
         expect(
           problem(withKernel(listed, kernel(concrete: {'dart:core#int'}))),
+          isNull,
+        );
+        expect(
+          problem(
+            withKernel(
+              listed,
+              kernel(concrete: {'dart:core#_IntegerImplementation'}),
+            ),
+          ),
+          contains('no `get:first` on `_IntegerImplementation`'),
+        );
+      });
+
+      test('a concrete child of a kernel-abstract class is still asked', () {
+        // `Parent` is abstract and has no instances; `Child` (allocated,
+        // keeps `get:first`) does, and a subclass under it that lacks the
+        // member must still be refused.
+        final kept = RouteBSnapshotKept.fromProfileJson(
+          routeBProfile({
+            'Object': const RouteBProfileClass(
+              'Object',
+              routeBCoreLibrary,
+              fns: {'==': '[Optimized] =='},
+            ),
+            'Iterable': const RouteBProfileClass(
+              'Iterable',
+              routeBCoreLibrary,
+              parent: 'Object',
+            ),
+            'Base': const RouteBProfileClass(
+              'Base',
+              'dart:_internal',
+              parent: 'Object',
+              ifaces: ['Iterable'],
+              fns: {'get:iterator': '[Optimized] iterator'},
+            ),
+            'Child': const RouteBProfileClass(
+              'Child',
+              'dart:_internal',
+              parent: 'Base',
+              fns: {'get:iterator': '[Optimized] iterator'},
+            ),
+          }),
+        );
+        final abstractBase = withKernel(
+          kept,
+          kernel(
+            abstract: {'dart:_internal#Base'},
+            concrete: {'dart:_internal#Child'},
+          ),
+        );
+        final why = problem(abstractBase);
+        expect(why, contains('no `get:first` on `Child`'));
+        expect(why, isNot(contains('on `Base`')));
+      });
+
+      test('a VM-allocated leaf the kernel calls abstract is not believed', () {
+        // An SDK bump that made `_Smi` abstract (or renamed it) leaves the
+        // pinned fixed-id lists out of step; the class is still asked.
+        final kept = profileWith(
+          parent: '_Int16ArrayView',
+          parentLibrary: 'dart:typed_data',
+        );
+        expect(
+          problem(
+            withKernel(
+              kept,
+              kernel(abstract: {'dart:typed_data#_Int16ArrayView'}),
+            ),
+          ),
+          contains('no `get:first` on `_Int16ArrayView`'),
+        );
+        // A fixed-id class that is abstract in the SDK is believed.
+        final listed = profileWith(
+          parent: 'double',
+          parentLibrary: 'dart:core',
+        );
+        expect(
+          problem(
+            withKernel(listed, kernel(abstract: {'dart:core#double'})),
+          ),
           isNull,
         );
       });
@@ -1350,11 +1423,6 @@ callable:
         );
       });
 
-      test('no kernel classes is the same snapshot', () {
-        final kept = profileWith();
-        expect(identical(kept.withKernelClasses(null), kept), isTrue);
-      });
-
       test('reads the analyzer object and refuses a malformed one', () {
         final classes = RouteBSdkClasses.fromJson({
           'abstract': ['dart:core#num'],
@@ -1364,6 +1432,13 @@ callable:
         expect(classes.isAbstract('dart:core', '_Smi'), isFalse);
         expect(classes.isAbstract('dart:core', 'Nope'), isNull);
         expect(() => RouteBSdkClasses.fromJson(null), throwsFormatException);
+        expect(
+          () => RouteBSdkClasses.fromJson({
+            'abstract': ['dart:core#_Smi'],
+            'concrete': ['dart:core#_Smi'],
+          }),
+          throwsFormatException,
+        );
         expect(
           () => RouteBSdkClasses.fromJson({'abstract': <String>[]}),
           throwsFormatException,

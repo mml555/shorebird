@@ -664,7 +664,12 @@ check then drops a class the kernel says is abstract, including an abstract leaf
 the heuristic always asked. Allocation evidence still decides whether a concrete base
 class has instances (the kernel says nothing about that), a class seen allocated is asked
 even if the kernel calls it abstract, and a class the kernel does not name keeps the
-heuristic, so every disagreement stays on the conservative side. The pinned lists remain
+heuristic, so every disagreement stays on the conservative side. A `dart:` fixed-id class the kernel calls abstract that the pinned
+fixed-id abstract list does not know is not believed (the VM allocates it, so the
+lists are out of step with the SDK), and a document that lists a class as both abstract
+and concrete is refused. Only `dart:` classes are reported; `package:` classes keep the
+heuristic (a leaf is asked, a base class only when allocated), which over-asks. The
+pinned lists remain
 for a document below 26. This is an analyzer-only change: `routeBCompatibilityRevision`
 does not move. A patch is analyzed by the compiler of the cell its release was built on,
 so only releases cut on a cell that carries analysis 26 gain it; the CLI knows 26

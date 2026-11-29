@@ -604,6 +604,19 @@ JSON
           expect(read(25, classes: classes).releaseSdkClasses, isNull);
         });
 
+        test('a class in both lists is refused', () {
+          expect(
+            () => read(
+              26,
+              classes: {
+                'abstract': ['dart:core#_Smi'],
+                'concrete': ['dart:core#_Smi'],
+              },
+            ),
+            throwsFormatException,
+          );
+        });
+
         test('a malformed object is refused', () {
           expect(
             () => read(26, classes: {'abstract': <String>[]}),

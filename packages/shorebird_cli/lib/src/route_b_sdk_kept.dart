@@ -555,7 +555,17 @@ class RouteBSnapshotKept {
   bool _mayBeConcrete(int c) {
     final library = _library[c]!;
     final name = _name[c]!;
-    final abstract = _kernelClasses?.isAbstract(library, name);
+    var abstract = _kernelClasses?.isAbstract(library, name);
+    // The VM allocates a fixed-id class with no stub, so one the kernel calls
+    // abstract that is not a known-abstract fixed-id class means the lists
+    // here are out of step with the SDK (a VM-allocated leaf made abstract, or
+    // renamed). Dropping it would hide a class that may have instances, so it
+    // is not believed and the heuristic asks it.
+    if ((abstract ?? false) &&
+        routeBVmFixedIdClasses.contains('$library#$name') &&
+        !routeBVmFixedIdAbstractClasses.contains('$library#$name')) {
+      abstract = null;
+    }
     if (abstract ?? false) return false;
     return !_subtypeEdges.containsKey(c) ||
         _allocated.contains(c) ||
@@ -800,10 +810,18 @@ class RouteBSdkClasses {
       return value.cast<String>();
     }
 
-    return RouteBSdkClasses(
-      abstract: list('abstract').toSet(),
-      concrete: list('concrete').toSet(),
-    );
+    final abstract = list('abstract').toSet();
+    final concrete = list('concrete').toSet();
+    // A class in both lists is a document that contradicts itself, and
+    // reading it as abstract would drop a class that may have instances.
+    final both = abstract.intersection(concrete);
+    if (both.isNotEmpty) {
+      throw FormatException(
+        'the analysis "releaseSdkClasses" lists ${both.first} as both '
+        'abstract and concrete',
+      );
+    }
+    return RouteBSdkClasses(abstract: abstract, concrete: concrete);
   }
 
   /// `library#Class` of each abstract class.
