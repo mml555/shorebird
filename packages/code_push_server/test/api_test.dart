@@ -5250,11 +5250,7 @@ void main() {
 
     group('archive and unarchive', () {
       Future<Response> post(String action, {String bearer = _bootstrapKey}) =>
-          send(
-            'POST',
-            '/api/v1/apps/${s.appId}/$action',
-            bearer: bearer,
-          );
+          send('POST', '/api/v1/apps/${s.appId}/$action', bearer: bearer);
 
       Future<List<dynamic>> listed({String query = ''}) async {
         final r = await jsonOf(
@@ -5357,21 +5353,24 @@ void main() {
         expect((await jsonOf(r))['archived_at'], isNotNull);
       });
 
-      test('an archived app takes no release or patch until unarchived', () async {
-        await post('archive');
-        expect((await createPatch()).statusCode, HttpStatus.conflict);
-        Future<Response> release() => send(
-          'POST',
-          '/api/v1/apps/${s.appId}/releases',
-          bearer: _bootstrapKey,
-          json: {'version': '2.0.0'},
-        );
-        expect((await release()).statusCode, HttpStatus.conflict);
+      test(
+        'an archived app takes no release or patch until unarchived',
+        () async {
+          await post('archive');
+          expect((await createPatch()).statusCode, HttpStatus.conflict);
+          Future<Response> release() => send(
+            'POST',
+            '/api/v1/apps/${s.appId}/releases',
+            bearer: _bootstrapKey,
+            json: {'version': '2.0.0'},
+          );
+          expect((await release()).statusCode, HttpStatus.conflict);
 
-        await post('unarchive');
-        expect((await createPatch()).statusCode, HttpStatus.ok);
-        expect((await release()).statusCode, HttpStatus.ok);
-      });
+          await post('unarchive');
+          expect((await createPatch()).statusCode, HttpStatus.ok);
+          expect((await release()).statusCode, HttpStatus.ok);
+        },
+      );
 
       test('an archived app serves no patch to a device', () async {
         final p = await jsonOf(await createPatch());
