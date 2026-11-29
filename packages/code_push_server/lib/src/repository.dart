@@ -946,28 +946,39 @@ class Repository {
   ];
 
   /// Replicas booting together against an empty database all get here once
-  /// the migration lock frees, so every insert tolerates a row another replica
-  /// just wrote (migration_lock_pg_test.dart).
+  /// the migration lock frees, so each insert tolerates the row another
+  /// replica just wrote (migration_lock_pg_test.dart). Only the replica whose
+  /// insert landed moves the id sequence, so a loser can't rewind it past an id
+  /// handed out since.
   Future<void> _seed() async {
     final org = await _q('SELECT id FROM organizations WHERE id = 1');
     if (org.isEmpty) {
       // A default personal org (id 1) + a default owner user, so the bootstrap
       // API key maps to a real membership. Multi-tenant users are added later.
-      await _q(
+      final inserted = await _q(
         "INSERT INTO organizations(id, name, org_type) VALUES (1, 'self-host', 'personal') "
-        'ON CONFLICT DO NOTHING',
+        'ON CONFLICT DO NOTHING RETURNING id',
       );
-      if (_db.dialect == Dialect.postgres) {
+      if (inserted.isNotEmpty && _db.dialect == Dialect.postgres) {
         await _q("SELECT setval('organizations_id_seq', 1, true)");
       }
     }
     final user = await _q('SELECT id FROM users WHERE id = 1');
     if (user.isEmpty) {
-      await _q(
+      final inserted = await _q(
         "INSERT INTO users(id, email, display_name) VALUES (1, 'owner@self-host.local', 'Owner') "
-        'ON CONFLICT DO NOTHING',
+        'ON CONFLICT DO NOTHING RETURNING id',
       );
-      if (_db.dialect == Dialect.postgres) {
+      if (inserted.isEmpty) {
+        // Either another replica just seeded user 1, or a different user
+        // already holds the seed address.
+        if ((await _q('SELECT id FROM users WHERE id = 1')).isEmpty) {
+          throw StateError(
+            'Cannot seed user 1: another user already has the email '
+            'owner@self-host.local.',
+          );
+        }
+      } else if (_db.dialect == Dialect.postgres) {
         await _q("SELECT setval('users_id_seq', 1, true)");
       }
       await _q(

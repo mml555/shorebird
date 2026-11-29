@@ -216,7 +216,7 @@ jobs:
         shell: bash
         run: |
           dart test --tags integration -j 1 test/integration/migration_lock_pg_test.dart | tee "$RUNNER_TEMP/migration_lock.txt"
-          if grep -q 'skipped' "$RUNNER_TEMP/migration_lock.txt"; then
+          if grep -Eq '[0-9]+ skipped|All tests skipped' "$RUNNER_TEMP/migration_lock.txt"; then
             echo "::error::migration_lock_pg_test.dart was skipped, so it tested nothing"
             exit 1
           fi
