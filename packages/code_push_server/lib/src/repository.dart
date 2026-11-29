@@ -2272,6 +2272,28 @@ class Repository {
     return {for (final m in r) ...(_platformSet(m['platforms']) ?? full)};
   }
 
+  /// The platforms [patchId] is rolled back for, by the name of the channel
+  /// whose rows say so (channels with none are left out).
+  Future<Map<String, Set<String>>> rolledBackPlatformsByChannel(
+    int patchId,
+  ) async {
+    final r = await _q(
+      'SELECT c.name AS channel, cp.platforms AS platforms '
+      'FROM channel_patches cp JOIN channels c ON c.id = cp.channel_id '
+      'WHERE cp.patch_id = @p AND cp.rolled_back = true ORDER BY cp.id',
+      {'p': patchId},
+    );
+    if (r.isEmpty) return const {};
+    final full = await patchPlatforms(patchId);
+    final out = <String, Set<String>>{};
+    for (final m in r) {
+      (out[m['channel']! as String] ??= {}).addAll(
+        _platformSet(m['platforms']) ?? full,
+      );
+    }
+    return out;
+  }
+
   /// Records one platform of a CLI run in [appId]'s build history. A record
   /// the CLI sent twice (same run and platform) is kept once: the id of the
   /// first is returned.

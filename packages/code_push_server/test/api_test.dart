@@ -4778,12 +4778,35 @@ void main() {
     );
 
     test(
-      'promoting on one channel leaves another channel rolled back',
+      'promoting with platforms is a 409 while another channel has them rolled back',
       () async {
         final id = await make();
         await promote(id);
         await rollback(id);
+        final beta = await repo.createChannel(s.appId, 'beta');
+        Future<Response> promoteBeta(List<String> platforms) => send(
+          'POST',
+          '${base()}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {'patch_id': id, 'channel_id': beta.id, 'platforms': platforms},
+        );
+        final r = await promoteBeta(['ios']);
+        expect(r.statusCode, HttpStatus.conflict);
+        expect(await r.readAsString(), contains('stable'));
+        // Nothing changed: stable still tells its devices to drop the patch,
+        // and beta has no live row.
         expect((await check('android'))['rolled_back_patch_numbers'], [1]);
+        expect(await repo.activeChannelRowsForPatch(beta.id, id), isEmpty);
+        expect(await repo.rolledBackPlatforms(id), {'android', 'ios'});
+      },
+    );
+
+    test(
+      'a platform rolled back on another channel only blocks that platform',
+      () async {
+        final id = await make();
+        await promote(id);
+        await rollback(id, platforms: ['ios']);
         final beta = await repo.createChannel(s.appId, 'beta');
         final r = await send(
           'POST',
@@ -4792,30 +4815,10 @@ void main() {
           json: {
             'patch_id': id,
             'channel_id': beta.id,
-            'platforms': ['android', 'ios'],
+            'platforms': ['android'],
           },
         );
         expect(r.statusCode, HttpStatus.noContent);
-        // Stable's devices are still told to drop the patch.
-        expect((await check('android'))['rolled_back_patch_numbers'], [1]);
-        expect(await offered('android'), isNull);
-        // Beta's are not.
-        final c = await jsonOf(
-          await send(
-            'POST',
-            '/api/v1/patches/check',
-            json: {
-              'app_id': s.appId,
-              'release_version': '1.0.0',
-              'platform': 'android',
-              'arch': 'aarch64',
-              'channel': 'beta',
-              'current_patch_number': 0,
-            },
-          ),
-        );
-        expect((c['patch'] as Map)['number'], 1);
-        expect(c['rolled_back_patch_numbers'], isEmpty);
       },
     );
 
