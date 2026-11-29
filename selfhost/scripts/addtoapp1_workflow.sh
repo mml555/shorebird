@@ -85,7 +85,7 @@ echo "  coherence authority: $(basename "$SHOREBIRD_PUBLISHED_IOS_ENGINE_DIR")"
 set +e
 ( cd "$MOD" && SHOREBIRD_HOSTED_URL="$BASE" SHOREBIRD_TOKEN="$API_KEY" \
   SHOREBIRD_PUBLISHED_IOS_ENGINE_DIR="$SHOREBIRD_PUBLISHED_IOS_ENGINE_DIR" \
-  "$SB" release ios-framework --release-version 1.0.0+1 --no-confirm \
+  "$SB" release ios-framework --release-version 1.0.0+1 --no-confirm --no-patch-signing \
     -- --no-codesign ) \
   > "$WORK/release.log" 2>&1
 RC=$?

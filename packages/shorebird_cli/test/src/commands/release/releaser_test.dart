@@ -10,6 +10,7 @@ import 'package:shorebird_cli/src/artifact_manager.dart';
 import 'package:shorebird_cli/src/build_flags.dart';
 import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
 import 'package:shorebird_cli/src/code_signer.dart';
+import 'package:shorebird_cli/src/command_error.dart';
 import 'package:shorebird_cli/src/commands/release/releaser.dart';
 import 'package:shorebird_cli/src/common_arguments.dart';
 import 'package:shorebird_cli/src/config/config.dart';
@@ -404,6 +405,93 @@ void main() {
         verifyNever(
           () => codePushClientWrapper.getSigningKey(appId: any(named: 'appId')),
         );
+      });
+
+      group('on a self-hosted server', () {
+        setUp(() {
+          when(() => shorebirdEnv.hostedEnvironment).thenReturn(null);
+        });
+
+        test('refuses a release with no key, before any fetch', () async {
+          when(
+            () => argResults[CommonArguments.patchSigningArg.name],
+          ).thenReturn(true);
+
+          await expectLater(
+            () => runWithOverrides(releaser.resolvePatchSigningKey),
+            throwsA(
+              isA<CommandError>().having(
+                (e) => e.exitCode,
+                'exitCode',
+                ExitCode.usage.code,
+              ),
+            ),
+          );
+
+          expect(releaser.signing, isNull);
+          verifyNever(
+            () =>
+                codePushClientWrapper.getSigningKey(appId: any(named: 'appId')),
+          );
+        });
+
+        test('says how to fix the refusal', () {
+          final error = selfHostedUnsignedReleaseError();
+          expect(
+            '${error.message}\n${error.hint}',
+            allOf(
+              contains('--public-key-path'),
+              contains('--public-key-cmd'),
+              contains('--private-key-path'),
+              contains('--sign-cmd'),
+              contains('--no-patch-signing'),
+            ),
+          );
+        });
+
+        test('builds unsigned with --no-patch-signing', () async {
+          when(
+            () => argResults[CommonArguments.patchSigningArg.name],
+          ).thenReturn(false);
+
+          final key = await runWithOverrides(releaser.resolvePatchSigningKey);
+
+          expect(key, isNull);
+          expect(
+            releaser.signing,
+            equals(
+              const ArtifactSigningRequest(mode: ReleaseSigningMode.unsigned),
+            ),
+          );
+          verifyNever(() => logger.err(any()));
+        });
+
+        test('embeds the customer key', () async {
+          when(
+            () => argResults[CommonArguments.patchSigningArg.name],
+          ).thenReturn(true);
+          final publicKeyFile = File(p.join(projectRoot.path, 'public.pem'))
+            ..writeAsStringSync('customer-pem');
+          when(
+            () => argResults[CommonArguments.publicKeyArg.name],
+          ).thenReturn(publicKeyFile.path);
+          when(
+            () => codeSigner.canonicalPublicKeyPem('customer-pem'),
+          ).thenReturn('customer-pem');
+          when(
+            () => codeSigner.base64PublicKeyFromPem('customer-pem'),
+          ).thenReturn('Y3VzdG9tZXI=');
+
+          final key = await runWithOverrides(releaser.resolvePatchSigningKey);
+
+          expect(key, equals('Y3VzdG9tZXI='));
+          expect(
+            releaser.signing,
+            equals(
+              const ArtifactSigningRequest(mode: ReleaseSigningMode.customer),
+            ),
+          );
+        });
       });
 
       test('embeds the customer key from --public-key-path', () async {

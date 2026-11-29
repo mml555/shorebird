@@ -141,7 +141,7 @@ ok "GRADLE_USER_HOME is empty, so no cached io.flutter module can satisfy Maven"
 step "4. shorebird release android --artifact apk"
 set +e
 ( cd "$APP" && SHOREBIRD_ARTIFACT_ORIGIN="$ORIGIN" SHOREBIRD_HOSTED_URL="$BASE" \
-  SHOREBIRD_TOKEN="$API_KEY" "$SB" release android --artifact apk --no-confirm ) \
+  SHOREBIRD_TOKEN="$API_KEY" "$SB" release android --artifact apk --no-confirm --no-patch-signing ) \
   > "$WORK/release.log" 2>&1
 RC=$?
 set -e

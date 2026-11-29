@@ -8,6 +8,10 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Changed
+
+- Docs and tools that run `shorebird release` against this server pass `--public-key-path` or `--no-patch-signing`, because the CLI (1.6.144+selfhost.1 and later builds) now refuses a self-hosted release with neither. See `selfhost/SIGNING.md`.
+
 ## 2.0.0 — 2026-11-19
 
 A major version because of configuration changes that can stop an upgraded

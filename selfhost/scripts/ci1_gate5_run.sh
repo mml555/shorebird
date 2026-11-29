@@ -101,7 +101,7 @@ grep -qE "INTERNET" "$APP5/android/app/src/main/AndroidManifest.xml" \
   && ok "INTERNET permission present" || bad "manifest not fixed"
 
 step "3 - RELEASE, stdin closed, explicit --no-confirm"
-cli release release android --artifact apk --no-confirm && ok "release exited 0" || bad "release failed"
+cli release release android --artifact apk --no-confirm --no-patch-signing && ok "release exited 0" || bad "release failed"
 REL=$(curl -fsS "$BASE/api/v1/apps/$APP5_ID/releases" -H "Authorization: Bearer $API_KEY" \
   | python3 -c 'import json,sys;r=json.load(sys.stdin)["releases"];print(r[0]["id"] if r else "")')
 RELVER=$(curl -fsS "$BASE/api/v1/apps/$APP5_ID/releases" -H "Authorization: Bearer $API_KEY" \

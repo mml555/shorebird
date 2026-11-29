@@ -25,6 +25,11 @@ one-off into three supported, scripted signing modes plus a one-command flow.
 | **manual** | Headless / CI, or you want explicit control — you have a cert (`.p12`) + provisioning profile | `shorebird release ios --export-options-plist=<plist>` with a generated plist. |
 | **resign** | No Apple ID is signed into Xcode, but a dev cert + device-provisioning profile already exist on the machine | `shorebird release ios --no-codesign`, then re-sign the unsigned build with `codesign`. |
 
+On a self-hosted server every mode also needs a patch-signing choice: add
+`--public-key-path <pem>` (or `--public-key-cmd`) to the release, or
+`--no-patch-signing`; without either the release is refused. See
+[`SIGNING.md`](SIGNING.md).
+
 All three are driven by one wrapper, `tool/ios_ship.sh`, which infers the mode
 (`IOS_EXPORT_OPTIONS` → manual, else `IOS_PROFILE` → resign, else auto) or takes
 `IOS_SIGN_MODE=auto|manual|resign` explicitly.
@@ -49,7 +54,9 @@ APP_DIR=$PWD DEVICE=<udid> IOS_SIGN_MODE=resign IOS_PROFILE=dev.mobileprovision 
 ```
 
 `ios_ship.sh <release|patch|both>` runs `shorebird release ios` with the right
-flags, installs to the device (`xcrun devicectl`), and for `patch`/`both`
+flags (`--public-key-path` when `IOS_PUBLIC_KEY_PATH` is set, otherwise
+`--no-patch-signing`, since a self-hosted release with no key is refused; see
+[`SIGNING.md`](SIGNING.md)), installs to the device (`xcrun devicectl`), and for `patch`/`both`
 publishes the patch and reminds you to relaunch twice (download on launch N,
 apply on N+1 — same as Android).
 

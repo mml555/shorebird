@@ -43,6 +43,15 @@ cd "$APP_DIR"
 
 # Build the mode-specific release/patch flags, and (for manual) an export plist.
 REL_FLAGS=() PATCH_FLAGS=()
+# A self-hosted release with no signing key is refused. Sign with
+# IOS_PUBLIC_KEY_PATH (and IOS_PRIVATE_KEY_PATH to patch), or ship unsigned.
+if [ -n "${IOS_PUBLIC_KEY_PATH:-}" ]; then
+  REL_FLAGS+=(--public-key-path="$IOS_PUBLIC_KEY_PATH")
+  PATCH_FLAGS+=(--public-key-path="$IOS_PUBLIC_KEY_PATH")
+  [ -z "${IOS_PRIVATE_KEY_PATH:-}" ] || PATCH_FLAGS+=(--private-key-path="$IOS_PRIVATE_KEY_PATH")
+else
+  REL_FLAGS+=(--no-patch-signing)
+fi
 case "$MODE" in
   auto) ;;
   manual)

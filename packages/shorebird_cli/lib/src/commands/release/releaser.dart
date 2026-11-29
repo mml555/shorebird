@@ -29,6 +29,21 @@ import 'package:shorebird_code_push_protocol/shorebird_code_push_protocol.dart';
 
 export 'package:pub_semver/pub_semver.dart';
 
+/// The error for a self-hosted release with no signing key: what is wrong,
+/// and how to fix it. Reported like any other command error, `--json` too.
+CommandError selfHostedUnsignedReleaseError() => CommandError(
+  message:
+      'This release would be unsigned: a self-hosted server has no managed '
+      'patch signing key, and no key was given.',
+  hint:
+      'To sign patches, pass --${CommonArguments.publicKeyArg.name} or '
+      '--${CommonArguments.publicKeyCmd.name} to release, and sign each patch '
+      'with the matching private key (--${CommonArguments.privateKeyArg.name} '
+      'or --${CommonArguments.signCmd.name} on patch).\n'
+      'To release unsigned (patches will not be verified on the device), pass '
+      '--no-${CommonArguments.patchSigningArg.name}.',
+);
+
 /// {@template releaser}
 /// Executes platform-specific functionality to create a release.
 /// {@endtemplate}
@@ -211,10 +226,15 @@ abstract class Releaser {
   /// embeds none.
   ///
   /// A key passed with --public-key-path or --public-key-cmd is the
-  /// customer's, who signs every patch. Otherwise the build embeds the
-  /// managed key the server returns for the app, and Shorebird signs every
-  /// patch; a failed fetch fails the release, so it never silently goes
-  /// unsigned. With --no-patch-signing the build embeds no key.
+  /// customer's, who signs every patch. With --no-patch-signing the build
+  /// embeds no key and its patches are unsigned. Otherwise, on Shorebird's
+  /// hosted service, the build embeds the managed key the server returns for
+  /// the app, and Shorebird signs every patch; a failed fetch fails the
+  /// release, so it never silently goes unsigned.
+  ///
+  /// A self-hosted control plane has no managed key to hand out, so there the
+  /// release is refused ([ExitCode.usage]) unless it has a key of the
+  /// customer's own or --no-patch-signing. It never silently builds unsigned.
   Future<String?> resolvePatchSigningKey() async {
     final customerKey = await getEncodedPublicKey();
     if (customerKey != null) {
@@ -223,16 +243,19 @@ abstract class Releaser {
       );
       return customerKey;
     }
-    // A server Shorebird does not host (a self-hosted control plane) has no
-    // Shorebird-managed signing key to hand out, so only a key of the
-    // customer's own can sign there. Without one the release is built
-    // unsigned, as with --no-patch-signing, rather than failing on the fetch.
-    if (!argResults.patchSigningEnabled ||
-        shorebirdEnv.hostedEnvironment == null) {
+    if (!argResults.patchSigningEnabled) {
       signing = const ArtifactSigningRequest(
         mode: ReleaseSigningMode.unsigned,
       );
       return null;
+    }
+    // A server Shorebird does not host (a self-hosted control plane) has no
+    // Shorebird-managed signing key to hand out, so only a key of the
+    // customer's own can sign there. Without one, refuse rather than build a
+    // release whose devices never verify a patch: --no-patch-signing is the
+    // explicit way to ship unsigned.
+    if (shorebirdEnv.hostedEnvironment == null) {
+      throw selfHostedUnsignedReleaseError();
     }
     final SigningKey signingKey;
     try {

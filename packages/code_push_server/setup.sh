@@ -477,8 +477,8 @@ cat <<EOF
    export SHOREBIRD_TOKEN=$API_KEY
    shorebird init                       # then add to shorebird.yaml:
                                         #   base_url: $BASE_URL
-   shorebird release android
-   shorebird patch android
+   shorebird release android --public-key-path public.pem   # or --no-patch-signing
+   shorebird patch android --public-key-path public.pem --private-key-path private.pem
 
  Common commands:
    ${COMPOSE[*]} logs -f server         # tail logs

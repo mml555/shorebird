@@ -124,11 +124,17 @@ If your server URL is plain `http://`, Android blocks it in release builds. Add
 
 ```bash
 shorebird doctor --fix         # adds the INTERNET permission the updater needs
-shorebird release android      # builds and uploads the release
+shorebird release android --no-patch-signing   # builds and uploads the release
 ```
 
+A self-hosted release needs a signing key or an explicit `--no-patch-signing`: with
+neither, `shorebird release` refuses before it builds. `--no-patch-signing` ships a
+release whose patches the device does not verify. To sign, pass `--public-key-path` (or
+`--public-key-cmd`) to `shorebird release`, and the matching `--private-key-path` (or
+`--sign-cmd`) with `--public-key-path` to `shorebird patch`; see [`SIGNING.md`](SIGNING.md).
+
 Install the release on a device (the `.aab` is in `build/app/outputs/bundle/release/`;
-`shorebird release android --artifact apk` builds an `.apk` to install directly).
+`shorebird release android --artifact apk --no-patch-signing` builds an `.apk` to install directly).
 Change some Dart code, then:
 
 ```bash
@@ -141,7 +147,7 @@ release, the patch and the installs.
 
 ## 5. iOS
 
-The same steps with `shorebird release ios` and `shorebird patch ios`, on macOS with
+The same steps with `shorebird release ios` (the same signing rule applies) and `shorebird patch ios`, on macOS with
 Xcode. What differs:
 
 - iOS patches use this fork's interpreter (Route B, [`ROUTE_B.md`](ROUTE_B.md)), not

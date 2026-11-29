@@ -338,7 +338,11 @@ DART
 # Releases the app as version $1 with its main.dart as written, and keeps the APK.
 release_apk() {
   perl -pi -e "s/^version: .*/version: $1/" "$APP/pubspec.yaml"
-  "$SB" release android --artifact apk --no-confirm "${@:3}"
+  # A self-hosted release with no key is refused, so a release that is not
+  # given one (--public-key-path) says it ships unsigned.
+  local sign_args=(--no-patch-signing)
+  (( $# > 2 )) && sign_args=()
+  "$SB" release android --artifact apk --no-confirm ${sign_args[@]+"${sign_args[@]}"} "${@:3}"
   cp "$APP/build/app/outputs/flutter-apk/app-release.apk" "$WORK/$2.apk"
 }
 # Prints yes or no: is the app installed? Fails when adb can't answer. The
@@ -486,7 +490,7 @@ cd "$APP"
 grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
 
 log "release $VERSION"
-"$SB" release android --artifact apk --no-confirm
+"$SB" release android --artifact apk --no-confirm --no-patch-signing
 
 if [[ $SCENARIOS == full ]]; then
   cp build/app/outputs/flutter-apk/app-release.apk "$WORK/v1.apk"

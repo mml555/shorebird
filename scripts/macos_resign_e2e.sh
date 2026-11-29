@@ -42,7 +42,10 @@ set -euo pipefail
 #   "--local-engine-src-path=... --local-engine=... --local-engine-host=...".
 # - SHOREBIRD_ORG_ID: organization for the temporary app. Required if the
 #   account belongs to more than one organization.
-# - SHOREBIRD_HOSTED_URL: API to use (default: the CLI's default).
+# - SHOREBIRD_HOSTED_URL: API to use (default: the CLI's default). A server
+#   that is not Shorebird's own (self-hosted) refuses a release with no signing
+#   key, so the release here passes --no-patch-signing unless SHOREBIRD_FLAGS
+#   already has --public-key-path or --public-key-cmd.
 # - DEVELOPER_ID_IDENTITY, APP_STORE_IDENTITY: override the identities found
 #   in the keychain.
 # - KEEP_WORKSPACE=1: keep the temporary project and app copies.
@@ -155,7 +158,12 @@ if [[ -n "${SHOREBIRD_HOSTED_URL:-}" ]]; then
     echo "base_url: $SHOREBIRD_HOSTED_URL" >>shorebird.yaml
 fi
 
-CI=1 "$SHOREBIRD" ${SHOREBIRD_FLAGS_ARRAY[@]+"${SHOREBIRD_FLAGS_ARRAY[@]}"} release macos --build-number 1
+RELEASE_SIGN_ARGS=()
+if [[ -n "${SHOREBIRD_HOSTED_URL:-}" && "$SHOREBIRD_HOSTED_URL" != *shorebird.dev* &&
+    "${SHOREBIRD_FLAGS:-}" != *public-key* ]]; then
+    RELEASE_SIGN_ARGS=(--no-patch-signing)
+fi
+CI=1 "$SHOREBIRD" ${SHOREBIRD_FLAGS_ARRAY[@]+"${SHOREBIRD_FLAGS_ARRAY[@]}"} release macos --build-number 1 ${RELEASE_SIGN_ARGS[@]+"${RELEASE_SIGN_ARGS[@]}"}
 RELEASE_VERSION=0.1.0+1
 BUILT_APP="build/macos/Build/Products/Release/$PROJECT_NAME.app"
 BINARY_NAME=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' \

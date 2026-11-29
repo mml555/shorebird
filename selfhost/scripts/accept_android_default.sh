@@ -116,7 +116,7 @@ cd "$R/rbtest"
 if [[ "$STAGE" == "release" ]]; then
   say "DEFAULT release — no --no-tree-shake-icons, no init script, HTTPS mirror"
   # Deliberately NO `-- --no-tree-shake-icons`. That flag is what #15 removes.
-  nice -n 10 shorebird release android --no-confirm --artifact=apk \
+  nice -n 10 shorebird release android --no-confirm --artifact=apk --no-patch-signing \
     --flutter-version="$FLREV" 2>&1 | tail -40
 else
   say "DEFAULT patch"

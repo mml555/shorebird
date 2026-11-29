@@ -183,9 +183,9 @@ grep -cE "INTERNET" "$APP/android/app/src/main/AndroidManifest.xml" \
   | sed 's/^/    INTERNET permission entries after doctor --fix: /'
 
 step "3 - the ordinary release, with nothing able to answer"
-r=$(arm release_noflag closed release android --artifact apk); inv release "$r" "no --no-confirm, stdin closed"
-r=$(arm release_devnull devnull release android --artifact apk); inv release "$r" "no --no-confirm, stdin=/dev/null"
-r=$(arm release_noconfirm closed release android --artifact apk --no-confirm); inv release "$r" "--no-confirm, stdin closed"
+r=$(arm release_noflag closed release android --artifact apk --no-patch-signing); inv release "$r" "no --no-confirm, stdin closed"
+r=$(arm release_devnull devnull release android --artifact apk --no-patch-signing); inv release "$r" "no --no-confirm, stdin=/dev/null"
+r=$(arm release_noconfirm closed release android --artifact apk --no-patch-signing --no-confirm); inv release "$r" "--no-confirm, stdin closed"
 
 step "3b - PATCH, including the case a CI job must never be asked"
 # A single release lets release_chooser.dart skip the prompt entirely, so the
@@ -194,7 +194,7 @@ r=$(arm patch_noversion closed patch android --no-confirm); inv release_selectio
 if [[ "$r" == 0 ]]; then
   # Bump the version and cut a second release so the chooser cannot shortcut.
   sed -i '' 's/^version: 1\.0\.0+1$/version: 1.1.0+1/' "$APP/pubspec.yaml"
-  arm release_second closed release android --artifact apk --no-confirm >/dev/null
+  arm release_second closed release android --artifact apk --no-patch-signing --no-confirm >/dev/null
   sed -i '' 's/^version: 1\.1\.0+1$/version: 1.0.0+1/' "$APP/pubspec.yaml"
   r=$(arm patch_ambiguous closed patch android --no-confirm)
   inv release_selection "$r" "no --release-version, TWO releases exist"
