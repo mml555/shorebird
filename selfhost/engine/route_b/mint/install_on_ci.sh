@@ -83,8 +83,11 @@ if python3 -I "$HERE/cell_edits.py" has Caddyfile "$ID"; then
   echo "Caddyfile already names $ID in its protection groups"
 else
   if [[ $MODE == engine && -n "${PREV:-}" ]]; then prev=$PREV; else prev=$(python3 -I "$HERE/cell_edits.py" derive Caddyfile); fi
-  # A cell follows its engine in each group, so PREV does not apply to a cell.
-  if [[ $MODE == cell && $prev != "$E" ]]; then echo "STOP: Caddyfile groups end in $prev, not in engine $E (install the engine first)"; exit 1; fi
+  # A cell follows its engine in each group, so PREV does not apply to a cell. In a re-cell the groups end
+  # in an earlier cell over E, which publish_cell.sh checked against its selector tag and sent as CELL_AFTER.
+  if [[ $MODE == cell && $prev != "$E" && ( -z "${CELL_AFTER:-}" || $prev != "$CELL_AFTER" ) ]]; then
+    echo "STOP: Caddyfile groups end in $prev, not in engine $E${CELL_AFTER:+ or cell $CELL_AFTER} (install the engine first)"; exit 1
+  fi
   if [[ $MODE == engine ]]; then LABEL="Flutter $FLUTTER_LINE engine"; else LABEL="Flutter $FLUTTER_LINE: minted cell over engine ${E:0:8}"; fi
   echo "protect $ID after $prev"
   if [[ $RUN == 1 ]]; then
