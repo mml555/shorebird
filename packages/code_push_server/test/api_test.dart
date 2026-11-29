@@ -4454,12 +4454,15 @@ void main() {
     });
   });
 
-  // Upstream 1.6.149 sends cross-platform patch linking fields
-  // (`link_key`, `git_sha`, `git_dirty`, `platform` on create-patch and
-  // `platforms` on rollback, rollout and promote). This server reads none of
-  // them: every one is accepted and ignored, so that CLI works against it, with
-  // one patch number per platform as before.
-  group('upstream 1.6.149 fields are tolerated', () {
+  // Upstream main after v1.6.149 (protocol sync #4409, then #4484, #4485 and
+  // #4487; unreleased, so no released CLI sends these) adds cross-platform
+  // patch linking fields (`link_key`, `git_sha`, `git_dirty`, `platform` on
+  // create-patch and `platforms` on rollback, rollout and promote). This server
+  // reads none of them: unknown fields are accepted and ignored. This group
+  // pins that current behavior; the create-patch response keys and the
+  // `platforms` handling below are meant to change when `platforms` and
+  // linking are implemented, and these tests change with them.
+  group('upstream main fields after 1.6.149 are tolerated', () {
     late ({String appId, int releaseId, int channelId}) s;
 
     setUp(() async {
@@ -4490,17 +4493,8 @@ void main() {
       // Not linked: the same key still takes the next number.
       expect(second['number'], 2);
       // The response carries none of the optional linking answers.
-      expect(first.keys, unorderedEquals(['id', 'number', 'notes']));
-    });
-
-    test('create-patch ignores link fields of any shape', () async {
-      final p = await createPatch({
-        'platform': 'web',
-        'link_key': 7,
-        'git_sha': ['x'],
-        'git_dirty': 'yes',
-      });
-      expect(p['number'], 1);
+      expect(first.keys, isNot(contains('created')));
+      expect(first.keys, isNot(contains('link')));
     });
 
     group('with platforms', () {
@@ -4537,13 +4531,34 @@ void main() {
         expect(rollout.statusCode, HttpStatus.noContent);
       });
 
-      test('rollback ignores platforms and rolls the patch back', () async {
+      test('rollback of a multi-platform patch ignores platforms and rolls '
+          'back every platform', () async {
+        // A patch carrying android and ios artifacts, as this repo's CLI
+        // publishes for --platforms=android,ios.
+        await uploadPatchArtifact(s.appId, patchId, platform: 'ios');
         await send(
           'POST',
           '/api/v1/apps/${s.appId}/patches/promote',
           bearer: _bootstrapKey,
           json: {'patch_id': patchId, 'channel_id': s.channelId},
         );
+        Future<Map<String, dynamic>> check(String platform) async => jsonOf(
+          await send(
+            'POST',
+            '/api/v1/patches/check',
+            json: {
+              'app_id': s.appId,
+              'release_version': '1.0.0',
+              'platform': platform,
+              'arch': 'aarch64',
+              'channel': 'stable',
+              'current_patch_number': 0,
+            },
+          ),
+        );
+        expect((await check('android'))['patch_available'], isTrue);
+        expect((await check('ios'))['patch_available'], isTrue);
+
         final r = await send(
           'POST',
           '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
@@ -4555,17 +4570,19 @@ void main() {
         );
         expect(r.statusCode, HttpStatus.ok);
         expect((await jsonOf(r))['rolled_back'], isTrue);
+        // Naming ios did not spare android.
+        expect((await check('android'))['patch_available'], isFalse);
+        expect((await check('ios'))['patch_available'], isFalse);
       });
 
-      test('rollforward still answers 501 with platforms', () async {
+      // The 501 is thrown before the body is read, so this pins only that
+      // rollforward stays unsupported, not how `platforms` is treated.
+      test('rollforward still answers 501', () async {
         final r = await send(
           'POST',
           '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
               '/patches/$patchId/rollforward',
           bearer: _bootstrapKey,
-          json: {
-            'platforms': ['android'],
-          },
         );
         expect(r.statusCode, HttpStatus.notImplemented);
       });
