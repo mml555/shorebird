@@ -976,6 +976,26 @@ void main() {
         );
       });
 
+      test('a throwing extractor never fails the release', () {
+        debugInfo('app.test-arm64.symbols');
+        when(
+          () => symbolExtractor.writeIndex(
+            debugInfo: any(named: 'debugInfo'),
+            output: any(named: 'output'),
+            image: any(named: 'image'),
+          ),
+        ).thenThrow(const FormatException('malformed debug info'));
+
+        expect(
+          () => runWithOverrides(releaser.extractSymbolIndexes),
+          returnsNormally,
+        );
+
+        verify(
+          () => logger.detail(any(that: contains('malformed debug info'))),
+        ).called(1);
+      });
+
       test('says so at --verbose when there is no index to extract', () {
         debugInfo('app.test-arm64.symbols');
         when(

@@ -546,26 +546,33 @@ More info: ${linkPercentageUrl.toLink()}.
     required Iterable<Arch> architectures,
   }) async {
     if (!crashReportingEnabled) return;
-    for (final MapEntry(key: arch, value: debugInfo) in debugInfoFiles(
-      architectures: architectures,
-    ).entries) {
-      final index = symbolExtractor.writeIndex(
-        debugInfo: debugInfo,
-        output: File(p.setExtension(debugInfo.path, '.sbsymbols')),
-        image: SymbolImage.vmcode,
-      );
-      if (index != null) {
-        await codePushClientWrapper.createPatchSymbols(
-          appId: appId,
-          patchId: patchId,
-          platform: releaseType.releasePlatform,
-          arch: arch.arch,
-          format: SymbolsFormat.sbsymbols,
-          symbols: index,
+    // Best-effort end to end: the patch is already published, and symbols only
+    // name frames in a later crash report. Extraction is inside the boundary
+    // too, so nothing here can fail the patch.
+    try {
+      for (final MapEntry(key: arch, value: debugInfo) in debugInfoFiles(
+        architectures: architectures,
+      ).entries) {
+        final index = symbolExtractor.writeIndex(
+          debugInfo: debugInfo,
+          output: File(p.setExtension(debugInfo.path, '.sbsymbols')),
+          image: SymbolImage.vmcode,
         );
-      } else {
-        logger.detail('No symbol index extracted from ${debugInfo.path}');
+        if (index != null) {
+          await codePushClientWrapper.createPatchSymbols(
+            appId: appId,
+            patchId: patchId,
+            platform: releaseType.releasePlatform,
+            arch: arch.arch,
+            format: SymbolsFormat.sbsymbols,
+            symbols: index,
+          );
+        } else {
+          logger.detail('No symbol index extracted from ${debugInfo.path}');
+        }
       }
+    } on Object catch (error) {
+      logger.detail('Could not upload symbols for patch $patchId: $error');
     }
   }
 

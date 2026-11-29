@@ -3937,6 +3937,25 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
           expect(File(uploadedPath!).existsSync(), isFalse);
         });
 
+        group(
+          'when the server answers with a body the client cannot parse',
+          () {
+            setUp(() {
+              stubCreateReleaseSymbols(error: TypeError());
+            });
+
+            test('is skipped like any other failure', () async {
+              await expectLater(createSymbols(), completes);
+
+              verify(
+                () => progress.complete(
+                  'Skipped $arch sbsymbols for release $releaseId',
+                ),
+              ).called(1);
+            });
+          },
+        );
+
         group('when the upload fails', () {
           setUp(() {
             stubCreateReleaseSymbols(

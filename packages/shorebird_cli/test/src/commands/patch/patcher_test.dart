@@ -594,6 +594,32 @@ void main() {
         },
       );
 
+      test('a throwing extractor never fails the patch', () async {
+        debugInfo();
+        when(
+          () => symbolExtractor.writeIndex(
+            debugInfo: any(named: 'debugInfo'),
+            output: any(named: 'output'),
+            image: any(named: 'image'),
+          ),
+        ).thenThrow(const FormatException('malformed debug info'));
+
+        await expectLater(
+          runWithOverrides(
+            () => patcher.uploadSymbolArtifacts(
+              appId: appId,
+              patchId: patchId,
+              architectures: const [Arch.arm64],
+            ),
+          ),
+          completes,
+        );
+
+        verify(
+          () => logger.detail(any(that: contains('malformed debug info'))),
+        ).called(1);
+      });
+
       group('when there is no index to extract', () {
         setUp(() {
           when(

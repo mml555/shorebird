@@ -106,7 +106,7 @@ class Config {
       // 512 MiB default; rejects larger artifact uploads with 413.
       maxUploadBytes: int.parse(env['MAX_UPLOAD_BYTES'] ?? '536870912'),
       // 256 MiB default; a debug-symbols (SBSY) upload over it is refused 413.
-      maxSymbolsBytes: int.parse(env['MAX_SYMBOLS_BYTES'] ?? '268435456'),
+      maxSymbolsBytes: _symbolsLimit(env['MAX_SYMBOLS_BYTES']),
       // Request/error log format: 'text' (human-readable, default) or 'json'
       // (one structured object per line, for log aggregators).
       logFormat: env['LOG_FORMAT'] == 'json' ? 'json' : 'text',
@@ -612,4 +612,19 @@ class Config {
         .where((s) => s.isNotEmpty)
         .toSet();
   }
+}
+
+/// Parses `MAX_SYMBOLS_BYTES`: a positive byte count up to 8 GiB, default
+/// 256 MiB. Anything else is a named startup error, not a silent 0 (which
+/// would refuse every upload) or a limit no store could meet.
+int _symbolsLimit(String? raw) {
+  if (raw == null) return 268435456;
+  final v = int.tryParse(raw);
+  if (v == null || v < 1 || v > 8589934592) {
+    throw FormatException(
+      'MAX_SYMBOLS_BYTES must be a byte count from 1 to 8589934592 '
+      '(8 GiB), got "$raw"',
+    );
+  }
+  return v;
 }

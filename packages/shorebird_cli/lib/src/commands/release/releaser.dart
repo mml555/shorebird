@@ -639,18 +639,25 @@ abstract class Releaser {
       return;
     }
     final indexes = <Arch, File>{};
-    for (final MapEntry(key: arch, value: debugInfo)
-        in debugInfoFiles.entries) {
-      final index = symbolExtractor.writeIndex(
-        debugInfo: debugInfo,
-        output: _symbolIndexFile(debugInfo),
-        image: SymbolImage.release,
-      );
-      if (index == null) {
-        logger.detail('No symbol index extracted from ${debugInfo.path}');
-        continue;
+    // Best-effort, like the upload: symbols only name frames in a later crash
+    // report, so nothing that goes wrong reading debug info may fail the
+    // release.
+    try {
+      for (final MapEntry(key: arch, value: debugInfo)
+          in debugInfoFiles.entries) {
+        final index = symbolExtractor.writeIndex(
+          debugInfo: debugInfo,
+          output: _symbolIndexFile(debugInfo),
+          image: SymbolImage.release,
+        );
+        if (index == null) {
+          logger.detail('No symbol index extracted from ${debugInfo.path}');
+          continue;
+        }
+        indexes[arch] = index;
       }
-      indexes[arch] = index;
+    } on Object catch (error) {
+      logger.detail('Could not extract symbol indexes: $error');
     }
     _symbolIndexes = indexes;
   }

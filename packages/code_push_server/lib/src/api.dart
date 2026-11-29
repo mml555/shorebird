@@ -3582,7 +3582,7 @@ class Api {
         'size': size,
       },
     );
-    final reg = await repo.registerSymbols(
+    final row = await repo.registerSymbols(
       ownerKind: ownerKind,
       ownerId: ownerId,
       platform: platform,
@@ -3591,9 +3591,8 @@ class Api {
       compression: compression,
       size: size,
     );
-    if (reg.replacedKey != null) await _deleteObjects([reg.replacedKey!]);
     return _json({
-      'url': '${config.publicBaseUrl}/api/v1/symbol-uploads/${reg.row.token}',
+      'url': '${config.publicBaseUrl}/api/v1/symbol-uploads/${row.token}',
       'upload_method': config.uploadMethod,
     });
   }
@@ -3643,7 +3642,10 @@ class Api {
       await req.read().drain<void>();
       return _resumeIncomplete(store.stagedSize(token));
     }
-    final chunk = await _collect(req.read(), max: config.maxSymbolsBytes);
+    // Bounded by the registered size, not the global ceiling: a chunk can
+    // never legitimately be larger than the file.
+    final chunk = await _collect(req.read(), max: sym.size);
+    if (cr.start + chunk.length > sym.size) throw _tooLarge(sym.size);
     await store.stageChunk(token, cr.start, chunk);
     final received = store.stagedSize(token);
     if (received < sym.size) {
@@ -3656,7 +3658,24 @@ class Api {
     }
     await store.commitStaged(token, sym.storageKey);
     store.discardStaged(token);
-    await repo.markSymbolsVerified(sym.id);
+    ({bool ok, List<String> replacedKeys}) swap;
+    try {
+      swap = await repo.verifySymbols(sym);
+    } on Object catch (e) {
+      // Another upload of the same target verified first.
+      await _deleteObjects([sym.storageKey]);
+      if (isUniqueViolation(e)) {
+        throw conflict('Another upload of these symbols just finished');
+      }
+      rethrow;
+    }
+    if (!swap.ok) {
+      // Replaced by a newer registration, or its release was deleted, while
+      // the bytes were arriving. The object just written belongs to no row.
+      await _deleteObjects([sym.storageKey]);
+      throw conflict('These symbols were replaced or deleted during upload');
+    }
+    await _deleteObjects(swap.replacedKeys);
     scope?.note(detail: {'complete': true, 'staged_bytes': received});
     obs.info('symbols stored', {
       'symbols': sym.id,

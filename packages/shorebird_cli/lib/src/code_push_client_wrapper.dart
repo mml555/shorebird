@@ -1630,12 +1630,12 @@ $name artifact already exists, continuing...''');
 
   /// Gzips [symbols] and hands the compressed copy to [upload].
   ///
-  /// A failure is logged and swallowed. Symbols only put names on a crash
-  /// report that arrives days later, and the server checks both the plan and
-  /// the app's crash reporting opt-in when opening the upload session, so
-  /// neither a refusal nor a lost connection should fail a release or a patch
-  /// whose own artifacts are already up. Symbolication reads a build with no
-  /// symbols as offsets.
+  /// Any failure is logged and swallowed, including a server that answers with
+  /// a body this CLI cannot parse. Symbols only put names on a crash report
+  /// that arrives days later, so neither a refusal (a server without symbols
+  /// routes, a size over its limit) nor a lost connection should fail a
+  /// release or a patch whose own artifacts are already up. Symbolication
+  /// reads a build with no symbols as offsets.
   Future<void> _uploadSymbols({
     required String description,
     required String arch,
@@ -1657,7 +1657,7 @@ $name artifact already exists, continuing...''');
         ),
       );
       progress.complete();
-    } on Exception catch (error) {
+    } on Object catch (error) {
       // A completed progress, not a failed one: nothing the developer asked
       // for has failed.
       progress.complete('Skipped $arch ${format.value} for $description');

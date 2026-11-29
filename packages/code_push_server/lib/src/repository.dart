@@ -813,7 +813,7 @@ class Repository {
       // Debug symbols (SBSY) the CLI uploads after a release or patch. Kept out
       // of `artifacts` so a symbols upload can never gate a release's or a
       // patch's readiness. One row per owner, platform, arch and format: a
-      // second upload of the same four replaces the first.
+      // second upload of the same four replaces the first once it verifies.
       24,
       [
         '''CREATE TABLE IF NOT EXISTS symbols(
@@ -825,12 +825,16 @@ class Repository {
               arch TEXT NOT NULL,
               format TEXT NOT NULL,
               compression TEXT NOT NULL,
-              size INTEGER NOT NULL,
+              size BIGINT NOT NULL,
               status TEXT NOT NULL,
               storage_key TEXT NOT NULL,
               created_at TIMESTAMPTZ NOT NULL DEFAULT now())''',
-        'CREATE UNIQUE INDEX IF NOT EXISTS symbols_one_per_target '
-            'ON symbols(owner_kind, owner_id, platform, arch, format)',
+        // One verified file per target. Pending rows may overlap, so a
+        // re-upload never disturbs the verified file until its own bytes are
+        // verified and swapped in.
+        'CREATE UNIQUE INDEX IF NOT EXISTS symbols_one_verified '
+            'ON symbols(owner_kind, owner_id, platform, arch, format) '
+            "WHERE status = 'verified'",
       ],
     ),
   ];
@@ -1690,10 +1694,10 @@ class Repository {
   // ---- Symbols ----
 
   /// Registers a symbols upload for ([ownerKind], [ownerId]) and returns its
-  /// row, `pending`. A previous row for the same platform, arch and format is
-  /// replaced; its storage key comes back as `replacedKey` so the caller can
-  /// drop the object.
-  Future<({SymbolsRow row, String? replacedKey})> registerSymbols({
+  /// row, `pending`. A verified file for the same platform, arch and format
+  /// stays until this one verifies ([verifySymbols]); only an earlier
+  /// unfinished registration of the same target is dropped.
+  Future<SymbolsRow> registerSymbols({
     required String ownerKind,
     required int ownerId,
     required String platform,
@@ -1709,14 +1713,10 @@ class Repository {
       'ar': arch,
       'f': format,
     };
-    const match =
-        'owner_kind = @ok AND owner_id = @oi AND platform = @pl '
-        'AND arch = @ar AND format = @f';
-    final old = await s.query(
-      'SELECT storage_key FROM symbols WHERE $match',
+    await s.query(
+      'DELETE FROM symbols WHERE $_symbolsTarget AND status = \'pending\'',
       target,
     );
-    await s.query('DELETE FROM symbols WHERE $match', target);
     final token = newToken();
     final key = 'symbols/$ownerKind/$ownerId/$token';
     await s.query(
@@ -1728,25 +1728,51 @@ class Repository {
     final row = (await s.query('SELECT * FROM symbols WHERE token = @t', {
       't': token,
     })).first;
-    return (
-      row: SymbolsRow.fromMap(row),
-      replacedKey: old.isEmpty ? null : old.first['storage_key'] as String,
+    return SymbolsRow.fromMap(row);
+  });
+
+  static const _symbolsTarget =
+      'owner_kind = @ok AND owner_id = @oi AND platform = @pl '
+      'AND arch = @ar AND format = @f';
+
+  /// Makes [row] the verified file for its target and removes the one it
+  /// replaces, in one transaction. `replacedKeys` are the storage keys of the
+  /// replaced objects, for the caller to delete. `ok` is false when [row] is
+  /// no longer pending (a newer registration or a deleted release removed
+  /// it): nothing changed, and the caller must drop the object it wrote. A
+  /// concurrent verify of the same target loses to the unique index, which
+  /// throws (see `isUniqueViolation`).
+  Future<({bool ok, List<String> replacedKeys})> verifySymbols(
+    SymbolsRow row,
+  ) => _db.tx((s) async {
+    final live = await s.query(
+      "SELECT 1 FROM symbols WHERE id = @i AND status = 'pending'",
+      {'i': row.id},
     );
+    if (live.isEmpty) return (ok: false, replacedKeys: const <String>[]);
+    final target = {
+      'ok': row.ownerKind,
+      'oi': row.ownerId,
+      'pl': row.platform,
+      'ar': row.arch,
+      'f': row.format,
+      'i': row.id,
+    };
+    const old = "$_symbolsTarget AND status = 'verified' AND id <> @i";
+    final keys = (await s.query(
+      'SELECT storage_key FROM symbols WHERE $old',
+      target,
+    )).map((m) => m['storage_key'] as String).toList();
+    await s.query('DELETE FROM symbols WHERE $old', target);
+    await s.query("UPDATE symbols SET status = 'verified' WHERE id = @i", {
+      'i': row.id,
+    });
+    return (ok: true, replacedKeys: keys);
   });
 
   Future<SymbolsRow?> symbolsByToken(String token) async {
     final r = await _q('SELECT * FROM symbols WHERE token = @t', {'t': token});
     return r.isEmpty ? null : SymbolsRow.fromMap(r.first);
-  }
-
-  /// Flips a `pending` symbols row to `verified`. False if it was not pending.
-  Future<bool> markSymbolsVerified(int id) async {
-    final r = await _q(
-      "UPDATE symbols SET status = 'verified' WHERE id = @i AND status = 'pending' "
-      'RETURNING id',
-      {'i': id},
-    );
-    return r.isNotEmpty;
   }
 
   /// The symbols rows of one release or patch; for tests and diagnostics.

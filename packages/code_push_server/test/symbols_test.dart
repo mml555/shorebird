@@ -251,27 +251,105 @@ void main() {
       expect(r.statusCode, HttpStatus.forbidden);
     });
 
-    test('a second registration replaces the first and its object', () async {
+    test(
+      'a re-upload keeps the verified file until its own verifies',
+      () async {
+        final s = await seed();
+        final path = '/api/v1/apps/${s.appId}/releases/${s.releaseId}/symbols';
+        final first = tokenOf(
+          await jsonOf(await send('POST', path, json: request())),
+        );
+        expect((await put(first, utf8.encode('abcdef'), 0, 6)).statusCode, 200);
+        final oldKey = (await repo.symbolsFor(
+          'release',
+          s.releaseId,
+        )).single.storageKey;
+
+        // Registered and half uploaded: the old file is still the verified one.
+        final second = tokenOf(
+          await jsonOf(await send('POST', path, json: request())),
+        );
+        expect(second, isNot(first));
+        expect((await put(second, utf8.encode('ghi'), 0, 6)).statusCode, 308);
+        expect(await store.exists(oldKey), isTrue);
+        var rows = await repo.symbolsFor('release', s.releaseId);
+        expect(rows.where((r) => r.verified).single.storageKey, oldKey);
+
+        // Verified: the swap happens and the old object goes.
+        expect((await put(second, utf8.encode('jkl'), 3, 6)).statusCode, 200);
+        expect(await store.exists(oldKey), isFalse);
+        rows = await repo.symbolsFor('release', s.releaseId);
+        expect(rows.single.verified, isTrue);
+        expect(rows.single.token, second);
+      },
+    );
+
+    test(
+      'registering again drops an earlier unfinished registration',
+      () async {
+        final s = await seed();
+        final path = '/api/v1/apps/${s.appId}/releases/${s.releaseId}/symbols';
+        final first = tokenOf(
+          await jsonOf(await send('POST', path, json: request())),
+        );
+        await send('POST', path, json: request());
+        expect((await repo.symbolsFor('release', s.releaseId)).length, 1);
+        expect((await put(first, utf8.encode('abcdef'), 0, 6)).statusCode, 404);
+      },
+    );
+
+    test(
+      'an upload replaced mid-flight is a 409 and leaves no object',
+      () async {
+        final s = await seed();
+        final path = '/api/v1/apps/${s.appId}/releases/${s.releaseId}/symbols';
+        final token = tokenOf(
+          await jsonOf(await send('POST', path, json: request())),
+        );
+        final key = (await repo.symbolsFor(
+          'release',
+          s.releaseId,
+        )).single.storageKey;
+        // The row is removed after the bytes are committed and before the swap.
+        api = Api(_DropRowBeforeVerify(repo.db), store, config);
+        final r = await put(token, utf8.encode('abcdef'), 0, 6);
+        expect(r.statusCode, HttpStatus.conflict);
+        expect(await store.exists(key), isFalse);
+      },
+    );
+
+    test('a concurrent verify of one target is a 409, not a 500', () async {
       final s = await seed();
       final path = '/api/v1/apps/${s.appId}/releases/${s.releaseId}/symbols';
-      final first = tokenOf(
+      final token = tokenOf(
         await jsonOf(await send('POST', path, json: request())),
       );
-      expect((await put(first, utf8.encode('abcdef'), 0, 6)).statusCode, 200);
-      final oldKey = (await repo.symbolsFor(
+      final key = (await repo.symbolsFor(
         'release',
         s.releaseId,
       )).single.storageKey;
-      expect(await store.exists(oldKey), isTrue);
+      api = Api(_VerifyRacesAnother(repo.db), store, config);
+      final r = await put(token, utf8.encode('abcdef'), 0, 6);
+      expect(r.statusCode, HttpStatus.conflict);
+      expect(await store.exists(key), isFalse);
+    });
 
-      final second = tokenOf(
-        await jsonOf(await send('POST', path, json: request())),
+    test('verifySymbols says no for a row that is no longer pending', () async {
+      final s = await seed();
+      Future<SymbolsRow> reg() => repo.registerSymbols(
+        ownerKind: 'release',
+        ownerId: s.releaseId,
+        platform: 'ios',
+        arch: 'aarch64',
+        format: 'sbsymbols',
+        compression: 'zstd',
+        size: 6,
       );
-      expect(second, isNot(first));
-      expect(await store.exists(oldKey), isFalse);
-      expect((await repo.symbolsFor('release', s.releaseId)).length, 1);
-      // The superseded token no longer exists.
-      expect((await put(first, utf8.encode('abcdef'), 0, 6)).statusCode, 404);
+      final old = await reg();
+      await reg();
+      final result = await repo.verifySymbols(old);
+      expect(result.ok, isFalse);
+      expect(result.replacedKeys, isEmpty);
     });
 
     test('other archs and platforms are kept side by side', () async {
@@ -340,6 +418,26 @@ void main() {
       final token = await register(s);
       final r = await put(token, utf8.encode('abcdefg'), 0, 7);
       expect(r.statusCode, HttpStatus.badRequest);
+    });
+
+    test('a body larger than the registered size is a 413', () async {
+      final s = await seed();
+      final token = await register(s);
+      final r = await send(
+        'PUT',
+        '/api/v1/symbol-uploads/$token',
+        bytes: utf8.encode('abcdefghij'),
+        headers: {HttpHeaders.contentRangeHeader: 'bytes 0-5/6'},
+      );
+      expect(r.statusCode, HttpStatus.requestEntityTooLarge);
+      expect(store.stagedSize(token), 0);
+    });
+
+    test('a chunk that runs past the registered size is a 413', () async {
+      final s = await seed();
+      final token = await register(s);
+      final r = await put(token, utf8.encode('abcd'), 4, 6);
+      expect(r.statusCode, HttpStatus.requestEntityTooLarge);
     });
 
     test('a missing Content-Range is a 400', () async {
@@ -453,4 +551,47 @@ void main() {
     final app = await jsonOf(await send('GET', '/api/v1/apps/${s.appId}'));
     expect(app['crash_reporting_enabled'], isTrue);
   });
+}
+
+/// Removes the pending row once the bytes are committed, as a newer
+/// registration or a release deletion would between commit and verify.
+class _DropRowBeforeVerify extends Repository {
+  _DropRowBeforeVerify(super.db);
+
+  @override
+  Future<({bool ok, List<String> replacedKeys})> verifySymbols(
+    SymbolsRow row,
+  ) async {
+    await db.query('DELETE FROM symbols WHERE id = @i', {'i': row.id});
+    return super.verifySymbols(row);
+  }
+}
+
+/// Another upload of the same target verifies first. Under concurrency on
+/// Postgres this is what the one-verified-per-target index reports; here the
+/// same violation is provoked by writing two verified rows.
+class _VerifyRacesAnother extends Repository {
+  _VerifyRacesAnother(super.db);
+
+  @override
+  Future<({bool ok, List<String> replacedKeys})> verifySymbols(
+    SymbolsRow row,
+  ) async {
+    Future<void> verified(String token) => db.query(
+      'INSERT INTO symbols(token, owner_kind, owner_id, platform, arch, '
+      'format, compression, size, status, storage_key) '
+      "VALUES (@t, @ok, @oi, @pl, @ar, @f, 'zstd', 6, 'verified', 'k')",
+      {
+        't': token,
+        'ok': row.ownerKind,
+        'oi': row.ownerId,
+        'pl': row.platform,
+        'ar': row.arch,
+        'f': row.format,
+      },
+    );
+    await verified('rival-1');
+    await verified('rival-2');
+    throw StateError('unreachable');
+  }
 }

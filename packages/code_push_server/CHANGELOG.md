@@ -10,7 +10,7 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Debug symbols (SBSY): `POST /apps/{app}/releases/{release}/symbols` and `POST /apps/{app}/patches/{patch}/symbols` register an upload, and `PUT /symbol-uploads/{token}` takes the bytes (resumable, `Content-Range`). Stored in the artifact store with a `symbols` table (migration 24), capped by `MAX_SYMBOLS_BYTES` (default 256 MiB), removed with their release. App metadata now carries `crash_reporting_enabled: true`, which is what makes upstream's CLI send them. A symbols upload never affects a release's or patch's readiness.
+- Debug symbols (SBSY): `POST /apps/{app}/releases/{release}/symbols` and `POST /apps/{app}/patches/{patch}/symbols` register an upload, and `PUT /symbol-uploads/{token}` takes the bytes (resumable, `Content-Range`). Stored in the artifact store with a `symbols` table (migration 24), capped by `MAX_SYMBOLS_BYTES` (default 256 MiB), removed with their release. App metadata now carries `crash_reporting_enabled: true`, always on this server (there is no per-app off switch), which is what makes this fork's CLI send them. `MAX_SYMBOLS_BYTES` must be 1 to 8 GiB or the server refuses to start. A re-upload replaces the verified file only when its own bytes verify. A symbols upload never affects a release's or patch's readiness.
 
 ### Changed
 
