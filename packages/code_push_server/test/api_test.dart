@@ -4857,7 +4857,7 @@ void main() {
           (await promote(
             id,
             platforms: ['android', 'ios'],
-            rollout: 60,
+            rollout: 100,
           )).statusCode,
           HttpStatus.noContent,
         );
