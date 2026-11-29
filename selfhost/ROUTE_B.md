@@ -669,6 +669,15 @@ reaches releases only through a new cell whose `route_b_analyze.aot` carries 26 
 first, as for 24 and 25). A cell below 26 still cannot see callbacks (the old-cell
 gate above still asks about `await` only).
 
+The handler of `Future.onError` (the `dart:async` extension) is a callback too. A
+tear-off of any chaining member (`final w = f.whenComplete; w(() => t)`,
+`Future.delayed`, `microtask`, `asyncMap`, the `Future()` constructor) cannot be
+followed to the call that passes the callback, so it reports the entry with no narrowing.
+Any callback whose type is not an interface or function type, or is a bare `Function`,
+is reported with no narrowing as well. A callback written `=> voidCall()` (type `void`), such as
+`.then((_) => setState(...))`, adds an entry with no narrowing, which passes on every release
+since #291; a block body that returns nothing adds none.
+
 **Not covered.** `StreamController.addStream` and any other SDK or package code
 that calls `then` on a future it was given are not reported: the analyzer sees only
 the body's own spelling. A patch can still reach a missing `then` that way, in a

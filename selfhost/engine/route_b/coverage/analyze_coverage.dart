@@ -397,9 +397,12 @@ import 'package:kernel/type_environment.dart';
 /// `async` closure reports `receiverClass` `_Future`; any other callback
 /// reports what its function type returns, as an `await` of that type would
 /// (`() => ticker` names `TickerFuture`; `FutureOr`, `dynamic` and `void`
-/// report with no receiver). Still NOT reported: `StreamController.addStream`
-/// and any other SDK or package code that calls `then` on a future it was
-/// given.
+/// report with no receiver), as does any other non-interface type or a bare `Function`. The handler
+/// of `Future.onError` is a callback too. A tear-off of any of these members
+/// (`final w = f.whenComplete; w(() => t)`) reports with no receiver, since the
+/// call that passes the callback cannot be followed. Still NOT reported:
+/// `StreamController.addStream` and any other SDK or package code that calls
+/// `then` on a future it was given.
 const analysisVersion = 26;
 
 /// How the VM names a member of a given kind. ONE place, so no caller has to
@@ -4191,7 +4194,10 @@ class _ExternalUses extends RecursiveVisitor {
   }
 
   @override
-  void visitStaticTearOff(StaticTearOff node) => _member(node.targetReference);
+  void visitStaticTearOff(StaticTearOff node) {
+    _member(node.targetReference);
+    _thenOfTearOff(node.target);
+  }
 
   @override
   void visitConstructorInvocation(ConstructorInvocation node) {
@@ -4200,12 +4206,16 @@ class _ExternalUses extends RecursiveVisitor {
   }
 
   @override
-  void visitConstructorTearOff(ConstructorTearOff node) =>
-      _member(node.targetReference);
+  void visitConstructorTearOff(ConstructorTearOff node) {
+    _member(node.targetReference);
+    _thenOfTearOff(node.target);
+  }
 
   @override
-  void visitRedirectingFactoryTearOff(RedirectingFactoryTearOff node) =>
-      _member(node.targetReference);
+  void visitRedirectingFactoryTearOff(RedirectingFactoryTearOff node) {
+    _member(node.targetReference);
+    _thenOfTearOff(node.target);
+  }
 
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
@@ -4272,6 +4282,7 @@ class _ExternalUses extends RecursiveVisitor {
   @override
   void visitInstanceTearOff(InstanceTearOff node) {
     _member(node.interfaceTargetReference, tearOff: true);
+    _thenOfTearOff(node.interfaceTarget);
     node.receiver.accept(this);
   }
 
@@ -4564,11 +4575,24 @@ class _ExternalUses extends RecursiveVisitor {
   /// hold a `Future`). A callback of unknown type is reported unnarrowed.
   void _thenOfCallbacks(Member target, Arguments arguments) {
     if (!_chainsCallback(target)) return;
-    final context = staticTypes;
-    for (final arg in [
+    _thenOfCallbackArgs([
       ...arguments.positional,
       ...arguments.named.map((n) => n.value),
-    ]) {
+    ]);
+  }
+
+  /// A tear-off of a member that chains a callback cannot be followed to the
+  /// call that passes the callback (`final w = f.whenComplete; w(() => t)`),
+  /// so it reports the unnarrowed entry: fail closed.
+  void _thenOfTearOff(Member? target) {
+    if (target != null && _chainsCallback(target)) {
+      _sdk('dart:async', 'Future', 'then');
+    }
+  }
+
+  void _thenOfCallbackArgs(List<Expression> args) {
+    final context = staticTypes;
+    for (final arg in args) {
       if (arg is FunctionExpression &&
           arg.function.asyncMarker == AsyncMarker.Async) {
         final futureImpl = context?.typeEnvironment.coreTypes.index.tryGetClass(
@@ -4595,14 +4619,14 @@ class _ExternalUses extends RecursiveVisitor {
       // Only a function can be a callback: `Future.timeout`'s `Duration` or
       // `forEach`'s iterable say nothing about `then`. `Function`, `Object`,
       // `dynamic`, a type parameter or an unknown type may be one.
+      // Anything that is not an interface type (an intersection type, a
+      // type parameter, `FutureOr`, `dynamic`) is unknown, as is a bare
+      // `Function`; `Null` and `Never` return nothing.
       final unknown =
           type == null ||
-          type is DynamicType ||
-          type is TypeParameterType ||
-          type is FutureOrType ||
+          (type is! InterfaceType && type is! NullType && type is! NeverType) ||
           (type is InterfaceType &&
-              (type.classNode.name == 'Function' ||
-                  type.classNode.name == 'Object') &&
+              type.classNode.name == 'Function' &&
               type.classNode.enclosingLibrary.importUri.toString() ==
                   'dart:core');
       if (unknown) _thenOfType(null);
@@ -4638,6 +4662,18 @@ class _ExternalUses extends RecursiveVisitor {
         RegExp(r'^FutureExtensions\|(get#)?(ignore|onError)$').hasMatch(name) &&
         arguments.positional.isNotEmpty) {
       _thenOf(arguments.positional.first);
+      if (name.endsWith('onError')) {
+        if (name.contains('get#')) {
+          // The tear-off is called later with a handler nobody can see.
+          _sdk('dart:async', 'Future', 'then');
+        } else {
+          // `onError` chains what its handler returns.
+          _thenOfCallbackArgs([
+            ...arguments.positional.skip(1),
+            ...arguments.named.map((n) => n.value),
+          ]);
+        }
+      }
       return;
     }
     if (_isCore(target, 'dart:async', 'Future')) {
@@ -4742,10 +4778,13 @@ class _ExternalUses extends RecursiveVisitor {
         c.named.values.forEach(_constant);
       case StaticTearOffConstant():
         _member(c.targetReference, viaConstant: true);
+        _thenOfTearOff(c.target);
       case ConstructorTearOffConstant():
         _member(c.targetReference, viaConstant: true);
+        _thenOfTearOff(c.target);
       case RedirectingFactoryTearOffConstant():
         _member(c.targetReference, viaConstant: true);
+        _thenOfTearOff(c.target);
       case InstantiationConstant():
         _constant(c.tearOffConstant);
         for (final t in c.types) {

@@ -157,7 +157,20 @@ void cbDynamic(Future<int> f, dynamic d) { f.catchError((e) => d); }
 void cbVoid(Future<int> f, void Function() g) { f.whenComplete(g); }
 void cbFutureOr(Future<int> f, FutureOr<int> o) { f.catchError((e) => o); }
 void cbTearOff(Future<int> f, Ticker Function() g) { f.whenComplete(g); }
-void cbObject(Future<int> f, Object o) { f.whenComplete(o as dynamic); }
+void cbFunction(Future<int> f, Function g) { f.whenComplete(g as dynamic Function()); }
+void cbFunctionDyn(Future<int> f, Function g) { f.whenComplete((g as dynamic)); }
+void cbObjectTyped(Ticker t, Object o) { t.whenComplete(o as dynamic); }
+Future<int> fetchB() async => 1;
+void b1(Ticker t) { fetchB().onError<Object>((e, s) => t); }
+void b1Int() { fetchB().onError<Object>((e, s) => 1); }
+void b1Tear(Ticker t) { final f = fetchB().onError<Object>; f((e, s) => t); }
+void b2WhenComplete(Ticker t) { final w = fetchB().whenComplete; w(() => t); }
+void b2Delayed(Ticker t) { final g = Future.delayed; g(Duration.zero, () => t); }
+void b2Microtask(Ticker t) { final m = Future.microtask; m(() => t); }
+void b2AsyncMap(Stream<int> s, Ticker t) { final a = s.asyncMap; a((i) => t); }
+void b2Ctor(Ticker t) { final c = Future.new; c(() => t); }
+void b2Then(Ticker t) { final c = fetchB().then<int>; c((_) => 1); }
+void noTearOff() { final c = fetchB; c(); }
 void cbOnTicker(Ticker t, Ticker u) { t.whenComplete(() => u); }
 void cbThen(Future<int> f, Ticker t) { f.then((_) => t); }
 void cbThenInt(Future<int> f) { f.then((v) => v + 1); }
@@ -333,7 +346,47 @@ void main() {
     check(unnarrowed('ignPlain'), 'Future<int>.ignore() is unnarrowed');
     check(exactly('onErr', {'Ticker'}), 'Future.onError() names the receiver');
     check(exactly('tearIgn', {'Ticker'}), 'a tear-off of ignore names it');
-    check(exactly('tearErr', {'Ticker'}), 'a tear-off of onError names it');
+    check(
+      then('tearErr').length == 2 &&
+          then('tearErr').any((e) => e['receiverClass'] == 'Ticker') &&
+          then('tearErr').any((e) => !e.containsKey('receiverClass')),
+      'a tear-off of onError names it and adds the unnarrowed entry',
+    );
+    // B1: the handler of Future.onError is a callback; the receiver is a
+    // provable _Future, so only the handler's result can name Ticker.
+    check(
+      then('b1').any((e) => e['receiverClass'] == 'Ticker') &&
+          then('b1').any((e) => e['receiverClass'] == '_Future'),
+      'onError handler returning a Ticker names it',
+    );
+    check(
+      then('b1Int').length == 1 &&
+          then('b1Int').single['receiverClass'] == '_Future',
+      'onError handler returning an int adds nothing',
+    );
+    check(
+      then('b1Tear').any((e) => !e.containsKey('receiverClass')),
+      'a tear-off of onError reports unnarrowed for its later handler',
+    );
+    // B2: a tear-off of a chain member reports unnarrowed.
+    for (final n in [
+      'b2WhenComplete',
+      'b2Delayed',
+      'b2Microtask',
+      'b2AsyncMap',
+      'b2Ctor',
+      'b2Then',
+    ]) {
+      check(
+        then(n).any((e) => !e.containsKey('receiverClass')),
+        'a tear-off of a chain member is unnarrowed ($n)',
+      );
+    }
+    check(nothing('noTearOff'), 'a tear-off of a plain function: nothing');
+    check(
+      then('cbObjectTyped').any((e) => !e.containsKey('receiverClass')),
+      'a dynamic callback on a Future subtype is unnarrowed',
+    );
     // Requires exactly one `then` entry, so a function with an unrelated
     // `.then` would fail here.
     bool futureImpl(String n) =>
@@ -450,7 +503,14 @@ void main() {
     check(unnarrowed('cbVoid'), 'a void callback is unnarrowed');
     check(unnarrowed('cbFutureOr'), 'a callback returning FutureOr');
     check(exactly('cbTearOff', {'Ticker'}), 'a tear-off or variable callback');
-    check(unnarrowed('cbObject'), 'a dynamic callback value is unnarrowed');
+    check(
+      unnarrowed('cbFunctionDyn'),
+      'a dynamic callback value is unnarrowed',
+    );
+    check(
+      unnarrowed('cbFunction'),
+      'a callback cast from Function is unnarrowed',
+    );
     check(
       exactly('cbOnTicker', {'Ticker'}),
       'whenComplete on a Future subtype',
