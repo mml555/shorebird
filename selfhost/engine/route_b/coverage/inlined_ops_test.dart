@@ -35,7 +35,7 @@ void check(bool ok, String what) {
 void main() {
   final platform =
       Platform.environment['ROUTE_B_PLATFORM'] ??
-      '${Platform.environment['HOME']}/shorebird-engine/flutter/engine/src/'
+      '${Platform.environment['HOME']}/shorebird-engine/flutter-350/engine/src/'
           'out/host_release_arm64_ddm/vm_platform.dill';
   final component = Component();
   BinaryBuilder(File(platform).readAsBytesSync()).readComponent(component);
@@ -66,7 +66,7 @@ void main() {
   );
 
   final ft = FunctionType(
-    const [],
+    DartTypeList.empty,
     const DynamicType(),
     Nullability.nonNullable,
   );
@@ -88,10 +88,10 @@ void main() {
     final params = <PositionalParameter>[];
     final body = <Statement>[];
     for (final (op, cls, aType, bType) in sites) {
-      final a = PositionalParameter(cosmeticName: 'a${n++}', type: aType);
+      final a = PositionalParameter(parameterName: 'a${n++}', type: aType);
       final b = bType == null
           ? null
-          : PositionalParameter(cosmeticName: 'b${n++}', type: bType);
+          : PositionalParameter(parameterName: 'b${n++}', type: bType);
       params.addAll([a, ?b]);
       body.add(
         ExpressionStatement(
@@ -99,7 +99,9 @@ void main() {
             InstanceAccessKind.Instance,
             VariableGet(a),
             Name(op),
-            Arguments(b == null ? [] : [VariableGet(b)]),
+            Arguments(
+              b == null ? ExpressionList.empty : ExpressionList(VariableGet(b)),
+            ),
             interfaceTarget: this_member(cls, op),
             functionType: ft,
           ),
@@ -118,13 +120,13 @@ void main() {
         'method' => SuperMethodInvocation(
           ThisExpression(),
           Name('toString'),
-          Arguments([]),
+          Arguments(ExpressionList.empty),
           this_member(core('Object'), 'toString'),
         ),
         'operator' => SuperMethodInvocation(
           ThisExpression(),
           Name('=='),
-          Arguments([NullLiteral()]),
+          Arguments(ExpressionList(NullLiteral())),
           this_member(core('Object'), '=='),
         ),
         'set' => SuperPropertySet(
@@ -138,9 +140,7 @@ void main() {
       body.add(
         ExpressionStatement(
           inClosure
-              ? FunctionExpression(
-                  FunctionNode(ReturnStatement(site)),
-                )
+              ? FunctionExpression(FunctionNode(ReturnStatement(site)))
               : site,
         ),
       );
@@ -148,7 +148,10 @@ void main() {
     final p = Procedure(
       Name('f${n++}'),
       ProcedureKind.Method,
-      FunctionNode(Block(body), positionalParameters: params),
+      FunctionNode(
+        Block(body),
+        positionalParameters: PositionalParameterList.from(params),
+      ),
       fileUri: lib.fileUri,
     );
     lib.addProcedure(p);
@@ -285,7 +288,8 @@ void main() {
   );
 
   // The bytecode scan fails closed when the text format changes.
-  const pool = "  [1] = InterfaceCall 'dart:core::num::+', ArgDesc num-args 2\n"
+  const pool =
+      "  [1] = InterfaceCall 'dart:core::num::+', ArgDesc num-args 2\n"
       "  [2] = DynamicCall '-', ArgDesc num-args 2\n"
       '  [3] = DirectCall \'a::b\', ArgDesc num-args 0\n';
   const body = '  InterfaceCall        CP#1, 2\n';
@@ -294,7 +298,9 @@ void main() {
     good['unparsed'] == 0 && '${good['calls']}' == '[+, -]',
     'a well-formed pool reads completely: $good',
   );
-  final moved = scanBytecodeText("Function 'f'\n$body${pool.replaceAll('] = ', ']: ')}");
+  final moved = scanBytecodeText(
+    "Function 'f'\n$body${pool.replaceAll('] = ', ']: ')}",
+  );
   check(
     (moved['unparsed'] as int) > 0 && (moved['calls'] as List).isEmpty,
     'a changed pool-line prefix leaves call lines unread: $moved',
@@ -318,11 +324,17 @@ void main() {
   final quoted = scanBytecodeText(
     "Function 'f'\n$body$pool  [4] = ConstantX 'a::makeCall', ArgDesc\n",
   );
-  check(quoted['unparsed'] == 0, 'a quoted name containing Call is not counted');
+  check(
+    quoted['unparsed'] == 0,
+    'a quoted name containing Call is not counted',
+  );
 
   // _writableType and the import check (S4).
   Library mk(String uri, {String? source}) {
-    final l = Library(Uri.parse(uri), fileUri: Uri.parse('file:///${uri.hashCode}.dart'));
+    final l = Library(
+      Uri.parse(uri),
+      fileUri: Uri.parse('file:///${uri.hashCode}.dart'),
+    );
     return l;
   }
 
@@ -356,9 +368,7 @@ void main() {
   target2.addDependency(LibraryDependency.import(plain));
   comp.uriToSource[target2.fileUri] = Source(
     const [0],
-    Uint8List.fromList(
-      "import 'a.dart';\nimport 'b.dart';\n".codeUnits,
-    ),
+    Uint8List.fromList("import 'a.dart';\nimport 'b.dart';\n".codeUnits),
     target2.importUri,
     target2.fileUri,
   );
@@ -417,7 +427,7 @@ void main() {
     final params = <PositionalParameter>[];
     final body = <Statement>[];
     for (final type in iterables) {
-      final xs = PositionalParameter(cosmeticName: 'xs${n++}', type: type);
+      final xs = PositionalParameter(parameterName: 'xs${n++}', type: type);
       params.add(xs);
       body.add(
         ForInStatement(
@@ -430,7 +440,10 @@ void main() {
     final p = Procedure(
       Name('loop${n++}'),
       ProcedureKind.Method,
-      FunctionNode(Block(body), positionalParameters: params),
+      FunctionNode(
+        Block(body),
+        positionalParameters: PositionalParameterList.from(params),
+      ),
       fileUri: lib.fileUri,
     );
     lib.addProcedure(p);
@@ -478,7 +491,7 @@ void main() {
   final appIterable = Class(
     name: 'Shapes',
     fileUri: lib.fileUri,
-    supertype: Supertype(iterableC, [const DynamicType()]),
+    supertype: Supertype(iterableC, DartTypeList.dynamic1),
   );
   lib.addClass(appIterable);
   final overApp = iteratorRefs([t(appIterable)]);
@@ -527,7 +540,7 @@ void main() {
     bool typed = true,
     DartType? promotedTo,
   }) {
-    final xs = PositionalParameter(cosmeticName: 'xs${n++}', type: type);
+    final xs = PositionalParameter(parameterName: 'xs${n++}', type: type);
     final p = Procedure(
       Name('lowered${n++}'),
       ProcedureKind.Method,
@@ -547,14 +560,14 @@ void main() {
                   resultType: InterfaceType(
                     core('Iterator'),
                     Nullability.nonNullable,
-                    [t(core('int'))],
+                    DartTypeList(t(core('int'))),
                   ),
                 ),
               ),
             ),
           ),
         ]),
-        positionalParameters: [xs],
+        positionalParameters: PositionalParameterList(xs),
       ),
       fileUri: lib.fileUri,
     );
@@ -613,7 +626,7 @@ void main() {
   final loweredShapes = Class(
     name: 'ShapeBase',
     fileUri: lib.fileUri,
-    supertype: Supertype(listBase, [t(core('int'))]),
+    supertype: Supertype(listBase, DartTypeList(t(core('int')))),
   );
   lib.addClass(loweredShapes);
   final loweredSub = loweredRefs(t(loweredShapes));

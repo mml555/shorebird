@@ -80,7 +80,7 @@ Map<String, Object?>? _find(
   return null;
 }
 
-Arguments get _noArgs => Arguments([]);
+Arguments get _noArgs => Arguments(ExpressionList.empty);
 
 void main() {
   check(analysisVersion == 25, 'analysis version is 25');
@@ -92,7 +92,7 @@ void main() {
   final getter = _method(list, 'length', kind: ProcedureKind.Getter);
   final v = LocalVariable(name: 'x');
   final ft = FunctionType(
-    const [],
+    DartTypeList.empty,
     const DynamicType(),
     Nullability.nonNullable,
   );
@@ -126,7 +126,7 @@ void main() {
         DynamicAccessKind.Dynamic,
         VariableGet(v),
         Name('[]'),
-        Arguments([StringLiteral('k')]),
+        Arguments(ExpressionList(StringLiteral('k'))),
       ),
     ),
   ]);
@@ -187,9 +187,7 @@ void main() {
   final etMember = _proc(et, 'ET|get#x', [], kind: ProcedureKind.Method)
     ..isExtensionTypeMember = true;
   final useEt = _proc(app, 'useEt', [
-    ExpressionStatement(
-      StaticInvocation(etMember, _noArgs),
-    ),
+    ExpressionStatement(StaticInvocation(etMember, _noArgs)),
   ]);
   final e = externalReferencesOf(useEt, {});
   check(
@@ -236,7 +234,7 @@ void main() {
     ),
     ExpressionStatement(
       ConstantExpression(
-        InstanceConstant(box.reference, const [], {
+        InstanceConstant(box.reference, DartTypeList.empty, {
           field.getterReference: IntConstant(1),
         }),
       ),
@@ -256,7 +254,7 @@ void main() {
   final scopeLib = _lib('package:app/scope.dart');
   final owner = _cls(scopeLib, 'C');
   final typeParam = TypeParameter('T');
-  owner.typeParameters.add(typeParam);
+  owner.typeParameters = TypeParameterList.from([typeParam]);
   typeParam.parent = owner;
   final ownStatic = Field.mutable(
     Name('k', scopeLib),
@@ -283,10 +281,7 @@ void main() {
       ),
     ),
   ]);
-  final scope = enclosingScopeOf(
-    member,
-    source: '${' ' * 42}k;',
-  )!;
+  final scope = enclosingScopeOf(member, source: '${' ' * 42}k;')!;
   final used = (scope['staticReferences']! as List).cast<Map>();
   check(
     used.length == 1 &&

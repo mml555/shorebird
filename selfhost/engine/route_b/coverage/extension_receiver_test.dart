@@ -2,7 +2,7 @@
 // members (`extensionLoweringOf`). Compiles `fixture` with the host Dart, then
 // reads the kernel back.
 //
-//   SRC=$HOME/shorebird-engine/flutter/engine/src
+//   SRC=$HOME/shorebird-engine/flutter-350/engine/src
 //   HOST_DART=$SRC/out/host_release_arm64/dart-sdk/bin/dart \
 //   $SRC/out/host_release_arm64_ddm/dart-sdk/bin/dart \
 //     --packages=$SRC/flutter/third_party/dart/.dart_tool/package_config.json \
