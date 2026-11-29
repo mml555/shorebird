@@ -44,17 +44,17 @@ class PatchNumber {
   }
 
   /// The platforms with a patch under [number], or empty when the server
-  /// does not say (patches created before it recorded platforms, with no
-  /// artifacts).
+  /// does not say (a patch with no artifacts). A patch can serve several:
+  /// this fork publishes one patch spanning every platform of a run.
   List<ReleasePlatform> get platforms => {
-    for (final row in rows) ?row.resolvedPlatform,
+    for (final p in patches) ...p.platforms,
   }.toList();
 
-  /// [platform]'s patch under [number], or the first patch when the server
-  /// does not say which platform patches are for.
+  /// The patch serving [platform] under [number], or the first patch when the
+  /// server does not say which platforms patches are for.
   ReleasePatch? patchFor(ReleasePlatform platform) => platforms.isEmpty
       ? patches.first
-      : patches.firstWhereOrNull((p) => p.resolvedPlatform == platform);
+      : patches.firstWhereOrNull((p) => p.platforms.contains(platform));
 
   /// The tracks [patch] is on, as `patches list` shows them, or null when it
   /// is on none.
@@ -88,10 +88,11 @@ class PatchNumber {
     if (patch.isRolledBack) 'rolled back',
   ].join(', ');
 
-  /// The name of [patch]'s platform, or `patch <id>` when the server does
-  /// not say.
-  static String platformName(ReleasePatch patch) =>
-      patch.resolvedPlatform?.displayName ?? 'patch ${patch.id}';
+  /// The name of [patch]'s platforms (`Android + iOS` for a patch serving
+  /// both), or `patch <id>` when the server does not say.
+  static String platformName(ReleasePatch patch) => patch.platforms.isEmpty
+      ? 'patch ${patch.id}'
+      : patch.platforms.map((p) => p.displayName).join(' + ');
 }
 
 /// Groups [patches] by number, in the order the numbers first appear.
@@ -147,8 +148,9 @@ String formatPatchNumberLine(PatchNumber patch, {bool color = true}) {
 
 /// [patch]'s platform as `--platforms` takes it, or its id when the server
 /// does not say.
-String _platformValue(ReleasePatch patch) =>
-    patch.resolvedPlatform?.value ?? '${patch.id}';
+String _platformValue(ReleasePatch patch) => patch.platforms.isEmpty
+    ? '${patch.id}'
+    : patch.platforms.map((p) => p.value).join('+');
 
 /// Shared lookup of a release's patches for the `patches` subcommands.
 mixin PatchLookup on ShorebirdCommand {
@@ -289,7 +291,7 @@ mixin PatchLookup on ShorebirdCommand {
       }
       return (
         platforms: requested,
-        patches: [for (final p in requested) ?patch.patchFor(p)],
+        patches: {for (final p in requested) ?patch.patchFor(p)}.toList(),
         errorCode: null,
       );
     }

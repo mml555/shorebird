@@ -334,7 +334,7 @@ class SetTrackCommand extends ShorebirdCommand
             rolloutSchedule: schedule,
             platforms: alreadyThere.isEmpty
                 ? chosen.platforms
-                : [for (final p in toMove) ?p.resolvedPlatform],
+                : [for (final p in toMove) ...p.platforms],
           );
         } on ApiErrorExit catch (e) {
           if (!isPlatformsDiffer(e)) rethrow;
@@ -415,7 +415,7 @@ class SetTrackCommand extends ShorebirdCommand
   /// The platforms under [patch] whose patch is not on [channel].
   List<ReleasePlatform> _notOn(PatchNumber patch, String channel) => [
     for (final p in patch.patches)
-      if (p.channel != channel) ?p.resolvedPlatform,
+      if (p.channel != channel) ...p.platforms,
   ];
 
   Map<String, Object?> _successJson({

@@ -218,6 +218,6 @@ abstract class PatchRollbackStateCommand extends ShorebirdCommand
   /// The platforms under [patch] whose patch is not yet in the target state.
   List<ReleasePlatform> _notInTargetState(PatchNumber patch) => [
     for (final p in patch.patches)
-      if (p.isRolledBack != targetIsRolledBack) ?p.resolvedPlatform,
+      if (p.isRolledBack != targetIsRolledBack) ...p.platforms,
   ];
 }
