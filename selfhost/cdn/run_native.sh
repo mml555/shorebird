@@ -128,16 +128,16 @@ stop() {
 # hard kill of this script. A pid file that is gone or names another pid means
 # `stop` or a newer `start` took over, and then it leaves everything alone.
 expire_later() {
-  local ttl="$1" cpid apid
+  local ttl="$1" caddy_pid proxy_pid
   [[ "$ttl" =~ ^[0-9]+$ ]] || die "MIRROR_TTL must be a number of seconds, not '$ttl'"
   [[ "$ttl" -gt 0 ]] || return 0
-  cpid="$(cat "$STATE/caddy.pid")"; apid="$(cat "$STATE/artifact_proxy.pid")"
+  caddy_pid="$(cat "$STATE/caddy.pid")"; proxy_pid="$(cat "$STATE/artifact_proxy.pid")"
   (
     trap - EXIT
     trap '' HUP
     sleep "$ttl"
     local pair name pid
-    for pair in "caddy:$cpid" "artifact_proxy:$apid"; do
+    for pair in "caddy:$caddy_pid" "artifact_proxy:$proxy_pid"; do
       name="${pair%%:*}"; pid="${pair#*:}"
       [[ -f "$STATE/$name.pid" && "$(cat "$STATE/$name.pid")" == "$pid" ]] || continue
       rm -f "$STATE/$name.pid"
