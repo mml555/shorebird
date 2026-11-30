@@ -58,6 +58,11 @@ for sh in sys.argv[2:]:
             print("|".join([sh, "gn_ninja", s["out_dir"], " ".join(gn), " ".join(s["ninja_targets"])]))
         elif s["type"] == "shell":
             print("|".join([sh, "shell", "", "", s.get("script") or s["command"]]))
+        elif s["type"] not in ("clang_tidy", "verify_exported"):
+            # Upstream's builder format ("builder" steps, out/ci/ dirs) is not read here.
+            sys.exit(f"shard {sh}: step type {s['type']!r} is not gn_ninja or shell; macos.json must use the gn_ninja format")
+    if not any(s["type"] == "gn_ninja" for s in spec[sh]["steps"]):
+        sys.exit(f"shard {sh}: no gn_ninja steps")
 PY
 }
 # Compose steps whose required shards all ran: name|script|args (paths under out/)|dst
