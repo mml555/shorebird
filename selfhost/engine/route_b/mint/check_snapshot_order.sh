@@ -7,11 +7,17 @@
 #   MINT_ENV=<env file> bash check_snapshot_order.sh --run    # compile the app, run the checks
 #
 # The Flutter tool passes --print_ref_order_to / --base_ref_order only when SHOREBIRD_SNAPSHOT_ORDER is set, so a
-# default build never runs this code. It checks, with the flags the tool passes for an Android release:
+# default build never runs this code. It checks, with the gen_snapshot flags the tool passes for an Android release
+# (the kernel step is a minimal AOT compile, not the tool's exact command):
 #   1. printing the order leaves the ELF byte-identical;
-#   2. ordering by the release's own order is a no-op (ELF and order file);
-#   3. a patch (one changed function) ordered by the release's order is deterministic over two runs;
-#   4. a truncated, edited, empty or missing base file warns and gives the unordered ELF.
+#   2. ordering by the release's own order is a no-op (ELF and order file) and is accepted without a warning;
+#   3. a patch (one changed function) ordered by the release's order is accepted without a warning, differs from the
+#      unordered patch (the order took effect), and is deterministic over two runs;
+#   4. a truncated, edited, empty or missing base file warns and gives the unordered ELF. The order file ends in a
+#      SHA-256 trailer, so any cut or edit is rejected. (The tool passes only a base file that exists; missing is
+#      checked anyway.)
+# Needs out/host_release_arm64 (dart-sdk, frontend server) and out/android_release_arm64 from build_engine_mac.sh,
+# and the Flutter package's dependencies in the pub cache. About 3 minutes.
 # The ELF records its own file name, so every run writes the same name and is renamed after.
 # The kernel comes from this engine's frontend server and patched SDK; the Flutter package's dependencies come
 # from the tree's pubspec.lock and the pub cache. Reads MAC_TREE; writes only under $WORK/snapshot-order-check.
@@ -42,7 +48,7 @@ say "work dir $D"
 
 rm -rf "$D"; mkdir -p "$D/app/lib" "$D/app/.dart_tool" "$D/work"
 python3 -I - "$T" "$SKY" "$PUB" "$D/app" <<'PY'
-import json, os, re, sys
+import json, os, pathlib, re, sys
 T, SKY, PUB, APP = sys.argv[1:]
 lock = open(os.path.join(T, "pubspec.lock")).read()
 def locked(name):
@@ -57,11 +63,13 @@ def lang(root):
     m = re.search(r"sdk:\s*['\"]?[\^>=]*\s*(\d+)\.(\d+)", open(p).read())
     return f"{m.group(1)}.{m.group(2)}" if m else "3.0"
 flutter = os.path.join(T, "packages", "flutter")
-deps = re.findall(r"^  (\w+):", open(os.path.join(flutter, "pubspec.yaml")).read().split("\ndependencies:", 1)[1].split("\n\n")[0], re.M)
+# The dependencies: block runs to the next top-level key.
+block = re.split(r"\n(?=\S)", open(os.path.join(flutter, "pubspec.yaml")).read().split("\ndependencies:", 1)[1], 1)[0]
+deps = re.findall(r"^  (\w+):", block, re.M)
 roots = {"flutter": flutter, "sky_engine": SKY, "order_check": APP}
 roots.update({d: locked(d) for d in deps if d not in ("sky_engine", "flutter")})
 open(os.path.join(APP, "pubspec.yaml"), "w").write("name: order_check\nenvironment:\n  sdk: ^3.10.0\n")
-pkgs = [{"name": n, "rootUri": "file://" + r, "packageUri": "lib/", "languageVersion": lang(r)} for n, r in roots.items()]
+pkgs = [{"name": n, "rootUri": pathlib.Path(r).as_uri(), "packageUri": "lib/", "languageVersion": lang(r)} for n, r in roots.items()]
 json.dump({"configVersion": 2, "packages": pkgs}, open(os.path.join(APP, ".dart_tool", "package_config.json"), "w"), indent=1)
 PY
 
@@ -89,12 +97,13 @@ kernel() {
 # gs <dst.so> <gen_snapshot args...> <dill>: the ELF is always written as out.so, then renamed.
 gs() {
   local dst=$1; shift
-  arch -x86_64 "$GS" --deterministic --snapshot_kind=app-aot-elf --elf=out.so "$@" 2>>"$D/work/gs.log" \
+  arch -x86_64 "$GS" --deterministic --snapshot_kind=app-aot-elf --elf=out.so "$@" >>"$D/work/gs.log" 2>&1 \
     || { tail -5 "$D/work/gs.log"; die "gen_snapshot failed: $*"; }
   mv out.so "$dst"
 }
 fails=0
 check() { local what=$1; shift; if "$@"; then echo "  pass  $what"; else echo "  FAIL  $what"; fails=$((fails + 1)); fi; }
+no_warning() { ! grep -q 'warning:' "$D/work/gs.log"; }
 
 app_main ""; kernel "$D/work/release.dill"
 app_main "if (n > 100) n = 0;"; kernel "$D/work/patch.dill"
@@ -102,17 +111,24 @@ cd "$D/work"
 say "release"
 gs a.so release.dill
 gs b.so --print_ref_order_to=release.ref release.dill
+: >"$D/work/gs.log"
 gs c.so --base_ref_order=release.ref --print_ref_order_to=self.ref release.dill
+check "its own order is accepted without a warning" no_warning
 check "printing the order leaves the ELF unchanged" cmp -s a.so b.so
 check "ordering by its own order leaves the ELF unchanged" cmp -s a.so c.so
 check "ordering by its own order reprints the same order" cmp -s release.ref self.ref
 echo "  order file: $(grep -vc '^#' release.ref) entries; $(cut -c1 release.ref | grep -v '#' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
 say "patch"
+gs p0.so patch.dill
+: >"$D/work/gs.log"
 gs p1.so --base_ref_order=release.ref --print_ref_order_to=p1.ref patch.dill
 gs p2.so --base_ref_order=release.ref --print_ref_order_to=p2.ref patch.dill
+check "the release's order is accepted without a warning" no_warning
+check "the release's order changes the patch's layout" bash -c '! cmp -s p0.so p1.so'
 check "an ordered patch is deterministic (ELF)" cmp -s p1.so p2.so
 check "an ordered patch is deterministic (order file)" cmp -s p1.ref p2.ref
 say "bad base files"
+(( $(wc -c <release.ref) > 4000 )) || die "release.ref is under 4000 bytes: too small to cut"
 head -c 1000 release.ref >truncated.ref
 python3 -I -c 'import sys; b = bytearray(open(sys.argv[1], "rb").read()); b[len(b) // 2] ^= 1; open(sys.argv[2], "wb").write(b)' release.ref edited.ref
 : >empty.ref

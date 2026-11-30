@@ -76,6 +76,7 @@ Set `MINT_ENV=<your env file>` in your shell first. Every script prints a plan w
    Then `bash check_snapshot_order.sh --run`. It must print `SNAPSHOT_ORDER_CHECK_PASS`: printing the order and
    ordering by the release's own order leave the ELF unchanged, an ordered patch is deterministic, and bad base
    files warn and fall back. Default builds never pass these flags, so a failure here passes every other check.
+   It needs the pub cache to hold the Flutter package's locked dependencies, and takes about 3 minutes.
 3. **OWNER: Linux build.** Copy `build_engine_linux.sh` to ci-build and run it there with the step runner:
    `scp build_engine_linux.sh ci-build:/home/oem/`, then
    `ssh ci-build 'bash /srv/ci-cache/shorebird-engine/run_step.sh build bash /home/oem/build_engine_linux.sh --run <E>'`.
