@@ -16,6 +16,7 @@ class AppMetadata {
     required this.createdAt,
     required this.updatedAt,
     this.organizationId,
+    this.archivedAt,
     this.crashReportingEnabled = false,
     this.patchSigningRequired,
     this.enterpriseName,
@@ -36,6 +37,7 @@ class AppMetadata {
         appId: json['app_id'] as String,
         organizationId: json['organization_id'] as int?,
         displayName: json['display_name'] as String,
+        archivedAt: maybeParseDateTime(json['archived_at'] as String?),
         crashReportingEnabled:
             (json['crash_reporting_enabled'] as bool?) ?? false,
         patchSigningRequired: json['patch_signing_required'] as bool?,
@@ -85,6 +87,10 @@ class AppMetadata {
 
   /// The display name of the app.
   final String displayName;
+
+  /// When the app was archived. Absent while it is not archived. An
+  /// archived app serves no patches and takes no new release or patch.
+  final DateTime? archivedAt;
 
   /// Whether the app's owner opted it in to Crash Reporting under the
   /// Crash Reporting Terms of Service. Server-set, and never changed
@@ -154,6 +160,7 @@ class AppMetadata {
       'app_id': appId,
       'organization_id': ?organizationId,
       'display_name': displayName,
+      'archived_at': ?archivedAt?.toUtc().toIso8601String(),
       'crash_reporting_enabled': crashReportingEnabled,
       'patch_signing_required': ?patchSigningRequired,
       'enterprise_name': ?enterpriseName,
@@ -177,6 +184,7 @@ class AppMetadata {
     appId,
     organizationId,
     displayName,
+    archivedAt,
     crashReportingEnabled,
     patchSigningRequired,
     enterpriseName,
@@ -197,6 +205,7 @@ class AppMetadata {
         appId == other.appId &&
         organizationId == other.organizationId &&
         displayName == other.displayName &&
+        archivedAt == other.archivedAt &&
         crashReportingEnabled == other.crashReportingEnabled &&
         patchSigningRequired == other.patchSigningRequired &&
         enterpriseName == other.enterpriseName &&
