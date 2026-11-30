@@ -33,7 +33,7 @@ services:
     #   build:
     #     context: .
     #     dockerfile: Dockerfile
-    image: ghcr.io/mml555/code-push-server:2.0.0
+    image: ghcr.io/mml555/code-push-server:2.1.0
     restart: unless-stopped
     ports:
       - "${HOST_BIND:-127.0.0.1}:${PORT:-8080}:8080"
