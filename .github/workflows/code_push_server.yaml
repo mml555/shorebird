@@ -217,12 +217,15 @@ jobs:
         env:
           INTEGRATION: "1"
           DATABASE_URL: postgres://cps:cps_ci_password@localhost:${{ job.services.postgres.ports['5432'] }}/code_push
-        # A skipped suite reports success, so a skip fails the step.
+        # A skipped suite reports success, so a skip fails the step. Keep the
+        # explicit `shell: bash`: it is what adds -eo pipefail, so a failing
+        # test is not hidden behind tee.
         shell: bash
         run: |
-          dart test --tags integration -j 1 test/integration/migration_lock_pg_test.dart | tee "$RUNNER_TEMP/migration_lock.txt"
-          if grep -Eq '[0-9]+ skipped|All tests skipped' "$RUNNER_TEMP/migration_lock.txt"; then
-            echo "::error::migration_lock_pg_test.dart was skipped, so it tested nothing"
+          dart test --tags integration -j 1 -r expanded test/integration/migration_lock_pg_test.dart | tee "$RUNNER_TEMP/migration_lock.txt"
+          # The expanded reporter counts skips as ~N, so this also catches one skipped test.
+          if grep -Eq ' ~[0-9]+:' "$RUNNER_TEMP/migration_lock.txt" || ! grep -q 'All tests passed!' "$RUNNER_TEMP/migration_lock.txt"; then
+            echo "::error::migration_lock_pg_test.dart skipped a test, so it did not test everything"
             exit 1
           fi
 
@@ -272,3 +275,26 @@ jobs:
             [ "$CODE" = "200" ] || { echo "analytics endpoint failed"; kill $SV; exit 1; }
           done
           kill $SV || true
+
+      # Two connections racing platform rollbacks, and a promote against a
+      # rollback, on real Postgres (READ COMMITTED). SQLite serializes writes,
+      # so only this job can catch a lost update. Last, so the apps it creates
+      # never change what the smoke test sees. The race is probabilistic: it
+      # can miss a lost update, never invent one.
+      - name: Concurrent platform rollbacks (per-patch lock)
+        # Its own verdict even when the smoke test failed.
+        if: ${{ !cancelled() }}
+        env:
+          INTEGRATION: "1"
+          DATABASE_URL: postgres://cps:cps_ci_password@localhost:${{ job.services.postgres.ports['5432'] }}/code_push
+        # A skipped suite reports success, so a skip fails the step. Keep the
+        # explicit `shell: bash`: it is what adds -eo pipefail, so a failing
+        # test is not hidden behind tee.
+        shell: bash
+        run: |
+          dart test --tags integration -j 1 -r expanded test/integration/platform_rollback_pg_test.dart | tee "$RUNNER_TEMP/platform_rollback.txt"
+          # The expanded reporter counts skips as ~N, so this also catches one skipped test.
+          if grep -Eq ' ~[0-9]+:' "$RUNNER_TEMP/platform_rollback.txt" || ! grep -q 'All tests passed!' "$RUNNER_TEMP/platform_rollback.txt"; then
+            echo "::error::platform_rollback_pg_test.dart skipped a test, so it did not test everything"
+            exit 1
+          fi
