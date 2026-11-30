@@ -4454,6 +4454,141 @@ void main() {
     });
   });
 
+  // Upstream main after v1.6.149 (protocol sync #4409, then #4484, #4485 and
+  // #4487; unreleased, so no released CLI sends these) adds cross-platform
+  // patch linking fields (`link_key`, `git_sha`, `git_dirty`, `platform` on
+  // create-patch and `platforms` on rollback, rollout and promote). This server
+  // reads none of them: unknown fields are accepted and ignored. This group
+  // pins that current behavior; the create-patch response keys and the
+  // `platforms` handling below are meant to change when `platforms` and
+  // linking are implemented, and these tests change with them.
+  group('upstream main fields after 1.6.149 are tolerated', () {
+    late ({String appId, int releaseId, int channelId}) s;
+
+    setUp(() async {
+      s = await seedApp();
+    });
+
+    Future<Map<String, dynamic>> createPatch(Map<String, Object?> extra) async {
+      final r = await send(
+        'POST',
+        '/api/v1/apps/${s.appId}/patches',
+        bearer: _bootstrapKey,
+        json: {'release_id': s.releaseId, 'metadata': {}, ...extra},
+      );
+      expect(r.statusCode, HttpStatus.ok);
+      return jsonOf(r);
+    }
+
+    test('create-patch ignores the link fields and links nothing', () async {
+      final fields = {
+        'platform': 'android',
+        'link_key': 'abc123',
+        'git_sha': 'a' * 40,
+        'git_dirty': false,
+      };
+      final first = await createPatch(fields);
+      final second = await createPatch({...fields, 'platform': 'ios'});
+      expect(first['number'], 1);
+      // Not linked: the same key still takes the next number.
+      expect(second['number'], 2);
+      // The response carries none of the optional linking answers.
+      expect(first.keys, isNot(contains('created')));
+      expect(first.keys, isNot(contains('link')));
+    });
+
+    group('with platforms', () {
+      late int patchId;
+
+      setUp(() async {
+        patchId = (await createPatch({}))['id'] as int;
+        await uploadPatchArtifact(s.appId, patchId);
+      });
+
+      test('promote and rollout take the patch and ignore platforms', () async {
+        final promote = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {
+            'patch_id': patchId,
+            'channel_id': s.channelId,
+            'rollout_percentage': 10,
+            'platforms': ['android', 'ios'],
+          },
+        );
+        expect(promote.statusCode, HttpStatus.noContent);
+        final rollout = await send(
+          'PUT',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollout',
+          bearer: _bootstrapKey,
+          json: {
+            'rollout_percentage': 50,
+            'platforms': ['android'],
+          },
+        );
+        expect(rollout.statusCode, HttpStatus.noContent);
+      });
+
+      test('rollback of a multi-platform patch ignores platforms and rolls '
+          'back every platform', () async {
+        // A patch carrying android and ios artifacts, as this repo's CLI
+        // publishes for --platforms=android,ios.
+        await uploadPatchArtifact(s.appId, patchId, platform: 'ios');
+        await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {'patch_id': patchId, 'channel_id': s.channelId},
+        );
+        Future<Map<String, dynamic>> check(String platform) async => jsonOf(
+          await send(
+            'POST',
+            '/api/v1/patches/check',
+            json: {
+              'app_id': s.appId,
+              'release_version': '1.0.0',
+              'platform': platform,
+              'arch': 'aarch64',
+              'channel': 'stable',
+              'current_patch_number': 0,
+            },
+          ),
+        );
+        expect((await check('android'))['patch_available'], isTrue);
+        expect((await check('ios'))['patch_available'], isTrue);
+
+        final r = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollback',
+          bearer: _bootstrapKey,
+          json: {
+            'platforms': ['ios'],
+          },
+        );
+        expect(r.statusCode, HttpStatus.ok);
+        expect((await jsonOf(r))['rolled_back'], isTrue);
+        // Naming ios did not spare android.
+        expect((await check('android'))['patch_available'], isFalse);
+        expect((await check('ios'))['patch_available'], isFalse);
+      });
+
+      // The 501 is thrown before the body is read, so this pins only that
+      // rollforward stays unsupported, not how `platforms` is treated.
+      test('rollforward still answers 501', () async {
+        final r = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollforward',
+          bearer: _bootstrapKey,
+        );
+        expect(r.statusCode, HttpStatus.notImplemented);
+      });
+    });
+  });
+
   // Rolling back the newest patch puts devices back on the previous one, as the
   // CLI help says and upstream does. Publishing a patch supersedes the earlier
   // one on its channel, and the device deletes it when the newer one boots, so
@@ -5245,6 +5380,153 @@ void main() {
 
       test('an empty name is rejected', () async {
         expect((await rename('  ')).statusCode, HttpStatus.badRequest);
+      });
+    });
+
+    group('archive and unarchive', () {
+      Future<Response> post(String action, {String bearer = _bootstrapKey}) =>
+          send('POST', '/api/v1/apps/${s.appId}/$action', bearer: bearer);
+
+      Future<List<dynamic>> listed({String query = ''}) async {
+        final r = await jsonOf(
+          await send('GET', '/api/v1/apps$query', bearer: _bootstrapKey),
+        );
+        return r['apps'] as List;
+      }
+
+      Future<Map<String, dynamic>> check() async => jsonOf(
+        await send(
+          'POST',
+          '/api/v1/patches/check',
+          json: {
+            'app_id': s.appId,
+            'release_version': '1.0.0',
+            'platform': 'android',
+            'arch': 'aarch64',
+            'channel': 'stable',
+            'current_patch_number': 0,
+          },
+        ),
+      );
+
+      Future<Response> createPatch() => send(
+        'POST',
+        '/api/v1/apps/${s.appId}/patches',
+        bearer: _bootstrapKey,
+        json: {'release_id': s.releaseId},
+      );
+
+      test('an org owner archives and unarchives, both idempotent', () async {
+        expect((await post('archive')).statusCode, HttpStatus.noContent);
+        final first = (await repo.apps()).single.archivedAt;
+        expect(first, isNotNull);
+        expect((await post('archive')).statusCode, HttpStatus.noContent);
+        expect((await repo.apps()).single.archivedAt, first);
+
+        expect((await post('unarchive')).statusCode, HttpStatus.noContent);
+        expect((await repo.apps()).single.archivedAt, isNull);
+        expect((await post('unarchive')).statusCode, HttpStatus.noContent);
+      });
+
+      test('an admin collaborator can, a developer cannot', () async {
+        final admin = await collaborator('admin@example.test', 'admin');
+        final dev = await collaborator('dev@example.test', 'developer');
+        final member1 = await member('member@example.test', 'developer');
+        for (final key in [dev.key, member1.key]) {
+          expect(
+            (await post('archive', bearer: key)).statusCode,
+            HttpStatus.forbidden,
+          );
+        }
+        expect(await repo.appArchived(s.appId), isFalse);
+        expect(
+          (await post('archive', bearer: admin.key)).statusCode,
+          HttpStatus.noContent,
+        );
+        expect(await repo.appArchived(s.appId), isTrue);
+        expect(
+          (await post('unarchive', bearer: dev.key)).statusCode,
+          HttpStatus.forbidden,
+        );
+        expect(await repo.appArchived(s.appId), isTrue);
+      });
+
+      test('a caller with no access to the app is refused', () async {
+        final other = await repo.upsertUser('other@example.test', 'o');
+        final key = await repo.createApiKey(other.id);
+        expect(
+          (await post('archive', bearer: key)).statusCode,
+          HttpStatus.forbidden,
+        );
+        expect(await repo.appArchived(s.appId), isFalse);
+      });
+
+      test('the list leaves archived apps out unless asked', () async {
+        await post('archive');
+        expect(await listed(), isEmpty);
+        for (final q in ['?includeArchived=true', '?include_archived=true']) {
+          final apps = await listed(query: q);
+          expect(apps, hasLength(1), reason: q);
+          expect((apps.single as Map)['archived_at'], isNotNull);
+        }
+        expect(await listed(query: '?includeArchived=false'), isEmpty);
+
+        await post('unarchive');
+        final apps = await listed();
+        expect(apps, hasLength(1));
+        expect((apps.single as Map).containsKey('archived_at'), isFalse);
+      });
+
+      test('GET /apps/{id} still answers for an archived app', () async {
+        await post('archive');
+        final r = await send(
+          'GET',
+          '/api/v1/apps/${s.appId}',
+          bearer: _bootstrapKey,
+        );
+        expect(r.statusCode, HttpStatus.ok);
+        expect((await jsonOf(r))['archived_at'], isNotNull);
+      });
+
+      test(
+        'an archived app takes no release or patch until unarchived',
+        () async {
+          await post('archive');
+          expect((await createPatch()).statusCode, HttpStatus.conflict);
+          Future<Response> release() => send(
+            'POST',
+            '/api/v1/apps/${s.appId}/releases',
+            bearer: _bootstrapKey,
+            json: {'version': '2.0.0'},
+          );
+          expect((await release()).statusCode, HttpStatus.conflict);
+
+          await post('unarchive');
+          expect((await createPatch()).statusCode, HttpStatus.ok);
+          expect((await release()).statusCode, HttpStatus.ok);
+        },
+      );
+
+      test('an archived app serves no patch to a device', () async {
+        final p = await jsonOf(await createPatch());
+        final patchId = p['id'] as int;
+        await uploadPatchArtifact(s.appId, patchId);
+        final promoted = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {'patch_id': patchId, 'channel_id': s.channelId},
+        );
+        expect(promoted.statusCode, HttpStatus.noContent);
+        expect((await check())['patch_available'], isTrue);
+
+        await post('archive');
+        final archived = await check();
+        expect(archived['patch_available'], isFalse);
+        expect(archived['rolled_back_patch_numbers'], isEmpty);
+
+        await post('unarchive');
+        expect((await check())['patch_available'], isTrue);
       });
     });
 

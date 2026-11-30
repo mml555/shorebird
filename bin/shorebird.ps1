@@ -26,8 +26,7 @@ $dart = [IO.Path]::Combine($flutterPath, "bin", "cache", "dart-sdk", "bin", "dar
 # 
 # See https://github.com/PowerShell/PowerShell/issues/4002 for more info.
 function Invoke-SilentlyIfNeeded($command) {
-    $psVersion = $PSVersionTable.PSVersion
-    $isErrorStreamIssueFixed = $psVersion.Major -ge 7 -and $psVersion.Minor -ge 1
+    $isErrorStreamIssueFixed = $PSVersionTable.PSVersion -ge [version]'7.1'
     if ($isErrorStreamIssueFixed) {
         # Execute the command with no redirection.
         & $command
@@ -45,7 +44,7 @@ function Test-GitInstalled {
         Write-Debug "Git is installed."
     }
     else {
-        Write-Output "No git installation detected. Git is required to use shorebird."
+        [Console]::Error.WriteLine("No git installation detected. Git is required to use shorebird.")
         exit 1
     }
 }
@@ -291,8 +290,11 @@ Test-GitInstalled
 
 $shorebirdArgs = @(Restore-EndOfOptions $args $MyInvocation)
 
+# Setup output (its messages, git, flutter --version, pub get) goes to stderr,
+# so stdout is only the command's own: `$(shorebird flutter path)` and `--json`
+# read it. Write-Host would go to stdout under `powershell -File`.
 if (Test-ShorebirdNeedsUpdate) {
-    Update-Shorebird
+    Update-Shorebird | ForEach-Object { [Console]::Error.WriteLine($_) }
 }
 
 # shorebird.bat runs the snapshot itself, so cmd's arguments reach dart as typed.

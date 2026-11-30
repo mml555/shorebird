@@ -372,11 +372,7 @@ import 'package:kernel/type_environment.dart';
 /// `Future.value(e)`, `Stream.fromFuture(e)`, `e.asStream()`, `Future.wait`,
 /// `Future.any`, `Stream.fromFutures`, the `.wait` extensions of iterables and
 /// records, and `Future.ignore()` and `Future.onError(...)`, called or torn
-/// off. NOT reported: a `Future` returned by a callback (`then`,
-/// `whenComplete`, `catchError`, `Future.delayed`, `Future.doWhile`,
-/// `Future.forEach`, `Future.microtask`, `timeout(onTimeout:)`,
-/// `Stream.asyncMap`), `StreamController.addStream`, and any other SDK or
-/// package code that calls `then` on a future it was given.
+/// off. Not reported before 26: a `Future` returned by a callback (see 26).
 ///
 /// Version 25 narrows the operand that is provably a `_Future`: a call of a
 /// statically resolved `async` function, static method, extension method or
@@ -393,7 +389,23 @@ import 'package:kernel/type_environment.dart';
 /// `await fetch()`. An `await` of an interface call (`obj.fetch()`, which an
 /// override may answer with another `Future`), a variable, a parameter or a
 /// field is reported as in 24. A document below 25 never has the narrowing.
-const analysisVersion = 25;
+///
+/// Version 26 reports the `Future.then` the VM calls on the result of a
+/// callback: the function arguments of `Future.then`, `catchError`,
+/// `whenComplete`, `timeout`, `Future.delayed`, `microtask`, `sync`, `Future()`,
+/// `doWhile`, `forEach` and `Stream.asyncMap` (also on a `Future` subtype). An
+/// `async` closure reports `receiverClass` `_Future`; any other callback
+/// reports what its function type returns, as an `await` of that type would
+/// (`() => ticker` names `TickerFuture`; `FutureOr`, `dynamic` and `void`
+/// report with no receiver), as does any other non-interface type or a bare
+/// `Function`. The handler of `Future.onError` is a callback too. A tear-off of
+/// any of these members (`final w = f.whenComplete; w(() => t)`) reports with
+/// no receiver, since the call that passes the callback cannot be followed.
+/// Still NOT reported: `StreamController.addStream`, any other SDK or package
+/// code that calls `then` on a future it was given, and a callback passed to a
+/// function value whose tear-off is outside the patch (a function-typed
+/// parameter, or a field the unchanged code assigned).
+const analysisVersion = 26;
 
 /// How the VM names a member of a given kind. ONE place, so no caller has to
 /// know it. Verbatim from gen_target_manifest.dart.
@@ -4184,7 +4196,10 @@ class _ExternalUses extends RecursiveVisitor {
   }
 
   @override
-  void visitStaticTearOff(StaticTearOff node) => _member(node.targetReference);
+  void visitStaticTearOff(StaticTearOff node) {
+    _member(node.targetReference);
+    _thenOfTearOff(node.target);
+  }
 
   @override
   void visitConstructorInvocation(ConstructorInvocation node) {
@@ -4193,12 +4208,16 @@ class _ExternalUses extends RecursiveVisitor {
   }
 
   @override
-  void visitConstructorTearOff(ConstructorTearOff node) =>
-      _member(node.targetReference);
+  void visitConstructorTearOff(ConstructorTearOff node) {
+    _member(node.targetReference);
+    _thenOfTearOff(node.target);
+  }
 
   @override
-  void visitRedirectingFactoryTearOff(RedirectingFactoryTearOff node) =>
-      _member(node.targetReference);
+  void visitRedirectingFactoryTearOff(RedirectingFactoryTearOff node) {
+    _member(node.targetReference);
+    _thenOfTearOff(node.target);
+  }
 
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
@@ -4265,6 +4284,7 @@ class _ExternalUses extends RecursiveVisitor {
   @override
   void visitInstanceTearOff(InstanceTearOff node) {
     _member(node.interfaceTargetReference, tearOff: true);
+    _thenOfTearOff(node.interfaceTarget);
     node.receiver.accept(this);
   }
 
@@ -4438,6 +4458,13 @@ class _ExternalUses extends RecursiveVisitor {
         type = null;
       }
     }
+    _thenOfType(type);
+  }
+
+  /// Reports the `Future.then` the VM may call on a value of static [type]
+  /// (see [_thenOf]); a null type is not known and reports unnarrowed.
+  void _thenOfType(DartType? type) {
+    final context = staticTypes;
     final receivers = <Class>[];
     if (context != null && type != null) {
       if (type is RecordType ||
@@ -4494,6 +4521,120 @@ class _ExternalUses extends RecursiveVisitor {
     super.visitReturnStatement(node);
   }
 
+  /// The `dart:async` members that run a callback and chain the `Future` it
+  /// returns (analysis version 26): `_Future._propagateToListeners` and
+  /// `_Future._chainForeignFuture` call the `then` of a callback's result when
+  /// it is not a `_Future`, and `Future.doWhile` and `Future.forEach` do the
+  /// same with `result.then`. Keyed by class, then member name.
+  static const _callbackChains = <String, Set<String>>{
+    'Future': {
+      'then',
+      'catchError',
+      'whenComplete',
+      'timeout',
+      'delayed',
+      'microtask',
+      'sync',
+      'new',
+      'doWhile',
+      'forEach',
+    },
+    'Stream': {'asyncMap'},
+  };
+
+  /// Whether [target] runs a callback argument and chains what it returns.
+  bool _chainsCallback(Member target) {
+    final cls = target.enclosingClass;
+    if (cls == null) return false;
+    final isCtor =
+        target is Constructor ||
+        (target is Procedure && target.kind == ProcedureKind.Factory);
+    final name = target.name.text;
+    // The unnamed `Future(...)` factory has an empty name.
+    final member = isCtor && name.isEmpty ? 'new' : name;
+    if (cls.enclosingLibrary.importUri.toString() == 'dart:async' &&
+        (_callbackChains[cls.name]?.contains(member) ?? false)) {
+      return true;
+    }
+    // An instance member of a `Future` subtype (`TickerFuture.then`,
+    // `_Future.timeout`): the static target is the subtype's override.
+    final context = staticTypes;
+    if (context != null && !isCtor && target is Procedure) {
+      final env = context.typeEnvironment;
+      if (env.hierarchy.isSubInterfaceOf(cls, env.coreTypes.futureClass)) {
+        return _callbackChains['Future']!.contains(member);
+      }
+    }
+    return false;
+  }
+
+  /// Reports the `Future.then` the VM calls on what a callback argument of
+  /// [target] returns (analysis version 26). A closure declared `async` always
+  /// returns a `_Future`, which is chained without `then`; any other callback
+  /// is read from its static function type's return type, so a closure that
+  /// returns a `TickerFuture` names it and one that returns `FutureOr`,
+  /// `dynamic` or `void` is reported unnarrowed (a `void` value can still
+  /// hold a `Future`). A callback of unknown type is reported unnarrowed.
+  void _thenOfCallbacks(Member target, Arguments arguments) {
+    if (!_chainsCallback(target)) return;
+    _thenOfCallbackArgs([
+      ...arguments.positional,
+      ...arguments.named.map((n) => n.value),
+    ]);
+  }
+
+  /// A tear-off of a member that chains a callback cannot be followed to the
+  /// call that passes the callback (`final w = f.whenComplete; w(() => t)`),
+  /// so it reports the unnarrowed entry: fail closed.
+  void _thenOfTearOff(Member? target) {
+    if (target != null && _chainsCallback(target)) {
+      _sdk('dart:async', 'Future', 'then');
+    }
+  }
+
+  void _thenOfCallbackArgs(List<Expression> args) {
+    final context = staticTypes;
+    for (final arg in args) {
+      if (arg is FunctionExpression &&
+          arg.function.asyncMarker == AsyncMarker.Async) {
+        final futureImpl = context?.typeEnvironment.coreTypes.index.tryGetClass(
+          'dart:async',
+          '_Future',
+        );
+        if (futureImpl != null) {
+          _sdk('dart:async', 'Future', 'then', receiver: futureImpl);
+          continue;
+        }
+      }
+      DartType? type;
+      if (context != null) {
+        try {
+          type = arg.getStaticType(context);
+        } on Object {
+          type = null;
+        }
+      }
+      if (type is FunctionType) {
+        _thenOfType(type.returnType);
+        continue;
+      }
+      // Only a function can be a callback: `Future.timeout`'s `Duration` or
+      // `forEach`'s iterable say nothing about `then`. `Function`, `Object`,
+      // `dynamic`, a type parameter or an unknown type may be one.
+      // Anything that is not an interface type (an intersection type, a
+      // type parameter, `FutureOr`, `dynamic`) is unknown, as is a bare
+      // `Function`; `Null` and `Never` return nothing.
+      final unknown =
+          type == null ||
+          (type is! InterfaceType && type is! NullType && type is! NeverType) ||
+          (type is InterfaceType &&
+              type.classNode.name == 'Function' &&
+              type.classNode.enclosingLibrary.importUri.toString() ==
+                  'dart:core');
+      if (unknown) _thenOfType(null);
+    }
+  }
+
   static bool _isCore(Member target, String library, String cls) =>
       target.enclosingClass?.name == cls &&
       target.enclosingLibrary.importUri.toString() == library;
@@ -4502,6 +4643,7 @@ class _ExternalUses extends RecursiveVisitor {
   /// version 24). `Future.wait` and `Future.any` take an iterable of futures
   /// whose element type is not read, so they report the unnarrowed entry.
   void _thenChains(Member target, Arguments arguments, Expression? receiver) {
+    _thenOfCallbacks(target, arguments);
     final name = target.name.text;
     // `[a, b].wait` and `(a, b).wait` are `dart:async` extension getters,
     // which have no enclosing class.
@@ -4522,6 +4664,18 @@ class _ExternalUses extends RecursiveVisitor {
         RegExp(r'^FutureExtensions\|(get#)?(ignore|onError)$').hasMatch(name) &&
         arguments.positional.isNotEmpty) {
       _thenOf(arguments.positional.first);
+      if (name.endsWith('onError')) {
+        if (name.contains('get#')) {
+          // The tear-off is called later with a handler nobody can see.
+          _sdk('dart:async', 'Future', 'then');
+        } else {
+          // `onError` chains what its handler returns.
+          _thenOfCallbackArgs([
+            ...arguments.positional.skip(1),
+            ...arguments.named.map((n) => n.value),
+          ]);
+        }
+      }
       return;
     }
     if (_isCore(target, 'dart:async', 'Future')) {
@@ -4626,10 +4780,13 @@ class _ExternalUses extends RecursiveVisitor {
         c.named.values.forEach(_constant);
       case StaticTearOffConstant():
         _member(c.targetReference, viaConstant: true);
+        _thenOfTearOff(c.target);
       case ConstructorTearOffConstant():
         _member(c.targetReference, viaConstant: true);
+        _thenOfTearOff(c.target);
       case RedirectingFactoryTearOffConstant():
         _member(c.targetReference, viaConstant: true);
+        _thenOfTearOff(c.target);
       case InstantiationConstant():
         _constant(c.tearOffConstant);
         for (final t in c.types) {

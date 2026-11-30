@@ -69,10 +69,12 @@ These are exactly what the pinned Shorebird CLI calls for `init` / `release` /
 | Method | Path | Body | Response |
 |---|---|---|---|
 | POST | `/apps` | `{"organization_id":1,"display_name":"My App"}` | `{"id":"<uuid>","display_name":"My App"}` |
-| GET | `/apps` | — | `{"apps":[AppMetadata]}` — each `{"app_id","organization_id","display_name","latest_release_version","latest_patch_number","created_at","updated_at","platforms":[…]}` |
+| GET | `/apps?includeArchived=` | — | `{"apps":[AppMetadata]}` — each `{"app_id","organization_id","display_name","latest_release_version","latest_patch_number","created_at","updated_at","archived_at"?,"platforms":[…]}`. Archived apps are left out unless `includeArchived=true` (what `shorebird apps list --include-archived` sends; `include_archived=true` is accepted too); `archived_at` is present only on an archived app. `GET /apps/{appId}` answers for an archived app |
 | GET | `/apps/{appId}` | — | one `AppMetadata` (upstream 1.6.138 `getApp`). **404, never 403**, for an app that does not exist and for one the caller cannot see, with the same body, so app ids cannot be probed. `patch_signing_required` is an enterprise policy with no counterpart here and is omitted |
 | GET | `/apps/{appId}/signing-key` | — | `{"signing_key":{"id","public_key_pem"}}` — the **organization's** managed patch-signing key (RSA 2048, SPKI PEM), created on first fetch. Public half only. 404 for an app the caller cannot see. See **Managed patch signing** |
 | PATCH | `/apps/{appId}` | `{"name"}` | 204 (app admin) |
+| POST | `/apps/{appId}/archive` | — | 204 (app admin; 403 otherwise). Upstream 1.6.149's `shorebird apps archive`. The app keeps its releases, patches and artifacts but serves no patch (`patches/check` answers "no patch" and reverts nothing, so a device keeps the patch it has) and refuses `POST /releases` and `POST /patches` with **409** until unarchived. Archiving an archived app is a 204 and keeps its first `archived_at`. Audited as `app.archive`. Needs schema migration 23 |
+| POST | `/apps/{appId}/unarchive` | — | 204 (app admin), idempotent as `archive` is. Audited as `app.unarchive` |
 
 ### Releases
 
@@ -114,6 +116,8 @@ mismatch fails the artifact (`400` on upload) and the release cannot finalize.
 
 > `rollout` (optional, default `100`) added to this row 2026-08-13 — it was undocumented, and it is the only non-admin way to promote straight into a partial rollout (`_promotePatch`). PARITY.md §6 already counts it as part of the built rollout surface.
 | PATCH | `/apps/{appId}/patches/{patchId}` | `{"notes"?}` | `{"id","number","notes"}` |
+
+> **Upstream main fields after v1.6.149 (accepted, ignored).** Upstream main after the v1.6.149 tag (protocol sync #4409, then #4484, #4485 and #4487; unreleased, so no released CLI sends these) adds `platform`, `link_key`, `git_sha` and `git_dirty` to the create-patch body, and `platforms` to the bodies of `rollback`, `rollforward`, `PUT .../rollout` and `promote`. This server reads none of them: unknown fields are never rejected. Read from upstream's source, not run against this server: its create-patch response carries no `created` or `link`, which that CLI reads as "this server predates linking", so each platform would take its own patch number. `rollforward` is a 501 whatever it is sent. The server never emits `patch_platforms_differ` (409), and the vendored `openapi.yaml` documents that and the `created`/`link` answers, which this server never produces. Because `platforms` is ignored, upstream main's CLI behaves like this on a patch carrying several platforms' artifacts (what this repo's CLI publishes for `--platforms=android,ios`): it resolves a patch's platform as `platform ?? artifacts.first.platform`, and this server sends no `platform`, so the patch counts as one platform, the first artifact's. `--platforms <another platform>` is refused by the CLI ("has no X patch"); the first artifact's platform gets through, and the server then acts on every platform. Which platform is first depends on the server's artifact order. A later change makes `platforms` work.
 
 ### Release & patch notes
 

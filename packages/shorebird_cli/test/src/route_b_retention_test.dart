@@ -1526,6 +1526,21 @@ can-be-used-as-type:
       expect(refusalOf(release(tickerThen: true), awaitRef()), isNull);
     });
 
+    test('a callback result (analysis 26), as `.then((_) => setState())` '
+        'reports it, is refused when no Future then is compiled', () {
+      String? at26(RouteBRetention r, Map<String, Object?> ref) =>
+          r.refusalForTarget(_analysis([ref], version: 26), _target);
+      expect(
+        at26(release(tickerThen: false), awaitRef()),
+        allOf(contains('Future.then'), contains('TickerFuture')),
+      );
+      expect(at26(release(tickerThen: true), awaitRef()), isNull);
+      expect(
+        at26(release(tickerThen: false), awaitRef(receiver: 'TickerFuture')),
+        contains('TickerFuture'),
+      );
+    });
+
     test('the refusal for a Future names the await advice', () {
       expect(
         refusalOf(release(tickerThen: false), awaitRef()),

@@ -237,6 +237,8 @@ void main() {
           'patch.withdraw',
         ),
         ('PATCH', '/api/v1/apps/a1', 'app.update'),
+        ('POST', '/api/v1/apps/a1/archive', 'app.archive'),
+        ('POST', '/api/v1/apps/a1/unarchive', 'app.unarchive'),
         ('POST', '/api/v1/organizations/4/apps', 'app.transfer'),
         ('DELETE', '/api/v1/apps/a1/channels/9', 'channel.delete'),
       ];
