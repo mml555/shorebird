@@ -79,6 +79,8 @@ PY
 }
 say "tree $T at $(git -C "$T" log --oneline -1)"
 say "dart $dart_have; $(free_gb "$HOME") GB free; shards: ${SHARDS[*]}; stage $S"
+# This call is the one that stops on a shard plan() refuses (pipefail); the build loop's
+# `done < <(plan)` below ignores plan's status, so keep this call ahead of it.
 plan | sed 's/^/    step /'
 compose | sed 's/^/    compose /'
 [[ $RUN == 1 ]] || { echo "PLAN ONLY. Add --run to build."; exit 0; }

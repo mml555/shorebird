@@ -84,6 +84,24 @@ git -C "$R" checkout -q --detach "$SHA"
 [[ "$(git -C "$R" rev-parse HEAD)" == "$SHA" ]] || die "tree is not at $SHA"
 say "tree at $(git -C "$R" log --oneline -1)"
 
+# Every shard must be in the gn_ninja format before hours of sync and build: upstream's builder format
+# ("builder" steps, out/ci/ dirs) is not read here, and skipping it once built nothing and staged an
+# empty engine (3.50.1, 2026-11-30).
+python3 -I - "$R/shorebird/ci/shards/linux.json" "${SHARDS[@]}" <<'PY' || die "linux.json at $SHA cannot be built by this script"
+import json, sys
+spec = json.load(open(sys.argv[1])); bad = 0
+for sh in sys.argv[2:]:
+    steps = spec.get(sh, {}).get("steps")
+    if not steps:
+        print(f"shard {sh}: missing or has no steps", file=sys.stderr); bad += 1; continue
+    for s in steps:
+        if s["type"] not in ("gn_ninja", "clang_tidy", "verify_exported"):
+            print(f"shard {sh}: step type {s['type']!r} is not gn_ninja", file=sys.stderr); bad += 1
+    if not any(s["type"] == "gn_ninja" for s in steps):
+        print(f"shard {sh}: no gn_ninja steps", file=sys.stderr); bad += 1
+sys.exit(1 if bad else 0)
+PY
+
 cat > "$R/.gclient" <<EOF2
 solutions = [
   {
@@ -113,18 +131,11 @@ for shard in "${SHARDS[@]}"; do
   # One line per gn_ninja step: out|gn args|ninja targets
   steps=$(python3 -I - "$J" "$shard" <<'PY'
 import json, sys
-n = 0
 for s in json.load(open(sys.argv[1]))[sys.argv[2]]["steps"]:
     if s["type"] == "gn_ninja":
-        print(s["out_dir"] + "|" + " ".join(s["gn_args"]) + "|" + " ".join(s["ninja_targets"])); n += 1
-    elif s["type"] not in ("clang_tidy", "verify_exported"):
-        # Upstream's builder format ("builder" steps, out/ci/ dirs) is not read here; a silent skip
-        # built nothing and staged an empty engine (3.50.1, 2026-11-30).
-        sys.exit(f"shard {sys.argv[2]}: step type {s['type']!r} is not gn_ninja; linux.json must use the gn_ninja format")
-if n == 0:
-    sys.exit(f"shard {sys.argv[2]}: no gn_ninja steps")
+        print(s["out_dir"] + "|" + " ".join(s["gn_args"]) + "|" + " ".join(s["ninja_targets"]))
 PY
-) || die "linux.json at $SHA cannot be built by this script"
+)
   while IFS='|' read -r out gnargs targets; do
     [[ -n "$out" ]] || continue
     [[ $(free_gb "$R") -ge 20 ]] || die "under 20 GB free before $shard/$out"
