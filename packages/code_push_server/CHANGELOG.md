@@ -8,8 +8,23 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- **App archiving (upstream 1.6.149 `shorebird apps archive` and `unarchive`).**
+  `POST /apps/{app}/archive` and `/unarchive` (app admin, idempotent, audited as
+  `app.archive` and `app.unarchive`) set or clear `apps.archived_at` (schema
+  migration 23). An archived app serves no patch and takes no new release or
+  patch (409) until unarchived. `GET /apps` leaves archived apps out unless
+  `includeArchived=true`, and an archived app's metadata carries `archived_at`.
+  Its patch check sends no `rolled_back_patch_numbers`. Promotes, rollouts,
+  release updates and artifact uploads to its existing releases still work, so
+  it can be readied before it is unarchived; devices get nothing until then.
+  A server older than this answers the new commands with 404; the list flag is
+  ignored by it.
+
 ### Changed
 
+- The create-patch, rollback, rollforward, rollout and promote routes now have tests that pin how they treat the fields upstream main adds after v1.6.149 (protocol sync #4409, #4484, #4485, #4487; unreleased, so no released CLI sends them): `link_key`, `git_sha`, `git_dirty`, `platform` and `platforms` are accepted and ignored, as they always were. Read from upstream's source, not run against this server. One consequence: `platforms` has no effect here, so upstream main's `shorebird patches rollback --platforms <p>` on a patch carrying several platforms (what this repo's CLI publishes for `--platforms=android,ios`) is refused client-side for every platform but the first artifact's, and for that one the server rolls back every platform. A later change makes `platforms` work. The server never emits `patch_platforms_differ`.
 - Docs and tools that run `shorebird release` against this server pass `--public-key-path` or `--no-patch-signing`, because the CLI (1.6.144+selfhost.1 and later builds) now refuses a self-hosted release with neither. See `selfhost/SIGNING.md`.
 
 ## 2.0.0 — 2026-11-19

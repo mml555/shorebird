@@ -649,7 +649,45 @@ retention checks still decide every patch. The
 CLI learns version 25 (`knownRouteBAnalysisVersions`) before the cell that writes it is
 minted.
 
-**Class abstractness from the release kernel (analysis 26).** The per-release kept
+**Callbacks (analysis 26, #278).** The VM also calls `then` on what a callback
+returns when that is not a `_Future`: `Future.then`, `catchError`, `whenComplete`
+and `timeout(onTimeout:)` (`_propagateToListeners` and `_chainForeignFuture`),
+`Future.delayed`, `microtask`, `sync` and `Future()` computations, `Future.doWhile`
+and `Future.forEach`, and `Stream.asyncMap`. From 26 the analyzer reads each function
+argument of those calls (also on a `Future` subtype). An `async` closure reports
+`receiverClass` `_Future`, which needs nothing; any other callback reports what its
+function type returns, as an `await` of that type does: `() => ticker` names
+`TickerFuture`, a callback returning `FutureOr`, `dynamic`, `void` or a type parameter
+is reported with no narrowing (every `Future` the release allocates), and an `int` or a
+`Model` reports nothing. The kept check then asks the release as for an `await`: a
+refusal names `Future.then` and the receiver. Since #291 an iOS release names
+`Future.then`, so a non-narrowed entry passes wherever the snapshot compiled `then` on
+every `Future` subtype it allocates, which is the default; a release cut before that
+and a patch whose callback returns a `TickerFuture` are refused, as for an `await`.
+This is an analyzer-only change: `routeBCompatibilityRevision` does not move, and it
+reaches releases only through a new cell whose `route_b_analyze.aot` carries 26 (CLI
+first, as for 24 and 25). A cell below 26 still cannot see callbacks (the old-cell
+gate above still asks about `await` only).
+
+The handler of `Future.onError` (the `dart:async` extension) is a callback too. A
+tear-off of any chaining member (`final w = f.whenComplete; w(() => t)`,
+`Future.delayed`, `microtask`, `asyncMap`, the `Future()` constructor) cannot be
+followed to the call that passes the callback, so it reports the entry with no narrowing.
+Any callback whose type is not an interface or function type, or is a bare `Function`,
+is reported with no narrowing as well. A callback written `=> voidCall()` (type `void`), such as
+`.then((_) => setState(...))`, adds an entry with no narrowing, which passes on every release
+since #291; a block body that returns nothing adds none.
+
+**Not covered.** `StreamController.addStream` and any other SDK or package code
+that calls `then` on a future it was given are not reported: the analyzer sees only
+the body's own spelling. Nor is a callback passed to a function value whose tear-off
+is outside the patch: a function-typed parameter (`w(() => t)`), or a field unchanged
+code assigned (`late final w = f.whenComplete`) when only a method calling it changes;
+the tear-off is reported where it is written, so the patch carries no entry for it.
+A patch can still reach a missing `then` that way, in a
+release that did not compile `then` on a subtype (cut before #291).
+
+**Class abstractness from the release kernel (analysis 27).** The per-release kept
 check asks every class that can be the runtime receiver of an SDK member. The snapshot
 profile does not mark a class abstract, so the CLI used to infer it: a class counts as
 concrete when the release allocates it, when it is a leaf, or when it is a `dart:` class
@@ -657,7 +695,7 @@ the VM allocates with no stub (`routeBVmFixedIdClasses`) and is not in the pinne
 abstract SDK bases (`routeBSdkAbstractBases`). A class allocated only inline by the VM
 (`_GrowableList`, `_List`, `_Closure`, typed data) is a leaf today; an SDK change that
 made one a base class would have been asked as concrete or skipped by a list nobody
-re-read. Analysis 26 reports the release kernel's own `Class.isAbstract` as
+re-read. Analysis 27 reports the release kernel's own `Class.isAbstract` as
 `releaseSdkClasses` (`abstract` and `concrete`, each a sorted list of `library#Class`,
 `dart:` libraries only; `null` when the release kernel has no platform to read). The kept
 check then drops a class the kernel says is abstract, including an abstract leaf, which
@@ -672,16 +710,10 @@ heuristic (a leaf is asked, a base class only when allocated), which over-asks. 
 pinned lists remain
 for a document below 26. This is an analyzer-only change: `routeBCompatibilityRevision`
 does not move. A patch is analyzed by the compiler of the cell its release was built on,
-so only releases cut on a cell that carries analysis 26 gain it; the CLI knows 26
+so only releases cut on a cell that carries analysis 27 gain it; the CLI knows 27
 (`knownRouteBAnalysisVersions`) before that cell is minted, and a new cell mint is needed
 to ship it.
 
-**Not covered (follow-up issue).** A `Future` returned by a callback (`then`,
-`whenComplete`, `catchError`, `Future.delayed`, `Future.doWhile`, `Future.forEach`,
-`Future.microtask`, `Future.sync`'s computation, `timeout(onTimeout:)`,
-`Stream.asyncMap`), `StreamController.addStream`, and any SDK or package code that calls
-`then` on a future it was given are not reported: the analyzer sees only the body's own
-spelling. A patch can still reach a missing `then` that way.
 
 A cell below 24 cannot see any of this, so the CLI refuses its patches (unless
 `--allow-unchecked-sdk-calls`, or when the release has no readable interface) only when

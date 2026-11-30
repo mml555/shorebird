@@ -15,7 +15,7 @@
 /// as concrete when it is in [routeBVmFixedIdClasses] and not in
 /// [routeBSdkAbstractBases], and is skipped otherwise.
 ///
-/// A document from analysis 26 carries the release kernel's own abstractness
+/// A document from analysis 27 carries the release kernel's own abstractness
 /// (`RouteBSdkClasses`), which wins over [routeBSdkAbstractBases] and
 /// [routeBVmFixedIdAbstractClasses] for a class it names (#253). These lists
 /// remain for a patch analyzed by an older cell.

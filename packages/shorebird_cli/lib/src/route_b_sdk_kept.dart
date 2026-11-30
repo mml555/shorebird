@@ -313,7 +313,7 @@ class RouteBSnapshotKept {
     );
   }
 
-  /// This snapshot with the release kernel's [classes] (analysis 26), which
+  /// This snapshot with the release kernel's [classes] (analysis 27), which
   /// decide whether a `dart:` class is abstract instead of the heuristic.
   /// Null [classes] is this snapshot unchanged.
   RouteBSnapshotKept withKernelClasses(RouteBSdkClasses? classes) =>
@@ -395,7 +395,7 @@ class RouteBSnapshotKept {
   final Set<int> _allocated;
 
   /// The release kernel's `dart:` classes by abstractness, when the analysis
-  /// (version 26 or later) reported them.
+  /// (version 27 or later) reported them.
   final RouteBSdkClasses? _kernelClasses;
   Map<int, List<int>>? _subs;
 
@@ -535,7 +535,7 @@ class RouteBSnapshotKept {
       (_allocated.contains(c) || (_mayBeConcrete(c) && (_hasCode[c] ?? false)));
 
   /// Whether class node [c] may hold an instance. A class the release kernel
-  /// says is abstract (analysis 26, [RouteBSdkClasses]) never can. Without
+  /// says is abstract (analysis 27, [RouteBSdkClasses]) never can. Without
   /// that answer, a HEURISTIC (the profile does not flag abstract classes):
   /// a class may be concrete when it is:
   ///   * a leaf (no other class extends, implements or mixes it in): the VM
@@ -790,7 +790,7 @@ class RouteBSnapshotKept {
 }
 
 /// The release kernel's `dart:` classes by abstractness, as the analyzer
-/// reports them from analysis 26 (`releaseSdkClasses`): `library#Class` keys,
+/// reports them from analysis 27 (`releaseSdkClasses`): `library#Class` keys,
 /// the kernel's own `Class.isAbstract` split. It replaces the CLI's list of
 /// abstract SDK bases (`route_b_sdk_base_classes.dart`) for a release whose
 /// patch was analyzed by a cell that writes it.

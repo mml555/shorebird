@@ -559,7 +559,7 @@ JSON
         );
       });
 
-      group('releaseSdkClasses (analysis 26)', () {
+      group('releaseSdkClasses (analysis 27)', () {
         RouteBCoverage read(
           int version, {
           Object? classes,
@@ -589,25 +589,25 @@ JSON
           'concrete': ['dart:core#_Smi'],
         };
 
-        test('are read from 26', () {
-          final got = read(26, classes: classes).releaseSdkClasses;
+        test('are read from 27', () {
+          final got = read(27, classes: classes).releaseSdkClasses;
           expect(got?.isAbstract('dart:core', 'num'), isTrue);
           expect(got?.isAbstract('dart:core', '_Smi'), isFalse);
         });
 
         test('null or absent is not measured', () {
-          expect(read(26).releaseSdkClasses, isNull);
-          expect(read(26, explicitNull: true).releaseSdkClasses, isNull);
+          expect(read(27).releaseSdkClasses, isNull);
+          expect(read(27, explicitNull: true).releaseSdkClasses, isNull);
         });
 
-        test('are not believed below 26', () {
-          expect(read(25, classes: classes).releaseSdkClasses, isNull);
+        test('are not believed below 27', () {
+          expect(read(26, classes: classes).releaseSdkClasses, isNull);
         });
 
         test('a class in both lists is refused', () {
           expect(
             () => read(
-              26,
+              27,
               classes: {
                 'abstract': ['dart:core#_Smi'],
                 'concrete': ['dart:core#_Smi'],
@@ -619,7 +619,7 @@ JSON
 
         test('a malformed object is refused', () {
           expect(
-            () => read(26, classes: {'abstract': <String>[]}),
+            () => read(27, classes: {'abstract': <String>[]}),
             throwsFormatException,
           );
         });
@@ -627,16 +627,16 @@ JSON
 
       test('an unknown version is refused, and names what is understood', () {
         expect(
-          () => RouteBCoverage.fromJson(doc(27, body)),
+          () => RouteBCoverage.fromJson(doc(28, body)),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
               'message',
               allOf(
-                contains('version 27'),
+                contains('version 28'),
                 contains(
                   '11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, '
-                  '25, 26',
+                  '25, 26, 27',
                 ),
               ),
             ),

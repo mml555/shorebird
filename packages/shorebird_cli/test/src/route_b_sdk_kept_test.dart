@@ -1814,7 +1814,7 @@ callable:
     });
 
     test(
-      'analysis 26 takes abstractness from the kernel the analysis sent',
+      'analysis 27 takes abstractness from the kernel the analysis sent',
       () {
         final leaf = RouteBSnapshotKept.fromProfileJson(
           routeBProfile({
@@ -1854,7 +1854,7 @@ callable:
           kept: leaf,
         );
         final ref = iterator();
-        String? ask(Object? classes, {int version = 26}) => r.refusalForTarget(
+        String? ask(Object? classes, {int version = 27}) => r.refusalForTarget(
           _analysis([ref], version: version, releaseSdkClasses: classes),
           _target,
         );

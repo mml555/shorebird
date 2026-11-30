@@ -1,4 +1,4 @@
-// Tests for the analysis version 26 report of the release kernel's `dart:`
+// Tests for the analysis version 27 report of the release kernel's `dart:`
 // classes by abstractness (`releaseSdkClassesOf`). Compiles a small program
 // with the host Dart, then reads the kernel back. It needs the engine's Dart
 // and a standalone Dart as HOST_DART, like `await_references_test.dart` (see
@@ -46,7 +46,7 @@ void main() {
       File('${dir.path}/app.dill').readAsBytesSync(),
     ).readComponent(c);
 
-    check(analysisVersion == 26, 'analysis version is 26');
+    check(analysisVersion == 27, 'analysis version is 27');
     final kinds = releaseSdkClassesOf(c);
     check(kinds != null, 'a linked kernel reports its dart: classes');
     final abstract = (kinds!['abstract']! as List).cast<String>();

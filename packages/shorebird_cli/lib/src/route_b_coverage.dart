@@ -71,7 +71,7 @@ const supportedRouteBAnalysisVersion = 11;
 /// Each version's absent fields keep their own meaning; see
 /// [RouteBLowering.privateConstructions] for the asymmetry that matters.
 const knownRouteBAnalysisVersions = {
-  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, //
+  11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, //
 };
 
 /// The first analyzer version that compares fields, `const`s, constructors and
@@ -160,7 +160,7 @@ const routeBProvableFutureAnalysisVersion = 25;
 /// takes abstractness from the kernel instead of inferring it from the
 /// snapshot profile. A document below it never has the field, and one that
 /// carries it anyway is not believed.
-const routeBKernelClassesAnalysisVersion = 26;
+const routeBKernelClassesAnalysisVersion = 27;
 
 /// A construction of a private class inside a replaced body.
 ///
@@ -1232,7 +1232,7 @@ class RouteBCoverage {
       };
     }
 
-    // VERSION 26. Null (or absent) means "not measured": the release kernel
+    // VERSION 27. Null (or absent) means "not measured": the release kernel
     // had no platform to read, or the analyzer predates it.
     RouteBSdkClasses? releaseSdkClasses;
     if (analysisVersion >= routeBKernelClassesAnalysisVersion) {
@@ -1274,7 +1274,7 @@ class RouteBCoverage {
   /// [knownRouteBAnalysisVersions].
   final int analysisVersion;
 
-  /// The release kernel's `dart:` classes by abstractness (analysis 26), or
+  /// The release kernel's `dart:` classes by abstractness (analysis 27), or
   /// null when the analyzer did not measure them.
   final RouteBSdkClasses? releaseSdkClasses;
 

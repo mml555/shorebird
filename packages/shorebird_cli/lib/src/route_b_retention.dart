@@ -724,7 +724,7 @@ class RouteBRetention {
   }) {
     final all = coverage.externalReferences;
     if (all == null) return const [];
-    // The release kernel's answer (analysis 26) on which classes are abstract.
+    // The release kernel's answer (analysis 27) on which classes are abstract.
     final scoped = _withKernelClasses(coverage.releaseSdkClasses);
     final out = <String>{};
     for (final key in keys) {
