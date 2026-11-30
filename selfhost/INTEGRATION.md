@@ -79,6 +79,10 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   ```
   docker pull ghcr.io/mml555/code-push-server:2.1.0
   ```
+  Upgrading from 2.0.0: back up the database first. 2.1.0 runs migrations 23–25,
+  which can't be undone, and a 2.0.0 replica restarted after them refuses to
+  boot, so upgrade every replica. See the 2.1.0 section of
+  `packages/code_push_server/CHANGELOG.md`.
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which
   names one server version at a time.
