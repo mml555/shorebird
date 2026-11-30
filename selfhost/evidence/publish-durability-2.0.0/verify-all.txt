@@ -1,0 +1,26 @@
+# cspell:words acked
+# verify.py output of each run (the exit status was 0 for all, or run.sh/kill.sh/pause.sh would have stopped)
+== a
+acked releases 6 patches 6 promotes 6 (created releases 6 patches 6 )
+db releases 6 patches 6
+MISSING 0
+== b1
+acked releases 160 patches 160 promotes 160 (created releases 160 patches 160 )
+db releases 160 patches 160
+MISSING 0
+== c1
+acked releases 80 patches 80 promotes 80 (created releases 80 patches 80 )
+db releases 80 patches 80
+MISSING 0
+== d1
+acked releases 80 patches 80 promotes 80 (created releases 80 patches 80 )
+db releases 80 patches 80
+MISSING 0
+== e2
+acked releases 66 patches 65 promotes 65 (created releases 80 patches 66 )
+db releases 80 patches 67
+MISSING 0
+== f1
+acked releases 48 patches 48 promotes 48 (created releases 48 patches 48 )
+db releases 48 patches 48
+MISSING 0
