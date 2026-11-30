@@ -90,6 +90,8 @@ void main() {
       await repo.db.query(
         'ALTER TABLE channel_patches DROP COLUMN rollout_schedule',
       );
+      // Migration 25 is replayed too, since the rewind goes below it.
+      await repo.db.query('ALTER TABLE channel_patches DROP COLUMN platforms');
       await repo.close();
 
       repo = await Repository.open(sqliteConfig(tmp.path));
@@ -126,6 +128,10 @@ void main() {
         final p = await repo.createPatch(app.appId, rel.id);
         // The database as version 21 left it: no index, migration unrecorded.
         await repo.db.query('DROP INDEX artifacts_one_live');
+        // Migration 25 is replayed too, since the rewind goes below it.
+        await repo.db.query(
+          'ALTER TABLE channel_patches DROP COLUMN platforms',
+        );
         await repo.db.query(
           'DELETE FROM schema_migrations WHERE version >= 22',
         );

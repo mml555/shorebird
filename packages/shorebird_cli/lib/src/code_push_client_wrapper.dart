@@ -33,6 +33,10 @@ import 'package:shorebird_cli/src/third_party/flutter_tools/lib/flutter_tools.da
 import 'package:shorebird_cli/src/version.dart';
 import 'package:shorebird_code_push_client/shorebird_code_push_client.dart';
 
+/// The server's error code when a request without `platforms` would act on
+/// platforms under one patch number that are in different states.
+const patchPlatformsDifferCode = 'patch_platforms_differ';
+
 /// {@template patch_artifact_bundle}
 /// Metadata about a patch artifact that we are about to upload.
 /// {@endtemplate}
@@ -1821,12 +1825,16 @@ $name artifact already exists, continuing...''');
   /// Promotes a patch to a specific [channel], starting a rollout there at
   /// [rolloutPercentage], on the timed schedule [rolloutSchedule], or to
   /// every device on it when both are null.
+  ///
+  /// [platforms] limits the promotion to those platforms of the patch; without
+  /// it the server promotes every platform the patch carries.
   Future<void> promotePatch({
     required String appId,
     required int patchId,
     required Channel channel,
     double? rolloutPercentage,
     RolloutSchedule? rolloutSchedule,
+    List<ReleasePlatform>? platforms,
   }) {
     final share = switch ((rolloutPercentage, rolloutSchedule)) {
       (final double percentage, _) =>
@@ -1846,6 +1854,7 @@ $name artifact already exists, continuing...''');
         rolloutSteps: rolloutSchedule?.steps,
         rolloutPauseWeekends: rolloutSchedule?.pauseWeekends,
         rolloutTimezone: rolloutSchedule?.timezone,
+        platforms: platforms,
       ),
     );
   }
@@ -1856,6 +1865,10 @@ $name artifact already exists, continuing...''');
   /// what the rollout becomes.
   ///
   /// [patchNumber] is used purely for the human-readable progress message.
+  ///
+  /// [platforms] limits the change to those platforms' patches under the
+  /// patch's number; without it the server changes every platform's. The
+  /// server updates them together or not at all.
   Future<void> setPatchRollout({
     required String appId,
     required int releaseId,
@@ -1863,11 +1876,15 @@ $name artifact already exists, continuing...''');
     required int patchNumber,
     double? rolloutPercentage,
     RolloutSchedule? rolloutSchedule,
+    List<ReleasePlatform>? platforms,
   }) {
     final (target, request) = switch ((rolloutPercentage, rolloutSchedule)) {
       (final double percentage, null) => (
         'to ${formatRolloutPercentage(percentage)}',
-        SetPatchRolloutPercentageRequest(rolloutPercentage: percentage),
+        SetPatchRolloutPercentageRequest(
+          rolloutPercentage: percentage,
+          platforms: platforms,
+        ),
       ),
       (null, final RolloutSchedule schedule) => (
         'on a schedule from '
@@ -1876,6 +1893,7 @@ $name artifact already exists, continuing...''');
           rolloutSteps: schedule.steps,
           rolloutPauseWeekends: schedule.pauseWeekends,
           rolloutTimezone: schedule.timezone,
+          platforms: platforms,
         ),
       ),
       _ => throw ArgumentError(
@@ -1899,11 +1917,15 @@ $name artifact already exists, continuing...''');
   ///
   /// [patchNumber] is used purely for the human-readable progress message;
   /// pass it through when the caller already has it on hand.
+  ///
+  /// [platforms] limits the change to those platforms' patches under the
+  /// patch's number; without it the server changes every platform's.
   Future<bool> rollbackPatch({
     required String appId,
     required int releaseId,
     required int patchId,
     int? patchNumber,
+    List<ReleasePlatform>? platforms,
   }) async {
     final label = patchNumber != null ? 'patch $patchNumber' : 'patch';
     final progress = logger.progress('Rolling back $label');
@@ -1912,6 +1934,7 @@ $name artifact already exists, continuing...''');
         appId: appId,
         releaseId: releaseId,
         patchId: patchId,
+        platforms: platforms,
       );
       // A completed spinner would claim the rollback happened, so say so when
       // the server reported there was nothing to change.
@@ -1932,11 +1955,15 @@ $name artifact already exists, continuing...''');
   ///
   /// [patchNumber] is used purely for the human-readable progress message;
   /// pass it through when the caller already has it on hand.
+  ///
+  /// [platforms] limits the change to those platforms' patches under the
+  /// patch's number; without it the server changes every platform's.
   Future<bool> rollforwardPatch({
     required String appId,
     required int releaseId,
     required int patchId,
     int? patchNumber,
+    List<ReleasePlatform>? platforms,
   }) async {
     final label = patchNumber != null ? 'patch $patchNumber' : 'patch';
     final progress = logger.progress('Rolling forward $label');
@@ -1945,6 +1972,7 @@ $name artifact already exists, continuing...''');
         appId: appId,
         releaseId: releaseId,
         patchId: patchId,
+        platforms: platforms,
       );
       // A completed spinner would claim the rollforward happened, so say so
       // when the server reported there was nothing to change.
@@ -2112,6 +2140,12 @@ $name artifact already exists, continuing...''');
           '''Run ${lightCyan.wrap('shorebird upgrade')} to get the latest version.''',
         );
       }
+    } else if (error is CodePushException &&
+        error.code == patchPlatformsDifferCode) {
+      // The command reports each platform's state itself; the server's
+      // message is written for clients that cannot.
+      progress?.fail();
+      throw ApiErrorExit(error, ExitCode.software.code);
     } else if (progress != null) {
       progress.fail(message ?? '$error');
     }

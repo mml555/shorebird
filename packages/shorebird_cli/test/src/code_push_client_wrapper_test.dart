@@ -4522,6 +4522,67 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
             ),
           ).called(1);
         });
+
+        test('sends the platforms with a percentage or a schedule', () async {
+          when(
+            () => codePushClient.setPatchRollout(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              patchId: any(named: 'patchId'),
+              request: any(named: 'request'),
+            ),
+          ).thenAnswer((_) async {});
+          const steps = [
+            RolloutStep(percentage: 10, durationMinutes: 60),
+            RolloutStep(percentage: 100),
+          ];
+
+          await runWithOverrides(
+            () => codePushClientWrapper.setPatchRollout(
+              appId: appId,
+              releaseId: releaseId,
+              patchId: patchId,
+              patchNumber: patchNumber,
+              rolloutPercentage: 50,
+              platforms: [ReleasePlatform.ios],
+            ),
+          );
+          await runWithOverrides(
+            () => codePushClientWrapper.setPatchRollout(
+              appId: appId,
+              releaseId: releaseId,
+              patchId: patchId,
+              patchNumber: patchNumber,
+              rolloutSchedule: const RolloutSchedule(steps: steps),
+              platforms: [ReleasePlatform.ios],
+            ),
+          );
+
+          verify(
+            () => codePushClient.setPatchRollout(
+              appId: appId,
+              releaseId: releaseId,
+              patchId: patchId,
+              request: const SetPatchRolloutPercentageRequest(
+                rolloutPercentage: 50,
+                platforms: [ReleasePlatform.ios],
+              ),
+            ),
+          ).called(1);
+          verify(
+            () => codePushClient.setPatchRollout(
+              appId: appId,
+              releaseId: releaseId,
+              patchId: patchId,
+              request: const SetPatchRolloutScheduleRequest(
+                rolloutSteps: steps,
+                rolloutPauseWeekends: false,
+                platforms: [ReleasePlatform.ios],
+              ),
+            ),
+          ).called(1);
+        });
+
         test('throws without a percentage or a schedule', () {
           expect(
             () => runWithOverrides(
@@ -4632,6 +4693,43 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
           );
           verify(() => progress.fail(error)).called(1);
         });
+
+        test(
+          'leaves patch_platforms_differ for the command to report',
+          () async {
+            const error = CodePushConflictException(
+              message: 'Upgrade the Shorebird CLI or use the console.',
+              response: ErrorResponse(
+                code: patchPlatformsDifferCode,
+                message: 'Upgrade the Shorebird CLI or use the console.',
+              ),
+            );
+            when(
+              () => codePushClient.rollbackPatch(
+                appId: any(named: 'appId'),
+                releaseId: any(named: 'releaseId'),
+                patchId: any(named: 'patchId'),
+              ),
+            ).thenThrow(error);
+
+            await expectLater(
+              () async => runWithOverrides(
+                () => codePushClientWrapper.rollbackPatch(
+                  appId: appId,
+                  releaseId: releaseId,
+                  patchId: patchId,
+                  patchNumber: patchNumber,
+                ),
+              ),
+              throwsA(
+                isA<ApiErrorExit>().having((e) => e.error, 'error', error),
+              ),
+            );
+            verify(() => progress.fail()).called(1);
+            verifyNever(() => progress.fail(any()));
+            verifyNever(() => logger.info(any(that: contains('Error code'))));
+          },
+        );
 
         test('completes progress when patch is rolled back', () async {
           when(
