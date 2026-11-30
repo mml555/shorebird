@@ -33,6 +33,16 @@ void main() {
       );
       expect(rows.single['n'], rows.single['d']);
       expect(rows.single['n'] as num, greaterThan(1));
+      // The seed ran on every replica and landed once.
+      final owner = await repos.first.db.query(
+        'SELECT count(*) AS n FROM org_members '
+        "WHERE org_id = 1 AND user_id = 1 AND role = 'owner'",
+      );
+      expect(owner.single['n'], 1);
+      final users = await repos.first.db.query(
+        'SELECT count(*) AS n FROM users WHERE id = 1',
+      );
+      expect(users.single['n'], 1);
     } finally {
       for (final r in repos) {
         await r.db.close();

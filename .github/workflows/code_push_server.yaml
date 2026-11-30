@@ -120,10 +120,15 @@ jobs:
           export PORT
           DATA_DIR="$RUNNER_TEMP/cps-ci" "$RUNNER_TEMP/server" &
           SV=$!
-          for _ in $(seq 1 40); do
-            curl -sf "http://localhost:$PORT/readyz" | grep -q '"db":true' && break
+          # Migrations on a loaded runner can take a while, so wait up to 120 s,
+          # and fail here rather than let the smoke test hit a closed port.
+          ready=""
+          for _ in $(seq 1 240); do
+            if curl -sf "http://localhost:$PORT/readyz" | grep -q '"db":true'; then ready=1; break; fi
+            kill -0 $SV 2>/dev/null || { echo "::error::code_push_server exited before it was ready"; exit 1; }
             sleep 0.5
           done
+          [ -n "$ready" ] || { echo "::error::code_push_server was not ready after 120 s"; kill $SV; exit 1; }
           BASE="http://localhost:$PORT" KEY="$API_KEY" ./tool/smoke_test.sh
           kill $SV || true
 
@@ -212,7 +217,14 @@ jobs:
         env:
           INTEGRATION: "1"
           DATABASE_URL: postgres://cps:cps_ci_password@localhost:${{ job.services.postgres.ports['5432'] }}/code_push
-        run: dart test --tags integration -j 1 test/integration/migration_lock_pg_test.dart
+        # A skipped suite reports success, so a skip fails the step.
+        shell: bash
+        run: |
+          dart test --tags integration -j 1 test/integration/migration_lock_pg_test.dart | tee "$RUNNER_TEMP/migration_lock.txt"
+          if grep -Eq '[0-9]+ skipped|All tests skipped' "$RUNNER_TEMP/migration_lock.txt"; then
+            echo "::error::migration_lock_pg_test.dart was skipped, so it tested nothing"
+            exit 1
+          fi
 
       # DATABASE_URL selects the Postgres backend; S3_ENDPOINT is left unset so
       # artifacts use the filesystem store under DATA_DIR.
@@ -228,10 +240,15 @@ jobs:
           export PORT
           DATA_DIR="$RUNNER_TEMP/cps-pg" "$RUNNER_TEMP/server" &
           SV=$!
-          for _ in $(seq 1 40); do
-            curl -sf "http://localhost:$PORT/readyz" | grep -q '"db":true' && break
+          # Migrations on a loaded runner can take a while, so wait up to 120 s,
+          # and fail here rather than let the smoke test hit a closed port.
+          ready=""
+          for _ in $(seq 1 240); do
+            if curl -sf "http://localhost:$PORT/readyz" | grep -q '"db":true'; then ready=1; break; fi
+            kill -0 $SV 2>/dev/null || { echo "::error::code_push_server exited before it was ready"; exit 1; }
             sleep 0.5
           done
+          [ -n "$ready" ] || { echo "::error::code_push_server was not ready after 120 s"; kill $SV; exit 1; }
           BASE="http://localhost:$PORT" KEY="$API_KEY" ./tool/smoke_test.sh
           # Exercise the Postgres date SQL (date_trunc / dow / hour) that the
           # smoke doesn't: seed one device event, then hit the analytics

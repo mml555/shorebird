@@ -1,6 +1,8 @@
 # Declares the opt-in `integration` tag used by test/integration/. Those tests
-# require a live server + Postgres + an S3 store and are skipped unless INTEGRATION=1
-# and the required env vars are set. Run them with: dart test --tags integration
+# require a live server + Postgres + an S3 store. Each file skips itself unless
+# INTEGRATION=1 and the env vars it needs are set, so the tag carries no `skip:`
+# of its own: one here would also skip them when those vars ARE set (CI ran
+# migration_lock_pg_test.dart as "0 tests passed, 1 skipped" that way).
+# Run them with: INTEGRATION=1 ... dart test --tags integration
 tags:
   integration:
-    skip: "opt-in: set INTEGRATION=1 and DATABASE_URL/S3_ENDPOINT/BASE_URL"

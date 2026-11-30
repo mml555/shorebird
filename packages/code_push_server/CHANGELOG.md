@@ -23,6 +23,10 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   A server older than this answers the new commands with 404; the list flag is
   ignored by it.
 
+### Fixed
+
+- Replicas started together against an empty Postgres database no longer crash on boot. Migrations were already serialized, but the default org and owner seeded after them were not, so all but one replica died on a duplicate key in `users` and had to be restarted. CI's concurrent-migration test (`migration_lock_pg_test.dart`) would have caught this, but it never ran: a tag-level `skip:` in `dart_test.yaml` skipped it even with `INTEGRATION=1`, and the step reported success. The tag no longer skips, and the step fails if the test is skipped.
+
 ### Changed
 
 - The create-patch, rollback, rollforward, rollout and promote routes now have tests that pin how they treat the fields upstream main adds after v1.6.149 (protocol sync #4409, #4484, #4485, #4487; unreleased, so no released CLI sends them): `link_key`, `git_sha`, `git_dirty`, `platform` and `platforms` are accepted and ignored, as they always were. Read from upstream's source, not run against this server. One consequence: `platforms` has no effect here, so upstream main's `shorebird patches rollback --platforms <p>` on a patch carrying several platforms (what this repo's CLI publishes for `--platforms=android,ios`) is refused client-side for every platform but the first artifact's, and for that one the server rolls back every platform. A later change makes `platforms` work. The server never emits `patch_platforms_differ`.
