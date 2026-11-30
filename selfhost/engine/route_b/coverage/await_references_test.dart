@@ -8,7 +8,7 @@
 // (`which -a dart` lists them in PATH order). A BinaryBuilder or kernel version
 // error means it named the wrong one.
 //
-//   SRC=$HOME/shorebird-engine/flutter/engine/src
+//   SRC=$HOME/shorebird-engine/flutter-350/engine/src
 //   HOST_DART=$(which dart) \
 //   $SRC/out/host_release_arm64_ddm/dart-sdk/bin/dart \
 //     --packages=$SRC/flutter/third_party/dart/.dart_tool/package_config.json \
