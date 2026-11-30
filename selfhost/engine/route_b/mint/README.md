@@ -47,6 +47,7 @@ They stop when the four groups end in different hashes. Set `PREV` only to overr
 | `mint.env.example` | Every setting, documented. | Copy it. |
 | `lib.sh` | Shared code: env file, helpers, templates, heavy lock. | Sourced. |
 | `build_engine_mac.sh` | Mac half of the engine build. | Agent |
+| `check_snapshot_order.sh` | Snapshot ref ordering on the Mac-built gen_snapshot, on a small app. | Agent |
 | `build_engine_linux.sh` | Linux half. Stands alone, no env file. | **OWNER** (on ci-build) |
 | `publish_engine.sh` | Pull the Linux half, merge, publish the engine overlay. | `--pull-linux`, `--run`: **OWNER** |
 | `prepare_inputs.sh` | Patch zips, analyze snapshots, `artifacts_manifest.yaml`. | Agent |
@@ -72,6 +73,9 @@ Set `MINT_ENV=<your env file>` in your shell first. Every script prints a plan w
    Set `E`, `DART`, `FB`, `FLUTTER_LINE`, `WORK`. Check that the engine commit and the Dart commit are pushed.
 2. **Mac build.** `bash build_engine_mac.sh --run`. It stages the Mac half in `$MAC_STAGE` with a `SHA256SUMS`.
    It refuses if the tree is not at E, is dirty, or pins another Dart than `DART`.
+   Then `bash check_snapshot_order.sh --run`. It must print `SNAPSHOT_ORDER_CHECK_PASS`: printing the order and
+   ordering by the release's own order leave the ELF unchanged, an ordered patch is deterministic, and bad base
+   files warn and fall back. Default builds never pass these flags, so a failure here passes every other check.
 3. **OWNER: Linux build.** Copy `build_engine_linux.sh` to ci-build and run it there with the step runner:
    `scp build_engine_linux.sh ci-build:/home/oem/`, then
    `ssh ci-build 'bash /srv/ci-cache/shorebird-engine/run_step.sh build bash /home/oem/build_engine_linux.sh --run <E>'`.
