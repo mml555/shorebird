@@ -6,7 +6,16 @@ All notable changes to `code_push_server` are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.1.0 — 2026-11-30
+
+Serves the upstream 1.6.149 CLI's app archiving, debug-symbol uploads and
+per-platform rollback, rollout and promote. Three schema migrations (23, 24 and
+25) run on first boot and cannot be undone except by restoring a backup, so
+take one before upgrading. In a rolling upgrade, finish every replica before
+archiving an app or sending `platforms`: a 2.0.0 replica knows neither and keeps
+serving as before. No configuration change is needed. One answer changes for an older CLI: a promote without `platforms` to a
+channel the patch is not live on is now a 409 while another channel has that
+patch rolled back (see Changed).
 
 ### Added
 
@@ -22,10 +31,7 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it can be readied before it is unarchived; devices get nothing until then.
   A server older than this answers the new commands with 404; the list flag is
   ignored by it.
-
-### Fixed
-
-- Replicas started together against an empty Postgres database no longer crash on boot. Migrations were already serialized, but the default org and owner seeded after them were not, so all but one replica died on a duplicate key in `users` and had to be restarted. CI's concurrent-migration test (`migration_lock_pg_test.dart`) would have caught this, but it never ran: a tag-level `skip:` in `dart_test.yaml` skipped it even with `INTEGRATION=1`, and the step reported success. The tag no longer skips, and the step fails if the test is skipped.
+- `platforms` on rollback, `PUT .../rollout` and promote (upstream #4485, #4487): per-platform rollout and rollback state for a multi-platform patch, stored in `channel_patches.platforms` (migration 25, forward-only; undo by restoring a backup). Omitted means every platform the patch carries. Rolling back one platform leaves the others live; the patch is `is_rolled_back` only when all its platforms are, and `rolled_back_platforms` lists them. A platform the patch has no artifacts for is a 400. Rollout checks every target's floor before writing. The update check serves a device only what is live for its platform. Promote with `platforms` naming a platform the patch was rolled back for on that channel makes it live again and clears its rolled-back state on that channel only; it never revives a platform rolled back on another channel (see the 409 below). It is a 409 naming each channel and its rolled-back platforms when another channel (a deleted one too, as `/patches/assets` counts it) has the patch rolled back for one of those platforms, checked under the patch lock, because `/patches/assets` names no channel and withholds a patch's assets wherever any channel has it rolled back. A promote without `platforms` revives nothing, as before. A rollout that names a platform with no live row on the channel is a 409. Concurrent platform requests for one patch are serialized (a Postgres advisory lock per patch), so none is lost. A rollback whose `platforms` is not a list of platform names is now a 400 (it ignored the body before).
 
 ### Changed
 
@@ -34,9 +40,9 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A promote without `platforms` to a channel the patch is not live on is now a 409 when another channel has the patch rolled back (it was a 204 that offered devices a patch whose assets are withheld, so an older CLI now gets a 409 there). The message names each channel and its rolled-back platforms and says to publish a new patch: a promote revives only platforms rolled back on the target channel itself (with `platforms`), never one rolled back on another channel. A rollback of one platform of a patch live on several channels rolls that platform back on all of them, so it blocks a promote of that platform the same way a whole-patch rollback does, and a whole-patch rollback means the patch cannot be promoted anywhere again. A bare promote of a patch already live on the target channel stays a 204 (it only raises the rollout), even while another channel has it rolled back.
 - Docs and tools that run `shorebird release` against this server pass `--public-key-path` or `--no-patch-signing`, because the CLI (1.6.144+selfhost.1 and later builds) now refuses a self-hosted release with neither. See `selfhost/SIGNING.md`.
 
-### Added
+### Fixed
 
-- `platforms` on rollback, `PUT .../rollout` and promote (upstream #4485, #4487): per-platform rollout and rollback state for a multi-platform patch, stored in `channel_patches.platforms` (migration 25, forward-only; undo by restoring a backup). Omitted means every platform the patch carries. Rolling back one platform leaves the others live; the patch is `is_rolled_back` only when all its platforms are, and `rolled_back_platforms` lists them. A platform the patch has no artifacts for is a 400. Rollout checks every target's floor before writing. The update check serves a device only what is live for its platform. Promote with `platforms` naming a platform the patch was rolled back for on that channel makes it live again and clears its rolled-back state on that channel only; it never revives a platform rolled back on another channel (see the 409 below). It is a 409 naming each channel and its rolled-back platforms when another channel (a deleted one too, as `/patches/assets` counts it) has the patch rolled back for one of those platforms, checked under the patch lock, because `/patches/assets` names no channel and withholds a patch's assets wherever any channel has it rolled back. A promote without `platforms` revives nothing, as before. A rollout that names a platform with no live row on the channel is a 409. Concurrent platform requests for one patch are serialized (a Postgres advisory lock per patch), so none is lost. A rollback whose `platforms` is not a list of platform names is now a 400 (it ignored the body before).
+- Replicas started together against an empty Postgres database no longer crash on boot. Migrations were already serialized, but the default org and owner seeded after them were not, so all but one replica died on a duplicate key in `users` and had to be restarted. CI's concurrent-migration test (`migration_lock_pg_test.dart`) would have caught this, but it never ran: a tag-level `skip:` in `dart_test.yaml` skipped it even with `INTEGRATION=1`, and the step reported success. The tag no longer skips, and the step fails if the test is skipped.
 
 ## 2.0.0 — 2026-11-19
 
