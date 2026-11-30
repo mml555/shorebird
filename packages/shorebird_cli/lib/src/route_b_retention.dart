@@ -697,6 +697,25 @@ class RouteBRetention {
     return '$what `${r.displayName}`$where';
   }
 
+  /// This retention asking the snapshot with the release kernel's [classes].
+  RouteBRetention _withKernelClasses(RouteBSdkClasses? classes) {
+    final snapshot = kept;
+    if (classes == null || snapshot == null) return this;
+    return RouteBRetention(
+      wholeLibraries: wholeLibraries,
+      members: members,
+      classes: this.classes,
+      wholeClasses: wholeClasses,
+      capabilities: capabilities,
+      measuredAccepted: measuredAccepted,
+      measuredFailing: measuredFailing,
+      measuredVmClasses: measuredVmClasses,
+      kept: snapshot.withKernelClasses(classes),
+      keptProblem: keptProblem,
+      skipKeptCheck: skipKeptCheck,
+    );
+  }
+
   /// The symbols among [keys]' references that the release did not keep.
   List<String> unretained(
     RouteBCoverage coverage,
@@ -705,6 +724,8 @@ class RouteBRetention {
   }) {
     final all = coverage.externalReferences;
     if (all == null) return const [];
+    // The release kernel's answer (analysis 27) on which classes are abstract.
+    final scoped = _withKernelClasses(coverage.releaseSdkClasses);
     final out = <String>{};
     for (final key in keys) {
       final references = all[key];
@@ -717,7 +738,7 @@ class RouteBRetention {
         continue;
       }
       for (final r in references) {
-        if (refuse(r, inlinedHolds: inlinedHolds) case final why?) {
+        if (scoped.refuse(r, inlinedHolds: inlinedHolds) case final why?) {
           out.add(why);
         }
       }

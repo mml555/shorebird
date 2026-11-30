@@ -405,7 +405,13 @@ import 'package:kernel/type_environment.dart';
 /// code that calls `then` on a future it was given, and a callback passed to a
 /// function value whose tear-off is outside the patch (a function-typed
 /// parameter, or a field the unchanged code assigned).
-const analysisVersion = 26;
+///
+/// Version 27: `releaseSdkClasses`, the `dart:` classes of the RELEASE kernel split by
+/// `Class.isAbstract`, so the CLI's kept check takes abstractness from the
+/// kernel instead of inferring it from the snapshot profile (#253). Additive:
+/// every field of 26 means what it did. `null` for a base kernel without its
+/// platform (nothing to read), and a CLI treats that as "not measured".
+const analysisVersion = 27;
 
 /// How the VM names a member of a given kind. ONE place, so no caller has to
 /// know it. Verbatim from gen_target_manifest.dart.
@@ -969,6 +975,9 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     'sources': sources,
     'lowering': lowering,
     'externalReferences': externalReferences,
+    // The release's `dart:` classes by abstractness (26), or null when the
+    // release kernel has no platform to read.
+    'releaseSdkClasses': releaseSdkClassesOf(base),
     // What the enclosing class's scope gives a copied body, per class member
     // the patch would carry. Absent on a document from an older analyzer, which
     // the producer reads as "not measured". See `enclosingScopeOf`.
@@ -1068,6 +1077,35 @@ List<Map<String, Object?>> _manifest(
   });
 
   return targets;
+}
+
+/// The `dart:` classes of the release kernel [base], as `library#Class` split
+/// by `Class.isAbstract` (`abstract`, `concrete`; each sorted), or null when
+/// [base] is not linked: a kernel without its platform names no `dart:core`
+/// classes, so an empty answer would read as "no class is abstract".
+///
+/// `isAbstract` is the front end's own flag. It is set for `abstract`,
+/// `sealed` and `abstract` mixin classes and for every anonymous mixin
+/// application, which is what the CLI used to list by hand
+/// (`route_b_sdk_base_classes.dart`). The names are the ones the snapshot
+/// profile uses (library import URI, class name), so the CLI can look a
+/// profile class up; a profile class the kernel does not name is not decided
+/// here.
+Map<String, Object?>? releaseSdkClassesOf(Component base) {
+  if (!componentIsLinked(base)) return null;
+  final abstract = <String>{};
+  final concrete = <String>{};
+  for (final library in base.libraries) {
+    final uri = library.importUri;
+    if (uri.scheme != 'dart') continue;
+    for (final cls in library.classes) {
+      (cls.isAbstract ? abstract : concrete).add('$uri#${cls.name}');
+    }
+  }
+  return {
+    'abstract': abstract.toList()..sort(),
+    'concrete': concrete.toList()..sort(),
+  };
 }
 
 Component _load(String path) {

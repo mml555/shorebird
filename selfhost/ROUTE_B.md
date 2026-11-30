@@ -687,6 +687,34 @@ the tear-off is reported where it is written, so the patch carries no entry for 
 A patch can still reach a missing `then` that way, in a
 release that did not compile `then` on a subtype (cut before #291).
 
+**Class abstractness from the release kernel (analysis 27).** The per-release kept
+check asks every class that can be the runtime receiver of an SDK member. The snapshot
+profile does not mark a class abstract, so the CLI used to infer it: a class counts as
+concrete when the release allocates it, when it is a leaf, or when it is a `dart:` class
+the VM allocates with no stub (`routeBVmFixedIdClasses`) and is not in the pinned list of
+abstract SDK bases (`routeBSdkAbstractBases`). A class allocated only inline by the VM
+(`_GrowableList`, `_List`, `_Closure`, typed data) is a leaf today; an SDK change that
+made one a base class would have been asked as concrete or skipped by a list nobody
+re-read. Analysis 27 reports the release kernel's own `Class.isAbstract` as
+`releaseSdkClasses` (`abstract` and `concrete`, each a sorted list of `library#Class`,
+`dart:` libraries only; `null` when the release kernel has no platform to read). The kept
+check then drops a class the kernel says is abstract, including an abstract leaf, which
+the heuristic always asked. Allocation evidence still decides whether a concrete base
+class has instances (the kernel says nothing about that), a class seen allocated is asked
+even if the kernel calls it abstract, and a class the kernel does not name keeps the
+heuristic, so every disagreement stays on the conservative side. A `dart:` fixed-id class the kernel calls abstract that the pinned
+fixed-id abstract list does not know is not believed (the VM allocates it, so the
+lists are out of step with the SDK), and a document that lists a class as both abstract
+and concrete is refused. Only `dart:` classes are reported; `package:` classes keep the
+heuristic (a leaf is asked, a base class only when allocated), which over-asks. The
+pinned lists remain
+for a document below 26. This is an analyzer-only change: `routeBCompatibilityRevision`
+does not move. A patch is analyzed by the compiler of the cell its release was built on,
+so only releases cut on a cell that carries analysis 27 gain it; the CLI knows 27
+(`knownRouteBAnalysisVersions`) before that cell is minted, and a new cell mint is needed
+to ship it.
+
+
 A cell below 24 cannot see any of this, so the CLI refuses its patches (unless
 `--allow-unchecked-sdk-calls`, or when the release has no readable interface) only when
 the release's snapshot shows the hazard (a `Future` subtype other than `_Future` with

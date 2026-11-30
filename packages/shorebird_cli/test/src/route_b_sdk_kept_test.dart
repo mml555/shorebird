@@ -41,6 +41,7 @@ RouteBCoverage _analysis(
   // Helpers the target's replacement library carries, and who calls them.
   List<String> helpers = const [],
   Map<String, List<String>> callers = const {},
+  Object? releaseSdkClasses,
 }) => RouteBCoverage.fromJson(
   jsonEncode({
     'analysisVersion': version,
@@ -56,6 +57,7 @@ RouteBCoverage _analysis(
     'conditional': <String>[],
     'sources': <String, Object?>{},
     'externalReferences': {_target: references, ...otherBodies},
+    'releaseSdkClasses': ?releaseSdkClasses,
     'rejections': <Object>[],
     'refusalSummary': null,
   }),
@@ -1239,6 +1241,218 @@ callable:
       expect(problem(codelessLeaf(allocated: false)), isNull);
     });
 
+    group('takes abstractness from the release kernel (#253)', () {
+      RouteBSdkClasses kernel({
+        Set<String> abstract = const {},
+        Set<String> concrete = const {},
+      }) => RouteBSdkClasses(abstract: abstract, concrete: concrete);
+
+      RouteBSnapshotKept withKernel(
+        RouteBSnapshotKept kept,
+        RouteBSdkClasses? classes,
+      ) => kept.withKernelClasses(classes);
+
+      test('an abstract leaf is not asked, with no allocation seen', () {
+        final kept = RouteBSnapshotKept.fromProfileJson(
+          routeBProfile({
+            'Object': const RouteBProfileClass(
+              'Object',
+              routeBCoreLibrary,
+              fns: {'==': '[Optimized] =='},
+            ),
+            'Iterable': const RouteBProfileClass(
+              'Iterable',
+              routeBCoreLibrary,
+              parent: 'Object',
+            ),
+            'Leaf': const RouteBProfileClass(
+              'Leaf',
+              'dart:_internal',
+              parent: 'Object',
+              ifaces: ['Iterable'],
+              fns: {'get:iterator': '[Optimized] iterator'},
+            ),
+          }),
+        );
+        // The heuristic asks every leaf, and cannot tell this one is abstract.
+        expect(problem(kept), contains('no `get:first` on `Leaf`'));
+        expect(
+          problem(
+            withKernel(kept, kernel(abstract: {'dart:_internal#Leaf'})),
+          ),
+          isNull,
+        );
+        expect(
+          problem(
+            withKernel(kept, kernel(concrete: {'dart:_internal#Leaf'})),
+          ),
+          contains('no `get:first` on `Leaf`'),
+        );
+      });
+
+      test('a fixed-id base is asked when the kernel says concrete', () {
+        final kept = profileWith(
+          parent: '_Int16ArrayView',
+          parentLibrary: 'dart:typed_data',
+        );
+        const key = 'dart:typed_data#_Int16ArrayView';
+        expect(problem(kept), contains('no `get:first` on `_Int16ArrayView`'));
+        expect(
+          problem(withKernel(kept, kernel(concrete: {key}))),
+          contains('no `get:first` on `_Int16ArrayView`'),
+        );
+      });
+
+      test('the kernel wins over the pinned abstract list', () {
+        // `double` is listed abstract; a kernel that says otherwise is the
+        // truth about the release.
+        final kept = profileWith(parent: 'double', parentLibrary: 'dart:core');
+        expect(problem(kept), isNull);
+        expect(
+          problem(withKernel(kept, kernel(concrete: {'dart:core#double'}))),
+          contains('no `get:first` on `double`'),
+        );
+      });
+
+      test('a class the kernel does not name keeps the heuristic', () {
+        // Pinned-abstract fixed-id class: the heuristic drops it, a kernel
+        // that names it concrete makes it asked, one that does not name it
+        // leaves the pinned list in charge.
+        final listed = profileWith(
+          parent: '_IntegerImplementation',
+          parentLibrary: 'dart:core',
+        );
+        expect(
+          problem(withKernel(listed, kernel(concrete: {'dart:core#int'}))),
+          isNull,
+        );
+        expect(
+          problem(
+            withKernel(
+              listed,
+              kernel(concrete: {'dart:core#_IntegerImplementation'}),
+            ),
+          ),
+          contains('no `get:first` on `_IntegerImplementation`'),
+        );
+      });
+
+      test('a concrete child of a kernel-abstract class is still asked', () {
+        // `Parent` is abstract and has no instances; `Child` (allocated,
+        // keeps `get:first`) does, and a subclass under it that lacks the
+        // member must still be refused.
+        final kept = RouteBSnapshotKept.fromProfileJson(
+          routeBProfile({
+            'Object': const RouteBProfileClass(
+              'Object',
+              routeBCoreLibrary,
+              fns: {'==': '[Optimized] =='},
+            ),
+            'Iterable': const RouteBProfileClass(
+              'Iterable',
+              routeBCoreLibrary,
+              parent: 'Object',
+            ),
+            'Base': const RouteBProfileClass(
+              'Base',
+              'dart:_internal',
+              parent: 'Object',
+              ifaces: ['Iterable'],
+              fns: {'get:iterator': '[Optimized] iterator'},
+            ),
+            'Child': const RouteBProfileClass(
+              'Child',
+              'dart:_internal',
+              parent: 'Base',
+              fns: {'get:iterator': '[Optimized] iterator'},
+            ),
+          }),
+        );
+        final abstractBase = withKernel(
+          kept,
+          kernel(
+            abstract: {'dart:_internal#Base'},
+            concrete: {'dart:_internal#Child'},
+          ),
+        );
+        final why = problem(abstractBase);
+        expect(why, contains('no `get:first` on `Child`'));
+        expect(why, isNot(contains('on `Base`')));
+      });
+
+      test('a VM-allocated leaf the kernel calls abstract is not believed', () {
+        // An SDK bump that made `_Smi` abstract (or renamed it) leaves the
+        // pinned fixed-id lists out of step; the class is still asked.
+        final kept = profileWith(
+          parent: '_Int16ArrayView',
+          parentLibrary: 'dart:typed_data',
+        );
+        expect(
+          problem(
+            withKernel(
+              kept,
+              kernel(abstract: {'dart:typed_data#_Int16ArrayView'}),
+            ),
+          ),
+          contains('no `get:first` on `_Int16ArrayView`'),
+        );
+        // A fixed-id class that is abstract in the SDK is believed.
+        final listed = profileWith(
+          parent: 'double',
+          parentLibrary: 'dart:core',
+        );
+        expect(
+          problem(
+            withKernel(listed, kernel(abstract: {'dart:core#double'})),
+          ),
+          isNull,
+        );
+      });
+
+      test('an allocated class is asked even if the kernel says abstract', () {
+        // Allocation evidence is direct; a disagreement stays conservative.
+        final kept = profileWith(parentAllocated: true);
+        expect(
+          problem(
+            withKernel(
+              kept,
+              kernel(abstract: {'dart:_internal#MappedIterable'}),
+            ),
+          ),
+          contains('no `get:first` on `MappedIterable`'),
+        );
+      });
+
+      test('reads the analyzer object and refuses a malformed one', () {
+        final classes = RouteBSdkClasses.fromJson({
+          'abstract': ['dart:core#num'],
+          'concrete': ['dart:core#_Smi'],
+        });
+        expect(classes.isAbstract('dart:core', 'num'), isTrue);
+        expect(classes.isAbstract('dart:core', '_Smi'), isFalse);
+        expect(classes.isAbstract('dart:core', 'Nope'), isNull);
+        expect(() => RouteBSdkClasses.fromJson(null), throwsFormatException);
+        expect(
+          () => RouteBSdkClasses.fromJson({
+            'abstract': ['dart:core#_Smi'],
+            'concrete': ['dart:core#_Smi'],
+          }),
+          throwsFormatException,
+        );
+        expect(
+          () => RouteBSdkClasses.fromJson({'abstract': <String>[]}),
+          throwsFormatException,
+        );
+        expect(
+          () => RouteBSdkClasses.fromJson({
+            'abstract': [1],
+            'concrete': <String>[],
+          }),
+          throwsFormatException,
+        );
+      });
+    });
+
     test('every fixed-id class abstract in source is fixed-id, and listed '
         'abstract', () {
       expect(routeBVmFixedIdAbstractClasses, hasLength(16));
@@ -1598,6 +1812,69 @@ callable:
       final unread = RouteBExternalReference.fromJson(json);
       expect(unread.receiverClass, isNull);
     });
+
+    test(
+      'analysis 27 takes abstractness from the kernel the analysis sent',
+      () {
+        final leaf = RouteBSnapshotKept.fromProfileJson(
+          routeBProfile({
+            'Object': const RouteBProfileClass(
+              'Object',
+              routeBCoreLibrary,
+              fns: {'==': '[Optimized] =='},
+            ),
+            'Iterable': const RouteBProfileClass(
+              'Iterable',
+              routeBCoreLibrary,
+              parent: 'Object',
+            ),
+            '_GrowableList': const RouteBProfileClass(
+              '_GrowableList@0150898',
+              routeBCoreLibrary,
+              parent: 'Object',
+              ifaces: ['Iterable'],
+              fns: {'get:iterator': '[Optimized] iterator'},
+            ),
+            'Leaf': const RouteBProfileClass(
+              'Leaf',
+              'dart:_internal',
+              parent: 'Object',
+              ifaces: ['Iterable'],
+              fns: {'add': '[Optimized] add'},
+            ),
+          }),
+        );
+        final r = RouteBRetention.parse(
+          _interface,
+          measuredAccepted: {key},
+          measuredFailing: const {},
+          measuredVmClasses: {
+            key: ['_GrowableList'],
+          },
+          kept: leaf,
+        );
+        final ref = iterator();
+        String? ask(Object? classes, {int version = 27}) => r.refusalForTarget(
+          _analysis([ref], version: version, releaseSdkClasses: classes),
+          _target,
+        );
+        expect(ask(null), contains('no `get:iterator` on `Leaf`'));
+        expect(
+          ask({
+            'abstract': ['dart:_internal#Leaf'],
+            'concrete': <String>[],
+          }),
+          isNull,
+        );
+        expect(
+          ask({
+            'abstract': <String>[],
+            'concrete': ['dart:_internal#Leaf'],
+          }),
+          contains('no `get:iterator` on `Leaf`'),
+        );
+      },
+    );
 
     group('over a List still asks every List the app wrote', () {
       // A List the app wrote without compiled `iterator` is as much a List as
