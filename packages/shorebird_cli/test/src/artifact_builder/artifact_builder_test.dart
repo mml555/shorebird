@@ -1159,6 +1159,25 @@ void main() {
         ).called(1);
       });
 
+      test('bakes appId via SHOREBIRD_APP_ID', () async {
+        await runWithOverrides(
+          () => builder.buildAar(
+            buildNumber: buildNumber,
+            appId: 'internal-app-id',
+          ),
+        );
+
+        verify(
+          () => shorebirdProcess.stream(
+            'flutter',
+            any(),
+            environment: {'SHOREBIRD_APP_ID': 'internal-app-id'},
+            runInShell: false,
+            onStart: any(named: 'onStart'),
+          ),
+        ).called(1);
+      });
+
       group('when base64PublicKey is not null', () {
         const base64PublicKey = 'base64PublicKey';
 
@@ -1653,7 +1672,6 @@ Reason: Exited with code 70.'''),
       test('forwards extra arguments to flutter build', () async {
         await runWithOverrides(
           () => builder.buildMacos(
-            codesign: false,
             flavor: 'flavor',
             target: 'target.dart',
             args: ['--foo', 'bar'],
@@ -1669,7 +1687,6 @@ Reason: Exited with code 70.'''),
               '--release',
               '--flavor=flavor',
               '--target=target.dart',
-              '--no-codesign',
               '--foo',
               'bar',
             ],
@@ -1694,7 +1711,7 @@ Reason: Exited with code 70.'''),
 
           test('throws ArtifactBuildException', () {
             expect(
-              () => runWithOverrides(() => builder.buildMacos(codesign: false)),
+              () => runWithOverrides(() => builder.buildMacos()),
               throwsA(
                 isA<ArtifactBuildException>().having(
                   (e) => e.fixRecommendation,
@@ -1725,7 +1742,7 @@ Reason: Exited with code 70.'''),
 
         test('throws ArtifactBuildException', () {
           expect(
-            () => runWithOverrides(() => builder.buildMacos(codesign: false)),
+            () => runWithOverrides(() => builder.buildMacos()),
             throwsA(
               isA<ArtifactBuildException>()
                   .having(
@@ -1746,8 +1763,7 @@ Reason: Exited with code 70.'''),
       group('after a build', () {
         group('when the build is successful', () {
           verifyNoSystemFlutterPubGet(
-            () async =>
-                runWithOverrides(() => builder.buildMacos(codesign: false)),
+            () async => runWithOverrides(() => builder.buildMacos()),
           );
 
           group('when the build fails', () {
@@ -1764,8 +1780,7 @@ Reason: Exited with code 70.'''),
 
             verifyNoSystemFlutterPubGet(
               () async => expectLater(
-                () async =>
-                    runWithOverrides(() => builder.buildMacos(codesign: false)),
+                () async => runWithOverrides(() => builder.buildMacos()),
                 throwsA(isA<ArtifactBuildException>()),
               ),
             );
@@ -2624,6 +2639,22 @@ FLUTTER_APPLICATION_PATH=${projectRoot.path}
               '--no-profile',
               '--target=lib/main_prod.dart',
             ],
+            runInShell: false,
+            onStart: any(named: 'onStart'),
+          ),
+        ).called(1);
+      });
+
+      test('bakes appId via SHOREBIRD_APP_ID', () async {
+        await runWithOverrides(
+          () => builder.buildIosFramework(appId: 'internal-app-id'),
+        );
+
+        verify(
+          () => shorebirdProcess.stream(
+            'flutter',
+            ['build', 'ios-framework', '--no-debug', '--no-profile'],
+            environment: {'SHOREBIRD_APP_ID': 'internal-app-id'},
             runInShell: false,
             onStart: any(named: 'onStart'),
           ),
