@@ -201,6 +201,7 @@ void main() {
       registerFallbackValue(FileSetDiff.empty());
       registerFallbackValue(release);
       registerFallbackValue(FakeReleaseArtifact());
+      registerFallbackValue(<Arch>[]);
       registerFallbackValue(ReleasePlatform.android);
       registerFallbackValue(Uri.parse('https://example.com'));
     });
@@ -358,6 +359,13 @@ void main() {
           rolloutSchedule: any(named: 'rolloutSchedule'),
         ),
       ).thenAnswer((_) async => const CreatePatchResponse(id: 3, number: 2));
+      when(
+        () => patcher.uploadSymbolArtifacts(
+          appId: any(named: 'appId'),
+          patchId: any(named: 'patchId'),
+          architectures: any(named: 'architectures'),
+        ),
+      ).thenAnswer((_) async {});
 
       when(
         () => codePushClientWrapper.getReleaseArtifacts(
@@ -2578,6 +2586,60 @@ A patch cannot change the Flutter version a release was built with. To fix this,
             });
           },
         );
+
+        group('crash reporting symbols', () {
+          test('skips symbol upload when crash reporting is off', () async {
+            await runWithOverrides(() => command.createPatch([patcher]));
+
+            verify(() => patcher.crashReportingEnabled = false).called(1);
+            verifyNever(
+              () => patcher.uploadSymbolArtifacts(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                architectures: any(named: 'architectures'),
+              ),
+            );
+          });
+
+          test(
+            'uploads symbol artifacts for built architectures once the patch '
+            'is published, when opted in',
+            () async {
+              when(
+                () => codePushClientWrapper.getApp(appId: any(named: 'appId')),
+              ).thenAnswer(
+                (_) async => AppMetadata(
+                  appId: appId,
+                  displayName: appDisplayName,
+                  crashReportingEnabled: true,
+                  createdAt: DateTime(2023),
+                  updatedAt: DateTime(2023),
+                ),
+              );
+
+              await runWithOverrides(() => command.createPatch([patcher]));
+
+              verify(() => patcher.crashReportingEnabled = true).called(1);
+              verifyInOrder([
+                () => codePushClientWrapper.publishPatch(
+                  appId: any(named: 'appId'),
+                  releaseId: any(named: 'releaseId'),
+                  track: any(named: 'track'),
+                  patchArtifactBundles: any(named: 'patchArtifactBundles'),
+                  sidecars: any(named: 'sidecars'),
+                  metadata: any(named: 'metadata'),
+                  rolloutPercentage: any(named: 'rolloutPercentage'),
+                  rolloutSchedule: any(named: 'rolloutSchedule'),
+                ),
+                () => patcher.uploadSymbolArtifacts(
+                  appId: appId,
+                  patchId: 3,
+                  architectures: patchArtifactBundles.keys,
+                ),
+              ]);
+            },
+          );
+        });
 
         group('effective build-configuration compatibility', () {
           /// Makes the RELEASE's supplement record the effective config of a

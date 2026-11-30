@@ -50,6 +50,7 @@ import 'package:shorebird_cli/src/shorebird_flutter.dart';
 import 'package:shorebird_cli/src/shorebird_process.dart';
 import 'package:shorebird_cli/src/shorebird_validator.dart';
 import 'package:shorebird_cli/src/shorebird_version.dart';
+import 'package:shorebird_cli/src/symbols/symbol_extractor.dart';
 import 'package:shorebird_cli/src/toolchain_coherence.dart';
 
 /// Every ref `shorebird` registers, with [commandStartedAt] fixing the build
@@ -122,6 +123,7 @@ Set<ScopedRef<dynamic>> shorebirdScope({
   runtimeEndpointRef,
   toolchainCoherenceRef,
   shorebirdVersionRef,
+  symbolExtractorRef,
   windowsRef,
   xcodeBuildRef,
 };

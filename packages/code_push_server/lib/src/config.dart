@@ -44,6 +44,7 @@ class Config {
     required this.storageBackend,
     required this.dataDir,
     required this.maxUploadBytes,
+    this.maxSymbolsBytes = 268435456,
     required this.logFormat,
     required this.dbSslMode,
     required this.loginEmail,
@@ -104,6 +105,8 @@ class Config {
       dataDir: env['DATA_DIR'] ?? './data',
       // 512 MiB default; rejects larger artifact uploads with 413.
       maxUploadBytes: int.parse(env['MAX_UPLOAD_BYTES'] ?? '536870912'),
+      // 256 MiB default; a debug-symbols (SBSY) upload over it is refused 413.
+      maxSymbolsBytes: _symbolsLimit(env['MAX_SYMBOLS_BYTES']),
       // Request/error log format: 'text' (human-readable, default) or 'json'
       // (one structured object per line, for log aggregators).
       logFormat: env['LOG_FORMAT'] == 'json' ? 'json' : 'text',
@@ -508,6 +511,9 @@ class Config {
   /// Max artifact upload size in bytes; larger uploads are rejected with 413.
   final int maxUploadBytes;
 
+  /// Max debug-symbols upload size in bytes; larger ones are refused with 413.
+  final int maxSymbolsBytes;
+
   /// Request/error log format: `text` (human-readable, default) or `json`
   /// (one structured object per line, for aggregators like Loki/ELK).
   final String logFormat;
@@ -606,4 +612,19 @@ class Config {
         .where((s) => s.isNotEmpty)
         .toSet();
   }
+}
+
+/// Parses `MAX_SYMBOLS_BYTES`: a positive byte count up to 8 GiB, default
+/// 256 MiB. Anything else is a named startup error, not a silent 0 (which
+/// would refuse every upload) or a limit no store could meet.
+int _symbolsLimit(String? raw) {
+  if (raw == null) return 268435456;
+  final v = int.tryParse(raw);
+  if (v == null || v < 1 || v > 8589934592) {
+    throw FormatException(
+      'MAX_SYMBOLS_BYTES must be a byte count from 1 to 8589934592 '
+      '(8 GiB), got "$raw"',
+    );
+  }
+  return v;
 }

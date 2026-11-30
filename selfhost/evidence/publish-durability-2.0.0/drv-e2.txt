@@ -1,0 +1,11 @@
+{'apps': 1, 'channel': 1, 'created_releases': 80, 'created_patches': 66, 'releases': 66, 'patches': 65, 'promotes': 65, 'errors': 15}
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
+['upload_rel', 409, '']
