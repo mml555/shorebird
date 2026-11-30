@@ -16,6 +16,7 @@ import 'package:shorebird_cli/src/api_error_exit.dart';
 import 'package:shorebird_cli/src/archive_analysis/archive_analysis.dart';
 import 'package:shorebird_cli/src/artifact_builder/artifact_builder.dart';
 import 'package:shorebird_cli/src/artifact_builder/build_trace_session.dart';
+import 'package:shorebird_cli/src/artifact_builder/build_trace_summary.dart';
 import 'package:shorebird_cli/src/artifact_builder/shorebird_tracer.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
 import 'package:shorebird_cli/src/build_flags.dart';
@@ -967,6 +968,131 @@ void main() {
           expect(run.reason, equals(BuildRunFailureReason.buildFailed));
           expect(run.patchId, isNull);
         }
+      });
+
+      test(
+        "refreshes every platform's trace summary after the upload",
+        () async {
+          var writes = 0;
+          when(
+            () => artifactBuilder.prepareBuildTrace(
+              platform: any(named: 'platform'),
+            ),
+          ).thenAnswer((invocation) async {
+            buildTraceSession.platform =
+                invocation.namedArguments[#platform] as String;
+          });
+          when(artifactBuilder.writeBuildTraceSummary).thenAnswer((_) {
+            writes++;
+            buildTraceSession.summary = BuildTraceSummary.fromEvents(
+              const [],
+              platform: '${buildTraceSession.platform}-$writes',
+            );
+          });
+
+          await runWithOverrides(command.run);
+
+          final runs = verify(
+            () => codePushClient.createBuildRun(
+              appId: appId,
+              request: captureAny(named: 'request'),
+            ),
+          ).captured.cast<CreateBuildRunRequest>();
+          for (final run in runs) {
+            final platforms = CreatePatchMetadata.fromJson(
+              run.metadata!,
+            ).platforms;
+            // Two writes while building (android, ios), then one per platform
+            // once the upload is done.
+            expect(
+              platforms[ReleasePlatform.android]!
+                  .buildTraceSummary!['platform'],
+              equals('android-3'),
+            );
+            expect(
+              platforms[ReleasePlatform.ios]!.buildTraceSummary!['platform'],
+              equals('ios-4'),
+            );
+          }
+        },
+      );
+
+      group('refreshing trace summaries after the upload', () {
+        late int writes;
+
+        void stubWrites(void Function(int write, String? platform) onWrite) {
+          writes = 0;
+          when(
+            () => artifactBuilder.prepareBuildTrace(
+              platform: any(named: 'platform'),
+            ),
+          ).thenAnswer((invocation) async {
+            buildTraceSession.platform =
+                invocation.namedArguments[#platform] as String;
+          });
+          when(artifactBuilder.writeBuildTraceSummary).thenAnswer((_) {
+            writes++;
+            onWrite(writes, buildTraceSession.platform);
+          });
+        }
+
+        void setSummary(String? platform, int write) {
+          buildTraceSession.summary = BuildTraceSummary.fromEvents(
+            const [],
+            platform: '$platform-$write',
+          );
+        }
+
+        Map<ReleasePlatform, CreatePatchPlatformMetadata> sentPlatforms() {
+          final runs = verify(
+            () => codePushClient.createBuildRun(
+              appId: appId,
+              request: captureAny(named: 'request'),
+            ),
+          ).captured.cast<CreateBuildRunRequest>();
+          return CreatePatchMetadata.fromJson(runs.first.metadata!).platforms;
+        }
+
+        test('a failed write does not fail the command and the rest '
+            'still refresh', () async {
+          stubWrites((write, platform) {
+            if (write == 3) throw Exception('disk full');
+            setSummary(platform, write);
+          });
+
+          await runWithOverrides(command.run);
+
+          final platforms = sentPlatforms();
+          // Android's refresh failed: it keeps the summary from the build.
+          expect(
+            platforms[ReleasePlatform.android]!.buildTraceSummary!['platform'],
+            equals('android-1'),
+          );
+          expect(
+            platforms[ReleasePlatform.ios]!.buildTraceSummary!['platform'],
+            equals('ios-4'),
+          );
+        });
+
+        test('a write that sets no summary leaves out the previous '
+            'platform summary', () async {
+          stubWrites((write, platform) {
+            if (write == 4) return;
+            setSummary(platform, write);
+          });
+
+          await runWithOverrides(command.run);
+
+          final platforms = sentPlatforms();
+          expect(
+            platforms[ReleasePlatform.android]!.buildTraceSummary!['platform'],
+            equals('android-3'),
+          );
+          expect(
+            platforms[ReleasePlatform.ios]!.buildTraceSummary!['platform'],
+            equals('ios-2'),
+          );
+        });
       });
 
       test('records every platform with the one patch they publish', () async {
@@ -3460,6 +3586,61 @@ A patch cannot change the Flutter version a release was built with. To fix this,
                 ).captured.single
                 as Map<String, dynamic>;
         expect(run.metadata, equals(published));
+      });
+
+      test('writes the build trace summary again after the upload', () async {
+        await runWithOverrides(command.run);
+
+        verifyInOrder([
+          artifactBuilder.writeBuildTraceSummary,
+          () => codePushClientWrapper.publishPatch(
+            appId: any(named: 'appId'),
+            releaseId: any(named: 'releaseId'),
+            metadata: any(named: 'metadata'),
+            track: any(named: 'track'),
+            patchArtifactBundles: any(named: 'patchArtifactBundles'),
+            sidecars: any(named: 'sidecars'),
+            rolloutPercentage: any(named: 'rolloutPercentage'),
+          ),
+          artifactBuilder.writeBuildTraceSummary,
+          () => codePushClient.createBuildRun(
+            appId: any(named: 'appId'),
+            request: any(named: 'request'),
+          ),
+        ]);
+      });
+
+      test('records the summary that counts the upload', () async {
+        final summaries = ['before upload', 'after upload'];
+        when(artifactBuilder.writeBuildTraceSummary).thenAnswer((_) {
+          buildTraceSession.summary = BuildTraceSummary.fromEvents(
+            const [],
+            platform: summaries.removeAt(0),
+          );
+        });
+
+        await runWithOverrides(command.run);
+
+        final sentMetadata =
+            verify(
+                  () => codePushClientWrapper.publishPatch(
+                    appId: any(named: 'appId'),
+                    releaseId: any(named: 'releaseId'),
+                    track: any(named: 'track'),
+                    patchArtifactBundles: any(named: 'patchArtifactBundles'),
+                    sidecars: any(named: 'sidecars'),
+                    metadata: captureAny(named: 'metadata'),
+                    rolloutPercentage: any(named: 'rolloutPercentage'),
+                  ),
+                ).captured.single
+                as Json;
+        final sent = CreatePatchMetadata.fromJson(sentMetadata);
+        expect(
+          sent.platforms[releasePlatform]!.buildTraceSummary!['platform'],
+          equals('before upload'),
+        );
+        final run = platformMetadata(sentRun());
+        expect(run.buildTraceSummary!['platform'], equals('after upload'));
       });
 
       test('records a link percentage below the minimum', () async {

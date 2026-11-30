@@ -213,7 +213,7 @@ To target the latest release (e.g. the release that was most recently updated) u
       )
       ..addFlag(
         'codesign',
-        help: 'Codesign the app bundle or XCFrameworks (iOS and macOS only).',
+        help: 'Codesign the app bundle or XCFrameworks (iOS only).',
         defaultsTo: true,
       )
       ..addFlag(
@@ -635,6 +635,15 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
   /// What the diff check found, per platform, once it has run.
   final _diffStatuses = <ReleasePlatform, DiffStatus>{};
 
+  /// Each platform's build-trace session fields, as `prepareBuildTrace` left
+  /// them, so the summaries can be written again once the single upload is
+  /// done (the session itself holds only the last platform's).
+  final _traceSessions =
+      <
+        ReleasePlatform,
+        ({File? traceFile, String? platform, DateTime windowStartedAt})
+      >{};
+
   /// [shorebirdEnv] with the Flutter of the release being patched, once it
   /// is known.
   ShorebirdEnv? _releaseShorebirdEnv;
@@ -669,6 +678,7 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
   Future<List<PublishedPatch>> _recordPatchRun(List<Patcher> patchers) {
     _inferredReleaseVersion = false;
     _diffStatuses.clear();
+    _traceSessions.clear();
     _releaseShorebirdEnv = null;
     // Every record is started here, before any platform builds, and each
     // covers the whole invocation, so the later ones share the first one's
@@ -1613,6 +1623,44 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
       }
     }
 
+    // Write each platform's summary again now the upload is done, so build
+    // history's timing counts it, as a release's does (see finalizeRelease).
+    // The session holds the last platform's trace, so each platform's is put
+    // back in turn.
+    final refreshed = <ReleasePlatform, CreatePatchPlatformMetadata>{};
+    for (final patcher in patchers) {
+      final releasePlatform = patcher.releaseType.releasePlatform;
+      final saved = _traceSessions[releasePlatform];
+      if (saved != null) {
+        buildTraceSession
+          ..traceFile = saved.traceFile
+          ..platform = saved.platform
+          ..windowStartedAt = saved.windowStartedAt;
+      }
+      // Cleared first so a write that returns early leaves nothing behind to
+      // be mistaken for this platform's (the one from before the upload
+      // stays). Best effort: the patch is already published, so a failure
+      // here is logged and the remaining platforms still refresh.
+      buildTraceSession.summary = null;
+      try {
+        artifactBuilder.writeBuildTraceSummary();
+      } on Exception catch (error) {
+        logger.detail(
+          'Could not refresh the ${releasePlatform.name} build trace '
+          'summary: $error',
+        );
+      }
+      refreshed[releasePlatform] = platformMetadata[releasePlatform]!.copyWith(
+        buildTraceSummary: buildTraceSession.summary?.toJson(),
+      );
+    }
+    final finalMetadata = metadata.copyWith(
+      platforms: {...platformMetadata, ...refreshed},
+    );
+    for (final run in _buildRuns) {
+      run.metadata = finalMetadata.toJson();
+    }
+
     return [
       for (final patcher in patchers)
         PublishedPatch(
@@ -1701,6 +1749,11 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
     // a no-op on older Flutter pins. Called once per platform; the summary
     // is finalized below, after this platform's link step.
     await artifactBuilder.prepareBuildTrace(platform: releasePlatform.name);
+    _traceSessions[releasePlatform] = (
+      traceFile: buildTraceSession.traceFile,
+      platform: buildTraceSession.platform,
+      windowStartedAt: buildTraceSession.windowStartedAt,
+    );
 
     // Always build here, even if the app was built to guess the release
     // version: that build used the current Flutter and none of the release's
