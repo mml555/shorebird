@@ -135,6 +135,47 @@ abstract class MBase { Future<int> inst() async => 1; }
 mixin MixSuper on MBase {
   Future<void> viaMixSuper() async { await super.inst(); }
 }
+Future<void> cbWhenComplete(Future<int> f, Ticker t) async {
+  await f.whenComplete(() => t);
+}
+void cbCatchError(Future<int> f, Ticker t) { f.catchError((e) => t); }
+void cbTimeout(Future<int> f, Ticker t) {
+  f.timeout(Duration.zero, onTimeout: () => t);
+}
+void cbTimeoutPlain(Future<int> f) { f.timeout(Duration.zero); }
+void cbDelayed(Ticker t) { Future.delayed(Duration.zero, () => t); }
+void cbDelayedInt() { Future.delayed(Duration.zero, () => 1); }
+void cbMicrotask(Ticker t) { Future.microtask(() => t); }
+void cbSync(Ticker t) { Future.sync(() => t); }
+void cbUnnamed(Ticker t) { Future(() => t); }
+void cbForEach(Ticker t) { Future.forEach<int>([1], (i) => t); }
+void cbDoWhile(FutureOr<bool> b) { Future.doWhile(() => b); }
+void cbAsyncMap(Stream<int> s, Ticker t) { s.asyncMap((i) => t); }
+void cbAsyncMapInt(Stream<int> s) { s.asyncMap((i) => i + 1); }
+void cbAsyncClosure(Future<int> f) { f.whenComplete(() async {}); }
+void cbDynamic(Future<int> f, dynamic d) { f.catchError((e) => d); }
+void cbVoid(Future<int> f, void Function() g) { f.whenComplete(g); }
+void cbFutureOr(Future<int> f, FutureOr<int> o) { f.catchError((e) => o); }
+void cbTearOff(Future<int> f, Ticker Function() g) { f.whenComplete(g); }
+void cbFunction(Future<int> f, Function g) { f.whenComplete(g as dynamic Function()); }
+void cbFunctionDyn(Future<int> f, Function g) { f.whenComplete((g as dynamic)); }
+void cbObjectTyped(Ticker t, Object o) { t.whenComplete(o as dynamic); }
+Future<int> fetchB() async => 1;
+void b1(Ticker t) { fetchB().onError<Object>((e, s) => t); }
+void b1Int() { fetchB().onError<Object>((e, s) => 1); }
+void b1Tear(Ticker t) { final f = fetchB().onError<Object>; f((e, s) => t); }
+void b2WhenComplete(Ticker t) { final w = fetchB().whenComplete; w(() => t); }
+void b2Delayed(Ticker t) { final g = Future.delayed; g(Duration.zero, () => t); }
+void b2Microtask(Ticker t) { final m = Future.microtask; m(() => t); }
+void b2AsyncMap(Stream<int> s, Ticker t) { final a = s.asyncMap; a((i) => t); }
+void b2Ctor(Ticker t) { final c = Future.new; c(() => t); }
+void b2Then(Ticker t) { final c = fetchB().then<int>; c((_) => 1); }
+void noTearOff() { final c = fetchB; c(); }
+void cbOnTicker(Ticker t, Ticker u) { t.whenComplete(() => u); }
+void cbThen(Future<int> f, Ticker t) { f.then((_) => t); }
+void cbThenInt(Future<int> f) { f.then((v) => v + 1); }
+void cbThenAsync(Future<int> f) { f.then((_) async => 1); }
+void cbNotAFuture(List<int> l) { l.map((i) => i + 1); }
 void main() {}
 ''';
 
@@ -218,7 +259,7 @@ void main() {
     final core = CoreTypes(c);
     final env = TypeEnvironment(core, ClassHierarchy(c, core));
 
-    check(analysisVersion == 25, 'analysis version is 25');
+    check(analysisVersion == 26, 'analysis version is 26');
 
     List<Map<String, Object?>> then(String n) =>
         _then(c, env, n, world: FutureWorld(env));
@@ -305,7 +346,47 @@ void main() {
     check(unnarrowed('ignPlain'), 'Future<int>.ignore() is unnarrowed');
     check(exactly('onErr', {'Ticker'}), 'Future.onError() names the receiver');
     check(exactly('tearIgn', {'Ticker'}), 'a tear-off of ignore names it');
-    check(exactly('tearErr', {'Ticker'}), 'a tear-off of onError names it');
+    check(
+      then('tearErr').length == 2 &&
+          then('tearErr').any((e) => e['receiverClass'] == 'Ticker') &&
+          then('tearErr').any((e) => !e.containsKey('receiverClass')),
+      'a tear-off of onError names it and adds the unnarrowed entry',
+    );
+    // B1: the handler of Future.onError is a callback; the receiver is a
+    // provable _Future, so only the handler's result can name Ticker.
+    check(
+      then('b1').any((e) => e['receiverClass'] == 'Ticker') &&
+          then('b1').any((e) => e['receiverClass'] == '_Future'),
+      'onError handler returning a Ticker names it',
+    );
+    check(
+      then('b1Int').length == 1 &&
+          then('b1Int').single['receiverClass'] == '_Future',
+      'onError handler returning an int adds nothing',
+    );
+    check(
+      then('b1Tear').any((e) => !e.containsKey('receiverClass')),
+      'a tear-off of onError reports unnarrowed for its later handler',
+    );
+    // B2: a tear-off of a chain member reports unnarrowed.
+    for (final n in [
+      'b2WhenComplete',
+      'b2Delayed',
+      'b2Microtask',
+      'b2AsyncMap',
+      'b2Ctor',
+      'b2Then',
+    ]) {
+      check(
+        then(n).any((e) => !e.containsKey('receiverClass')),
+        'a tear-off of a chain member is unnarrowed ($n)',
+      );
+    }
+    check(nothing('noTearOff'), 'a tear-off of a plain function: nothing');
+    check(
+      then('cbObjectTyped').any((e) => !e.containsKey('receiverClass')),
+      'a dynamic callback on a Future subtype is unnarrowed',
+    );
     // Requires exactly one `then` entry, so a function with an unrelated
     // `.then` would fail here.
     bool futureImpl(String n) =>
@@ -330,21 +411,27 @@ void main() {
       unnarrowed('awaitUnnamedCtor'),
       'await Future(computation) is unnarrowed',
     );
+    // The await is unnarrowed, and (since 26) the callback's `Ticker` result
+    // is its own entry.
+    bool awaitAndTicker(String n) =>
+        then(n).length == 2 &&
+        then(n).any((e) => !e.containsKey('receiverClass')) &&
+        then(n).any((e) => e['receiverClass'] == 'Ticker');
     check(
-      unnarrowed('awaitDelayedTicker'),
-      'await Future.delayed(d, () => ticker) is unnarrowed',
+      awaitAndTicker('awaitDelayedTicker'),
+      'await Future.delayed(d, () => ticker): unnarrowed await and Ticker',
     );
     check(
-      unnarrowed('awaitMicrotaskTicker'),
-      'await Future.microtask(() => ticker) is unnarrowed',
+      awaitAndTicker('awaitMicrotaskTicker'),
+      'await Future.microtask(() => ticker): unnarrowed await and Ticker',
     );
     check(
       unnarrowed('explicitThen'),
       'an explicit .then on an async call never carries a receiver',
     );
     check(
-      unnarrowed('awaitSyncTicker'),
-      'await Future.sync(() => ticker) is not a _Future: unnarrowed',
+      awaitAndTicker('awaitSyncTicker'),
+      'await Future.sync(() => ticker) is not a _Future: unnarrowed, and Ticker',
     );
     check(
       unnarrowed('viaMixSuper'),
@@ -388,6 +475,60 @@ void main() {
           !_then(c, env, 'iface').single.containsKey('receiverClass'),
       'no world: an interface is not narrowed',
     );
+
+    // Analysis 26: the result of a callback is chained with `then`.
+    check(
+      then('cbWhenComplete').length == 2 &&
+          then('cbWhenComplete').any((e) => e['receiverClass'] == 'Ticker') &&
+          then('cbWhenComplete').any((e) => !e.containsKey('receiverClass')),
+      'whenComplete(() => ticker) names Ticker (and the await is unnarrowed)',
+    );
+    check(exactly('cbCatchError', {'Ticker'}), 'catchError(() => ticker)');
+    check(exactly('cbTimeout', {'Ticker'}), 'timeout(onTimeout: () => ticker)');
+    check(nothing('cbTimeoutPlain'), 'timeout with no callback: nothing');
+    check(exactly('cbDelayed', {'Ticker'}), 'Future.delayed computation');
+    check(nothing('cbDelayedInt'), 'Future.delayed computation of an int');
+    check(exactly('cbMicrotask', {'Ticker'}), 'Future.microtask computation');
+    check(exactly('cbSync', {'Ticker'}), 'Future.sync computation');
+    check(exactly('cbUnnamed', {'Ticker'}), 'Future(computation)');
+    check(exactly('cbForEach', {'Ticker'}), 'Future.forEach callback');
+    check(unnarrowed('cbDoWhile'), 'Future.doWhile callback of FutureOr<bool>');
+    check(exactly('cbAsyncMap', {'Ticker'}), 'Stream.asyncMap callback');
+    check(nothing('cbAsyncMapInt'), 'Stream.asyncMap callback of an int');
+    check(
+      futureImpl('cbAsyncClosure'),
+      'an async closure returns a _Future, which is chained without then',
+    );
+    check(unnarrowed('cbDynamic'), 'a callback returning dynamic: unnarrowed');
+    check(unnarrowed('cbVoid'), 'a void callback is unnarrowed');
+    check(unnarrowed('cbFutureOr'), 'a callback returning FutureOr');
+    check(exactly('cbTearOff', {'Ticker'}), 'a tear-off or variable callback');
+    check(
+      unnarrowed('cbFunctionDyn'),
+      'a dynamic callback value is unnarrowed',
+    );
+    check(
+      unnarrowed('cbFunction'),
+      'a callback cast from Function is unnarrowed',
+    );
+    check(
+      exactly('cbOnTicker', {'Ticker'}),
+      'whenComplete on a Future subtype',
+    );
+    check(
+      then('cbThen').any((e) => e['receiverClass'] == 'Ticker'),
+      'then((_) => ticker) names Ticker',
+    );
+    check(
+      then('cbThenInt').length == 1 &&
+          !then('cbThenInt').single.containsKey('receiverClass'),
+      'then((v) => int): only the explicit then, no callback entry',
+    );
+    check(
+      then('cbThenAsync').any((e) => e['receiverClass'] == '_Future'),
+      'then((_) async => 1) names _Future',
+    );
+    check(nothing('cbNotAFuture'), 'Iterable.map is not a chain');
 
     // The release's classes count: `Gone` is only in the base.
     final base = _compile(host, dir, 'base', _baseSource);
