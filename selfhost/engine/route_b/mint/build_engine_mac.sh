@@ -58,6 +58,11 @@ for sh in sys.argv[2:]:
             print("|".join([sh, "gn_ninja", s["out_dir"], " ".join(gn), " ".join(s["ninja_targets"])]))
         elif s["type"] == "shell":
             print("|".join([sh, "shell", "", "", s.get("script") or s["command"]]))
+        elif s["type"] not in ("clang_tidy", "verify_exported"):
+            # Upstream's builder format ("builder" steps, out/ci/ dirs) is not read here.
+            sys.exit(f"shard {sh}: step type {s['type']!r} is not gn_ninja or shell; macos.json must use the gn_ninja format")
+    if not any(s["type"] == "gn_ninja" for s in spec[sh]["steps"]):
+        sys.exit(f"shard {sh}: no gn_ninja steps")
 PY
 }
 # Compose steps whose required shards all ran: name|script|args (paths under out/)|dst
@@ -74,6 +79,8 @@ PY
 }
 say "tree $T at $(git -C "$T" log --oneline -1)"
 say "dart $dart_have; $(free_gb "$HOME") GB free; shards: ${SHARDS[*]}; stage $S"
+# This call is the one that stops on a shard plan() refuses (pipefail); the build loop's
+# `done < <(plan)` below ignores plan's status, so keep this call ahead of it.
 plan | sed 's/^/    step /'
 compose | sed 's/^/    compose /'
 [[ $RUN == 1 ]] || { echo "PLAN ONLY. Add --run to build."; exit 0; }
