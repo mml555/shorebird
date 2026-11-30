@@ -42,7 +42,7 @@ docker run -d --name code-push \
   -e TRUSTED_PROXIES=172.17.0.1 \
   -p 127.0.0.1:8080:8080 \
   -v code_push_data:/data \
-  ghcr.io/mml555/code-push-server:2.0.0
+  ghcr.io/mml555/code-push-server:2.1.0
 ```
 
 `TRUSTED_PROXIES` must be **your proxy's address as the container sees it**, not
@@ -77,8 +77,12 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   `.github/workflows/release_code_push_server.yaml` from the release tag and
   what the compose files reference.
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.0.0
+  docker pull ghcr.io/mml555/code-push-server:2.1.0
   ```
+  Upgrading from 2.0.0: back up the database first. 2.1.0 runs migrations 23–25,
+  which can't be undone, and a 2.0.0 replica restarted after them refuses to
+  boot, so upgrade every replica. See the 2.1.0 section of
+  `packages/code_push_server/CHANGELOG.md`.
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which
   names one server version at a time.
@@ -87,9 +91,9 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   uncomment the `build:` block above it).
 - **Mirror into your own registry** (air-gapped, or policy requires it):
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.0.0
-  docker tag  ghcr.io/mml555/code-push-server:2.0.0 registry.yourco.com/code-push-server:2.0.0
-  docker push registry.yourco.com/code-push-server:2.0.0
+  docker pull ghcr.io/mml555/code-push-server:2.1.0
+  docker tag  ghcr.io/mml555/code-push-server:2.1.0 registry.yourco.com/code-push-server:2.1.0
+  docker push registry.yourco.com/code-push-server:2.1.0
   ```
 
 ## Full environment variable contract
