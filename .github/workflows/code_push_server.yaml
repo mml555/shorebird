@@ -120,10 +120,15 @@ jobs:
           export PORT
           DATA_DIR="$RUNNER_TEMP/cps-ci" "$RUNNER_TEMP/server" &
           SV=$!
-          for _ in $(seq 1 40); do
-            curl -sf "http://localhost:$PORT/readyz" | grep -q '"db":true' && break
+          # Migrations on a loaded runner can take a while, so wait up to 120 s,
+          # and fail here rather than let the smoke test hit a closed port.
+          ready=""
+          for _ in $(seq 1 240); do
+            if curl -sf "http://localhost:$PORT/readyz" | grep -q '"db":true'; then ready=1; break; fi
+            kill -0 $SV 2>/dev/null || { echo "::error::code_push_server exited before it was ready"; exit 1; }
             sleep 0.5
           done
+          [ -n "$ready" ] || { echo "::error::code_push_server was not ready after 120 s"; kill $SV; exit 1; }
           BASE="http://localhost:$PORT" KEY="$API_KEY" ./tool/smoke_test.sh
           kill $SV || true
 
@@ -235,10 +240,15 @@ jobs:
           export PORT
           DATA_DIR="$RUNNER_TEMP/cps-pg" "$RUNNER_TEMP/server" &
           SV=$!
-          for _ in $(seq 1 40); do
-            curl -sf "http://localhost:$PORT/readyz" | grep -q '"db":true' && break
+          # Migrations on a loaded runner can take a while, so wait up to 120 s,
+          # and fail here rather than let the smoke test hit a closed port.
+          ready=""
+          for _ in $(seq 1 240); do
+            if curl -sf "http://localhost:$PORT/readyz" | grep -q '"db":true'; then ready=1; break; fi
+            kill -0 $SV 2>/dev/null || { echo "::error::code_push_server exited before it was ready"; exit 1; }
             sleep 0.5
           done
+          [ -n "$ready" ] || { echo "::error::code_push_server was not ready after 120 s"; kill $SV; exit 1; }
           BASE="http://localhost:$PORT" KEY="$API_KEY" ./tool/smoke_test.sh
           # Exercise the Postgres date SQL (date_trunc / dow / hour) that the
           # smoke doesn't: seed one device event, then hit the analytics
