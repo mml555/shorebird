@@ -9,13 +9,19 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## 2.1.0 — 2026-11-30
 
 Serves the upstream 1.6.149 CLI's app archiving, debug-symbol uploads and
-per-platform rollback, rollout and promote. Three schema migrations (23, 24 and
-25) run on first boot and cannot be undone except by restoring a backup, so
-take one before upgrading. In a rolling upgrade, finish every replica before
-archiving an app or sending `platforms`: a 2.0.0 replica knows neither and keeps
-serving as before. No configuration change is needed. One answer changes for an older CLI: a promote without `platforms` to a
-channel the patch is not live on is now a 409 while another channel has that
-patch rolled back (see Changed).
+per-platform rollback, rollout and promote. No configuration change is needed.
+
+Three schema migrations (23, 24 and 25) run when the first 2.1.0 replica boots,
+and cannot be undone except by restoring a backup, so take one before
+upgrading. From then on a 2.0.0 replica refuses to start (the schema is newer
+than it knows), so a restarted replica must run 2.1.0. Replicas still running
+2.0.0 keep serving, but know none of the new features: finish upgrading every
+replica before archiving an app, uploading symbols (an upload's `PUT` that
+reaches a 2.0.0 replica is a 404) or sending `platforms`.
+
+One answer changes for an older CLI: a promote without `platforms` to a channel
+the patch is not live on is now a 409 while another channel has that patch
+rolled back (see Changed).
 
 ### Added
 
@@ -42,6 +48,7 @@ patch rolled back (see Changed).
 
 ### Fixed
 
+- On boot against a database that has no user 1 but already has a user with the seed email (`owner@self-host.local`), the server now stops with an error naming that email. 2.0.0 skipped the seed silently.
 - Replicas started together against an empty Postgres database no longer crash on boot. Migrations were already serialized, but the default org and owner seeded after them were not, so all but one replica died on a duplicate key in `users` and had to be restarted. CI's concurrent-migration test (`migration_lock_pg_test.dart`) would have caught this, but it never ran: a tag-level `skip:` in `dart_test.yaml` skipped it even with `INTEGRATION=1`, and the step reported success. The tag no longer skips, and the step fails if the test is skipped.
 
 ## 2.0.0 — 2026-11-19
