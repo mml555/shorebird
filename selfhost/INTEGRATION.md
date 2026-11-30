@@ -133,6 +133,7 @@ Read by `lib/src/config.dart`. Everything has a default; set only what you need.
 | `TRUSTED_PROXIES` | `127.0.0.1,::1` | proxies whose `X-Forwarded-For` is believed (IPs, IPv4 CIDR, or `*`). Wrong value = no effective IP limit, or the whole fleet in one bucket |
 | `RATE_LIMIT_BACKEND` | `memory` | `postgres` for a shared window across replicas |
 | `UPLOAD_METHOD` | `multipart` | `resumable` for GCS-style chunked uploads |
+| `MAX_SYMBOLS_BYTES` | `268435456` (256 MiB) | the `413` ceiling on one debug-symbols (SBSY) upload, checked when the CLI registers it, and the upload body is capped at the registered size. 1 to 8589934592, else the server refuses to start |
 | `MAX_UPLOAD_BYTES` | `536870912` (512 MiB) | the `413` ceiling on artifact uploads. Added 2026-08-13 — it was missing from a table titled "full", and an operator whose release artifact exceeds it sees a 413 with nothing in this document to explain it |
 | `DB_SSL_MODE` | `disable` | Postgres TLS mode. **Validated at boot against an exact list — an unrecognised spelling refuses to start**, so this is not a free-text field. Added 2026-08-13 for that reason: a boot-fail an operator cannot predict from the docs is the worst kind of missing row |
 

@@ -1,8 +1,10 @@
 import 'package:platform/platform.dart';
 import 'package:shorebird_cli/src/commands/build_preconditions.dart';
+import 'package:shorebird_cli/src/commands/patch/apple_patcher_mixin.dart';
 import 'package:shorebird_cli/src/commands/release/releaser.dart';
 import 'package:shorebird_cli/src/executables/xcodebuild.dart';
 import 'package:shorebird_cli/src/metadata/metadata.dart';
+import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/shorebird_artifacts.dart';
 import 'package:shorebird_cli/src/validators/validators.dart';
 
@@ -21,6 +23,11 @@ mixin AppleReleaserMixin on Releaser {
   @override
   ShorebirdArtifact? get ddGenSnapshotArtifact =>
       ShorebirdArtifact.genSnapshotIos;
+
+  @override
+  Map<Arch, String> get debugInfoFileNames => const {
+    Arch.arm64: ApplePatcherMixin.splitDebugInfoFileName,
+  };
 
   @override
   Future<void> assertPreconditions() => assertBuildPreconditions(

@@ -254,6 +254,34 @@ void main() {
     });
   });
 
+  group('MAX_SYMBOLS_BYTES', () {
+    test('defaults to 256 MiB', () {
+      expect(Config.fromEnv({}).maxSymbolsBytes, 268435456);
+    });
+
+    test('takes a byte count', () {
+      expect(
+        Config.fromEnv({'MAX_SYMBOLS_BYTES': '1024'}).maxSymbolsBytes,
+        1024,
+      );
+    });
+
+    for (final bad in ['0', '-1', 'lots', '', '8589934593']) {
+      test('refuses "$bad" with a named error', () {
+        expect(
+          () => Config.fromEnv({'MAX_SYMBOLS_BYTES': bad}),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('MAX_SYMBOLS_BYTES'),
+            ),
+          ),
+        );
+      });
+    }
+  });
+
   test('build history retention is opt-in', () {
     expect(Config.fromEnv({}).buildRunRetentionDays, 0);
     expect(

@@ -1120,6 +1120,8 @@ words:
   - resends # "server resends the same patch on rollforward"
   - rollforward # POST /.../patches/<id>/rollforward — un-rolls-back a patch
   - rollouts # percentage rollouts of a patch on its track
+  - SBSY # magic of Shorebird's own symbol index format
+  - sbsymbols # the SBSY v1 symbol index a release uploads
   - spawnee
   - Retryable
   - RSAPKCS
@@ -1152,6 +1154,7 @@ words:
   - symbolicatable
   - symbolicating
   - symbolication
+  - symbolicator
   - symbolizer
   - syskeys # From adb.dart
   - subosito # From .github dir, doesn't show up in "**" check?

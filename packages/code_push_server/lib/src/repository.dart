@@ -165,6 +165,49 @@ class RollbackOutcome {
       activeChannelIds.isNotEmpty || markedChannelIds.isNotEmpty;
 }
 
+/// One debug-symbols (SBSY) upload: see migration 24.
+class SymbolsRow {
+  const SymbolsRow({
+    required this.id,
+    required this.token,
+    required this.ownerKind,
+    required this.ownerId,
+    required this.platform,
+    required this.arch,
+    required this.format,
+    required this.compression,
+    required this.size,
+    required this.verified,
+    required this.storageKey,
+  });
+
+  factory SymbolsRow.fromMap(Map<String, Object?> m) => SymbolsRow(
+    id: (m['id']! as num).toInt(),
+    token: m['token']! as String,
+    ownerKind: m['owner_kind']! as String,
+    ownerId: (m['owner_id']! as num).toInt(),
+    platform: m['platform']! as String,
+    arch: m['arch']! as String,
+    format: m['format']! as String,
+    compression: m['compression']! as String,
+    size: (m['size']! as num).toInt(),
+    verified: m['status'] == 'verified',
+    storageKey: m['storage_key']! as String,
+  );
+
+  final int id;
+  final String token;
+  final String ownerKind;
+  final int ownerId;
+  final String platform;
+  final String arch;
+  final String format;
+  final String compression;
+  final int size;
+  final bool verified;
+  final String storageKey;
+}
+
 class ArtifactRow {
   ArtifactRow({
     required this.id,
@@ -779,6 +822,34 @@ class Repository {
         // it as it was. Older pods ignore the column and keep serving it
         // during a rolling upgrade.
         'ALTER TABLE apps ADD COLUMN archived_at TIMESTAMPTZ',
+      ],
+    ),
+    (
+      // Debug symbols (SBSY) the CLI uploads after a release or patch. Kept out
+      // of `artifacts` so a symbols upload can never gate a release's or a
+      // patch's readiness. One row per owner, platform, arch and format: a
+      // second upload of the same four replaces the first once it verifies.
+      24,
+      [
+        '''CREATE TABLE IF NOT EXISTS symbols(
+              id SERIAL PRIMARY KEY,
+              token TEXT UNIQUE NOT NULL,
+              owner_kind TEXT NOT NULL,
+              owner_id INTEGER NOT NULL,
+              platform TEXT NOT NULL,
+              arch TEXT NOT NULL,
+              format TEXT NOT NULL,
+              compression TEXT NOT NULL,
+              size BIGINT NOT NULL,
+              status TEXT NOT NULL,
+              storage_key TEXT NOT NULL,
+              created_at TIMESTAMPTZ NOT NULL DEFAULT now())''',
+        // One verified file per target. Pending rows may overlap, so a
+        // re-upload never disturbs the verified file until its own bytes are
+        // verified and swapped in.
+        'CREATE UNIQUE INDEX IF NOT EXISTS symbols_one_verified '
+            'ON symbols(owner_kind, owner_id, platform, arch, format) '
+            "WHERE status = 'verified'",
       ],
     ),
   ];
@@ -1612,6 +1683,7 @@ class Repository {
       p,
     )).map((m) => m['storage_key'] as String).toList();
     await s.query('DELETE FROM artifacts WHERE $mine', p);
+    keys.addAll(await _deleteSymbolsWhere(s, mine, p));
     await s.query(
       'DELETE FROM channel_patches WHERE patch_id IN '
       '(SELECT id FROM patches WHERE release_id = @r)',
@@ -1640,6 +1712,7 @@ class Repository {
       p,
     )).map((m) => m['storage_key'] as String).toList();
     await s.query('DELETE FROM artifacts WHERE $where', p);
+    keys.addAll(await _deleteSymbolsWhere(s, where, p));
     await s.query(
       'DELETE FROM release_platform_status WHERE release_id = @r AND platform = @p',
       p,
@@ -1649,6 +1722,114 @@ class Repository {
     });
     return keys;
   });
+
+  /// Deletes the `symbols` rows matching [where] (written against the same
+  /// owner columns as `artifacts`) and returns their storage keys.
+  Future<List<String>> _deleteSymbolsWhere(
+    DbSession s,
+    String where,
+    Map<String, Object?> params,
+  ) async {
+    final keys = (await s.query(
+      'SELECT storage_key FROM symbols WHERE $where',
+      params,
+    )).map((m) => m['storage_key'] as String).toList();
+    await s.query('DELETE FROM symbols WHERE $where', params);
+    return keys;
+  }
+
+  // ---- Symbols ----
+
+  /// Registers a symbols upload for ([ownerKind], [ownerId]) and returns its
+  /// row, `pending`. A verified file for the same platform, arch and format
+  /// stays until this one verifies ([verifySymbols]); only an earlier
+  /// unfinished registration of the same target is dropped.
+  Future<SymbolsRow> registerSymbols({
+    required String ownerKind,
+    required int ownerId,
+    required String platform,
+    required String arch,
+    required String format,
+    required String compression,
+    required int size,
+  }) => _db.tx((s) async {
+    final target = {
+      'ok': ownerKind,
+      'oi': ownerId,
+      'pl': platform,
+      'ar': arch,
+      'f': format,
+    };
+    await s.query(
+      'DELETE FROM symbols WHERE $_symbolsTarget AND status = \'pending\'',
+      target,
+    );
+    final token = newToken();
+    final key = 'symbols/$ownerKind/$ownerId/$token';
+    await s.query(
+      'INSERT INTO symbols(token, owner_kind, owner_id, platform, arch, format, '
+      'compression, size, status, storage_key) '
+      "VALUES (@t,@ok,@oi,@pl,@ar,@f,@c,@sz,'pending',@sk)",
+      {...target, 't': token, 'c': compression, 'sz': size, 'sk': key},
+    );
+    final row = (await s.query('SELECT * FROM symbols WHERE token = @t', {
+      't': token,
+    })).first;
+    return SymbolsRow.fromMap(row);
+  });
+
+  static const _symbolsTarget =
+      'owner_kind = @ok AND owner_id = @oi AND platform = @pl '
+      'AND arch = @ar AND format = @f';
+
+  /// Makes [row] the verified file for its target and removes the one it
+  /// replaces, in one transaction. `replacedKeys` are the storage keys of the
+  /// replaced objects, for the caller to delete. `ok` is false when [row] is
+  /// no longer pending (a newer registration or a deleted release removed
+  /// it): nothing changed, and the caller must drop the object it wrote. A
+  /// concurrent verify of the same target loses to the unique index, which
+  /// throws (see `isUniqueViolation`).
+  Future<({bool ok, List<String> replacedKeys})> verifySymbols(
+    SymbolsRow row,
+  ) => _db.tx((s) async {
+    final live = await s.query(
+      "SELECT 1 FROM symbols WHERE id = @i AND status = 'pending'",
+      {'i': row.id},
+    );
+    if (live.isEmpty) return (ok: false, replacedKeys: const <String>[]);
+    final target = {
+      'ok': row.ownerKind,
+      'oi': row.ownerId,
+      'pl': row.platform,
+      'ar': row.arch,
+      'f': row.format,
+      'i': row.id,
+    };
+    const old = "$_symbolsTarget AND status = 'verified' AND id <> @i";
+    final keys = (await s.query(
+      'SELECT storage_key FROM symbols WHERE $old',
+      target,
+    )).map((m) => m['storage_key'] as String).toList();
+    await s.query('DELETE FROM symbols WHERE $old', target);
+    await s.query("UPDATE symbols SET status = 'verified' WHERE id = @i", {
+      'i': row.id,
+    });
+    return (ok: true, replacedKeys: keys);
+  });
+
+  Future<SymbolsRow?> symbolsByToken(String token) async {
+    final r = await _q('SELECT * FROM symbols WHERE token = @t', {'t': token});
+    return r.isEmpty ? null : SymbolsRow.fromMap(r.first);
+  }
+
+  /// The symbols rows of one release or patch; for tests and diagnostics.
+  Future<List<SymbolsRow>> symbolsFor(String ownerKind, int ownerId) async {
+    final r = await _q(
+      'SELECT * FROM symbols WHERE owner_kind = @ok AND owner_id = @oi ORDER BY id',
+      {'ok': ownerKind, 'oi': ownerId},
+    );
+    return [for (final m in r) SymbolsRow.fromMap(m)];
+  }
 
   // ---- Patches ----
 

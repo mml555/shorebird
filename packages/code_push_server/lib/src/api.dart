@@ -901,6 +901,9 @@ class Api {
     if (seg.length == 2 && seg[0] == 'uploads' && m == 'PUT') {
       return _resumableUpload(req, seg[1]);
     }
+    if (seg.length == 2 && seg[0] == 'symbol-uploads' && m == 'PUT') {
+      return _symbolsUpload(req, seg[1]);
+    }
 
     if (seg.length >= 2 && seg[0] == 'apps') {
       final appId = seg[1];
@@ -974,6 +977,28 @@ class Api {
           rest[1] == 'promote' &&
           m == 'POST') {
         return _promotePatch(req, appId);
+      }
+      if (rest.length == 3 &&
+          rest[0] == 'patches' &&
+          rest[2] == 'symbols' &&
+          m == 'POST') {
+        return _createSymbols(
+          req,
+          appId,
+          ownerKind: 'patch',
+          ownerId: _pathId(rest[1], 'patch id'),
+        );
+      }
+      if (rest.length == 3 &&
+          rest[0] == 'releases' &&
+          rest[2] == 'symbols' &&
+          m == 'POST') {
+        return _createSymbols(
+          req,
+          appId,
+          ownerKind: 'release',
+          ownerId: _pathId(rest[1], 'release id'),
+        );
       }
       if (rest.length == 3 &&
           rest[0] == 'patches' &&
@@ -1909,6 +1934,9 @@ class Api {
       'latest_patch_number': await repo.latestPatchNumberForApp(a.appId),
       'created_at': a.createdAt,
       'updated_at': a.updatedAt,
+      // Tells the CLI this server takes debug-symbols uploads. A server without
+      // the routes omits it, and the CLI then skips the upload.
+      'crash_reporting_enabled': true,
       if (a.archivedAt != null) 'archived_at': a.archivedAt,
       if (platforms.isNotEmpty) 'platforms': platforms.toList(),
     };
@@ -3541,6 +3569,162 @@ class Api {
     } on Object catch (e, st) {
       obs.error('could not remove partial object for ${art.id}', e, st);
     }
+  }
+
+  static const _symbolFormats = {'sbsymbols'};
+  static const _symbolCompressions = {'gzip', 'zstd'};
+
+  /// `POST /apps/{app}/releases/{release}/symbols` and
+  /// `POST /apps/{app}/patches/{patch}/symbols`: registers one debug-symbols
+  /// (SBSY) file and opens its upload session. Upstream's CLI sends this after
+  /// a release or patch is already published, best-effort, so nothing here
+  /// touches the release's or patch's state.
+  Future<Response> _createSymbols(
+    Request req,
+    String appId, {
+    required String ownerKind,
+    required int ownerId,
+  }) async {
+    if (ownerKind == 'release') {
+      await _ownedRelease(appId, ownerId);
+    } else {
+      await _ownedPatch(appId, ownerId);
+    }
+    final body = await _jsonBody(req);
+    String oneOf(String key, Set<String> allowed) {
+      final v = _stringField(body, key);
+      if (!allowed.contains(v)) {
+        throw badRequest('$key must be one of ${allowed.join(', ')}');
+      }
+      return v;
+    }
+
+    final platform = oneOf('platform', _runPlatforms);
+    final format = oneOf('format', _symbolFormats);
+    final compression = oneOf('compression', _symbolCompressions);
+    final arch = _stringField(body, 'arch');
+    if (arch.isEmpty || arch.length > 64) {
+      throw badRequest('arch must be 1 to 64 characters');
+    }
+    final size = _intField(body, 'size');
+    if (size <= 0) throw badRequest('size must be positive');
+    if (size > config.maxSymbolsBytes) {
+      throw DomainException(
+        HttpStatus.requestEntityTooLarge,
+        'payload_too_large',
+        'Symbols exceed the maximum size of ${config.maxSymbolsBytes} bytes',
+      );
+    }
+    _audit(req)?.note(
+      detail: {
+        'platform': platform,
+        'arch': arch,
+        'format': format,
+        'size': size,
+      },
+    );
+    final row = await repo.registerSymbols(
+      ownerKind: ownerKind,
+      ownerId: ownerId,
+      platform: platform,
+      arch: arch,
+      format: format,
+      compression: compression,
+      size: size,
+    );
+    return _json({
+      'url': '${config.publicBaseUrl}/api/v1/symbol-uploads/${row.token}',
+      'upload_method': config.uploadMethod,
+    });
+  }
+
+  /// `PUT /symbol-uploads/{token}`: the GCS-style resumable upload of one
+  /// symbols file, as [_resumableUpload] is for an artifact. The registered
+  /// size is the whole contract: the file is verified when exactly that many
+  /// bytes have arrived.
+  Future<Response> _symbolsUpload(Request req, String token) async {
+    final sym = await repo.symbolsByToken(token);
+    if (sym == null) throw notFound('Unknown upload token');
+    final appId = sym.ownerKind == 'release'
+        ? (await repo.release(sym.ownerId))?.appId
+        : (await repo.patch(sym.ownerId))?.appId;
+    final scope = _audit(req);
+    scope?.note(
+      appId: appId,
+      releaseId: sym.ownerKind == 'release' ? sym.ownerId : null,
+      patchId: sym.ownerKind == 'patch' ? sym.ownerId : null,
+      detail: {
+        'symbols_id': sym.id,
+        'platform': sym.platform,
+        'arch': sym.arch,
+        'format': sym.format,
+      },
+    );
+    if (appId == null || !await repo.userCanAccessApp(_uid(req), appId)) {
+      throw DomainException(
+        HttpStatus.forbidden,
+        'forbidden',
+        'No access to these symbols',
+      );
+    }
+    final cr = parseContentRange(req.headers[HttpHeaders.contentRangeHeader]);
+    if (cr == null) throw badRequest('Missing/invalid Content-Range');
+    if (cr.total != sym.size) {
+      throw badRequest(
+        'Content-Range total ${cr.total} differs from the registered size '
+        '${sym.size}',
+      );
+    }
+    if (sym.verified) {
+      await req.read().drain<void>();
+      return Response(HttpStatus.ok);
+    }
+    if (cr.isQuery) {
+      await req.read().drain<void>();
+      return _resumeIncomplete(store.stagedSize(token));
+    }
+    // Bounded by the registered size, not the global ceiling: a chunk can
+    // never legitimately be larger than the file.
+    final chunk = await _collect(req.read(), max: sym.size);
+    if (cr.start + chunk.length > sym.size) throw _tooLarge(sym.size);
+    await store.stageChunk(token, cr.start, chunk);
+    final received = store.stagedSize(token);
+    if (received < sym.size) {
+      scope?.note(detail: {'complete': false, 'staged_bytes': received});
+      return _resumeIncomplete(received);
+    }
+    if (received > sym.size) {
+      store.discardStaged(token);
+      throw badRequest('Symbols are larger than the registered size');
+    }
+    await store.commitStaged(token, sym.storageKey);
+    store.discardStaged(token);
+    ({bool ok, List<String> replacedKeys}) swap;
+    try {
+      swap = await repo.verifySymbols(sym);
+    } on Object catch (e) {
+      // Another upload of the same target verified first.
+      await _deleteObjects([sym.storageKey]);
+      if (isUniqueViolation(e)) {
+        throw conflict('Another upload of these symbols just finished');
+      }
+      rethrow;
+    }
+    if (!swap.ok) {
+      // Replaced by a newer registration, or its release was deleted, while
+      // the bytes were arriving. The object just written belongs to no row.
+      await _deleteObjects([sym.storageKey]);
+      throw conflict('These symbols were replaced or deleted during upload');
+    }
+    await _deleteObjects(swap.replacedKeys);
+    scope?.note(detail: {'complete': true, 'staged_bytes': received});
+    obs.info('symbols stored', {
+      'symbols': sym.id,
+      'owner': sym.ownerKind,
+      'arch': sym.arch,
+      'bytes': received,
+    });
+    return Response(HttpStatus.ok);
   }
 
   /// GCS-style resumable upload: chunked PUTs with `Content-Range`, `308` +
