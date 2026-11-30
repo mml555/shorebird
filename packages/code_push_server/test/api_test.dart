@@ -4454,6 +4454,141 @@ void main() {
     });
   });
 
+  // Upstream main after v1.6.149 (protocol sync #4409, then #4484, #4485 and
+  // #4487; unreleased, so no released CLI sends these) adds cross-platform
+  // patch linking fields (`link_key`, `git_sha`, `git_dirty`, `platform` on
+  // create-patch and `platforms` on rollback, rollout and promote). This server
+  // reads none of them: unknown fields are accepted and ignored. This group
+  // pins that current behavior; the create-patch response keys and the
+  // `platforms` handling below are meant to change when `platforms` and
+  // linking are implemented, and these tests change with them.
+  group('upstream main fields after 1.6.149 are tolerated', () {
+    late ({String appId, int releaseId, int channelId}) s;
+
+    setUp(() async {
+      s = await seedApp();
+    });
+
+    Future<Map<String, dynamic>> createPatch(Map<String, Object?> extra) async {
+      final r = await send(
+        'POST',
+        '/api/v1/apps/${s.appId}/patches',
+        bearer: _bootstrapKey,
+        json: {'release_id': s.releaseId, 'metadata': {}, ...extra},
+      );
+      expect(r.statusCode, HttpStatus.ok);
+      return jsonOf(r);
+    }
+
+    test('create-patch ignores the link fields and links nothing', () async {
+      final fields = {
+        'platform': 'android',
+        'link_key': 'abc123',
+        'git_sha': 'a' * 40,
+        'git_dirty': false,
+      };
+      final first = await createPatch(fields);
+      final second = await createPatch({...fields, 'platform': 'ios'});
+      expect(first['number'], 1);
+      // Not linked: the same key still takes the next number.
+      expect(second['number'], 2);
+      // The response carries none of the optional linking answers.
+      expect(first.keys, isNot(contains('created')));
+      expect(first.keys, isNot(contains('link')));
+    });
+
+    group('with platforms', () {
+      late int patchId;
+
+      setUp(() async {
+        patchId = (await createPatch({}))['id'] as int;
+        await uploadPatchArtifact(s.appId, patchId);
+      });
+
+      test('promote and rollout take the patch and ignore platforms', () async {
+        final promote = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {
+            'patch_id': patchId,
+            'channel_id': s.channelId,
+            'rollout_percentage': 10,
+            'platforms': ['android', 'ios'],
+          },
+        );
+        expect(promote.statusCode, HttpStatus.noContent);
+        final rollout = await send(
+          'PUT',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollout',
+          bearer: _bootstrapKey,
+          json: {
+            'rollout_percentage': 50,
+            'platforms': ['android'],
+          },
+        );
+        expect(rollout.statusCode, HttpStatus.noContent);
+      });
+
+      test('rollback of a multi-platform patch ignores platforms and rolls '
+          'back every platform', () async {
+        // A patch carrying android and ios artifacts, as this repo's CLI
+        // publishes for --platforms=android,ios.
+        await uploadPatchArtifact(s.appId, patchId, platform: 'ios');
+        await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/patches/promote',
+          bearer: _bootstrapKey,
+          json: {'patch_id': patchId, 'channel_id': s.channelId},
+        );
+        Future<Map<String, dynamic>> check(String platform) async => jsonOf(
+          await send(
+            'POST',
+            '/api/v1/patches/check',
+            json: {
+              'app_id': s.appId,
+              'release_version': '1.0.0',
+              'platform': platform,
+              'arch': 'aarch64',
+              'channel': 'stable',
+              'current_patch_number': 0,
+            },
+          ),
+        );
+        expect((await check('android'))['patch_available'], isTrue);
+        expect((await check('ios'))['patch_available'], isTrue);
+
+        final r = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollback',
+          bearer: _bootstrapKey,
+          json: {
+            'platforms': ['ios'],
+          },
+        );
+        expect(r.statusCode, HttpStatus.ok);
+        expect((await jsonOf(r))['rolled_back'], isTrue);
+        // Naming ios did not spare android.
+        expect((await check('android'))['patch_available'], isFalse);
+        expect((await check('ios'))['patch_available'], isFalse);
+      });
+
+      // The 501 is thrown before the body is read, so this pins only that
+      // rollforward stays unsupported, not how `platforms` is treated.
+      test('rollforward still answers 501', () async {
+        final r = await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/releases/${s.releaseId}'
+              '/patches/$patchId/rollforward',
+          bearer: _bootstrapKey,
+        );
+        expect(r.statusCode, HttpStatus.notImplemented);
+      });
+    });
+  });
+
   // Rolling back the newest patch puts devices back on the previous one, as the
   // CLI help says and upstream does. Publishing a patch supersedes the earlier
   // one on its channel, and the device deletes it when the newer one boots, so
