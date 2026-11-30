@@ -19,13 +19,17 @@ class AppRow {
     this.displayName,
     this.orgId,
     this.createdAt,
-    this.updatedAt,
-  );
+    this.updatedAt, [
+    this.archivedAt,
+  ]);
   final String appId;
   final String displayName;
   final int orgId;
   final String createdAt;
   final String updatedAt;
+
+  /// When the app was archived; null while it is not.
+  final String? archivedAt;
 }
 
 class ReleaseRow {
@@ -772,6 +776,17 @@ class Repository {
       ],
     ),
     (
+      23,
+      [
+        // Upstream 1.6.149 `shorebird apps archive`: when the app was archived,
+        // NULL while it is live. An archived app serves no patches and takes
+        // no new release or patch; nothing is deleted, so unarchiving restores
+        // it as it was. Older pods ignore the column and keep serving it
+        // during a rolling upgrade.
+        'ALTER TABLE apps ADD COLUMN archived_at TIMESTAMPTZ',
+      ],
+    ),
+    (
       25,
       [
         // Per-platform rollout and rollback state for a patch that carries
@@ -1436,10 +1451,17 @@ class Repository {
   );
 
   /// Apps visible to [orgIds] (org ownership); if [orgIds] is null, all apps.
-  Future<List<AppRow>> apps({List<int>? orgIds}) async {
+  /// Archived apps are left out when [includeArchived] is false.
+  Future<List<AppRow>> apps({
+    List<int>? orgIds,
+    bool includeArchived = true,
+  }) async {
     final List<Map<String, Object?>> r;
     if (orgIds == null) {
-      r = await _q('SELECT * FROM apps ORDER BY created_at');
+      r = await _q(
+        'SELECT * FROM apps${includeArchived ? '' : ' WHERE archived_at IS NULL'} '
+        'ORDER BY created_at',
+      );
     } else if (orgIds.isEmpty) {
       return [];
     } else {
@@ -1450,7 +1472,8 @@ class Repository {
         params['o$i'] = orgIds[i];
       }
       r = await _q(
-        'SELECT * FROM apps WHERE org_id IN (${placeholders.join(',')}) ORDER BY created_at',
+        'SELECT * FROM apps WHERE org_id IN (${placeholders.join(',')})'
+        '${includeArchived ? '' : ' AND archived_at IS NULL'} ORDER BY created_at',
         params,
       );
     }
@@ -1461,8 +1484,32 @@ class Repository {
         _int(m['org_id']),
         _ts(m['created_at']),
         _ts(m['updated_at']),
+        m['archived_at'] == null ? null : _ts(m['archived_at']),
       );
     }).toList();
+  }
+
+  /// Archives [appId]. Idempotent: an app already archived keeps its original
+  /// `archived_at`.
+  Future<void> archiveApp(String appId) => _q(
+    'UPDATE apps SET archived_at = COALESCE(archived_at, now()), '
+    'updated_at = now() WHERE app_id = @a AND archived_at IS NULL',
+    {'a': appId},
+  );
+
+  /// Brings [appId] back from the archive. Idempotent.
+  Future<void> unarchiveApp(String appId) => _q(
+    'UPDATE apps SET archived_at = NULL, updated_at = now() '
+    'WHERE app_id = @a AND archived_at IS NOT NULL',
+    {'a': appId},
+  );
+
+  /// Whether [appId] is archived. False for an app that does not exist.
+  Future<bool> appArchived(String appId) async {
+    final r = await _q('SELECT archived_at FROM apps WHERE app_id = @a', {
+      'a': appId,
+    });
+    return r.isNotEmpty && r.first['archived_at'] != null;
   }
 
   // ---- Releases ----

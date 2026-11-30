@@ -8,6 +8,20 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- **App archiving (upstream 1.6.149 `shorebird apps archive` and `unarchive`).**
+  `POST /apps/{app}/archive` and `/unarchive` (app admin, idempotent, audited as
+  `app.archive` and `app.unarchive`) set or clear `apps.archived_at` (schema
+  migration 23). An archived app serves no patch and takes no new release or
+  patch (409) until unarchived. `GET /apps` leaves archived apps out unless
+  `includeArchived=true`, and an archived app's metadata carries `archived_at`.
+  Its patch check sends no `rolled_back_patch_numbers`. Promotes, rollouts,
+  release updates and artifact uploads to its existing releases still work, so
+  it can be readied before it is unarchived; devices get nothing until then.
+  A server older than this answers the new commands with 404; the list flag is
+  ignored by it.
+
 ### Changed
 
 - The create-patch route accepts and ignores the fields upstream main adds after v1.6.149 (protocol sync #4409, #4484; unreleased, so no released CLI sends them): `link_key`, `git_sha`, `git_dirty` and `platform`. The fork keeps its single multi-platform patch per publish and skips #4484's linking. Rollforward stays a 501. The server never emits `patch_platforms_differ`.

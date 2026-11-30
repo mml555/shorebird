@@ -69,10 +69,12 @@ These are exactly what the pinned Shorebird CLI calls for `init` / `release` /
 | Method | Path | Body | Response |
 |---|---|---|---|
 | POST | `/apps` | `{"organization_id":1,"display_name":"My App"}` | `{"id":"<uuid>","display_name":"My App"}` |
-| GET | `/apps` | — | `{"apps":[AppMetadata]}` — each `{"app_id","organization_id","display_name","latest_release_version","latest_patch_number","created_at","updated_at","platforms":[…]}` |
+| GET | `/apps?includeArchived=` | — | `{"apps":[AppMetadata]}` — each `{"app_id","organization_id","display_name","latest_release_version","latest_patch_number","created_at","updated_at","archived_at"?,"platforms":[…]}`. Archived apps are left out unless `includeArchived=true` (what `shorebird apps list --include-archived` sends; `include_archived=true` is accepted too); `archived_at` is present only on an archived app. `GET /apps/{appId}` answers for an archived app |
 | GET | `/apps/{appId}` | — | one `AppMetadata` (upstream 1.6.138 `getApp`). **404, never 403**, for an app that does not exist and for one the caller cannot see, with the same body, so app ids cannot be probed. `patch_signing_required` is an enterprise policy with no counterpart here and is omitted |
 | GET | `/apps/{appId}/signing-key` | — | `{"signing_key":{"id","public_key_pem"}}` — the **organization's** managed patch-signing key (RSA 2048, SPKI PEM), created on first fetch. Public half only. 404 for an app the caller cannot see. See **Managed patch signing** |
 | PATCH | `/apps/{appId}` | `{"name"}` | 204 (app admin) |
+| POST | `/apps/{appId}/archive` | — | 204 (app admin; 403 otherwise). Upstream 1.6.149's `shorebird apps archive`. The app keeps its releases, patches and artifacts but serves no patch (`patches/check` answers "no patch" and reverts nothing, so a device keeps the patch it has) and refuses `POST /releases` and `POST /patches` with **409** until unarchived. Archiving an archived app is a 204 and keeps its first `archived_at`. Audited as `app.archive`. Needs schema migration 23 |
+| POST | `/apps/{appId}/unarchive` | — | 204 (app admin), idempotent as `archive` is. Audited as `app.unarchive` |
 
 ### Releases
 

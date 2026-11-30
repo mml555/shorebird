@@ -917,6 +917,10 @@ class Api {
       }
       await _authorizeApp(req, appId);
       if (rest.isEmpty && m == 'PATCH') return _renameApp(req, appId);
+      if (rest.length == 1 && m == 'POST') {
+        if (rest[0] == 'archive') return _archiveApp(req, appId, true);
+        if (rest[0] == 'unarchive') return _archiveApp(req, appId, false);
+      }
       if (rest.length == 1 && rest[0] == 'channels') {
         if (m == 'GET') return _getChannels(appId);
         if (m == 'POST') return _createChannel(req, appId);
@@ -1905,6 +1909,7 @@ class Api {
       'latest_patch_number': await repo.latestPatchNumberForApp(a.appId),
       'created_at': a.createdAt,
       'updated_at': a.updatedAt,
+      if (a.archivedAt != null) 'archived_at': a.archivedAt,
       if (platforms.isNotEmpty) 'platforms': platforms.toList(),
     };
   }
@@ -1933,7 +1938,15 @@ class Api {
     final orgIds = (await repo.memberships(
       _uid(req),
     )).map((m) => m.orgId).toList();
-    final apps = await repo.apps(orgIds: orgIds);
+    // The upstream CLI sends `includeArchived=true`; `include_archived` is the
+    // spelling this server's own docs and scripts use. Either one asks.
+    final q = req.url.queryParameters;
+    final includeArchived =
+        q['includeArchived'] == 'true' || q['include_archived'] == 'true';
+    final apps = await repo.apps(
+      orgIds: orgIds,
+      includeArchived: includeArchived,
+    );
     final out = <Map<String, Object?>>[
       for (final a in apps) await _appMetadata(a),
     ];
@@ -1941,6 +1954,7 @@ class Api {
   }
 
   Future<Response> _createRelease(Request req, String appId) async {
+    await _requireNotArchived(appId);
     final body = await _jsonBody(req);
     final r = await repo.createRelease(
       appId: appId,
@@ -2062,6 +2076,7 @@ class Api {
   }
 
   Future<Response> _createPatch(Request req, String appId) async {
+    await _requireNotArchived(appId);
     final body = await _jsonBody(req);
     final releaseId = _intField(body, 'release_id');
     // Attributed to the release BEFORE the ownership check, so a refused
@@ -2765,6 +2780,32 @@ class Api {
       throw conflict('The ${channel.name} channel is permanent');
     }
     await repo.deleteChannel(channel.id);
+    return Response(HttpStatus.noContent);
+  }
+
+  /// Refuses with 409 when [appId] is archived: an archived app takes no new
+  /// release or patch until it is unarchived.
+  Future<void> _requireNotArchived(String appId) async {
+    if (await repo.appArchived(appId)) {
+      throw conflict('App $appId is archived; unarchive it first');
+    }
+  }
+
+  /// Upstream 1.6.149 `shorebird apps archive` and `unarchive`. App-admin, as
+  /// for a rename: archiving stops the app serving patches to every device.
+  /// Idempotent in both directions, so a call that failed partway can be
+  /// repeated.
+  Future<Response> _archiveApp(Request req, String appId, bool archive) async {
+    await _authorizeAppAdmin(
+      req,
+      appId,
+      what: archive ? 'Archiving an app' : 'Unarchiving an app',
+    );
+    if (archive) {
+      await repo.archiveApp(appId);
+    } else {
+      await repo.unarchiveApp(appId);
+    }
     return Response(HttpStatus.noContent);
   }
 
@@ -4040,6 +4081,9 @@ class Api {
     }
     final release = await repo.releaseByVersion(appId, version);
     if (release == null) return _json(resp());
+    // An archived app serves nothing and reverts nothing: the device keeps the
+    // patch it has, as if the check had found no new one.
+    if (await repo.appArchived(appId)) return _json(resp());
     final channel = await repo.channel(
       appId,
       channelName,

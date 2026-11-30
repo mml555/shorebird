@@ -31,6 +31,13 @@ Fork build of upstream 1.6.144. Everything in the upstream 1.6.139 through
   checked, downloaded and configured before any is built, and nothing is
   uploaded until all of them have built. The command's `--json` output lists
   one entry per platform, all naming the same patch.
+- `shorebird release macos` and `shorebird patch --platforms=...macos...`
+  refuse `--no-codesign` (upstream
+  [#4509](https://github.com/shorebirdtech/shorebird/pull/4509)). In a
+  multi-platform patch such as `patch --platforms=ios,macos --no-codesign` the
+  refusal is part of the preflight, so the command now stops before any
+  platform is built; patch `ios` alone with `--no-codesign` if that is what
+  you need.
 - `shorebird patch` never guesses the release version. With no
   `--release-version` it goes to the release chooser, as it does interactively:
   when it can't prompt (CI, `--json`, no terminal) and several releases cover

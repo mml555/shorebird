@@ -1174,6 +1174,9 @@ words:
   - udid # Unique Device Identifier
   - ugrep
   - unanalyzed
+  - unarchived
+  - unarchives
+  - unarchiving
   - unawaited
   - cacerts
   - crashpad
