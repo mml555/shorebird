@@ -1,4 +1,6 @@
 @Tags(['integration'])
+// 20 rounds of about ten round-trips each; a loaded runner needs more than 30 s.
+@Timeout(Duration(minutes: 3))
 library;
 
 import 'dart:io';
