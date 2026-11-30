@@ -227,6 +227,16 @@ AuditRoute? classifyMutation(String method, List<String> segments) {
     );
   }
 
+  if (rest.length == 1 &&
+      method == 'POST' &&
+      (rest[0] == 'archive' || rest[0] == 'unarchive')) {
+    return AuditRoute(
+      'app.${rest[0]}',
+      'POST /api/v1/apps/{app}/${rest[0]}',
+      appId: appId,
+    );
+  }
+
   if (rest[0] == 'channels' && rest.length == 1 && method == 'POST') {
     return AuditRoute(
       'channel.create',

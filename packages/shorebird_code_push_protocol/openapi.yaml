@@ -501,6 +501,13 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PerPage'
         - $ref: '#/components/parameters/Cursor'
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Whether to include archived apps in the response.
       responses:
         '200':
           description: A list of apps.
@@ -590,6 +597,90 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: The app does not exist (`app_not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        default:
+          $ref: '#/components/responses/Error'
+  /apps/{appId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/AppId'
+    post:
+      tags:
+        - apps
+      summary: Archive the app.
+      description: |
+        Stops the app serving patches, keeping its releases, patches and
+        artifacts. A device that checks in is told there is no new patch and
+        keeps the one it has.
+        Creating a release or a patch on it is refused until it is
+        unarchived. Requires the `apps.update` permission.
+
+        Archiving an app that is already archived changes nothing and still
+        answers 204, so a call that failed partway can be repeated.
+      operationId: archiveApp
+      responses:
+        '204':
+          description: The app is archived.
+        '403':
+          description: The caller lacks the `apps.update` permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The app does not exist (`app_not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '424':
+          description: |
+            The write, or updating a release's cached patch-check response
+            after it, failed (`apps_archive_error`). Repeat the call: where the
+            write landed, the app is already in the state asked for and the
+            repeat reports the releases the failed call never reached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        default:
+          $ref: '#/components/responses/Error'
+  /apps/{appId}/unarchive:
+    parameters:
+      - $ref: '#/components/parameters/AppId'
+    post:
+      tags:
+        - apps
+      summary: Bring an archived app back.
+      description: |
+        Puts the app back to serving patches. Requires the `apps.update` permission.
+
+        Unarchiving an app that is not archived changes nothing and still
+        answers 204, as archiving an archived one does.
+      operationId: unarchiveApp
+      responses:
+        '204':
+          description: The app is not archived.
+        '403':
+          description: The caller lacks the `apps.update` permission.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The app does not exist (`app_not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '424':
+          description: |
+            The write, or updating a release's cached patch-check response
+            after it, failed (`apps_unarchive_error`). Repeat the call: where the
+            write landed, the app is already in the state asked for and the
+            repeat reports the releases the failed call never reached.
           content:
             application/json:
               schema:
@@ -2404,6 +2495,13 @@ paths:
           description: |
             The order of `sort`. Defaults to `asc` for `name` and to `desc`
             otherwise, as GitHub's lists do.
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Whether to include archived apps in the response.
       responses:
         '200':
           description: The apps belonging to the organization.
@@ -5002,6 +5100,12 @@ components:
         display_name:
           type: string
           description: The display name of the app.
+        archived_at:
+          type: string
+          format: date-time
+          description: |
+            When the app was archived. Absent while it is not archived. An
+            archived app serves no patches and takes no new release or patch.
         patch_signing_required:
           type: boolean
           description: |
