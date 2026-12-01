@@ -39,8 +39,8 @@ All of it is under `~/shorebird-engine`.
 
 | Path | What it is |
 |---|---|
-| `flutter/` (alias `347`) | The Flutter 3.47 tree, frozen at `d0714887`, the supported cell's engine. Never check out anything else here and never modify it. Its `engine/src/out` holds the supported cell's builds and other configs; treat all of it as read-only. |
-| `flutter-350/` (alias `350`) | The Flutter 3.50.0 port, branch `selfhost/3.50`. Started as an APFS copy-on-write clone of `flutter/` without `out/`. |
+| `flutter/` (alias `347`) | The Flutter 3.47 tree, frozen at `d0714887`. It was the supported cell's engine until the cells moved to Flutter 3.50; the supported cell is now `e6e7c334` (Flutter 3.50.1). No script in this repo defaults to it any more. While it exists, never check out anything else here and never modify it; treat its `engine/src/out` as read-only. |
+| `flutter-350/` (alias `350`) | The Flutter 3.50.0 port, branch `selfhost/3.50`. Started as an APFS copy-on-write clone of `flutter/` without `out/`. The Route B measurement and probe scripts default to its `engine/src` (`SRC=` overrides it). |
 | `flutter-NAME/` | Further engine trees, made by `bin/new-branch NAME --engine`. |
 | `bin/`, `env.sh` | Symlinks to `selfhost/flutter_fork/` (see above). |
 | `logs/` | Sync and build logs, and `build.pid` while a build runs. |
