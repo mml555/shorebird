@@ -28,7 +28,12 @@
 # a failure removes it.
 #
 #   promo_clone.sh --from promo-<old> --cell <40 hex> --selector <40 hex> \
-#                  --repo-sha <40 hex> [--host ci-build] [--run]
+#                  --repo-sha <40 hex> [--selector-branch <name>] [--host ci-build] [--run]
+#
+# The new selector branch is the old one with the cell's 8 hex swapped (selfhost/3.50-cell-e987fc45 ->
+# selfhost/3.50-cell-<8hex>). When the Flutter line moves, the mint names it after the new line
+# (SELECTOR_BRANCH_PREFIX, e.g. selfhost/3.50.1-cell-<8hex>): pass that name as --selector-branch. It must
+# end in -cell-<8hex of --cell>.
 #
 # Without --run it checks the preconditions, prints what it would pin and changes nothing on ci-build,
 # like the mint scripts. --run writes the workspace. --dry-run is still accepted, is the default, and wins over --run.
@@ -37,7 +42,7 @@ HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
 ROOT=/srv/ci-cache/shorebird-engine
 HOST=ci-build
-FROM="" CELL="" SEL="" RS="" RUN=0 PLAN=0
+FROM="" CELL="" SEL="" RS="" NBR_ARG="" RUN=0 PLAN=0
 
 usage() { sed -n '3,/^set -euo pipefail/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
 while (($#)); do
@@ -46,6 +51,7 @@ while (($#)); do
     --cell) CELL=${2:-}; shift 2 ;;
     --selector) SEL=${2:-}; shift 2 ;;
     --repo-sha) RS=${2:-}; shift 2 ;;
+    --selector-branch) NBR_ARG=${2:-}; shift 2 ;;
     --host) HOST=${2:-}; shift 2 ;;
     --dry-run) PLAN=1; shift ;;
     --run) RUN=1; shift ;;
@@ -57,6 +63,8 @@ DRY=1; ((RUN && !PLAN)) && DRY=0
 hex40() { [[ "$2" =~ ^[0-9a-f]{40}$ ]] || { echo "$1 must be a full 40-hex sha, got '$2'" >&2; exit 2; }; }
 hex40 --cell "$CELL"; hex40 --selector "$SEL"; hex40 --repo-sha "$RS"
 [[ "$FROM" =~ ^promo-[0-9a-z]+$ ]] || { echo "--from must name a workspace like promo-f2458551" >&2; exit 2; }
+[[ -z $NBR_ARG || ( $NBR_ARG =~ ^[A-Za-z0-9._/-]+$ && $NBR_ARG == *-cell-${CELL:0:8} && $NBR_ARG != refs/* ) ]] ||
+  { echo "--selector-branch must be a bare branch name ending in -cell-${CELL:0:8}, got '$NBR_ARG'" >&2; exit 2; }
 
 git -C "$REPO" cat-file -e "$RS^{commit}" 2>/dev/null || { echo "$RS is not in $REPO: fetch it first" >&2; exit 1; }
 pin=$(git -C "$REPO" show "$RS:bin/internal/flutter.version" | tr -d '[:space:]')
@@ -64,9 +72,9 @@ pin=$(git -C "$REPO" show "$RS:bin/internal/flutter.version" | tr -d '[:space:]'
 N8=${CELL:0:8}
 
 remote() {
-  ssh "$HOST" bash -s -- "$1" "$ROOT" "$FROM" "$CELL" "$SEL" "$RS" "$HOST" <<'REMOTE'
+  ssh "$HOST" bash -s -- "$1" "$ROOT" "$FROM" "$CELL" "$SEL" "$RS" "$HOST" "$NBR_ARG" <<'REMOTE'
 set -euo pipefail
-MODE=$1 ROOT=$2 FROM=$3 NA=$4 NS=$5 RS=$6 HOST=$7
+MODE=$1 ROOT=$2 FROM=$3 NA=$4 NS=$5 RS=$6 HOST=$7 NBR_ARG=${8:-}
 N8=${NA:0:8} O=$ROOT/$FROM N=$ROOT/promo-${NA:0:8}
 P=$N.partial TAR=$ROOT/tmp/promo-$N8-ci.tar
 [[ -f $O/env.r12 ]] || { echo "no $O/env.r12"; exit 1; }
@@ -77,6 +85,7 @@ OA=$(val R12_PRODUCER_REVISION) OS=$(val R12_FLUTTER_REVISION) OLD_REF=$(val R12
 [[ $OA =~ ^[0-9a-f]{40}$ && $OS =~ ^[0-9a-f]{40}$ && $ORS =~ ^[0-9a-f]{40}$ && $OLD_REF == refs/heads/*-cell-${OA:0:8} ]] ||
   { echo "cannot read the old pins from $O/env.r12 (cell '$OA', selector '$OS', ref '$OLD_REF', repo '$ORS')"; exit 1; }
 NEW_REF=${OLD_REF%"${OA:0:8}"}$N8
+[[ -z $NBR_ARG ]] || NEW_REF=refs/heads/$NBR_ARG
 OBR=${OLD_REF#refs/heads/} NBR=${NEW_REF#refs/heads/}
 
 if [[ $MODE == check ]]; then
