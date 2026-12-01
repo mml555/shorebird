@@ -87,8 +87,9 @@ What was not shown:
 - One device per platform, one app, one fresh signing key each. No forged
   patch and no wrong-key, tampered or unsigned patch was run on this cell.
 - The iOS rollback went back to the release, not to an older patch; the Android
-  rollback did go from patch 2 to patch 1. The iOS run did not compare analysis
-  26 against the previous analyzer (unit tests of #337 cover that), and its
+  rollback did go from patch 2 to patch 1. The iOS run did not compare analyses
+  26 and 27 against the previous analyzer (unit tests of #337 and #335 cover
+  that), and its
   device logs are filtered excerpts.
 - Releases on the previous cells were not re-patched with this CLI.
 - The CLI ports below (#336, #338, #339, #340, #343, #344, #345) and the server
@@ -108,7 +109,7 @@ selector `a80b03bc`, which selects cell `e6e7c334`.
   ordering in `gen_snapshot`, which is off unless `SHOREBIRD_SNAPSHOT_ORDER` is
   set. The first `shorebird release` downloads the new cell (about 1.6 GB, from
   `cell-e6e7c334`). Cell `e987fc45` is superseded, not withdrawn.
-- **Route B analysis 26 (#335, #337).** The analyzer reports the `then` call
+- **Route B analyses 26 and 27 (#337, #335).** The analyzer reports the `then` call
   the VM makes on what an `async` callback returns when that is not a `Future`
   (`Future.then`, `catchError`, `whenComplete`, `timeout`, `Future.delayed`,
   `doWhile`, `forEach`, `Stream.asyncMap`), and takes class abstractness from
@@ -139,7 +140,8 @@ selector `a80b03bc`, which selects cell `e6e7c334`.
   The CLI still reports 1.6.144+selfhost.1.
 - **Operators of this repository** (not needed to run the server or CLI):
   the cell tooling gained builder shards, snapshot-order checks and a
-  selector-branch option (#350, #351, #353, #355, #359, #360), and the
+  selector-branch option (#350, #351, #353, #355, #359, #360), the agent
+  scripts and `verify_cache` took upstream's tooling fixes (#338), and the
   `MIRROR_TTL` timer now ends when `run_native.sh stop` runs (#332).
 - Docs: `README.md`, `selfhost/INTEGRATION.md` and the compose files name server
   image `2.1.0` (amd64 and arm64). A publish-durability re-run on 2.0.0 is in
