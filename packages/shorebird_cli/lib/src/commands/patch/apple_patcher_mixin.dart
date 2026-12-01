@@ -328,6 +328,10 @@ mixin ApplePodfileLockPatcherMixin on Patcher, ApplePatcherMixin {
     required File releaseArchive,
     required File patchArchive,
   }) async {
+    final podfileLockChanged =
+        releaseArtifact.podfileLockHash != null &&
+        localPodfileLockHash != releaseArtifact.podfileLockHash;
+
     final diffStatus = await patchDiffChecker
         .confirmUnpatchableDiffsIfNecessary(
           localArchive: patchArchive,
@@ -335,11 +339,8 @@ mixin ApplePodfileLockPatcherMixin on Patcher, ApplePatcherMixin {
           archiveDiffer: const AppleArchiveDiffer(),
           allowAssetChanges: allowAssetDiffs,
           allowNativeChanges: allowNativeDiffs,
+          warnOnlyOnLayoutNoise: !podfileLockChanged,
         );
-
-    final podfileLockChanged =
-        releaseArtifact.podfileLockHash != null &&
-        localPodfileLockHash != releaseArtifact.podfileLockHash;
 
     if (!diffStatus.hasNativeChanges) {
       if (podfileLockChanged) {
