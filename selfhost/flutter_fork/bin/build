@@ -32,7 +32,7 @@ spec() {
     ios_release)          echo "--ios --runtime-mode=release --no-prebuilt-dart-sdk|flutter/shell/platform/darwin/ios:flutter_framework flutter/lib/snapshot:generate_snapshot_bins" ;;
     ios_release_rb)       echo "--ios --runtime-mode=release --no-prebuilt-dart-sdk --dart-dynamic-modules --target-dir ios_release_rb --gn-args=shorebird_route_b=true|flutter/shell/platform/darwin/ios:flutter_framework flutter/lib/snapshot:generate_snapshot_bins" ;;
     host_release_arm64)   echo "--runtime-mode=release --mac-cpu arm64 --no-prebuilt-dart-sdk|gen_snapshot dartaotruntime dart dart_sdk vm_platform.dill" ;;
-    host_release_arm64_ddm) echo "--runtime-mode=release --mac-cpu arm64 --no-prebuilt-dart-sdk --dart-dynamic-modules --target-dir host_release_arm64_ddm|gen_snapshot dartaotruntime dart dart_sdk vm_platform.dill" ;;
+    host_release_arm64_ddm) echo "--runtime-mode=release --mac-cpu arm64 --no-prebuilt-dart-sdk --dart-dynamic-modules --target-dir host_release_arm64_ddm|gen_snapshot dartaotruntime dart dart_sdk vm_platform.dill flutter/lib/snapshot:strong_platform" ;;
     *) die "unknown config $1" ;;
   esac
 }
