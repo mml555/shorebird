@@ -6,6 +6,8 @@ set -uo pipefail
 export PATH="$CLI/bin:$PATH"
 KEYS_DIR="${KEYS_DIR:-$R/keys}"  # an env.sh from before KEYS_DIR existed has none
 SH=$(cd "$(dirname "${BASH_SOURCE[0]}")/../shapes" && pwd); APP="$R/work/untab"; SYS="$R/logs/syslog.txt"
+# "name number" for each published patch. Under $R/work, so release.sh clears it with the old release.
+PATCH_NUMBERS="$R/work/patch_numbers.txt"
 launch() { # $1 = name; $2 = "shot" to take screenshots while it boots
   pkill -f "idevicedebug -u $UDID run" ; idevicedebug -u "$UDID" kill "$BUNDLE" >/dev/null 2>&1; sleep 3
   off=$(stat -f %z "$SYS")
@@ -23,6 +25,18 @@ patch() { # $1 = variant, $2 = log name
   variant base
   echo "patch $2 exit=$rc"
   grep -naE "carrying|Published Patch|cannot|refus|Refus|^  package:" "$R/logs/patch_$2.log" | cut -c1-260 | tail -20
+  n=$(grep -aoE 'Published Patch [0-9]+' "$R/logs/patch_$2.log" | grep -oE '[0-9]+$' | tail -1)
+  [ -z "$n" ] || echo "$2 $n" >> "$PATCH_NUMBERS"
+  return $rc
+}
+# The number the patch logged as $1 was published as; empty if it was not published.
+num() { awk -v k="$1" '$1==k{n=$2} END{print n}' "$PATCH_NUMBERS" 2>/dev/null; }
+# Patch numbers depend on which earlier patches published (a refused one takes no number),
+# so roll back by the recorded number, never a fixed one. $1 = patch number, $2 = log name.
+rollback() {
+  [ -n "$1" ] || { echo "rollback $2 SKIPPED: that patch was not published"; return 1; }
+  (cd "$APP" && "$SB" patches rollback --release-version "$VERSION" --patch-number "$1" > "$R/logs/$2.log" 2>&1); rc=$?
+  echo "rollback of patch $1 exit=$rc"; tail -3 "$R/logs/$2.log"
   return $rc
 }
 # Detached launch: no debugger, so a crash leaves a crash report (crash_reports fetches them).
