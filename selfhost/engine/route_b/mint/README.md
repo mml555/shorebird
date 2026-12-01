@@ -115,6 +115,8 @@ Set `MINT_ENV=<your env file>` in your shell first. Every script prints a plan w
     `<overlay>/download.shorebird.dev/shorebird/cell-manifests/<A>.v2`.
 13. **OWNER: promotion workspace.** Use `selfhost/engine/route_b/promo_clone.sh`. Its header says how:
     `promo_clone.sh --from promo-<old> --cell <A> --selector <SEL> --repo-sha <CLI>` plans; add `--run` to write.
+    If `SELECTOR_BRANCH_PREFIX` differs from the donor's branch prefix (a new Flutter line), add
+    `--selector-branch <SELECTOR_BRANCH_PREFIX><8 hex of A>`.
     Run it without `--run` first. See `selfhost/TOOLCHAIN_PROMOTION.md`.
 14. **OWNER: chain and arm B** on ci-build, as `selfhost/TOOLCHAIN_PROMOTION.md` describes.
 15. **OWNER: repack the release.** `bash repack.sh` (plan), `bash repack.sh --build` (local, with the hydrate check),
