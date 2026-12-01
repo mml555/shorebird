@@ -28,7 +28,11 @@
 # So this proves the CONTENTS. Seven checks, and AUDIT CLEAN means the cell can be
 # rebuilt and would produce the same compiler -- not that a file is there.
 #
-#   audit_route_b_compiler.sh --hash <engineRevision> [--dart-rev <sha>]
+#   audit_route_b_compiler.sh --hash <engineRevision> [--dart-rev <sha>] [--overlay <dir>] [--plat <host>]
+#
+# --overlay defaults to this checkout's selfhost/cdn/overlay (the published cell). A mint audits its
+# unpublished merge instead: --overlay $OUT/engine/merged (see mint/README.md).
+# --plat is the compiler zip's host, default darwin-arm64. OVERLAY, PLAT and BUCKET may also come from the environment.
 #
 # Exit codes: 0 clean · 1 findings · 2 usage/environment error
 set -uo pipefail
@@ -46,7 +50,7 @@ PLAT=${PLAT:-darwin-arm64}
 HASH=""
 EXPECT_DART_REV=""
 
-usage() { sed -n '3,22p' "${BASH_SOURCE[0]}"; exit 2; }
+usage() { sed -n '4,5p;30,37p' "${BASH_SOURCE[0]}"; exit 2; }  # the title, then the synopsis through the exit codes
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --hash) HASH="${2:?}"; shift 2 ;;
@@ -71,11 +75,12 @@ echo
 
 # 1. Present at all.
 if [[ ! -f "$ZIP" ]]; then
-  echo "  FINDING: no bundle published for this engine hash"
+  echo "  FINDING: no bundle for this engine hash in $OVERLAY"
   echo
   echo "AUDIT FINDINGS: 1"
   echo "Route B patches cannot be produced for this engine until"
   echo "engine/route_b/publish_route_b_compiler.sh --rev $HASH has run."
+  echo "(Auditing a mint before it is published? Pass --overlay \$OUT/engine/merged.)"
   exit 1
 fi
 ok "bundle exists ($(du -h "$ZIP" | cut -f1))"
