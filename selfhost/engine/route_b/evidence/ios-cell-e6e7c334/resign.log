@@ -1,0 +1,9 @@
+resigning ~/Developer/shorebird-wt/devrun/run-e6e7c334/signed/Runner.app
+  identity : 3965E9C59636AD0C304CFDE5ECFC788EDEF855CD
+  team     : SK85S6YZP9
+  bundle   : dev.selfhost.untab
+  profile  : iOS Team Provisioning Profile: * (94dbee59-269c-42f3-a232-bdbced744580)
+  dev/get-task-allow: true
+~/Developer/shorebird-wt/devrun/run-e6e7c334/signed/Runner.app/Frameworks/Flutter.framework: replacing existing signature
+~/Developer/shorebird-wt/devrun/run-e6e7c334/signed/Runner.app/Frameworks/App.framework: replacing existing signature
+resigned OK: TeamIdentifier=SK85S6YZP9
