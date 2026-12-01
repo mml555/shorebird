@@ -102,6 +102,7 @@ scripted iPhone run and the full Android run on the pinned cell `82fc78a8`. The 
 | `channels create/list/delete` | **untested** | Routes served | Exercised only inside the Aug track runs |
 | `preview` | **untested** | None | |
 | `flutter versions list/use` | **untested** | None | The fork pins its own Flutter; the mirror is not a version source |
+| `flutter path`, `flutter precache` | **untested** | None | Ported from upstream #4516 and #4512; precache installs through the same clone and storage mirror as `release` |
 | `cache clean`, `upgrade` | **untested** | None | `upgrade`'s `git checkout stable` hint would install an old CLI |
 | `--json` output | **untested** | R12 arms check `--json` exit 0 on `patch` only | |
 | `whoami`, `metrics *`, `patches stats` (#133) | **partial** | `/plan` and `/apps/{id}/metrics/*` are now served; server tests in `api_test.dart` | No CLI-to-server run recorded |
