@@ -1,0 +1,49 @@
+12-01 01:27:58.465 17298 17298 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-01 01:27:58.465 17298 17298 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-01 01:27:58.471 17298 17298 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-01 01:27:58.474 17298 17298 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-01 01:27:58.478 17298 17298 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-01 01:27:58.485 17298 17298 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-01 01:27:58.486 17298 17298 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-01 01:27:58.487 17298 17332 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 32b4eba6-b2ed-8aca-0beb-cbdb23a5861b, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: aarch64, current_patch_number: Some(1)
+12-01 01:27:58.495 17298 17325 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-01 01:27:58.497 17298 17332 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+12-01 01:27:58.500 17298 17332 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-01 01:27:58.512 17298 17298 I flutter : shape:init=I1
+12-01 01:27:58.512 17298 17298 I flutter : shape:home-build=H1 0
+12-01 01:27:58.512 17298 17298 I flutter : shape:future-builder=FB1 null
+12-01 01:27:58.512 17298 17298 I flutter : shape:label=L1
+12-01 01:27:58.512 17298 17298 I flutter : shape:future-builder=FB1 G4
+12-01 01:27:58.813 17298 17298 I flutter : shape:count=1
+12-01 01:27:58.825 17298 17298 I flutter : shape:home-build=H1 1
+12-01 01:27:58.825 17298 17298 I flutter : shape:future-builder=FB1 G4
+12-01 01:27:58.843 17298 17298 I flutter : shape:future-builder=FB1 G4
+12-01 01:27:59.114 17298 17298 I flutter : shape:count=2
+12-01 01:27:59.121 17298 17298 I flutter : shape:home-build=H1 2
+12-01 01:27:59.122 17298 17298 I flutter : shape:future-builder=FB1 G4
+12-01 01:27:59.138 17298 17298 I flutter : shape:future-builder=FB1 G4
+12-01 01:27:59.417 17298 17298 I flutter : shape:count=3
+12-01 01:27:59.417 17298 17298 I flutter : shape:greeting=G4
+12-01 01:27:59.420 17298 17298 I flutter : shape:home-build=H1 3
+12-01 01:27:59.421 17298 17298 I flutter : shape:future-builder=FB1 G4
+12-01 01:27:59.438 17298 17298 I flutter : shape:future-builder=FB1 G4
+12-01 01:27:59.470 17298 17298 I flutter : shape:stream=T0
+12-01 01:27:59.522 17298 17298 I flutter : shape:stream=T1
+12-01 01:27:59.574 17298 17298 I flutter : shape:stream=T2
+12-01 01:27:59.575 17298 17298 I flutter : shape:poly=circle1
+12-01 01:27:59.575 17298 17298 I flutter : shape:poly=square1
+12-01 01:27:59.575 17298 17298 I flutter : shape:mood=M1
+12-01 01:27:59.575 17298 17298 I flutter : shape:const=KT1
+12-01 01:27:59.575 17298 17298 I flutter : shape:level=hi1
+12-01 01:27:59.575 17298 17298 I flutter : shape:result=ok 7
+12-01 01:27:59.575 17298 17298 I flutter : shape:stars=***
+12-01 01:27:59.575 17298 17298 I flutter : shape:static=S1
+12-01 01:27:59.575 17298 17298 I flutter : shape:decorate=[P1:3]
+12-01 01:27:59.575 17298 17298 I flutter : shape:arith=2:false
+12-01 01:27:59.575 17298 17298 I flutter : shape:half=1.5
+12-01 01:27:59.575 17298 17298 I flutter : shape:box=T1
+12-01 01:27:59.575 17298 17298 I flutter : shape:generic=F1
+12-01 01:27:59.576 17298 17298 I flutter : shape:stamp=2026-11-15
+12-01 01:27:59.576 17298 17298 I flutter : shape:tally=K1 3 |||
+12-01 01:27:59.576 17298 17298 I flutter : shape:events=0
+12-01 01:27:59.576 17298 17298 I flutter : shape:done=START-DONE

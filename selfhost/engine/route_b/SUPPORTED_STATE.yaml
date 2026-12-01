@@ -157,7 +157,7 @@ lineage:
   # 4a1ee69a3885492915b22af98ea4be8edb3fd50d); the chain ran #354's head 3617271d24b4b352b4e6828f9aa58f27994263ff. See PROMOTION_e6e7c334.md.
   # SUPERSEDED, NOT WITHDRAWN: cell e987fc45 / engine 93adf4fb. It has no defect and stays published; releases cut on it keep working. It is NOT in DartSdkCompatibility.withdrawnRevisions
   # or any refusal list. Unchanged: c9a5421c / 04e5ef97 are WITHDRAWN, 97f91aff / 64abe347 are SUPERSEDED, all four refused by the CLI since #311.
-  # No iPhone or Android run has been made on this cell yet; that evidence will come in a later commit.
+  # Device runs on this cell (2026-12-01, after promotion): evidence/ios-cell-e6e7c334 (iPhone 7) and evidence/android-cell-e6e7c334 (OnePlus), signed patches and a rollback each.
   # e987fc45's lineage text, kept as written:
   # Re-celled 2026-11-29 (ROUTE-B-CELL-E987FC45): the SAME engine 93adf4fb, a new cell. Previous identity retained:
   #   superseded: cli_revision 4a7b75ee690815ab9470fda2dbb23663b8b8503d
@@ -665,7 +665,7 @@ cells:
       SELECTED -- this is lineage.cell_address (moved here 2026-12-01). A NEW engine, 7db2878e (Flutter 3.50.1; Dart f4d110d2, which has snapshot reference ordering in gen_snapshot,
       off unless SHOREBIRD_SNAPSHOT_ORDER is set). The promotion chain ran once on ci-build in workspace promo-e6e7c334 (chain.log 2026-12-01T04:13:01Z to CHAIN_DONE 04:53:01Z), then R12 arm B
       (ARMB_DONE 05:13:20Z); step 7's harness verdict was FAIL on one check by design (arm 3 exited 0 where 64 was expected: the discovery control plane has one release), and check_rp_arms
-      reports ok. NO iPhone or Android run has been made on this cell yet. Supersedes e987fc45, which has no defect and is NOT withdrawn.
+      reports ok. After promotion, an iPhone 7 run and an Android run passed on it (2026-12-01). Supersedes e987fc45, which has no defect and is NOT withdrawn.
     # route-b-cell-v2, macos-ios-android, 30 members; descriptor cell_manifests/e6e7c334....v2 (4141 B, sha256 e6e7c33421330e22480048899a7bb83d2bf7305fc3956070a12b3fc900ddbdde).
     # Selector a80b03bc (branch selfhost/3.50.1-cell-e6e7c334, tag selfhost-flutter-cell-e6e7c334); engine release engine-7db2878e... on mml555/shorebird-flutter; release cell-e6e7c334 on mml555/shorebird.
     # The 100-file overlay is released in parts (see cell_distribution).

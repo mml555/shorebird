@@ -103,7 +103,9 @@ The updater did not move (`64a458f0`). The engine did, so `engine_updater_eviden
 
 ## Device run
 
-None. No iPhone and no Android run has been made on this cell. That evidence will come in a later commit. The `e987fc45` and `c9208259` runs are on different engines and are not evidence for this one.
+At promotion, none. The `e987fc45` and `c9208259` runs are on different engines and are not evidence for this one.
+
+Added after promotion, on 2026-12-01: an iPhone 7 regression run ([`ios-cell-e6e7c334`](../../engine/route_b/evidence/ios-cell-e6e7c334/RESULT.md)) and an Android run on the OnePlus ([`android-cell-e6e7c334`](../../engine/route_b/evidence/android-cell-e6e7c334/RESULT.md)) passed on this cell, each with signed patches and a rollback.
 
 ## Record checks
 
@@ -111,7 +113,7 @@ None. No iPhone and no Android run has been made on this cell. That evidence wil
 
 ## Not done
 
-- iPhone and Android runs, unsigned patches, forged patches and rollbacks were not run on this cell.
+- Unsigned and forged patches were not run on this cell. The iPhone and Android runs, with rollbacks, came after promotion (see Device run).
 - `DartSdkCompatibility.supportedCell` still names `e987fc45`. The record pins the CLI tree at `4a1ee69a`; changing the CLI in a records PR would leave main's tree different from the recorded one. The move goes in the next CLI PR, which the next record pins (the #322 and #324 pattern).
 - `audit_route_b_compiler.sh` and `verify_supported_state.sh` were not run; the release parts were not downloaded and hashed.
 - The items still open from `PROMOTION_f2458551.md`:

@@ -1,0 +1,50 @@
+12-01 01:26:35.429 16712 16712 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-01 01:26:35.430 16712 16712 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-01 01:26:35.435 16712 16712 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-01 01:26:35.448 16712 16712 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-01 01:26:35.449 16712 16743 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 32b4eba6-b2ed-8aca-0beb-cbdb23a5861b, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: aarch64, current_patch_number: None
+12-01 01:26:35.458 16712 16738 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-01 01:26:35.466 16712 16743 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+12-01 01:26:35.467 16712 16743 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-01 01:26:35.471 16712 16712 I flutter : shape:init=I1
+12-01 01:26:35.471 16712 16712 I flutter : shape:home-build=H1 0
+12-01 01:26:35.472 16712 16712 I flutter : shape:future-builder=FB1 null
+12-01 01:26:35.472 16712 16712 I flutter : shape:label=L1
+12-01 01:26:35.678 16712 16712 I flutter : shape:future-builder=FB1 G1
+12-01 01:26:35.772 16712 16712 I flutter : shape:count=1
+12-01 01:26:35.778 16712 16712 I flutter : shape:home-build=H1 1
+12-01 01:26:35.778 16712 16712 I flutter : shape:future-builder=FB1 G1
+12-01 01:26:35.979 16712 16712 I flutter : shape:future-builder=FB1 G1
+12-01 01:26:36.073 16712 16712 I flutter : shape:count=2
+12-01 01:26:36.079 16712 16712 I flutter : shape:home-build=H1 2
+12-01 01:26:36.079 16712 16712 I flutter : shape:future-builder=FB1 G1
+12-01 01:26:36.296 16712 16712 I flutter : shape:future-builder=FB1 G1
+12-01 01:26:36.376 16712 16712 I flutter : shape:count=3
+12-01 01:26:36.377 16712 16712 I flutter : shape:home-build=H1 3
+12-01 01:26:36.378 16712 16712 I flutter : shape:future-builder=FB1 G1
+12-01 01:26:36.579 16712 16712 I flutter : shape:greeting=G1
+12-01 01:26:36.594 16712 16712 I flutter : shape:home-build=H1 3
+12-01 01:26:36.595 16712 16712 I flutter : shape:future-builder=FB1 G1
+12-01 01:26:36.631 16712 16712 I flutter : shape:stream=T0
+12-01 01:26:36.682 16712 16712 I flutter : shape:stream=T1
+12-01 01:26:36.735 16712 16712 I flutter : shape:stream=T2
+12-01 01:26:36.735 16712 16712 I flutter : shape:poly=circle1
+12-01 01:26:36.735 16712 16712 I flutter : shape:poly=square1
+12-01 01:26:36.735 16712 16712 I flutter : shape:mood=M1
+12-01 01:26:36.735 16712 16712 I flutter : shape:const=KT1
+12-01 01:26:36.735 16712 16712 I flutter : shape:level=hi1
+12-01 01:26:36.735 16712 16712 I flutter : shape:result=ok 7
+12-01 01:26:36.735 16712 16712 I flutter : shape:stars=***
+12-01 01:26:36.735 16712 16712 I flutter : shape:static=S1
+12-01 01:26:36.735 16712 16712 I flutter : shape:decorate=[P1:3]
+12-01 01:26:36.735 16712 16712 I flutter : shape:arith=2:false
+12-01 01:26:36.735 16712 16712 I flutter : shape:half=1.5
+12-01 01:26:36.735 16712 16712 I flutter : shape:box=T1
+12-01 01:26:36.735 16712 16712 I flutter : shape:generic=F1
+12-01 01:26:36.736 16712 16712 I flutter : shape:stamp=2026-11-15
+12-01 01:26:36.736 16712 16712 I flutter : shape:tally=K1 3 |||
+12-01 01:26:36.736 16712 16712 I flutter : shape:events=0
+12-01 01:26:36.736 16712 16712 I flutter : shape:done=START-DONE
+12-01 01:26:36.811 16712 16712 I flutter : shape:future-builder=FB1 G1
+12-01 01:26:36.811 16712 16712 I flutter : shape:route=R1 /detail
+12-01 01:26:36.827 16712 16712 I flutter : shape:detail=D1

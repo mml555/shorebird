@@ -1,0 +1,58 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains a80b03bc207fdf86848e02bf145295a9e23c2463 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-e6e7c334/cli/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463)
+Exited with code 0
+Starting Downloading patch......
+[Process.run] git for-each-ref --contains a80b03bc207fdf86848e02bf145295a9e23c2463 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-e6e7c334/cli/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463)
+Exited with code 0
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/e6e7c33421330e22480048899a7bb83d2bf7305f/patch-darwin-arm64.zip
+Done Downloading patch...
+Starting Extracting patch......
+No checksum provided for patch, skipping file corruption validation
+[Process.start] chmod +x ~/Developer/shorebird-wt/devrun/run-e6e7c334/cli/bin/cache/artifacts/patch/patch
+Done Extracting patch...
+Starting Downloading bundletool.jar......
+[HTTP] GET https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+Done Downloading bundletool.jar...
+Starting Extracting bundletool.jar......
+Done Extracting bundletool.jar...
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/e6e7c33421330e22480048899a7bb83d2bf7305f/aot-tools.dill
+[... build output not kept ...]
+COHERENT platform=ios engine=e6e7c33421330e22480048899a7bb83d2bf7305f | iOS engine identity: VERIFIED against the published cell
+This engine supports iOS Dart code push, so this release is being built with patchable call sites (~+4.5% app size). Without them a patch would install and change nothing.
+Route B retention: 61 named SDK members kept (default set only; set keep_sdk_collection_methods: true in shorebird.yaml to also keep Iterable.where, map, toList, List.addAll, sort and the other heavy methods), interface 19696 bytes.
+This release is set up for Dart patches: verified 7160 patchable call sites (1797/MiB).
+[route-b] recorded engine e6e7c33421330e22480048899a7bb83d2bf7305f and 7 artifact(s) in ~/Developer/shorebird-wt/devrun/run-e6e7c334/work/untab/build/ios/shorebird/route_b.json
+🔏 Patch Signing: your key
+[... tail ...]
+stdout:
+Xcode 27.2
+Build version 27B52
+
+Starting Updating release status...
+[HTTP] PATCH http://10.0.0.115:18290/api/v1/apps/6e211c63-8a87-f754-9bd4-df8e5f15b905/releases/1
+Done Updating release status
+
+✅ Published Release 1.0.0+82!
+
+Your next step is to submit the archive at build/ios/archive/Runner.xcarchive to the App Store using Xcode.
+
+You can open the archive in Xcode by running:
+    open build/ios/archive/Runner.xcarchive
+
+Make sure to uncheck "Manage Version and Build Number" in the Distribute App dialog.
+If left checked, Xcode will rewrite the build number in the uploaded IPA, so the version that ships will not match the one Shorebird recorded for this release, and patches will fail to apply.
+
+To create a patch for this release, run shorebird patch --platforms=ios --release-version=1.0.0+82
+[HTTP] POST http://10.0.0.115:18290/api/v1/apps/6e211c63-8a87-f754-9bd4-df8e5f15b905/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/run-e6e7c334/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
