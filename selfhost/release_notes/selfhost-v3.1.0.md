@@ -94,9 +94,8 @@ What was not shown:
 - The CLI ports below (#336, #338, #339, #340, #343, #344, #345) and the server
   2.1.0 features were covered by their own PRs' tests. The device runs did not
   exercise app archiving, symbol upload or `--platforms`.
-- The Linux chain, the arm B request counts and the device runs used the
-  server as built from the same checkout, run locally, not the `2.1.0` image
-  published on GHCR.
+- The iPhone and Android runs used `code_push_server` from the same checkout,
+  run locally, not the `2.1.0` image published on GHCR.
 
 `tool/check_supported_state_record.sh` passes on `main`: CLI `4a1ee69a` selects
 selector `a80b03bc`, which selects cell `e6e7c334`.
