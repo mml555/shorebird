@@ -91,7 +91,7 @@ Every count is equal, file by file. No count differs. Every non-200 in both sets
 What does differ from `e987fc45`, none of it in the counts:
 
 - the closure rows' size and digest (the Dart SDK zip is 227530558 B here, 227472064 B there) and the proxy mapping, as a new engine requires;
-- the version string printed in the bootstrap: `Flutter 3.50.2-0.0.pre-534` here, `Flutter 3.50.1-0.0.pre-278` for `e987fc45`. The selector's branch is named `3.50.1`, the string is `3.50.2-0.0.pre-534`; why they differ was not checked;
+- the version string printed in the bootstrap: `Flutter 3.50.2-0.0.pre-534` here, `Flutter 3.50.1-0.0.pre-278` for `e987fc45`. The selector's branch is named `3.50.1`, the string is `3.50.2-0.0.pre-534` because `git describe --tags --match '*.*.*'` at `a80b03bc` is `3.50.1-534-g…`: Flutter names a commit past its newest tag after the next patch version, and the fork gained the `3.50.1` tag after `e987fc45`'s selector (whose newest tag was `3.50.0`);
 - `chain.log` is 104 lines, `e987fc45`'s was 113: this run has no container-recreation step in discovery (`e987fc45`'s discovery log recreated the container because its environment named an older CLI; here the workspace was cloned at `3617271d` already);
 - the release carries fewer assets (see above).
 
