@@ -44,16 +44,20 @@ The release is `cell-e6e7c334` on `mml555/shorebird`. From `gh release view cell
 | Asset | Bytes | SHA-256 |
 |---|---|---|
 | `cell_manifest.v2` | 4141 | `e6e7c33421330e22480048899a7bb83d2bf7305fc3956070a12b3fc900ddbdde` |
-| `MANIFEST.sha256` | 278 | `d4a9aa2158868e1fdbb9d48794bb8138c37c5a5b88f2ac9ce02d617ad7b09ff8` |
+| `MANIFEST.sha256` | 276 | `05184b58d3b03763ef2642563ec627a6098c043188b940f3cb69ad12aa35b2e9` (repack's; was 278 B `d4a9aa21...`) |
+| `cell-e6e7c334....tar` (the 30 members) | 750882816 | `64b2e04f93c992516f956c8119c22eed64b81a67391ed6be778e286cb78a5c13` |
+| `host-extras-e6e7c334....tar` | 849729536 | `fbcd90be6d8ec0d339c5c9aaee591ada7edd2a2e90848ecc68399aca5df6a196` |
+| `LAYOUT.txt` | 5990 | `0ae9692aa2a6b6949d198d7f9361f1a2151a71be59a89ecf0048783f2efdb319` |
+| `CELL.txt` | 386 | `38cdef93db678c9705604ba963fa850018faba0ac9afc203b06a530dfd3bdebe` |
 | `PARTS.sha256` | 248 | `7b5301f30cea5a91f556b243ab907ddc1993067ce8ed96edc0ae95e027feb4c0` |
 | `files.sha256` | 19237 | `f6dc536164e635196aeb4e2fc1e34d6930b5df68a4ed4e9424adde6622886067` |
 | `cell-e6e7c334....tar.part-aa` | 1992294400 | `76aaa32757b2db25cf4e860a9eca2a4914fd75bcc9648e0935c6d1b09abb076b` |
 | `cell-e6e7c334....tar.part-ab` | 1260937728 | `2242a1173b7c0eb5c8e17baee0cad81b2590d6a91e224a6671f721d1be215246` |
-| the parts joined (`cell-e6e7c334....tar`) | 3253232128 (the sum) | `ecc48e14c183e7a9c9b81ceee08745f8c8f77ac807bbd47611b60a87eaae0469`, from `MANIFEST.sha256` (not recomputed) |
+| the parts joined (the full overlay) | 3253232128 (the sum) | `ecc48e14c183e7a9c9b81ceee08745f8c8f77ac807bbd47611b60a87eaae0469`, from the parts-era `MANIFEST.sha256` and the release notes (not recomputed) |
 
 Sizes and digests are GitHub's (`gh release view`, 2026-12-01). `PARTS.sha256`, `MANIFEST.sha256` and `files.sha256` were downloaded and read; the parts were not downloaded or hashed.
 
-Unlike `cell-e987fc45`, this release has no separate cell tar, no `host-extras` tar, no `LAYOUT.txt` and no `CELL.txt`: the only tar is the parts joined. `bootstrap_closure.tsv` still names `cell-e6e7c334....tar` as the source URL of `engine_stamp.json` (and `.tar.part-*` for the Dart SDK zip), the same form as `e987fc45`'s ledger; that tar is not an asset of this release. The chain's bootstrap closure does not download them (it reads `dart-sdk-linux-x64.zip` and `engine_stamp.json` from the sealed overlay on ci-build). Whether a consumer of the ledger's URL can fetch it was not checked.
+While the chain and arm B ran, the release carried only the parts. `repack.sh --run` added the cell tar, the `host-extras` tar, `LAYOUT.txt`, `CELL.txt`, `cell_manifest.v2` and `MANIFEST.sha256` at 05:46:04Z-05:49:54Z, after `ARMB_DONE`. That matches `cell-e987fc45`'s asset set. The two tars' GitHub digests equal the local repack build's, whose hydrate check passed (30 of 30 members, address recomputed). `bootstrap_closure.tsv` names `cell-e6e7c334....tar` as the source URL of `engine_stamp.json` (and `.tar.part-*` for the Dart SDK zip), the same form as `e987fc45`'s ledger. The chain's bootstrap closure does not download them: it reads `dart-sdk-linux-x64.zip` and `engine_stamp.json` from the sealed overlay on ci-build.
 
 ## Gates
 

@@ -442,7 +442,7 @@ lineage:
     # version_tags_on_remote: 1127   # re-counted 2026-11-27 (git ls-remote --tags, peeled ^{} refs excluded); was 1125 for the 83198f59 record, 1118 for a377ecb7
     # 83198f59's line, kept as written:
     # version_tags_on_remote: 1125   # re-counted 2026-11-27; was 1118 for the a377ecb7 record. Originally: `git ls-remote --tags https://github.com/mml555/shorebird-flutter.git`, peeled ^{} refs excluded, counted 2026-11-22 after the 3.50.0 tag was pushed; was 1115 for the a377ecb7 record
-    version_resolves_to: 3.50.2-0.0.pre-534   # what `flutter --version` prints at the selector a80b03bc (cell e6e7c334 over engine 7db2878e; the branch is named 3.50.1, the version string is 3.50.2-0.0.pre-534), measured in the cold bootstrap, evidence/r12-linux-ci/promotion-e6e7c334/arms/arm-BOOT1/bootstrap.log
+    version_resolves_to: 3.50.2-0.0.pre-534   # what `flutter --version` prints at the selector a80b03bc (cell e6e7c334 over engine 7db2878e; the branch is named 3.50.1, the version string is 3.50.2-0.0.pre-534: Flutter names a commit past its newest tag after the next patch version, and this is the first selector since the fork gained the 3.50.1 tag; the earlier selectors' newest tag was 3.50.0, hence 3.50.1-0.0.pre-N), measured in the cold bootstrap, evidence/r12-linux-ci/promotion-e6e7c334/arms/arm-BOOT1/bootstrap.log
     # e987fc45's line, kept as written:
     # version_resolves_to: 3.50.1-0.0.pre-278   # what `flutter --version` prints at the selector 38eec048 (cell e987fc45 over engine 93adf4fb; the same as at 246fd6f6, whose parent is the same engine commit), measured in the cold bootstrap (Dart 3.14.0), evidence/r12-linux-ci/promotion-e987fc45/arms/arm-BOOT1/bootstrap.log
     # c9208259's line, kept as written:
@@ -1394,16 +1394,19 @@ unsupported:
 cell_distribution:
   cell_address: e6e7c33421330e22480048899a7bb83d2bf7305f
   members: 30
-  # THIS RELEASE HAS NO SINGLE CELL TAR, NO LAYOUT.txt, NO CELL.txt AND NO host-extras ASSET (gh release view cell-e6e7c334, 2026-12-01). It carries only the two parts of the tar, the descriptor,
-  # MANIFEST.sha256, PARTS.sha256 and files.sha256. The tar is the parts joined (the release notes: cat ...part-* > cell-<address>.tar, then shasum -a 256 -c MANIFEST.sha256).
-  # bundle_sha256 is MANIFEST.sha256's line for that joined tar, and bundle_bytes is the sum of the two parts' sizes (1992294400 + 1260937728); neither was recomputed from downloaded bytes.
   bundle: cell-e6e7c33421330e22480048899a7bb83d2bf7305f.tar
-  bundle_sha256: ecc48e14c183e7a9c9b81ceee08745f8c8f77ac807bbd47611b60a87eaae0469
-  bundle_bytes: 3253232128
+  bundle_sha256: 64b2e04f93c992516f956c8119c22eed64b81a67391ed6be778e286cb78a5c13
+  bundle_bytes: 750882816
+  layout_sha256: 0ae9692aa2a6b6949d198d7f9361f1a2151a71be59a89ecf0048783f2efdb319
   descriptor_sha256: e6e7c33421330e22480048899a7bb83d2bf7305fc3956070a12b3fc900ddbdde
+  host_extras_sha256: fbcd90be6d8ec0d339c5c9aaee591ada7edd2a2e90848ecc68399aca5df6a196   # host-extras-<address>.tar, 849729536 B; additive, not addressed
+  # repack.sh --run uploaded the cell tar, host-extras, LAYOUT.txt, CELL.txt (386 B, 38cdef93db678c9705604ba963fa850018faba0ac9afc203b06a530dfd3bdebe), cell_manifest.v2 and
+  # MANIFEST.sha256 at 05:46:04Z-05:49:54Z, after arm B (ARMB_DONE 05:13:20Z); until then the release carried only the parts. The tar and host-extras digests GitHub reports equal
+  # those of the local repack build, whose hydrate check (sd1_hydrate_cell.sh) passed: 30 of 30 members match LAYOUT.txt and the address recomputes.
   # cell-e6e7c334....tar.part-aa (1992294400 B, sha256 76aaa32757b2db25cf4e860a9eca2a4914fd75bcc9648e0935c6d1b09abb076b) and .part-ab (1260937728 B, sha256
   # 2242a1173b7c0eb5c8e17baee0cad81b2590d6a91e224a6671f721d1be215246), PARTS.sha256 (248 B) 7b5301f30cea5a91f556b243ab907ddc1993067ce8ed96edc0ae95e027feb4c0, files.sha256 (19237 B)
-  # f6dc536164e635196aeb4e2fc1e34d6930b5df68a4ed4e9424adde6622886067, MANIFEST.sha256 (278 B) d4a9aa2158868e1fdbb9d48794bb8138c37c5a5b88f2ac9ce02d617ad7b09ff8, cell_manifest.v2 (4141 B) as above.
+  # f6dc536164e635196aeb4e2fc1e34d6930b5df68a4ed4e9424adde6622886067, MANIFEST.sha256 (276 B) 05184b58d3b03763ef2642563ec627a6098c043188b940f3cb69ad12aa35b2e9 (repack replaced the parts-era
+  # 278 B d4a9aa21..., whose line for the parts joined, 3253232128 B, was ecc48e14c183e7a9c9b81ceee08745f8c8f77ac807bbd47611b60a87eaae0469; the release notes keep it), cell_manifest.v2 (4141 B) as above.
   # The asset digests are GitHub's (gh release view, 2026-12-01); files.sha256, MANIFEST.sha256 and PARTS.sha256 were downloaded and read, the parts were not. Release createdAt 2026-12-01T03:11:11Z,
   # publishedAt 03:25:20Z, targets 3617271d (#354's head), not a prerelease. The parts were uploaded 03:23:48Z and 03:25:18Z, before the chain's first step (04:13:01Z).
   # e987fc45's distribution, still published (tag cell-e987fc45), kept as written:
@@ -1495,10 +1498,14 @@ cell_distribution:
     # tag: cell-e987fc45   # GitHub createdAt 2026-11-29T00:13:24Z, publishedAt 2026-11-29T00:31:34Z, targets 312e26d2 (#321's head), not a prerelease. The previous tag cell-c9208259 is still published.
     # c9208259's line, kept as written:
     # tag: cell-c9208259   # GitHub createdAt 2026-11-27T17:15:37Z, publishedAt 2026-11-27T17:29:13Z, targets 4a3adb1d (#313's head), not a prerelease. Was cell-83198f59 (createdAt 2026-11-27T00:07:37Z, publishedAt 2026-11-27T00:25:48Z, targets 6885b3fc, #307's head)
-    assets:   # as listed by gh release view cell-e6e7c334 on 2026-12-01; no single tar, LAYOUT.txt, CELL.txt or host-extras (e987fc45's release had all of them)
+    assets:   # as listed by gh release view cell-e6e7c334 on 2026-12-01, after repack.sh --run
+      - cell-e6e7c33421330e22480048899a7bb83d2bf7305f.tar   # the 30 members
+      - host-extras-e6e7c33421330e22480048899a7bb83d2bf7305f.tar
       - cell_manifest.v2
+      - LAYOUT.txt
       - MANIFEST.sha256
-      - cell-e6e7c33421330e22480048899a7bb83d2bf7305f.tar.part-aa   # the tar, in parts
+      - CELL.txt
+      - cell-e6e7c33421330e22480048899a7bb83d2bf7305f.tar.part-aa   # the full 100-file overlay, in parts
       - cell-e6e7c33421330e22480048899a7bb83d2bf7305f.tar.part-ab
       - PARTS.sha256
       - files.sha256
