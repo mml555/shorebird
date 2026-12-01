@@ -3,9 +3,11 @@ import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/cache.dart';
 import 'package:shorebird_cli/src/command_error.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
+import 'package:shorebird_cli/src/platform.dart';
 import 'package:shorebird_cli/src/shorebird_command.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 import 'package:shorebird_cli/src/shorebird_flutter.dart';
+import 'package:shorebird_code_push_protocol/shorebird_code_push_protocol.dart';
 
 /// {@template flutter_precache_command}
 /// `shorebird flutter precache`
@@ -49,7 +51,19 @@ Defaults to the version this Shorebird uses when building with
   Future<int> run() async {
     final revision = await _resolveRevision();
     try {
-      await shorebirdFlutter.installRevision(revision: revision);
+      // `shorebird release` and `shorebird patch` skip precache only when
+      // they find the stamp for their own platform, so precache each
+      // platform separately: one precache of both would leave neither
+      // stamp, and the next build would precache again.
+      for (final releasePlatform in [
+        ReleasePlatform.android,
+        if (platform.isMacOS) ReleasePlatform.ios,
+      ]) {
+        await shorebirdFlutter.installRevision(
+          revision: revision,
+          releasePlatform: releasePlatform,
+        );
+      }
     } on Exception {
       // installRevision has already reported what failed.
       return ExitCode.software.code;

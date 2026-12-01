@@ -1,13 +1,16 @@
 import 'package:args/args.dart';
 import 'package:mason_logger/mason_logger.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:platform/testing.dart';
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/cache.dart';
 import 'package:shorebird_cli/src/command_error.dart';
 import 'package:shorebird_cli/src/commands/commands.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
+import 'package:shorebird_cli/src/platform.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 import 'package:shorebird_cli/src/shorebird_flutter.dart';
+import 'package:shorebird_code_push_protocol/shorebird_code_push_protocol.dart';
 import 'package:test/test.dart';
 
 import '../../helpers.dart';
@@ -24,6 +27,7 @@ void main() {
     late ShorebirdEnv targetEnv;
     late List<String> cacheUpdateRevisions;
     late ShorebirdLogger logger;
+    late TestNativePlatform platform;
     late ShorebirdEnv shorebirdEnv;
     late ShorebirdFlutter shorebirdFlutter;
     late FlutterPrecacheCommand command;
@@ -34,11 +38,16 @@ void main() {
         values: {
           cacheRef.overrideWith(() => cache),
           loggerRef.overrideWith(() => logger),
+          platformRef.overrideWith(() => platform),
           shorebirdEnvRef.overrideWith(() => shorebirdEnv),
           shorebirdFlutterRef.overrideWith(() => shorebirdFlutter),
         },
       );
     }
+
+    setUpAll(() {
+      registerFallbackValue(ReleasePlatform.android);
+    });
 
     setUp(() {
       argResults = MockArgResults();
@@ -46,6 +55,10 @@ void main() {
       targetEnv = MockShorebirdEnv();
       cacheUpdateRevisions = [];
       logger = MockShorebirdLogger();
+      platform = TestNativePlatform(
+        operatingSystem: NativePlatform.macOS,
+        environment: {},
+      );
       shorebirdEnv = MockShorebirdEnv();
       shorebirdFlutter = MockShorebirdFlutter();
       command = runWithOverrides(FlutterPrecacheCommand.new)
@@ -67,8 +80,10 @@ void main() {
         cacheUpdateRevisions.add(read(shorebirdEnvRef).flutterRevision);
       });
       when(
-        () =>
-            shorebirdFlutter.installRevision(revision: any(named: 'revision')),
+        () => shorebirdFlutter.installRevision(
+          revision: any(named: 'revision'),
+          releasePlatform: any(named: 'releasePlatform'),
+        ),
       ).thenAnswer((_) async {});
       when(
         () => shorebirdFlutter.getVersionForRevision(
@@ -98,8 +113,11 @@ void main() {
           completion(equals(ExitCode.success.code)),
         );
         verify(
-          () => shorebirdFlutter.installRevision(revision: pinnedRevision),
-        ).called(1);
+          () => shorebirdFlutter.installRevision(
+            revision: pinnedRevision,
+            releasePlatform: any(named: 'releasePlatform'),
+          ),
+        ).called(2);
         verifyNever(() => shorebirdFlutter.fetchRemoteRefs());
         expect(cacheUpdateRevisions, equals([pinnedRevision, pinnedRevision]));
         verify(
@@ -110,6 +128,39 @@ void main() {
       });
     });
 
+    // release and patch look for the stamp of the platform they build, so
+    // each platform is installed on its own to leave that stamp.
+    test('precaches Android and iOS separately on macOS', () async {
+      await runWithOverrides(command.run);
+      verifyInOrder([
+        () => shorebirdFlutter.installRevision(
+          revision: pinnedRevision,
+          releasePlatform: ReleasePlatform.android,
+        ),
+        () => shorebirdFlutter.installRevision(
+          revision: pinnedRevision,
+          releasePlatform: ReleasePlatform.ios,
+        ),
+      ]);
+    });
+
+    test('precaches only Android off macOS', () async {
+      platform = platform.copyWith(operatingSystem: NativePlatform.linux);
+      await runWithOverrides(command.run);
+      verify(
+        () => shorebirdFlutter.installRevision(
+          revision: pinnedRevision,
+          releasePlatform: ReleasePlatform.android,
+        ),
+      ).called(1);
+      verifyNever(
+        () => shorebirdFlutter.installRevision(
+          revision: any(named: 'revision'),
+          releasePlatform: ReleasePlatform.ios,
+        ),
+      );
+    });
+
     group('when --flutter-version is latest', () {
       setUp(() {
         when(() => argResults['flutter-version']).thenReturn('latest');
@@ -118,8 +169,11 @@ void main() {
       test('installs the pinned revision', () async {
         await runWithOverrides(command.run);
         verify(
-          () => shorebirdFlutter.installRevision(revision: pinnedRevision),
-        ).called(1);
+          () => shorebirdFlutter.installRevision(
+            revision: pinnedRevision,
+            releasePlatform: any(named: 'releasePlatform'),
+          ),
+        ).called(2);
       });
     });
 
@@ -136,7 +190,14 @@ void main() {
         verifyInOrder([
           () => shorebirdFlutter.fetchRemoteRefs(),
           () => shorebirdFlutter.resolveFlutterRevision('3.38.5'),
-          () => shorebirdFlutter.installRevision(revision: requestedRevision),
+          () => shorebirdFlutter.installRevision(
+            revision: requestedRevision,
+            releasePlatform: ReleasePlatform.android,
+          ),
+          () => shorebirdFlutter.installRevision(
+            revision: requestedRevision,
+            releasePlatform: ReleasePlatform.ios,
+          ),
         ]);
       });
 
@@ -165,6 +226,7 @@ void main() {
         verifyNever(
           () => shorebirdFlutter.installRevision(
             revision: any(named: 'revision'),
+            releasePlatform: any(named: 'releasePlatform'),
           ),
         );
       });
@@ -205,8 +267,10 @@ void main() {
 
     test('exits with software error when the install fails', () async {
       when(
-        () =>
-            shorebirdFlutter.installRevision(revision: any(named: 'revision')),
+        () => shorebirdFlutter.installRevision(
+          revision: any(named: 'revision'),
+          releasePlatform: any(named: 'releasePlatform'),
+        ),
       ).thenThrow(Exception('clone failed'));
       await expectLater(
         runWithOverrides(command.run),
