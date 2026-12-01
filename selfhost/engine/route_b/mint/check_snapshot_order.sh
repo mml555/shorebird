@@ -64,7 +64,7 @@ def lang(root):
     return f"{m.group(1)}.{m.group(2)}" if m else "3.0"
 flutter = os.path.join(T, "packages", "flutter")
 # The dependencies: block runs to the next top-level key.
-block = re.split(r"\n(?=\S)", open(os.path.join(flutter, "pubspec.yaml")).read().split("\ndependencies:", 1)[1], 1)[0]
+block = re.split(r"\n(?=\S)", open(os.path.join(flutter, "pubspec.yaml")).read().split("\ndependencies:", 1)[1], maxsplit=1)[0]
 deps = re.findall(r"^  (\w+):", block, re.M)
 roots = {"flutter": flutter, "sky_engine": SKY, "order_check": APP}
 roots.update({d: locked(d) for d in deps if d not in ("sky_engine", "flutter")})
