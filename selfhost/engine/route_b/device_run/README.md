@@ -51,10 +51,11 @@ All in `bin/`. Run them in this order.
 2. `release.sh` creates the test app, creates the app on the server, runs
    `shorebird release ios`, re-signs the build, and installs it on the phone.
 3. `steps.sh` is the regression sequence: release boots, a combined patch, a
-   four-edit patch (p03, p16, p29, p07), two patches that must be refused, then a rollback.
-4. `steps2.sh` is the newer set. Run it only after `steps.sh`, because it rolls back
-   patch 5: three edits that must publish, two that must be
-   refused before upload, then a rollback of the newest patch.
+   four-edit patch (p03, p16, p29, p07), two patches that must be refused, then a rollback
+   of the four-edit patch.
+4. `steps2.sh` is the newer set. Run it after `steps.sh` or straight after `release.sh`: three
+   edits that must publish, two that must be refused before upload, then a rollback of
+   the newest patch.
 5. `all.sh` runs `steps.sh` then `steps2.sh`.
 6. `forced_partial.sh` shows the all-or-nothing rollback: a patch built from two
    edits, then forged copies of it that must each be refused and rolled back. See
@@ -73,9 +74,10 @@ The variant names are the keys of `V` in `variants.py`, plus `combo` and `base`.
 - Installs must be upgrade installs. Never uninstall the app. After an uninstall
   the Local Network prompt must be approved again on the phone.
 - `release.sh` wipes `$R/work` and creates a new app on the server each time, so
-  patch numbers restart. The rollback numbers in `steps.sh` (2) and `steps2.sh` (5)
-  assume a fresh release followed by `steps.sh`, then `steps2.sh`. Rerun
-  `release.sh` before rerunning the steps.
+  patch numbers restart. A refused patch takes no number, so `patch` records the
+  number each patch got (empty when it did not publish) in `$R/work/patch_numbers.txt`,
+  and the rollbacks look theirs up there. A rollback whose patch did not publish
+  stops the steps. Rerun `release.sh` before rerunning the steps.
 - `R` must be a dedicated directory. `release.sh` deletes `$R/work` and `$R/signed`.
 - `up.sh` leaves its processes running. Stop them with the pids in `$R/*.pid`.
 
