@@ -76,8 +76,18 @@ done
 cp -Rp "$OUT/extras-tree/." "$OV/"          # cell overlay = members + extras
 [[ -z "$(find "$OV" -name '._*' -print -quit)" ]] && echo "no AppleDouble files in the cell overlay" || { echo "STOP: AppleDouble (._*) files in $OV"; exit 1; }
 ( cd "$OV" && find . -type f | sed 's#^\./##' | sort > "$OUT/ci-stage/names" && xargs -I{} shasum -a 256 "{}" < "$OUT/ci-stage/names" > "$OUT/ci-stage/files.sha256" )
-COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf "$OUT/ci-stage/cell-$A.tar" -C "$OV" -T "$OUT/ci-stage/names"
-( cd "$OUT/ci-stage" && shasum -a 256 "cell-$A.tar" > tar.sha )
-cp "$OUT/ci-stage/cell-$A.tar" "$D/"; cp "$MF" "$D/cell_manifest.v2"; cp "$OUT/ci-stage/files.sha256" "$D/"
-( cd "$D" && shasum -a 256 -- * > MANIFEST.sha256 )
+# set -e is off in this script, so every bundling step checks its own result: a disk that fills here used to
+# leave a truncated dist tar (and a MANIFEST.sha256 recording it) behind a BUNDLED line.
+COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf "$OUT/ci-stage/cell-$A.tar" -C "$OV" -T "$OUT/ci-stage/names" \
+  || { echo "STOP: tar of the cell overlay failed"; exit 1; }
+( cd "$OUT/ci-stage" && shasum -a 256 "cell-$A.tar" > tar.sha ) || { echo "STOP: could not hash the cell tar"; exit 1; }
+# The dist tar is a hard link to the ci-stage one (same bytes, no second 3 GB); a copy only across file systems.
+rm -f "$D/cell-$A.tar" "$D/MANIFEST.sha256"
+{ ln "$OUT/ci-stage/cell-$A.tar" "$D/" 2>/dev/null || cp "$OUT/ci-stage/cell-$A.tar" "$D/"; } \
+  && cp "$MF" "$D/cell_manifest.v2" && cp "$OUT/ci-stage/files.sha256" "$D/" \
+  || { echo "STOP: could not fill $D (disk full?)"; exit 1; }
+[[ "$(cd "$D" && shasum -a 256 "cell-$A.tar")" == "$(cat "$OUT/ci-stage/tar.sha")" ]] \
+  || { echo "STOP: $D/cell-$A.tar does not match ci-stage/tar.sha"; exit 1; }
+( cd "$D" && shasum -a 256 -- * > "$OUT/MANIFEST.sha256.tmp" ) && mv "$OUT/MANIFEST.sha256.tmp" "$D/MANIFEST.sha256" \
+  || { echo "STOP: could not write $D/MANIFEST.sha256"; exit 1; }
 echo "$A" > "$OUT/ADDRESS"; echo "ADDRESS $A (helpers $HELPERS_SHA)"; echo "BUNDLED: $D ($(wc -l < "$OUT/ci-stage/names" | tr -d ' ') files, $(wc -l < "$OUT/extras.names" | tr -d ' ') extras)"
