@@ -1239,6 +1239,7 @@ origin/flutter_release/3.47.9''';
               'flutter',
               ['precache', '--ios'],
               workingDirectory: p.join(flutterDirectory.parent.path, revision),
+              environment: any(named: 'environment'),
             ),
           ).called(1);
         },
@@ -1265,6 +1266,7 @@ origin/flutter_release/3.47.9''';
                     'flutter',
                     captureAny(),
                     workingDirectory: any(named: 'workingDirectory'),
+                    environment: any(named: 'environment'),
                   ),
                 ).captured.single
                 as List<String>;
@@ -1290,6 +1292,7 @@ origin/flutter_release/3.47.9''';
                     'flutter',
                     captureAny(),
                     workingDirectory: any(named: 'workingDirectory'),
+                    environment: any(named: 'environment'),
                   ),
                 ).captured.single
                 as List<String>;
