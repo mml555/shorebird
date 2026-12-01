@@ -93,7 +93,7 @@ void main() {
                         'message',
                         allOf(
                           contains(revision),
-                          contains('e987fc45'),
+                          contains('e6e7c334'),
                           contains('selfhost-v'),
                         ),
                       ),
@@ -112,6 +112,9 @@ void main() {
           'e987fc45b94a695ca7033d2957064b5bb0ecb11a',
           'e987fc45',
           '93adf4fb',
+          'e6e7c33421330e22480048899a7bb83d2bf7305f',
+          'e6e7c334',
+          '7db2878e',
           '1234567890abcdef1234567890abcdef12345678',
         ]) {
           test('does not refuse $revision', () {
