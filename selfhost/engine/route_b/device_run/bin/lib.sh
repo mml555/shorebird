@@ -6,7 +6,7 @@ set -uo pipefail
 export PATH="$CLI/bin:$PATH"
 KEYS_DIR="${KEYS_DIR:-$R/keys}"  # an env.sh from before KEYS_DIR existed has none
 SH=$(cd "$(dirname "${BASH_SOURCE[0]}")/../shapes" && pwd); APP="$R/work/untab"; SYS="$R/logs/syslog.txt"
-# "name number" for each published patch. Under $R/work, so release.sh clears it with the old release.
+# "name number" for each patch run (number empty when it did not publish). Under $R/work, so release.sh clears it with the old release.
 PATCH_NUMBERS="$R/work/patch_numbers.txt"
 launch() { # $1 = name; $2 = "shot" to take screenshots while it boots
   pkill -f "idevicedebug -u $UDID run" ; idevicedebug -u "$UDID" kill "$BUNDLE" >/dev/null 2>&1; sleep 3
@@ -26,7 +26,7 @@ patch() { # $1 = variant, $2 = log name
   echo "patch $2 exit=$rc"
   grep -naE "carrying|Published Patch|cannot|refus|Refus|^  package:" "$R/logs/patch_$2.log" | cut -c1-260 | tail -20
   n=$(grep -aoE 'Published Patch [0-9]+' "$R/logs/patch_$2.log" | grep -oE '[0-9]+$' | tail -1)
-  [ -z "$n" ] || echo "$2 $n" >> "$PATCH_NUMBERS"
+  echo "$2 ${n:-}" >> "$PATCH_NUMBERS"  # an empty number when it did not publish, so a rerun never reuses an old one
   return $rc
 }
 # The number the patch logged as $1 was published as; empty if it was not published.

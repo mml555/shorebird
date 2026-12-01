@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1090,SC2164,SC2034
-# Run after steps.sh, on the same release. (History: cell 2fc41d3f edits.)
+# Run after steps.sh or straight after release.sh; it looks its patches up by name. (History: cell 2fc41d3f edits.)
 # New edits: h1, m1, m2 must publish; r1, r2 must be refused before upload; then roll back.
 # Patch numbers are sequential on the release, so each replaces the previous one on the device.
 . "$(dirname "$0")/lib.sh"
@@ -16,7 +16,7 @@ patch r2_new_private_method_name_collision refuse_r2 && echo "UNEXPECTED: r2 pub
 echo "--- patches on server:"; cd "$APP"; "$SB" patches list --release-version "$VERSION" 2>&1 | tail -15
 # Roll back the newest patch (m2); the device must follow to the previous one (m1).
 echo "--- rollback newest"
-rollback "$(num m2)" rollback2
+rollback "$(num m2)" rollback2 || { echo "ROLLBACK FAILED: the rb2_ launches would show nothing"; exit 1; }
 launch rb2_learn
 launch rb2_boot
 launch rb2_boot2

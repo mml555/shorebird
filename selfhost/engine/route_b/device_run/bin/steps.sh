@@ -14,7 +14,7 @@ launch trio_boot shot
 launch trio_boot2
 patch p20_const refuse_const && echo "UNEXPECTED: p20 published"
 patch p30_field_initializer refuse_field && echo "UNEXPECTED: p30 published"
-rollback "$(num trio)" rollback
+rollback "$(num trio)" rollback || { echo "ROLLBACK FAILED: the rb_ launches would show nothing"; exit 1; }
 launch rb_learn
 launch rb_boot
 launch rb_boot2
