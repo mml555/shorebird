@@ -26,10 +26,10 @@
 #   no_interface          no interface at all: refused, never waved through
 #   unchanged_release_sweep  the release's own members carried against themselves: all kept
 #
-#   OUT=$HOME/shorebird-engine/flutter/engine/src/out/host_release_arm64_ddm \
+#   OUT=$HOME/shorebird-engine/flutter-350/engine/src/out/host_release_arm64_ddm \
 #     retention_check.sh <route_b dir>
 set -euo pipefail
-SRC=${SRC:-$HOME/shorebird-engine/flutter/engine/src}
+SRC=${SRC:-$HOME/shorebird-engine/flutter-350/engine/src}
 OUT=${OUT:-$SRC/out/host_release_arm64_ddm}
 HERE=$(cd "$(dirname "$0")" && pwd)
 RB=$1

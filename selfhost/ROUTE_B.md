@@ -943,7 +943,7 @@ container writer and runs it on a runtime that attaches. It measures what the VM
 and the release interface allow, not what the CLI can emit.
 
 ```sh
-OUT=$HOME/shorebird-engine/flutter/engine/src/out/host_release_arm64_ddm \
+OUT=$HOME/shorebird-engine/flutter-350/engine/src/out/host_release_arm64_ddm \
 CLI_PKGS=<package_config.json resolving package:shorebird_cli> \
   selfhost/engine/route_b/probes/added_class.sh selfhost/engine/route_b <cell zip>
 ```

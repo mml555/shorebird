@@ -47,11 +47,11 @@
 #
 # Host, not device. Do not run against a device.
 #
-#   OUT=$HOME/shorebird-engine/flutter/engine/src/out/host_release_arm64_ddm \
+#   OUT=$HOME/shorebird-engine/flutter-350/engine/src/out/host_release_arm64_ddm \
 #   CLI_PKGS=<package_config.json that resolves package:shorebird_cli> \
 #     added_class.sh <route_b dir> <cell zip, with dart2bytecode.aot>
 set -euo pipefail
-SRC=${SRC:-$HOME/shorebird-engine/flutter/engine/src}
+SRC=${SRC:-$HOME/shorebird-engine/flutter-350/engine/src}
 OUT=${OUT:-$SRC/out/host_release_arm64_ddm}
 [ $# -eq 2 ] || { echo "usage: added_class.sh <route_b dir> <cell zip>" >&2; exit 2; }
 # Absolute BEFORE any cd: both are used after `cd "$WORK"`.

@@ -41,7 +41,7 @@
 # already have its .dart_tool.
 set -euo pipefail
 
-SRC="${SRC:-$HOME/shorebird-engine/flutter/engine/src}"
+SRC="${SRC:-$HOME/shorebird-engine/flutter-350/engine/src}"
 OUT="${OUT:-$SRC/out/host_release_arm64_ddm}"
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 REPO="$(cd "$HERE/../../.." >/dev/null 2>&1 && pwd)"

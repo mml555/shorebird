@@ -45,10 +45,10 @@
 #
 # Host, not device.
 #
-#   OUT=$HOME/shorebird-engine/flutter/engine/src/out/host_release_arm64_ddm \
+#   OUT=$HOME/shorebird-engine/flutter-350/engine/src/out/host_release_arm64_ddm \
 #     added_method.sh <route_b dir> <cell zip, analysis 17> <cell zip, analysis 16> <cell zip, older>
 set -euo pipefail
-SRC=${SRC:-$HOME/shorebird-engine/flutter/engine/src}
+SRC=${SRC:-$HOME/shorebird-engine/flutter-350/engine/src}
 OUT=${OUT:-$SRC/out/host_release_arm64_ddm}
 HERE=$(cd "$(dirname "$0")" && pwd)
 RB=$1

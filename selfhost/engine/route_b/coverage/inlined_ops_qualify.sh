@@ -57,7 +57,7 @@ set -euo pipefail
 
 ANALYZER=${1:?usage: inlined_ops_qualify.sh <route_b_analyze.aot> [options]}
 shift
-SRC=${SRC:-$HOME/shorebird-engine/flutter/engine/src}
+SRC=${SRC:-$HOME/shorebird-engine/flutter-350/engine/src}
 OUT=$SRC/out/host_release_arm64_ddm
 COMPILER_AOT=; RUNTIME=; REQUIRE=0; PLATFORM=
 while [ $# -gt 0 ]; do
