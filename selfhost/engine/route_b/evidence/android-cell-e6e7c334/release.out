@@ -10,7 +10,7 @@ ProcessException: fatal: ref HEAD is not a symbolic ref
 
   Command: git symbolic-ref HEAD
 APK=build/app/outputs/apk/release/app-release.apk
--rw-------@ 1 mendel  staff  45072847 Dec  1 01:25 ~/Developer/shorebird-wt/devrun/android-e6e7c334/release.apk
+-rw-------@ 1 user  staff  45072847 Dec  1 01:25 ~/Developer/shorebird-wt/devrun/android-e6e7c334/release.apk
 dad90128a94f5655a1f2b9c44a54a273ea464ff5a58c9f2102ea374dac4d460f  ~/Developer/shorebird-wt/devrun/android-e6e7c334/release.apk
 Success
 Performing Streamed Install
