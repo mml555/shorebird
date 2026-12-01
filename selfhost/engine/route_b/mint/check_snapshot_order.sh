@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cspell:words isdir Ddart bytearray
+# cspell:words isdir Ddart bytearray maxsplit
 # check_snapshot_order.sh -- after build_engine_mac.sh: checks the snapshot ref ordering flags of the Mac-built
 # android_release_arm64 gen_snapshot on a small Flutter app, before the engine is published.
 #
