@@ -25,6 +25,8 @@ class Release {
     @deprecated this.platformStatuses,
     this.notes,
     this.flutterRevisionIssue,
+    this.supportsAssets = false,
+    this.assetMaxBytes,
   });
 
   /// Converts a `Map<String, dynamic>` to a [Release].
@@ -58,6 +60,8 @@ class Release {
         flutterRevisionIssue: FlutterRevisionIssue.maybeFromJson(
           json['flutter_revision_issue'] as Map<String, dynamic>?,
         ),
+        supportsAssets: (json['supports_assets'] as bool?) ?? false,
+        assetMaxBytes: json['asset_max_bytes'] as int?,
       ),
     );
   }
@@ -115,6 +119,17 @@ class Release {
   /// them is not affected.
   final FlutterRevisionIssue? flutterRevisionIssue;
 
+  /// Whether over-the-air Flutter asset patching is enabled for this
+  /// release.
+  final bool supportsAssets;
+
+  /// Self-hosted extension. The most unique asset blob bytes one
+  /// platform manifest of a patch of this release may carry, as
+  /// configured on the server (a patch with several platforms may carry
+  /// that much per platform). Absent when the server does not state a
+  /// limit; clients then fall back to their own default.
+  final int? assetMaxBytes;
+
   /// Converts a [Release] to a `Map<String, dynamic>`.
   Map<String, dynamic> toJson() {
     return {
@@ -134,6 +149,8 @@ class Release {
       'updated_at': updatedAt.toUtc().toIso8601String(),
       'notes': ?notes,
       'flutter_revision_issue': ?flutterRevisionIssue?.toJson(),
+      'supports_assets': supportsAssets,
+      'asset_max_bytes': ?assetMaxBytes,
     };
   }
 
@@ -151,6 +168,8 @@ class Release {
     updatedAt,
     notes,
     flutterRevisionIssue,
+    supportsAssets,
+    assetMaxBytes,
   ]);
 
   @override
@@ -168,6 +187,8 @@ class Release {
         createdAt == other.createdAt &&
         updatedAt == other.updatedAt &&
         notes == other.notes &&
-        flutterRevisionIssue == other.flutterRevisionIssue;
+        flutterRevisionIssue == other.flutterRevisionIssue &&
+        supportsAssets == other.supportsAssets &&
+        assetMaxBytes == other.assetMaxBytes;
   }
 }
