@@ -105,7 +105,7 @@ entry per requested blob); re-uploading identical bytes is idempotent.
 
 ```json
 { "patch": { "number": 2, "download_url": "...", "hash": "...", "hash_signature": "...",
-    "asset_manifest": { "manifest_url": "https://...", "blob_base_url": "https://cps.example/api/v1/patch-assets/7/1767312000/<sig>/blobs",
+    "asset_manifest": { "manifest_url": "https://...", "blob_base_url": "https://cps.example/api/v1/patch-assets/7/android/3/1767312000/<sig>/blobs",
                         "hash": "<manifest hash>", "hash_signature": "<base64>" } } }
 ```
 
@@ -203,8 +203,8 @@ All under `packages/code_push_server`. Auth and gates are copied from the artifa
 | `POST /api/v1/apps/{appId}/patches/{patchId}/assets/uploads` | declare blobs, open sessions |
 | `PUT /api/v1/uploads/{token}` | existing resumable route, generalised to blobs (see [Cost of the uploads route](#cost-of-the-uploads-route)) |
 | `POST /api/v1/apps/{appId}/patches/{patchId}/assets/commit` | validate, build and store the manifest for one platform |
-| `GET /api/v1/patch-assets/{patchId}/{exp}/{sig}/blobs/{hash}` | blob download: a **302 to a presigned object URL** on S3, a streamed ranged response on the filesystem backend |
-| `GET /api/v1/patch-assets/{patchId}/{exp}/{sig}/{platform}/manifest.json` | manifest download on the filesystem backend only (S3 presigns the object directly) |
+| `GET /api/v1/patch-assets/{patchId}/{platform}/{channelId}/{exp}/{sig}/blobs/{hash}` | blob download: a **302 to a presigned object URL** on S3, a streamed ranged response on the filesystem backend |
+| `GET /api/v1/patch-assets/{patchId}/{platform}/{channelId}/{exp}/{sig}/manifest.json` | manifest download on the filesystem backend only (S3 presigns the object directly) |
 
 Input validation on the two GET routes, before any value reaches a storage key or a filesystem path
 (the filesystem backend builds paths from these segments): `{hash}` must match `^[0-9a-f]{64}$`,
@@ -262,10 +262,15 @@ CREATE TABLE IF NOT EXISTS patch_asset_manifests(
 CREATE TABLE IF NOT EXISTS patch_asset_manifest_entries(  -- which blobs a manifest references
   patch_id INTEGER NOT NULL, platform TEXT NOT NULL, key TEXT NOT NULL, hash TEXT NOT NULL,
   PRIMARY KEY (patch_id, platform, key),
-  FOREIGN KEY (patch_id, platform) REFERENCES patch_asset_manifests(patch_id, platform) ON DELETE CASCADE);
+  FOREIGN KEY (patch_id, platform) REFERENCES patch_asset_manifests(patch_id, platform) ON DELETE CASCADE,
+  FOREIGN KEY (patch_id, hash) REFERENCES patch_asset_blobs(patch_id, hash));
 ```
 
-The entries table exists so the blob route serves only blobs a committed manifest references. A plan is
+The entries table exists so the blob route serves only blobs a committed manifest references. Its composite
+FK cascades from `patch_asset_manifests`, which cascades from `patches`, so no deletion path needs special
+cleanup for it; add `FOREIGN KEY (patch_id, hash) REFERENCES patch_asset_blobs(patch_id, hash)` as well so
+an entry cannot name a blob that is not there (blob deletion is then blocked while a manifest references
+it). A plan is
 "committed" when a `patch_asset_manifests` row exists for its `(patch_id, platform)`.
 
 ## Storage layout and presigning
@@ -303,15 +308,19 @@ The updater builds a blob URL as `blob_base_url.trim_end('/') + "/" + hash` (upd
 `cache/asset_manifest.rs`). An S3 presigned URL is signed for one exact object and carries its
 signature in the query string, so no single presigned URL can be a prefix for many hashes. So:
 
-- `blob_base_url` is `{PUBLIC_BASE_URL}/api/v1/patch-assets/{patchId}/{exp}/{sig}/blobs`, with `sig` an
-  HMAC from the existing `UrlSigner` (`signing.dart`), **domain-separated**: the signed message is
-  `patch-assets-blob:{patchId}:{exp}`, so a `/download` signature can never be replayed here and the
-  reverse. The signature sits in the path, so appending `/{hash}` is well formed. The manifest route's
-  message is `patch-assets-manifest:{patchId}:{platform}:{exp}`, binding the platform: a holder of one
-  platform's manifest URL cannot fetch another's. Blobs are not platform-bound (they are shared per patch,
-  and reachable only through a committed manifest's entries); this is accepted explicitly.
-- On the **S3 backend**, `GET .../blobs/{hash}` checks the signature and expiry, checks the blob is
-  referenced by a committed manifest of a patch that is not rolled back, and answers **302** with a
+- `blob_base_url` is `{PUBLIC_BASE_URL}/api/v1/patch-assets/{patchId}/{platform}/{channelId}/{exp}/{sig}/blobs`,
+  with `sig` an HMAC from the existing `UrlSigner` (`signing.dart`), **domain-separated**: the signed
+  message is `patch-assets:{patchId}:{platform}:{channelId}:{exp}`, so a `/download` signature can never be
+  replayed here and the reverse. The URL names the exact deployment the device was offered: the patch, the
+  device's platform, and the channel the check resolved. The signature sits in the path, so appending
+  `/{hash}` is well formed. The manifest route uses the same prefix and message.
+- **Every GET re-checks that deployment, not just the signature.** The route requires, at request time,
+  that `channel_patches` still serves `(patchId, platform)` on `channelId`, that this channel has not rolled
+  the patch back for that platform (`rolledBackPlatforms` is evaluated for the one channel and platform,
+  not unioned across channels), that the release still `supports_assets`, and, for a blob, that it is an
+  entry of that platform's committed manifest. Anything else is 404. So an Android request that stays live
+  is unaffected by an iOS rollback, and a rolled-back beta channel stops serving while stable keeps going.
+- On the **S3 backend**, `GET .../blobs/{hash}` checks the signature, expiry and the deployment above, and answers **302** with a
   SigV4 presigned `GET` for the object, valid for `DOWNLOAD_URL_TTL` (300 s), and
   `Cache-Control: no-store` (the `_downloadCacheControl` pattern) so no CDN caches a redirect past the
   presigned URL's expiry. The bytes never touch the
@@ -368,6 +377,15 @@ supports_assets(release) =
   manifest: `_releaseJson` and the create-patch response (what the CLI sees); `uploads` and `commit` (the
   409 or 403 above); and `_patchesCheck` (no `asset_manifest` even if a manifest row exists). The last is
   the load-bearing one: it makes the rule hold for a manifest committed while the list was different.
+
+**Turning support off withholds the patch, not just its manifest.** If an asset-bearing patch is already
+  live and its revision leaves the list (or the kill switch is used), serving its code without
+  `asset_manifest` would install code that expects changed assets on top of the release's old ones. So
+  when `supports_assets` is false for the release, `_patchesCheck` treats every patch with a committed
+  manifest as **not offered** (the device is told no update, or is offered the newest earlier patch with no
+  manifest, as for a rolled-back patch), and the blob and manifest routes 404. Switching support off is
+  therefore equivalent to withholding those patches until it is switched back on or they are rolled
+  back; the operator docs say so next to the variable.
 
 Why `flutter_revision` is the right key (evidence read at the base of this branch, closing what an
 earlier draft carried as an open point): this fork records `flutter_revision` as the shorebird-flutter
@@ -480,7 +498,7 @@ shouldBundleAssets = release.supportsAssets && assetManifest && !assetsOnly
 | `PATCH_ASSET_MAX_BYTES` | 5 MiB (5242880) | unique blob bytes per patch **per platform**; server config, returned as `Release.asset_max_bytes`; the CLI has no constant of its own except the fallback for a server that does not state one |
 | `PATCH_ASSET_MAX_ENTRIES` | 5000 | keys per manifest |
 | `PATCH_ASSET_DEVICE_MAX_BYTES` | 4 x `PATCH_ASSET_MAX_BYTES` | sum over entries; the updater writes one file per key |
-| `PATCH_ASSET_PENDING_TTL` | 3600 s | the janitor's age for unreferenced blobs (the promote guard has no expiry) |
+| `PATCH_ASSET_PENDING_TTL` | 3600 s | the janitor's age for unreferenced blobs (the promote guard has no expiry and the plan is never cleared by time) |
 | `PATCH_ASSET_URL_TTL` | 3600 s | the path-signed `blob_base_url` |
 | `DOWNLOAD_URL_TTL` | 300 s (existing) | each presigned object URL minted by the blob redirect |
 | `MAX_UPLOAD_BYTES` | existing | a single blob is also bounded by it |
@@ -590,7 +608,7 @@ backends (the total-0 query completes); managed-release signing (the stored and 
 verifies; `signing_error` 424 and `signing_unavailable` 503), customer-signed verification; commit after
 live per platform; `{hash}` and `{platform}` validation, domain separation (a `/download` signature
 is refused on `/patch-assets`), the platform binding of the manifest signature, `Cache-Control: no-store`
-on the 302, the signature masked in audit and access logs; the patch-total cap across several `uploads`
+on the 302, the platform+channel binding and the per-request deployment re-check (a rolled-back channel or platform stops serving while another keeps serving; support turned off withholds a committed-manifest patch), the signature masked in audit and access logs; the patch-total cap across several `uploads`
 calls; the upload-side error codes; path-signature expiry and tampering; S3 302 target is a valid SigV4
 presigned URL for the public endpoint (signature recomputed in the test); filesystem backend serves ranges;
 deletion sweeps blobs and manifests; a patch rolled back is not served.
