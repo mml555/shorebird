@@ -2778,9 +2778,7 @@ class Api {
         }
         return supplied;
       default:
-        // A release built without signing stores no signature, whatever the
-        // client sent.
-        return null;
+        return supplied;
     }
   }
 
