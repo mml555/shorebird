@@ -69,6 +69,15 @@ with `Content-Range: bytes */0` (the client change in #4555). The `url` is the f
 session (`/api/v1/uploads/{token}`), so uploads still pass through the control plane, as artifact uploads
 do. Only downloads are presigned.
 
+**Server change this needs (do not skip).** Today `_upload` parses `bytes */TOTAL` as a status query
+(`content_range.dart`, `isQuery: true`) and commits only when `size > 0 && size >= total`; for total 0 it
+answers 308 (resume incomplete at 0), so the client retries until its failure budget is spent and throws,
+and an empty asset (a `.gitkeep`, an empty JSON file) would fail every patch that carries one. The
+blob upload path must treat a total-0 query as a **completion**: verify the empty hash
+(`e3b0c442...b855`), commit, answer 200. The same change lets the existing artifact route accept an
+empty artifact, which it does not today; keep that out of scope unless it falls out for free, and test
+the blob case on both backends.
+
 A hash already `verified` for the patch still gets a session in the response (the response has one
 entry per requested blob); re-uploading identical bytes is idempotent.
 
@@ -113,26 +122,49 @@ of those bytes. The CLI computes it and, on a signed release, signs it; the devi
 downloads and compares to `asset_manifest.hash`, then verifies the signature over that same hash. So the
 server **builds the file itself from the request** with the same canonicalisation, computes the hash,
 and (on a customer-signed release) checks it equals what the signature covers by verifying the
-signature. It never stores the request body verbatim and never trusts a client-supplied hash. A golden
+signature. It never stores the request body verbatim and never trusts a client-supplied hash.
+
+**Signing.** On a **managed** release the server signs the manifest hash itself with the managed key
+(the `_patchHashSignature` / `PatchSigner.signHash` path artifacts use), stores the signature and returns
+it in the commit response and in the check's `asset_manifest.hash_signature`; a signature in the request
+is refused (`patch_asset_commit_signature_on_managed_release`). A failed signing is 424
+`patch_asset_commit_signing_error`; no managed key configured is 503
+`patch_asset_commit_signing_unavailable`. On a **customer-signed** release the request must carry
+`hash_signature`, which the server verifies against the release's public key over the hash it computed
+(a mismatch is `patch_asset_manifest_invalid`) and stores; missing is `patch_signature_missing`, and
+enterprise policy requiring a signature gives `patch_signing_required`. A release with no signing at all
+stores no signature, and the updater then has nothing to verify, exactly as for code (`SIGNING.md`). A golden
 test pins the bytes (see [Test plan](#test-plan)).
 
 ### Error codes
 
-The server returns upstream's codes verbatim so the CLI's handling works unchanged:
-`patch_asset_manifest_invalid`, `patch_asset_blob_missing`, `patch_asset_blob_size_mismatch`,
-`patch_asset_commit_platform_unknown`, `patch_signature_missing`,
-`patch_asset_commit_signature_on_managed_release`, `patch_asset_commit_not_enabled`,
-`patch_signing_required`, `patch_asset_commit_patch_not_found`,
+The server returns upstream's codes so the CLI's handling works unchanged. Upstream's `uploads` codes:
+`patch_asset_uploads_malformed_request_body` (400), `patch_asset_uploads_not_enabled` (403),
+`patch_asset_uploads_patch_not_found` (404), `patch_asset_uploads_patch_under_approval` (409),
+`patch_asset_uploads_unsupported_flutter_revision` (409), `patch_asset_limit_exceeded` (413), plus
+`app_archived` (403). Upstream's `commit` codes: `patch_asset_manifest_invalid`,
+`patch_asset_blob_missing`, `patch_asset_blob_size_mismatch`, `patch_asset_commit_platform_unknown`,
+`patch_signature_missing`, `patch_asset_commit_signature_on_managed_release`,
+`patch_asset_commit_not_enabled`, `patch_signing_required`, `patch_asset_commit_patch_not_found`,
 `patch_asset_commit_patch_under_approval`, `patch_asset_commit_already_committed`,
 `patch_asset_commit_unsupported_flutter_revision`, `patch_asset_limit_exceeded` (413),
-`app_archived`. Fork additions, all 4xx with the same `{code, message}` body:
+`patch_asset_commit_signing_error` (424, the managed signer failed) and
+`patch_asset_commit_signing_unavailable` (503, no managed signing key is configured).
+
+When `supports_assets` is false, which code fires: `not_enabled` (403) is for the **global switch**
+(`PATCH_ASSET_PATCHING=off`, or an enterprise policy that disables it); `unsupported_flutter_revision`
+(409) is for a release whose revision is not in `PATCH_ASSET_FLUTTER_REVISIONS`. Both apply to `uploads`
+and `commit`, using the `uploads_` or `commit_` prefix of the route.
+
+Fork additions, all 4xx/5xx with the same `{code, message}` body:
 
 | Code | Status | When |
 |---|---|---|
 | `patch_asset_commit_platform_required` | 400 | `platform` omitted and the patch has more than one platform |
-| `patch_asset_commit_patch_live` | 409 | the patch is already live on a channel; its manifest can no longer change |
-| `patch_asset_commit_pending` | 409 | **promote** only: an asset plan is declared and not fully committed (see [Promote guard](#promote-before-commit-guard)) |
+| `patch_asset_commit_platform_live` | 409 | the patch is already live for that platform; its manifest can no longer change |
+| `patch_asset_commit_pending` | 409 | **promote** only: a declared asset plan has an uncommitted platform among the promote's targets (see [Promote guard](#promote-before-commit-guard)) |
 | `patch_asset_entries_exceeded` | 413 | more than `PATCH_ASSET_MAX_ENTRIES` keys |
+| `patch_asset_device_bytes_exceeded` | 413 | sum over entries above `PATCH_ASSET_DEVICE_MAX_BYTES` |
 
 ### The platform field
 
@@ -154,6 +186,10 @@ upstream's. A later upstream change to the commit message rebases over a one-lin
 A cost accepted: the patch-check `asset_manifest` needs no platform because `patches/check` already
 names the device's platform.
 
+"Live" is per `(patch, platform)`: `_promotePatch` accepts `platforms`, so promoting Android alone must
+not freeze iOS's manifest. A platform is live when a `channel_patches` row serves it (a NULL `platforms`
+column serves all).
+
 Re-committing the **same** manifest for the same `(patch, platform)` is idempotent (200 with the stored
 hash). A different one is 409 `patch_asset_commit_already_committed`.
 
@@ -165,14 +201,22 @@ All under `packages/code_push_server`. Auth and gates are copied from the artifa
 | Method and path | Purpose |
 |---|---|
 | `POST /api/v1/apps/{appId}/patches/{patchId}/assets/uploads` | declare blobs, open sessions |
-| `PUT /api/v1/uploads/{token}` | existing resumable route; looks the token up in `artifacts` and now also in `patch_asset_blobs` |
+| `PUT /api/v1/uploads/{token}` | existing resumable route, generalised to blobs (see [Cost of the uploads route](#cost-of-the-uploads-route)) |
 | `POST /api/v1/apps/{appId}/patches/{patchId}/assets/commit` | validate, build and store the manifest for one platform |
 | `GET /api/v1/patch-assets/{patchId}/{exp}/{sig}/blobs/{hash}` | blob download: a **302 to a presigned object URL** on S3, a streamed ranged response on the filesystem backend |
 | `GET /api/v1/patch-assets/{patchId}/{exp}/{sig}/{platform}/manifest.json` | manifest download on the filesystem backend only (S3 presigns the object directly) |
 
+Input validation on the two GET routes, before any value reaches a storage key or a filesystem path
+(the filesystem backend builds paths from these segments): `{hash}` must match `^[0-9a-f]{64}$`,
+`{platform}` must parse as a `ReleasePlatform`, `{patchId}` and `{exp}` must be integers; anything else is
+404 with no lookup. The blob is then looked up in `patch_asset_manifest_entries`, which bounds what a
+valid signature can reach.
+
 Changes to existing routes: `_patchesCheck` adds `asset_manifest`; `_releaseJson` and the create-patch
 response add `supports_assets` (and `asset_max_bytes` on the release); the promote route adds the guard;
-patch, release and app deletion sweep the new keys; `audit.dart` names the new routes;
+patch, release and app deletion sweep the new keys; `audit.dart` names the two POST routes (`patch_asset.uploads`, `patch_asset.commit`) and records the
+GET routes as nothing, and access logs and audit mask the `{sig}` segment of `/patch-assets/...` exactly
+as they do the token of `/uploads/{token}` (it is a capability in the path);
 `selfhost/API_REFERENCE.md` documents them (in the implementing PR, not this one).
 
 ### What commit validates
@@ -188,40 +232,41 @@ server checks again because it is the boundary (extractor item 4).
 ## Tables and migration 26
 
 One forward-only migration (the last is 25), with `schema_guard_test.dart` and `db_test.dart` updated.
+Postgres, in the style of the existing `CREATE TABLE IF NOT EXISTS` entries (`SERIAL`, `TIMESTAMPTZ`):
 
 ```sql
-CREATE TABLE patch_asset_blobs(
-  id          INTEGER PRIMARY KEY,
-  patch_id    INTEGER NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
-  hash        TEXT    NOT NULL,
-  size        INTEGER NOT NULL,
-  token       TEXT    NOT NULL UNIQUE,   -- the resumable session
-  status      TEXT    NOT NULL,          -- pending | uploading | verified | failed
+CREATE TABLE IF NOT EXISTS patch_asset_blobs(
+  id SERIAL PRIMARY KEY,
+  patch_id INTEGER NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+  hash TEXT NOT NULL, size BIGINT NOT NULL,
+  token TEXT UNIQUE NOT NULL,            -- the resumable session
+  status TEXT NOT NULL,                  -- pending | uploading | verified | failed
   storage_key TEXT,
-  created_at  TEXT    NOT NULL
-);
-CREATE UNIQUE INDEX patch_asset_blobs_patch_hash ON patch_asset_blobs(patch_id, hash);
-
-CREATE TABLE patch_asset_manifests(
-  patch_id      INTEGER NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
-  platform      TEXT    NOT NULL,
-  manifest_hash TEXT    NOT NULL,
-  hash_signature TEXT,
-  asset_bytes   INTEGER NOT NULL,         -- unique blob bytes, the number the cap is on
-  entry_count   INTEGER NOT NULL,
-  device_bytes  INTEGER NOT NULL,         -- sum over entries: what the device writes
-  storage_key   TEXT    NOT NULL,
-  committed_at  TEXT    NOT NULL,
-  PRIMARY KEY (patch_id, platform)
-);
-CREATE TABLE patch_asset_manifest_entries(   -- which blobs a manifest references
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(patch_id, hash));
+CREATE TABLE IF NOT EXISTS patch_asset_plans(      -- a declared plan: the promote guard's input
+  patch_id INTEGER NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL,
+  declared_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (patch_id, platform));
+CREATE TABLE IF NOT EXISTS patch_asset_manifests(
+  patch_id INTEGER NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+  platform TEXT NOT NULL,
+  manifest_hash TEXT NOT NULL, hash_signature TEXT,
+  asset_bytes BIGINT NOT NULL,           -- unique blob bytes, the number the cap is on
+  device_bytes BIGINT NOT NULL,          -- sum over entries: what the device writes
+  entry_count INTEGER NOT NULL,
+  storage_key TEXT NOT NULL,
+  committed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (patch_id, platform));
+CREATE TABLE IF NOT EXISTS patch_asset_manifest_entries(  -- which blobs a manifest references
   patch_id INTEGER NOT NULL, platform TEXT NOT NULL, key TEXT NOT NULL, hash TEXT NOT NULL,
-  PRIMARY KEY (patch_id, platform, key)
-);
+  PRIMARY KEY (patch_id, platform, key),
+  FOREIGN KEY (patch_id, platform) REFERENCES patch_asset_manifests(patch_id, platform) ON DELETE CASCADE);
 ```
 
-(Match the dialect and column types of migrations 1-25 when writing it; the sketch is for shape. The
-entries table exists so the blob route can serve only blobs a committed manifest references.)
+The entries table exists so the blob route serves only blobs a committed manifest references. A plan is
+"committed" when a `patch_asset_manifests` row exists for its `(patch_id, platform)`.
 
 ## Storage layout and presigning
 
@@ -230,12 +275,27 @@ patch-assets/{appId}/{patchId}/blobs/{sha256}
 patch-assets/{appId}/{patchId}/{platform}/manifest.json
 ```
 
-Keyed with the app id first so the existing delete sweep (`repository.dart`, storage keys listed on
-patch, release and app deletion) covers them. De-duplication is per patch.
+De-duplication is per patch. The app id comes first for readability and for an operator's bucket
+listing, **not** because anything sweeps by prefix: the existing delete path is row-based
+(`repository.dart` selects `storage_key` from `artifacts` and `symbols` and deletes those objects), so
+the new tables need explicit hooks. When a patch, release or app is deleted, select `storage_key` from
+`patch_asset_blobs` and `patch_asset_manifests` for the affected patches in the same place and delete
+those objects after the rows (the FK cascades remove the rows). A janitor also deletes a blob row and
+object that no manifest references after `PATCH_ASSET_PENDING_TTL`.
 
 A blob upload stages through the control plane exactly like an artifact (`stageChunk`,
 `commitStaged`, `verify` against the declared hash and size), then is committed to the key above and the
 row goes `verified`.
+
+### Cost of the uploads route
+
+This is not a small extension. `_upload`, `_reclaimIfStale`, `_claimCommit` and `_commitResumable` are
+written against `ArtifactRow` and `ArtifactStatus`, and `_createPatchArtifact` flips the patch's status
+and freezes a promoted patch's artifact set. Decision: blobs stay in **their own table** (so they can never
+count toward a patch's "ready" computation or its artifact freeze), and the resumable machinery is
+generalised over a small `UploadTarget` view (token, store key, declared hash and size, status, a
+`commit(verified)` callback) that both `ArtifactRow` and a blob row implement. Estimate: one to two days
+of the server step, mostly in the existing tests of that machinery, which must keep passing unchanged.
 
 ### Why the blob URL is a path-signed redirect, not a bare presigned URL
 
@@ -244,17 +304,26 @@ The updater builds a blob URL as `blob_base_url.trim_end('/') + "/" + hash` (upd
 signature in the query string, so no single presigned URL can be a prefix for many hashes. So:
 
 - `blob_base_url` is `{PUBLIC_BASE_URL}/api/v1/patch-assets/{patchId}/{exp}/{sig}/blobs`, with `sig` an
-  HMAC over `(patchId, exp)` with the server's existing URL-signing key (`signing.dart`). Its
-  signature sits in the path, so appending `/{hash}` is well formed.
+  HMAC from the existing `UrlSigner` (`signing.dart`), **domain-separated**: the signed message is
+  `patch-assets-blob:{patchId}:{exp}`, so a `/download` signature can never be replayed here and the
+  reverse. The signature sits in the path, so appending `/{hash}` is well formed. The manifest route's
+  message is `patch-assets-manifest:{patchId}:{platform}:{exp}`, binding the platform: a holder of one
+  platform's manifest URL cannot fetch another's. Blobs are not platform-bound (they are shared per patch,
+  and reachable only through a committed manifest's entries); this is accepted explicitly.
 - On the **S3 backend**, `GET .../blobs/{hash}` checks the signature and expiry, checks the blob is
   referenced by a committed manifest of a patch that is not rolled back, and answers **302** with a
-  SigV4 presigned `GET` for the object, valid for `DOWNLOAD_URL_TTL` (300 s). The bytes never touch the
+  SigV4 presigned `GET` for the object, valid for `DOWNLOAD_URL_TTL` (300 s), and
+  `Cache-Control: no-store` (the `_downloadCacheControl` pattern) so no CDN caches a redirect past the
+  presigned URL's expiry. The bytes never touch the
   control plane; only a small redirect does. `Range` is the store's (S3 and MinIO support it).
 - `manifest_url` is a presigned object URL directly (a single file needs no prefix).
 
 This is the reading of decision 4 that survives the updater's URL rule. It costs one extra round trip per
 blob and needs the updater's HTTP client to follow redirects with `Range` kept (reqwest does by default);
-**verify this against the promoted updater before turning the feature on** (the test plan has it).
+**verify this against the promoted updater before turning the feature on**, including that it accepts a
+redirect from the control plane's HTTPS URL to the object store's (a downgrade to plain HTTP, or any
+HTTPS-only rule in the updater's client, would break it). The test plan has the check. Owner decision
+(2026-12-02, on the review): keep the per-blob 302.
 
 ### What the S3 client needs
 
@@ -264,9 +333,11 @@ blob and needs the updater's HTTP client to follow redirects with `Range` kept (
 `X-Amz-Signature`; payload `UNSIGNED-PAYLOAD`). Presigned URLs must be reachable by a device, but
 `S3_ENDPOINT` is usually an internal name (`http://minio:9000`). New config **`S3_PUBLIC_ENDPOINT`**:
 the host the presigned URL is signed for and that devices call. Unset on a deployment whose
-`S3_ENDPOINT` is already public; **when the S3 backend is selected and `S3_PUBLIC_ENDPOINT` is unset
-and `S3_ENDPOINT` is not publicly routable, the server cannot presign.** It refuses to start only if
-`PATCH_ASSET_FLUTTER_REVISIONS` is set (the feature is on); with the feature off nothing is presigned.
+`S3_ENDPOINT` is already public; **the server cannot tell whether `S3_ENDPOINT` is publicly routable, so it does not guess:** when the S3
+backend is selected and `PATCH_ASSET_FLUTTER_REVISIONS` is non-empty (the feature is on),
+`S3_PUBLIC_ENDPOINT` is required, and a loopback or single-label host there is refused at startup. A
+deployment whose `S3_ENDPOINT` is already public sets it to the same value. With the feature off nothing is
+presigned and nothing is required.
 
 ### The filesystem backend (no S3)
 
@@ -283,43 +354,77 @@ costs more than it saves.
 
 ```
 supports_assets(release) =
-     PATCH_ASSET_FLUTTER_REVISIONS contains release.flutter_revision
+     PATCH_ASSET_PATCHING != off
+  && PATCH_ASSET_FLUTTER_REVISIONS contains release.flutter_revision
 ```
 
 - `PATCH_ASSET_FLUTTER_REVISIONS`: comma-separated exact `flutter_revision` values (full git SHAs) whose
   engine+updater cell speaks the manifest format. **Default empty, so false for every release on every
-  existing cell.** A single global kill switch, `PATCH_ASSET_PATCHING=off`, also forces false
-  whatever the list says.
+  existing cell.** The list may hold several revisions for one cell. `PATCH_ASSET_PATCHING=off` is a
+  global kill switch.
 - Computed at read time, never stored on the release, so enabling a new cell is a config change with no
   migration and no backfill, and disabling it takes effect on the next request.
 - The same function is called at **four** places, so a release it did not mark supported cannot get a
-  manifest: `_releaseJson` and the create-patch response (what the CLI sees); `commit` (409
-  `patch_asset_commit_unsupported_flutter_revision`); `uploads` (the same 409); and `_patchesCheck`
-  (no `asset_manifest` even if a manifest row exists). The last one is the load-bearing one: it makes
-  the rule hold for a manifest committed while the list was different.
-- Assumption to confirm at the promotion: a new engine commit gives a new `flutter_revision` (the fork's
-  Flutter tree pins its engine), so a release built before the promotion can never share a revision with
-  one built after. If a cell ever reuses a `flutter_revision` with a different engine, the key must become
-  the engine revision instead.
+  manifest: `_releaseJson` and the create-patch response (what the CLI sees); `uploads` and `commit` (the
+  409 or 403 above); and `_patchesCheck` (no `asset_manifest` even if a manifest row exists). The last is
+  the load-bearing one: it makes the rule hold for a manifest committed while the list was different.
+
+Why `flutter_revision` is the right key (evidence read at the base of this branch, closing what an
+earlier draft carried as an open point): this fork records `flutter_revision` as the shorebird-flutter
+commit read from `bin/internal/flutter.version`. In `compatibility.yaml` that commit is the engine plus a
+one-line `engine.version`, so a cell is named inside the commit. Cells map one to one onto revisions (the
+"RE-CELLED" entries show one engine under a different revision, never one revision under two cells). A
+promotion that bumps the updater pin in DEPS therefore produces a **new** revision, and a release built
+before it can never match the new one. The pin is `engine.version`, not "the Flutter tree pins its
+engine".
+
+Three caveats, stated rather than hidden:
+
+1. **The gate is advisory, not authoritative.** `flutter_revision` is client-supplied text at release
+   create (`_optStringField(body, 'flutter_revision')`); the release's `metadata` carries
+   `engineRevision` provenance (`route_b_provenance.dart`), also self-reported. A caller with write access
+   to an app can claim a revision it does not run. The damage is bounded to that caller's own app (it can
+   already publish any code to it), and the check-time gate still depends on what the release recorded.
+   Do not describe `supports_assets` as proof the device can apply a manifest.
+2. **Profile and debug engines for some cells come from the stock fallback under the same revision**
+   (`STATUS.md`). Asset patching targets release builds only; the CLI patches release artifacts, and the
+   spec does not claim anything for debug or profile.
+3. **A revision on the list that does not actually carry the updater and engine change** (a typo, or the
+   wrong cell) turns the feature on for devices that cannot use it. The list is edited by hand at the
+   promotion step; the promotion checklist must include the device run before the edit.
 
 ## Promote-before-commit guard
 
-A patch becomes `ready` when its code artifacts verify, which is before its assets commit. Upstream's CLI
-promotes after the commit, but a console or API promote could land in between and ship code without its
-assets.
+A patch becomes `ready` when its code artifacts verify, which is before its assets commit. A console or
+API promote landing between `ready` and the commit would ship code without its assets. Keying a guard on
+blob rows is not enough: between `ready` and the first `uploads` call there is no row at all (the CLI
+re-extracts, hashes and talks to the network in that gap). So the plan is **declared first**:
 
-Rule: **promote is refused (409 `patch_asset_commit_pending`) while the patch has a blob that no committed
-manifest references and that was created within `PATCH_ASSET_PENDING_TTL` (default 1 hour).** The CLI
-uploads the union of blobs first and commits each platform after, so between the first upload and the last
-commit there is always an unreferenced blob. After the TTL a stranded plan (a crashed CLI) stops blocking
-promotion, and a janitor sweep deletes the unreferenced blobs and their rows. Commit after the patch is
-live is refused (`patch_asset_commit_patch_live`), so a served manifest never changes under a device.
+1. **Declaration.** The CLI declares its plan **at patch creation**: an optional fork field on the
+   create-patch request, `asset_platforms: ["android","ios"]`, the platforms whose plan is non-empty
+   (omitted otherwise). The server writes one `patch_asset_plans` row per platform in the same transaction
+   that creates the patch, so the patch is never `ready` and undeclared. For a client that does not send
+   it (an upstream-style single-platform CLI), the first `uploads` call declares **every platform of the
+   patch**, conservatively; each commit clears nothing but satisfies its row. (This field is one more
+   optional protocol field, added with the server PR as a small commit on top of #378's shapes.)
+2. **Guard.** A platform is *pending* when it has a `patch_asset_plans` row and no
+   `patch_asset_manifests` row. Promote is refused (409 `patch_asset_commit_pending`, naming the
+   platforms) when any platform the promote targets is pending. A promote with `platforms: [android]` is
+   unaffected by a pending iOS, and a promote of all platforms needs all of them committed.
+3. **Locking.** `_promotePatch` currently reads `patch.status` and calls `repo.promote` in separate steps,
+   so a guard added the same way is check-then-act. The guard is evaluated **inside the promote
+   transaction under `SELECT ... FROM patches WHERE id = $1 FOR UPDATE`**, and `uploads` and `commit` take
+   the same row lock when they write a plan or a manifest. A commit that wins the lock first is seen by
+   promote; one that loses the race finds the platform live and gets
+   `patch_asset_commit_platform_live`.
+4. **Stranded plans.** A plan whose CLI died before committing leaves the patch not promotable for that
+   platform. There is **no expiry**: expiring it would reopen exactly the hole this closes, and the same
+   "stranded for good" convention already exists for artifacts (`api.dart`, the `_createPatchArtifact`
+   comment). The fix is to publish a new patch. The 409 message says so. Unreferenced blobs of such a patch
+   are cleaned by the janitor after `PATCH_ASSET_PENDING_TTL`.
 
-Residual window: platform B's blobs all being byte-identical to ones platform A's committed manifest
-already references leaves nothing unreferenced between A's commit and B's. The CLI promotes only after
-every commit, so only a concurrent console promote in a window of milliseconds can see it. Accepted and
-documented; closing it would need the declared platform set, which upstream's upload request does not
-carry.
+No residual window is claimed: with the declaration at creation and the lock, a platform cannot be live
+with a declared-but-uncommitted plan.
 
 ## CLI
 
@@ -358,7 +463,8 @@ shouldBundleAssets = release.supportsAssets && assetManifest && !assetsOnly
 3. Cap check against `release.assetMaxBytes ?? 5 MiB`. Over it: fail with the cap, the attempted bytes and
    the largest entries; `--dry-run` exits 70, and a real run also fails **before** creating a patch.
    Build-history reason `assetLimitExceeded`; metadata `attempted_asset_bytes`.
-4. After code artifacts upload and **before** promote: `createPatchAssetUploads` with the union of blobs,
+4. At patch creation send `asset_platforms` (the platforms whose plan is non-empty), which declares the plan
+   for the [promote guard](#promote-before-commit-guard). After code artifacts upload and **before** promote: `createPatchAssetUploads` with the union of blobs,
    `uploadPatchAssetBlob` for each, then one `commitPatchAssets(platform: ...)` per platform with a
    non-empty plan (the `platform` argument is omitted when the patch has one platform, so the call is
    upstream's). Sign the canonical manifest hash when a signing key is configured
@@ -374,15 +480,24 @@ shouldBundleAssets = release.supportsAssets && assetManifest && !assetsOnly
 | `PATCH_ASSET_MAX_BYTES` | 5 MiB (5242880) | unique blob bytes per patch **per platform**; server config, returned as `Release.asset_max_bytes`; the CLI has no constant of its own except the fallback for a server that does not state one |
 | `PATCH_ASSET_MAX_ENTRIES` | 5000 | keys per manifest |
 | `PATCH_ASSET_DEVICE_MAX_BYTES` | 4 x `PATCH_ASSET_MAX_BYTES` | sum over entries; the updater writes one file per key |
-| `PATCH_ASSET_PENDING_TTL` | 3600 s | unreferenced blobs, and the promote guard |
+| `PATCH_ASSET_PENDING_TTL` | 3600 s | the janitor's age for unreferenced blobs (the promote guard has no expiry) |
 | `PATCH_ASSET_URL_TTL` | 3600 s | the path-signed `blob_base_url` |
 | `DOWNLOAD_URL_TTL` | 300 s (existing) | each presigned object URL minted by the blob redirect |
 | `MAX_UPLOAD_BYTES` | existing | a single blob is also bounded by it |
 
 The cap is **per platform manifest**, not per patch summed across platforms: each platform's device
 downloads only its own manifest, and a shared blob counts once in each. (Upstream's 5 MiB "per patch" is
-the same number for a one-platform patch.) A blob over the cap fails alone with 413
-`patch_asset_limit_exceeded`. Exceeding `PATCH_ASSET_DEVICE_MAX_BYTES` or `PATCH_ASSET_MAX_ENTRIES` is a
+the same number for a one-platform patch.) Owner decision (2026-12-02, on the review): keep it per
+platform manifest.
+
+**Divergence from upstream, named.** Upstream's `uploads` enforces `patch_asset_limit_exceeded` on the
+total declared bytes **per request**. This server does not: the CLI sends the **union** of every
+platform's blobs, which can exceed the per-platform cap while each manifest fits. Instead the server
+enforces (a) each blob's size against the cap (a blob over it fails alone with 413
+`patch_asset_limit_exceeded`), (b) the per-platform sum at `commit`, and (c) a **patch total** so storage
+is not unbounded: the cumulative unique declared bytes of a patch across all its `uploads` calls may not
+exceed (platforms of the patch) x `PATCH_ASSET_MAX_BYTES`, also 413 `patch_asset_limit_exceeded`. A
+client keyed on upstream's per-request total sees a looser limit here, never a tighter one. Exceeding `PATCH_ASSET_DEVICE_MAX_BYTES` or `PATCH_ASSET_MAX_ENTRIES` is a
 413 with its own code. The URL TTLs are the reason a slow device re-asks: the update check mints fresh
 ones each time.
 
@@ -468,8 +583,15 @@ with the exact expected string and SHA-256, shared with the CLI's test so the tw
 uploads and commit happy path for one and several platforms; every error code above; platform
 resolution table; idempotent re-commit and the 409 on a different one; blob verify against a wrong hash
 and wrong size; `supports_assets` false -> uploads, commit and check all refuse or omit; key rules
-(`:`, NUL, case-fold, poison, entry count); the promote guard (blocks, unblocks after commit, unblocks
-after TTL); commit after live; path-signature expiry and tampering; S3 302 target is a valid SigV4
+(`:`, NUL, case-fold, poison, entry count); the promote guard (a plan declared at creation blocks promote between `ready` and the first
+`uploads`; unblocks after commit; a promote of one platform ignores another's pending plan; the
+`FOR UPDATE` race between promote and commit; no expiry); a 0-byte blob uploads and commits on both
+backends (the total-0 query completes); managed-release signing (the stored and returned signature
+verifies; `signing_error` 424 and `signing_unavailable` 503), customer-signed verification; commit after
+live per platform; `{hash}` and `{platform}` validation, domain separation (a `/download` signature
+is refused on `/patch-assets`), the platform binding of the manifest signature, `Cache-Control: no-store`
+on the 302, the signature masked in audit and access logs; the patch-total cap across several `uploads`
+calls; the upload-side error codes; path-signature expiry and tampering; S3 302 target is a valid SigV4
 presigned URL for the public endpoint (signature recomputed in the test); filesystem backend serves ranges;
 deletion sweeps blobs and manifests; a patch rolled back is not served.
 
@@ -484,7 +606,7 @@ Device (at the promotion only): the e2e list under [What changes](#what-changes-
 
 ## Open points
 
-- The `flutter_revision`-is-unique-per-cell assumption in [supports_assets](#the-supports_assets-rule).
-- Whether the promoted updater follows the blob redirect with `Range` (the test plan has the check).
-- The per-platform reading of the 5 MiB cap versus a per-patch sum; chosen per platform here because a
-  device downloads one platform's manifest.
+- Whether the promoted updater follows the blob redirect with `Range` kept, over HTTPS to the object
+  store's host (the test plan has the check). Decided to keep the per-blob 302 regardless of the answer;
+  a failing check changes the fallback (the control plane streams blobs, as on the filesystem backend),
+  not the format.
