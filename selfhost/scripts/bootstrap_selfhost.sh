@@ -92,7 +92,9 @@ done
 
 note "4 - create the runtime CLI checkout at cli_revision"
 if [[ ! -d "$RUNTIME/.git" ]]; then
-  git clone --quiet "$CLONE" "$RUNTIME" || bad "runtime clone failed"
+  # The clone's HEAD is detached at the tag, so a plain clone prints git's
+  # detached-HEAD advice into step 4 even with --quiet.
+  git -c advice.detachedHead=false clone --quiet "$CLONE" "$RUNTIME" || bad "runtime clone failed"
 fi
 git -C "$RUNTIME" fetch --quiet origin 2>/dev/null
 git -C "$RUNTIME" checkout --quiet --detach "$CLI_REV" 2>/dev/null \
