@@ -109,7 +109,7 @@ Added after promotion, on 2026-12-01: an iPhone 7 regression run ([`ios-cell-e6e
 
 ## Record checks
 
-`tool/check_supported_state_record.sh` is run on this record's final text; see the PR body for the result. `verify_supported_state.sh` was not run for this record (it needs a bootstrapped checkout at the recorded selector and the minted overlay; neither is in this worktree).
+`tool/check_supported_state_record.sh` is run on this record's final text; see the PR body for the result. `verify_supported_state.sh` was not run for this record (it needs a bootstrapped checkout at the recorded selector and the minted overlay; neither is in this worktree). Both it and the compiler audit were run afterwards, on 2026-12-01, and pass: [`verify-e6e7c334`](../../engine/route_b/evidence/verify-e6e7c334/RESULT.md).
 
 ## Not done
 
