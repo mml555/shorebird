@@ -5,14 +5,17 @@
 # gen_snapshot: the Mac-built android_release_arm64 one in ~/shorebird-engine/flutter-350 (engine 7db2878e, Dart f4d110d2).
 # Diff: the updater's own `patch` tool (bidiff + zstd), built from vendor/updater/patch into ./cargo-target.
 # Flags: what build.dart passes for a default Android release (--deterministic, app-aot-elf; AGP strips later).
+# Stripped sizes: AGP strips libapp.so before the AAB, and the CLI diffs the AAB's copy, so each .so is also
+# stripped with the NDK's llvm-strip (--strip-unneeded; AGP's exact flags were not checked) and diffed again.
 # Writes only under this directory. Restores gallery/lib after every edit.
-set -uo pipefail
+set -euo pipefail  # a failed edit or setup step must stop the run, not measure the wrong source
 W=$(cd "$(dirname "$0")" && pwd); cd "$W"
 F=$HOME/shorebird-engine/flutter-350; O=$F/engine/src/out
 GS=${GS:-$O/android_release_arm64/clang_x64/gen_snapshot}  # GS=... to measure another build
 BIDIFF=$W/cargo-target/release/patch
+STRIP=${STRIP:-$HOME/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip}
 G=$W/gallery
-[ -x "$GS" ] && [ -x "$BIDIFF" ] && [ -f "$G/.dart_tool/package_config.json" ] || { echo "missing input"; exit 1; }
+[ -x "$GS" ] && [ -x "$BIDIFF" ] && [ -x "$STRIP" ] && [ -f "$G/.dart_tool/package_config.json" ] || { echo "missing input"; exit 1; }
 rm -rf work; mkdir -p work
 # The engine-built sky_engine, not bin/cache's, as the Flutter tool uses with a local engine.
 python3 -I - "$G/.dart_tool/package_config.json" "$W/work/package_config.json" "$O" "$G" <<'PY'
@@ -46,6 +49,7 @@ gs() { local dst=$1 log=$2; shift 2
 secs() { awk '/real/{print $1; exit}' "work/$1"; }
 rss() { awk '/maximum resident set size/{printf "%.0f", $1/1048576; exit}' "work/$1"; }
 sz() { stat -f %z "work/$1"; }
+stripped() { cp "work/$1" "work/$2" && "$STRIP" --strip-unneeded "work/$2"; }  # $1 = in .so, $2 = out .so
 edit() {  # $1 = variant
   python3 -I - "$G/lib" "$1" <<'PY'
 import sys, pathlib
@@ -73,7 +77,8 @@ PY
 echo "== release ($GS)"
 kernel work/rel.dill
 gs a.so rel.log --print_ref_order_to=rel.ref rel.dill
-echo "  libapp.so $(sz a.so) bytes, $(wc -l < work/rel.ref | tr -d ' ') lines in rel.ref, $(secs rel.log)s, $(rss rel.log) MiB"
+stripped a.so a.s.so
+echo "  libapp.so $(sz a.so) bytes ($(sz a.s.so) stripped), $(wc -l < work/rel.ref | tr -d ' ') lines in rel.ref, $(secs rel.log)s, $(rss rel.log) MiB"
 printf "\n%-4s %-34s %12s %12s %12s %8s %10s %10s\n" var edit plain_diff ordered_diff ratio match "t plain/ord" "MiB p/o"
 for v in e0 e1 e2 e3 e4; do
   restore; edit $v; kernel work/$v.dill
@@ -82,11 +87,16 @@ for v in e0 e1 e2 e3 e4; do
   "$BIDIFF" work/a.so work/${v}_plain.so work/${v}_plain.bidiff >/dev/null
   "$BIDIFF" work/a.so work/${v}_ord.so work/${v}_ord.bidiff >/dev/null
   dp=$(sz ${v}_plain.bidiff); do_=$(sz ${v}_ord.bidiff)
-  m=$(grep -o -E 'Ref order: [0-9]+ of [0-9]+' work/${v}_ord.log | head -1 | sed 's/Ref order: //; s/ of /\//')
+  stripped ${v}_plain.so ${v}_plain.s.so; stripped ${v}_ord.so ${v}_ord.s.so
+  "$BIDIFF" work/a.s.so work/${v}_plain.s.so work/${v}_plain.s.bidiff >/dev/null
+  "$BIDIFF" work/a.s.so work/${v}_ord.s.so work/${v}_ord.s.bidiff >/dev/null
+  sp=$(sz ${v}_plain.s.bidiff); so_=$(sz ${v}_ord.s.bidiff)
+  m=$(grep -o -E 'Ref order: [0-9]+ of [0-9]+' work/${v}_ord.log | head -1 | sed 's/Ref order: //; s/ of /\//' || true)
   case $v in e0) d="no change (rebuild)";; e1) d="one function body";; e2) d="new function, called";;
              e3) d="new widget class, used";; e4) d="unused decl atop pages/home.dart";; esac
   printf "%-4s %-34s %12s %12s %12s %8s %10s %10s\n" $v "$d" $dp $do_ $(python3 -c "print(f'{$do_/$dp:.3f}' if $dp else 'n/a')") "${m:-?}" \
     "$(secs ${v}_plain.log)/$(secs ${v}_ord.log)" "$(rss ${v}_plain.log)/$(rss ${v}_ord.log)"
+  printf "     stripped: plain %s ordered %s ratio %s\n" $sp $so_ $(python3 -c "print(f'{$so_/$sp:.3f}' if $sp else 'n/a')")
 done
-grep -h -i -E 'warn|fewer than' work/*_ord.log | sort | uniq -c | head
+grep -h -i -E 'warn|fewer than' work/*_ord.log | sort | uniq -c | head || true
 echo "E5 DONE"

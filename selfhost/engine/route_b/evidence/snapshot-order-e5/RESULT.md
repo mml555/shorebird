@@ -31,7 +31,7 @@ Question: does it shrink Android patches, and what does it cost?
   - e3 a new widget class, used
   - e4 an unused `const int` declaration at the top of `pages/home.dart` (shifts every source position after it)
 - Patch size: the updater's own `patch` tool (bidiff + zstd, built from `vendor/updater/patch`), release
-  `a.so` against the variant's `.so`. Reported in bytes, of the **unstripped** `app-aot-elf` `.so` (AGP strips the shipped `libapp.so` later, so absolute sizes, and possibly ratios, will differ). "ratio" is ordered / plain, so below 1 is a win.
+  `a.so` against the variant's `.so`. The main tables are in bytes of the **unstripped** `app-aot-elf` `.so`. AGP strips the shipped `libapp.so`, and the CLI diffs the copy it extracts from the AAB (`artifact_manager.dart`, `withAndroidArchsDirectoryFromAab`; it refuses the unstripped `merged_native_libs`), so the stripped table below is the one that matches what a patch is built from. "ratio" is ordered / plain, so below 1 is a win.
 - The measured gen_snapshot was run twice, once per Dart revision, with the other inputs fixed
   (the engine's frontend server and patched SDK stay `7db2878e`'s). The release `a.so` is made by the
   same gen_snapshot as the patches in each run.
@@ -62,7 +62,29 @@ Dart `94e55234` (`e5_94e55234.log`; per-run gen_snapshot logs in `logs_94e55234/
 67,763 objects plus three header and trailer lines. Release build: 21.98 s / 544 MiB at `f4d110d2`,
 22.69 s / 528 MiB at `94e55234`.)
 
-Ratios were recomputed from the byte columns and agree with the logs.
+Ratios were recomputed from the byte columns and agree with the logs. The tables above come from the earlier script, which diffed unstripped files only.
+
+### Stripped libraries (what the CLI diffs)
+
+The `94e55234` outputs in `work/` were stripped with the NDK 28.2 `llvm-strip --strip-unneeded` (AGP's exact flags
+were not checked; release `libapp.so` 15,362,288 to 10,290,136 bytes) and diffed with the same `patch` tool.
+Unstripped sizes were reproduced first (e1 plain 268,925). `run_e5.sh` now does this itself and prints a `stripped:` line per variant.
+
+Dart `94e55234`, stripped:
+
+| var | plain diff | ordered diff | ratio | unstripped ratio |
+|---|---:|---:|---:|---:|
+| e0 | 342 | 342 | 1.000 | 1.000 |
+| e1 | 253,368 | 253,368 | 1.000 | 1.000 |
+| e2 | 89,377 | 89,377 | 1.000 | 1.000 |
+| e3 | 944,053 | 572,803 | **0.607** | 0.425 |
+| e4 | 13,695 | 13,695 | 1.000 | 1.000 |
+
+Stripping shrinks the diffs (6 to 38 percent) and weakens the e3 gain (0.425 to 0.607); the byte-equal cells stay byte-equal.
+**Dart `f4d110d2` was not re-measured stripped**: its `.so` files were overwritten by the second run and regenerating them
+means rerunning the experiment. Its ratios above (1.361, 1.823, 22.588, 0.540) are unstripped only. A losing ratio
+of 22.6 comes from layout shifts that stripping (which removes symbol and debug sections, not the snapshot data) is
+unlikely to remove, but that is an inference, not a measurement.
 
 ### The columns
 
@@ -144,11 +166,10 @@ The `f4d110d2` binary has the same sha256 as the engine's own `out/android_relea
 ## Recommendation
 
 - Keep `SHOREBIRD_SNAPSHOT_ORDER` off on the current engine (`7db2878e`, Dart `f4d110d2`): in this measurement it made 3
-  of 5 patches larger, up to 22.6 times.
+  of 5 patches larger, up to 22.6 times (unstripped; stripped not re-measured). The stripped `94e55234` data does not change this recommendation.
 - `07733a14` (`94e55234`) is a candidate to enable in a future engine, not yet a decision. In these five cells it was never
   larger than plain and 0.425 of plain for one (a new class). Before enabling it needs: a broader measurement (more
-  apps and more edit kinds, including a multi-file change and a dependency bump, with repeats, and on the stripped
-  `libapp.so` the updater diffs); `check_snapshot_order.sh --run` against that engine's gen_snapshot; and an Android
+  apps and more edit kinds, including a multi-file change and a dependency bump, with repeats, and re-measuring `f4d110d2` on stripped libraries); `check_snapshot_order.sh --run` against that engine's gen_snapshot; and an Android
   device run of an ordered patch. Whether the CLI then sets the variable is the owner's call.
 
 ## Files
