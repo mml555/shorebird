@@ -627,16 +627,16 @@ JSON
 
       test('an unknown version is refused, and names what is understood', () {
         expect(
-          () => RouteBCoverage.fromJson(doc(28, body)),
+          () => RouteBCoverage.fromJson(doc(29, body)),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
               'message',
               allOf(
-                contains('version 28'),
+                contains('version 29'),
                 contains(
                   '11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, '
-                  '25, 26, 27',
+                  '25, 26, 27, 28',
                 ),
               ),
             ),

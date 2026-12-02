@@ -663,7 +663,7 @@ void main() {
       'a lowered for-in over $what names no receiver ($refs)',
     );
   }
-  check(analysisVersion == 27, 'analysis version is 27');
+  check(analysisVersion == 28, 'analysis version is 28');
 
   if (_failures > 0) exit(1);
   stdout.writeln('all passed');

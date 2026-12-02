@@ -1448,7 +1448,10 @@ can-be-used-as-type:
   group('an await (analysis 24)', () {
     // A Flutter app that allocates TickerFuture compiles none of its Future
     // members; `_Future.then` is what the measurement ran on.
-    Map<String, RouteBProfileClass> classes({required bool tickerThen}) => {
+    Map<String, RouteBProfileClass> classes({
+      required bool tickerThen,
+      bool tickerWhenComplete = false,
+    }) => {
       'Object': const RouteBProfileClass(
         'Object',
         routeBCoreLibrary,
@@ -1464,7 +1467,10 @@ can-be-used-as-type:
         'dart:async',
         parent: 'Object',
         ifaces: ['Future'],
-        fns: {'then': '[Optimized] then'},
+        fns: {
+          'then': '[Optimized] then',
+          'whenComplete': '[Optimized] whenComplete',
+        },
       ),
       'TickerFuture': RouteBProfileClass(
         'TickerFuture',
@@ -1472,19 +1478,28 @@ can-be-used-as-type:
         parent: 'Object',
         ifaces: ['Future'],
         allocated: true,
-        fns: {if (tickerThen) 'then': '[Optimized] then'},
+        fns: {
+          if (tickerThen) 'then': '[Optimized] then',
+          if (tickerWhenComplete) 'whenComplete': '[Optimized] whenComplete',
+        },
       ),
     };
 
     RouteBRetention release({
       required bool tickerThen,
+      bool tickerWhenComplete = false,
       bool skip = false,
       bool withProfile = true,
     }) => RouteBRetention.parse(
       _interface,
       kept: withProfile
           ? RouteBSnapshotKept.fromProfileJson(
-              routeBProfile(classes(tickerThen: tickerThen)),
+              routeBProfile(
+                classes(
+                  tickerThen: tickerThen,
+                  tickerWhenComplete: tickerWhenComplete,
+                ),
+              ),
             )
           : null,
       skipKeptCheck: skip,
@@ -1539,6 +1554,21 @@ can-be-used-as-type:
         at26(release(tickerThen: false), awaitRef(receiver: 'TickerFuture')),
         contains('TickerFuture'),
       );
+    });
+
+    test('a future handed to the SDK (analysis 28), as `sub.pause(ticker)` '
+        'reports Future.whenComplete, is refused when none is compiled', () {
+      String? at28(RouteBRetention r) => r.refusalForTarget(
+        _analysis([
+          _ref('instance', 'dart:async', cls: 'Future', member: 'whenComplete'),
+        ], version: 28),
+        _target,
+      );
+      expect(
+        at28(release(tickerThen: true)),
+        allOf(contains('Future.whenComplete'), contains('TickerFuture')),
+      );
+      expect(at28(release(tickerThen: true, tickerWhenComplete: true)), isNull);
     });
 
     test('the refusal for a Future names the await advice', () {
