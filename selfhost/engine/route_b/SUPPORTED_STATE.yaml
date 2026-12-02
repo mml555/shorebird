@@ -542,7 +542,7 @@ lineage:
   # cell_address: c920825972cdc7e096fa114bbb616b306914c4c7
   # 83198f59's cell_address, kept as written:
   # cell_address: 83198f598d638fb2b5848f64bb377f504185a3da
-  compiler_archive_sha256: 724e007d6c81b158005d2864dee9a9b9921096a78efaa68cff6387cc2b281b47   # this cell's own archive over engine 7db2878e (PROVENANCE.txt: engine 7db2878e, Dart f4d110d2, built 2026-12-01T02:08:08Z, read from the overlay on ci-build); the descriptor's compiler line (cell_manifests/e6e7c334....v2) and the overlay file's sha256 agree; audit_route_b_compiler.sh was not run for this record. Was bce907287374284675c092437693c10f67692802f20b800d07fd6b51a95fefd0 in e987fc45 (19948671 B)
+  compiler_archive_sha256: 724e007d6c81b158005d2864dee9a9b9921096a78efaa68cff6387cc2b281b47   # this cell's own archive over engine 7db2878e (PROVENANCE.txt: engine 7db2878e, Dart f4d110d2, built 2026-12-01T02:08:08Z, read from the overlay on ci-build); the descriptor's compiler line (cell_manifests/e6e7c334....v2) and the overlay file's sha256 agree; audit_route_b_compiler.sh: AUDIT CLEAN on 2026-12-01 over the overlay hydrated from the cell-e6e7c334 release (evidence/verify-e6e7c334). Was bce907287374284675c092437693c10f67692802f20b800d07fd6b51a95fefd0 in e987fc45 (19948671 B)
   # e987fc45's line, kept as written:
   # compiler_archive_sha256: bce907287374284675c092437693c10f67692802f20b800d07fd6b51a95fefd0   # this cell's own archive over engine 93adf4fb, carrying analysis 25 (#316); the descriptor's compiler line (cell_manifests/e987fc45....v2); the mint's overlay PROVENANCE.txt is c9208259's carried over and still lists 8fc97128...; audit_route_b_compiler.sh was not run for this record. Was 8fc9712898dbe4c9badd768ec36b74acc65adcc7fbf809431dbd270d51000fb7 in c9208259 (19947858 B)
   # c9208259's line, kept as written:
@@ -672,8 +672,9 @@ cells:
     pin_flutter_revision: 7db2878ee2154266bbf2c9635491c89109c1072e   # the selector's parent is the engine commit itself; no pin commit
     pin_engine_version: 7db2878ee2154266bbf2c9635491c89109c1072e     # Flutter 3.50.1; Dart f4d110d2; updater 64a458f0
     qualified: >-
-      Not run for this record: verify_supported_state.sh (it needs a bootstrapped checkout at the recorded selector and the minted overlay), audit_route_b_compiler.sh, and a download and hash of the
-      release's parts (the digests are GitHub's). The compiler archive's sha256 and its route_b_analyze.aot were read from the overlay on ci-build. tool/check_supported_state_record.sh
+      verify_supported_state.sh: SUPPORTED STATE VERIFIED (35 checks, 0 failed) and audit_route_b_compiler.sh: AUDIT CLEAN, 2026-12-01, from a clean bootstrap_selfhost.sh run at tag
+      selfhost-v3.1.0, which downloaded the bundle and host extras from the cell-e6e7c334 release and matched them to cell_distribution (evidence/verify-e6e7c334/RESULT.md). The
+      release's parts were not downloaded. The compiler archive's sha256 and its route_b_analyze.aot were first read from the overlay on ci-build. tool/check_supported_state_record.sh
       was run (see the PR).
     proven: >-
       sealed cold bootstrap (0 additions), bootstrap_closure_guard (CLOSURE OK a80b03bc -> e6e7c334, 2 of 2 ledger rows, size and sha256), fresh sealed cold bootstrap (arm BOOT1 exit 0),
