@@ -7,7 +7,7 @@ name: e2e
 # name, e.g. "e2e cli_ref=<sha> patch_matrix", rather than dispatching
 # another. Inputs a run ignores (patch_matrix without cli_ref,
 # flutter_version without cli_version) are left out, as in the concurrency
-# group. A scheduled run is plain "e2e".
+# group. A plain dispatch is "e2e".
 run-name: >-
   e2e${{ inputs.cli_ref && format(' cli_ref={0}', inputs.cli_ref) || '' }}${{ inputs.cli_ref && inputs.patch_matrix && ' patch_matrix' || '' }}${{ inputs.cli_version && format(' cli_version={0}', inputs.cli_version) || '' }}${{ inputs.cli_version && inputs.flutter_version && format(' flutter_version={0}', inputs.flutter_version) || '' }}
 
@@ -16,7 +16,7 @@ concurrency:
   # patch_matrix is set, so that's in its group too), so it gets its own
   # group: sharing main's would cancel a full run in progress. A cli_version
   # dispatch likewise, per candidate it tests. patch_matrix counts only with
-  # cli_ref, so a plain dispatch still shares the nightly's group.
+  # cli_ref, so a plain dispatch still shares main's full-run group.
   group: ${{ github.workflow }}-${{ github.ref }}-e2e-${{ inputs.cli_ref }}-${{ inputs.cli_ref && inputs.patch_matrix && 'matrix' || '' }}-${{ inputs.cli_version }}-${{ inputs.flutter_version }}
   cancel-in-progress: true
 
@@ -65,9 +65,13 @@ on:
           with cli_version: without it the dispatch is a full run.
         required: false
         type: string
-  schedule:
-    # At the end of every day
-    - cron: "0 0 * * *"
+  # No schedule in this fork: the nightly failed all 96 of its runs from
+  # 2026-07-28 to 2026-12-01. The Linux jobs stop at sudo (the ci-build
+  # runners have no passwordless sudo), ci-build's proxy refuses the CLI's
+  # Dart SDK download, the stable leg checks out a branch only upstream has,
+  # and every job would then sign in to upstream's dev or prod environment
+  # as upstream's E2E project. Schedule it again once it targets a server
+  # this fork runs and those runner problems are fixed.
 
 # No workflow-level env: credentials are set per job, next to the
 # SHOREBIRD_HOSTED_URL they have to match. Every job signs in with GitHub
@@ -430,8 +434,9 @@ jobs:
   # Patch signing end to end on Linux, macOS, Windows and Android: release and
   # patch with the real CLI against dev, then run the app and check which code
   # it runs. One leg per platform, on the Flutter the CLI pins; pass a version to
-  # the script to run another (scripts/patch_signing_e2e.dart). Runs nightly,
-  # and unlike the patch job also on a cli_ref dispatch, testing that ref.
+  # the script to run another (scripts/patch_signing_e2e.dart). Runs on every
+  # dispatch but a cli_version one, and unlike the patch job also on a cli_ref
+  # one, testing that ref.
   linux_signing:
     name: linux signing
     needs: check_cli_ref
@@ -652,8 +657,8 @@ jobs:
 
   # Rollback end to end on Linux: publish two patches, roll them back and
   # forward with the real CLI against dev, and check which code the app runs
-  # after each (scripts/patch_rollback_e2e.dart). Runs nightly and on a cli_ref
-  # dispatch, like linux_signing.
+  # after each (scripts/patch_rollback_e2e.dart). Runs on every dispatch but
+  # a cli_version one, with or without cli_ref, like linux_signing.
   linux_rollback:
     name: linux rollback
     needs: check_cli_ref
