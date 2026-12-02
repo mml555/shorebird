@@ -414,13 +414,16 @@ import 'package:kernel/type_environment.dart';
 ///
 /// Version 28 (#278): the `dart:async` APIs that call a member of a `Future`
 /// the patch hands them, beyond 24's and 26's. `sub.pause(signal)` reports
-/// `Future.whenComplete` for `signal`, as an `await` reports `then` for its
-/// operand; the `onCancel` of `StreamController(...)`, or one assigned to a
-/// controller's `onCancel`, reports `Future.whenComplete` for what it returns,
-/// as a 26 callback does for `then`; and `Stream.pipe` reports `Future.then`
-/// with no receiver (the consumer's `addStream` result is not visible). A
-/// tear-off of `pause`, `pipe` or the `StreamController` constructor reports
-/// with no receiver. Still NOT reported: a `StreamSubscription.cancel()` of
+/// `Future.whenComplete` for `signal`, typed as an `await` types its operand;
+/// the `onCancel` of `StreamController(...)`, or one assigned to a
+/// controller's `onCancel`, reports `Future.whenComplete` and `Future.then`
+/// for what it returns, as a 26 callback does; and `Stream.pipe` reports
+/// `Future.then` with no receiver (the consumer's `addStream` result is not
+/// visible). A tear-off of `pause`, `pipe` or the `StreamController`
+/// constructor reports with no receiver. From 28 a `super` call or tear-off
+/// is read as well (for 24's and 26's members too), and an assignment to
+/// `super.onCancel`. Still NOT reported: a call by name on a `dynamic`
+/// receiver (reported only as a `dynamic` selector), a `StreamSubscription.cancel()` of
 /// the patch's own class, whose result the SDK chains with `whenComplete`
 /// (`first`, `firstWhere`, `addStream`, ...), and SDK or package code handed
 /// a `Future` (`FutureBuilder(future: ticker)`); a release names `then`,
@@ -4334,6 +4337,7 @@ class _ExternalUses extends RecursiveVisitor {
     // `controller.onCancel = () => ticker` (analysis version 28).
     if (_handedChain(node.interfaceTarget, set: true) == _Handed.onCancel) {
       _thenOfCallbackArgs([node.value], member: 'whenComplete');
+      _thenOfCallbackArgs([node.value]);
     }
     node.receiver.accept(this);
     node.value.accept(this);
@@ -4656,8 +4660,11 @@ class _ExternalUses extends RecursiveVisitor {
     // Version 28: `final p = sub.pause; p(ticker)`, `StreamController.new`
     // and `final pipe = s.pipe` cannot be followed to their arguments.
     switch (_handedChain(target)) {
-      case _Handed.resumeSignal || _Handed.onCancel:
+      case _Handed.resumeSignal:
         _sdk('dart:async', 'Future', 'whenComplete');
+      case _Handed.onCancel:
+        _sdk('dart:async', 'Future', 'whenComplete');
+        _sdk('dart:async', 'Future', 'then');
       case _Handed.pipe:
         _sdk('dart:async', 'Future', 'then');
       case null:
@@ -4675,7 +4682,10 @@ class _ExternalUses extends RecursiveVisitor {
   ///   `_DoneStreamSubscription`), also on a subtype's override.
   /// - The `onCancel` of `StreamController(...)`, or one assigned to a
   ///   controller's `onCancel` ([set]): `_StreamController._recordCancel`
-  ///   calls `whenComplete` on the `Future` it returns. A broadcast
+  ///   calls `whenComplete` on the `Future` it returns, or, while an
+  ///   `addStream` is active, passes it to `result.whenComplete(onCancel)`,
+  ///   whose listener calls `then` on it (`_propagateToListeners`), so both
+  ///   are reported. A broadcast
   ///   controller ignores what its `onCancel` returns, so
   ///   `StreamController.broadcast` is not one; its setter is the same
   ///   interface member as the plain controller's, so an assignment is
@@ -4698,6 +4708,9 @@ class _ExternalUses extends RecursiveVisitor {
           ? _Handed.onCancel
           : null;
     }
+    // A setter is a `Field` on a concrete controller and a setter `Procedure`
+    // on the `StreamController` interface; [set] says which use this is, so
+    // both kinds are accepted here, before the method check below.
     if (set) {
       return name == 'onCancel' && _isAsyncSubtype(cls, 'StreamController')
           ? _Handed.onCancel
@@ -4714,17 +4727,16 @@ class _ExternalUses extends RecursiveVisitor {
   }
 
   /// Whether [cls] is the `dart:async` class [name] or a subtype of it. With
-  /// no type environment only the class itself is known.
+  /// no type environment it cannot be told, so any class counts: fail closed.
   bool _isAsyncSubtype(Class cls, String name) {
     if (cls.name == name &&
         cls.enclosingLibrary.importUri.toString() == 'dart:async') {
       return true;
     }
     final env = staticTypes?.typeEnvironment;
-    final base = env?.coreTypes.index.tryGetClass('dart:async', name);
-    return env != null &&
-        base != null &&
-        env.hierarchy.isSubInterfaceOf(cls, base);
+    if (env == null) return true;
+    final base = env.coreTypes.index.tryGetClass('dart:async', name);
+    return base == null || env.hierarchy.isSubInterfaceOf(cls, base);
   }
 
   /// Reports what [_handedChain] says [target] calls on the futures in
@@ -4736,10 +4748,12 @@ class _ExternalUses extends RecursiveVisitor {
           _thenOf(arguments.positional.first, member: 'whenComplete');
         }
       case _Handed.onCancel:
-        _thenOfCallbackArgs([
+        final onCancel = [
           for (final n in arguments.named)
             if (n.name == 'onCancel') n.value,
-        ], member: 'whenComplete');
+        ];
+        _thenOfCallbackArgs(onCancel, member: 'whenComplete');
+        _thenOfCallbackArgs(onCancel);
       case _Handed.pipe:
         _sdk('dart:async', 'Future', 'then');
       case null:
@@ -4883,6 +4897,9 @@ class _ExternalUses extends RecursiveVisitor {
   void visitSuperMethodInvocation(SuperMethodInvocation node) {
     hasSuper = true;
     _member(node.interfaceTargetReference);
+    // `super.pipe(c)`, `super.then(cb)` (analysis 28). The receiver is
+    // `this`, which is not walked, so `super.asStream()` is not narrowed.
+    _thenChains(node.interfaceTarget, node.arguments, null);
     node.arguments.accept(this);
   }
 
@@ -4890,12 +4907,17 @@ class _ExternalUses extends RecursiveVisitor {
   void visitSuperPropertyGet(SuperPropertyGet node) {
     hasSuper = true;
     _member(node.interfaceTargetReference);
+    _thenOfTearOff(node.interfaceTarget);
   }
 
   @override
   void visitSuperPropertySet(SuperPropertySet node) {
     hasSuper = true;
     _member(node.interfaceTargetReference);
+    if (_handedChain(node.interfaceTarget, set: true) == _Handed.onCancel) {
+      _thenOfCallbackArgs([node.value], member: 'whenComplete');
+      _thenOfCallbackArgs([node.value]);
+    }
     node.value.accept(this);
   }
 

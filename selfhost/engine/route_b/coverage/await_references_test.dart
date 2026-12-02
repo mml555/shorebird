@@ -189,6 +189,10 @@ void hTearPause(StreamSubscription<int> s, Ticker t) { final p = s.pause; p(t); 
 void hTearCtor(Ticker t) { final c = StreamController<int>.new; c(onCancel: () => t); }
 void hTearPipe(Stream<int> s, StreamController<int> c) { final p = s.pipe; p(c); }
 void hResume(StreamSubscription<int> s) { s.resume(); }
+abstract class HStream extends Stream<int> {
+  void hSuperPipe(StreamController<int> c) { super.pipe(c); }
+  void hSuperTearPipe(StreamController<int> c) { final p = super.pipe; p(c); }
+}
 void main() {}
 ''';
 
@@ -555,13 +559,22 @@ void main() {
     check(wcIs('hPause', 'Ticker'), 'pause(ticker) is whenComplete on Ticker');
     check(wc('hPauseNone').isEmpty, 'pause() and pause(null): nothing');
     check(wcIs('hPauseAsync', '_Future'), 'pause(async call) names _Future');
-    check(wcIs('hOnCancel', 'Ticker'), 'StreamController(onCancel: ticker)');
-    check(wc('hOnCancelBlock').isEmpty, 'an onCancel that returns nothing');
+    check(
+      wcIs('hOnCancel', 'Ticker') && narrowed('hOnCancel', 'Ticker'),
+      'StreamController(onCancel: ticker): whenComplete and then on Ticker',
+    );
+    check(
+      wc('hOnCancelBlock').isEmpty && nothing('hOnCancelBlock'),
+      'an onCancel that returns nothing',
+    );
     check(
       wc('hBroadcast').isEmpty,
       'StreamController.broadcast ignores what onCancel returns',
     );
-    check(wcIs('hSetOnCancel', 'Ticker'), 'controller.onCancel = () => ticker');
+    check(
+      wcIs('hSetOnCancel', 'Ticker') && narrowed('hSetOnCancel', 'Ticker'),
+      'controller.onCancel = () => ticker: whenComplete and then',
+    );
     check(wc('hSetOnListen').isEmpty, 'controller.onListen is not chained');
     check(
       unnarrowed('hPipe') && wc('hPipe').isEmpty,
@@ -569,8 +582,13 @@ void main() {
     );
     check(wcIs('hTearPause', null), 'a tear-off of pause is unnarrowed');
     check(
-      wcIs('hTearCtor', null),
+      wcIs('hTearCtor', null) && unnarrowed('hTearCtor'),
       'a tear-off of the StreamController constructor is unnarrowed',
+    );
+    check(unnarrowed('hSuperPipe'), 'super.pipe(c) is an unnarrowed then');
+    check(
+      unnarrowed('hSuperTearPipe'),
+      'a tear-off of super.pipe is unnarrowed',
     );
     check(unnarrowed('hTearPipe'), 'a tear-off of pipe is unnarrowed');
     check(

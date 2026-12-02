@@ -682,24 +682,30 @@ since #291; a block body that returns nothing adds none.
 `stream_controller.dart` and `stream.dart` of the 3.50 engine, three more `dart:async`
 APIs call a member of a `Future` the patch hands them. `sub.pause(signal)` calls
 `signal.whenComplete(resume)`, so from 28 it reports `Future.whenComplete` for `signal`
-as an `await` reports `then` for its operand (`pause(ticker)` names `TickerFuture`, an
-`async` call names `_Future`, `pause()` and `pause(null)` report nothing). The
-`onCancel` of `StreamController(...)`, or one assigned to a controller's `onCancel`, is
-chained with `whenComplete` when it returns a `Future` (`_StreamController._recordCancel`),
-so it is read as a 26 callback, for `whenComplete`. `StreamController.broadcast` ignores
+typed as an `await` types its operand (`pause(ticker)` names `TickerFuture`, an `async`
+call names `_Future`, `pause()` and `pause(null)` report nothing). The `onCancel` of
+`StreamController(...)`, or one assigned to a controller's `onCancel`, is chained with
+`whenComplete` when it returns a `Future` (`_StreamController._recordCancel`), and, while
+an `addStream` is active, handed to `result.whenComplete(onCancel)`, whose listener calls
+its `then`; so it is read as a 26 callback for both `whenComplete` and `then`. `StreamController.broadcast` ignores
 what its `onCancel` returns and reports nothing; an assignment to `onCancel` is reported
 whatever the controller, since the setter is the same interface member. `Stream.pipe`
 calls `then` on what the consumer's `addStream` returns, which the call does not show, so
 it reports `Future.then` with no receiver. A tear-off of `pause`, `pipe` or the
-`StreamController` constructor reports with no receiver. `Future.whenComplete` is
-checked against the snapshot like `then` (#295), so the kept check asks the release as it
-does for an `await`. Analyzer-only, like 26 and 27: `routeBCompatibilityRevision` does
+`StreamController` constructor reports with no receiver. From 28 a `super` call or
+tear-off is read too, for these and for 24's and 26's members (`super.pipe(c)`). The CLI
+believes a receiver only for a `_Future` on `then` (25), so a `Future.whenComplete` entry is
+asked of every `Future` subtype the release allocates, whatever its receiver: never a
+narrower answer. `whenComplete` is checked against the snapshot like `then` (#295).
+Analyzer-only, like 26 and 27: `routeBCompatibilityRevision` does
 not move, the CLI knows 28 first, and only releases cut on a cell that carries 28 gain
 it.
 
 **Not covered.** SDK or package code that calls `then`, `catchError`, `whenComplete` or
 `timeout` on a future it was given is not reported beyond the APIs above: the analyzer sees
-only the body's own spelling. That includes `FutureBuilder(future: ticker)` and a
+only the body's own spelling. A call by name on a `dynamic` receiver is reported only as a
+`dynamic` selector, and `super.asStream()` or `super.ignore()` is not narrowed to a
+receiver. `dart:io` (`IOSink.addStream`, sockets) has not been read for this. That includes `FutureBuilder(future: ticker)` and a
 `StreamSubscription` class of the patch's own whose `cancel()` returns a foreign `Future`,
 which the SDK chains with `whenComplete` (`first`, `firstWhere`, `addStream`, ...). Nor
 is a callback passed to a function value whose tear-off is outside the patch: a
