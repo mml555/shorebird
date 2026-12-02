@@ -46,6 +46,11 @@ abstract class ArtifactStore {
     required bool checkHash,
   });
   Future<Stream<List<int>>> openRead(String key, {int? offset, int? length});
+
+  /// A URL a device can `GET` [key] from directly, valid for [ttl], or null
+  /// when this backend cannot hand one out (the filesystem store: the control
+  /// plane streams the bytes itself).
+  Uri? presignGet(String key, Duration ttl) => null;
 }
 
 /// Verifies raw [bytes] against [expectedSize] and (when [checkHash])
@@ -117,6 +122,10 @@ mixin _DiskStaging {
 
 class FilesystemArtifactStore with _DiskStaging implements ArtifactStore {
   FilesystemArtifactStore(this._root, this._staging);
+
+  /// The control plane streams filesystem objects itself.
+  @override
+  Uri? presignGet(String key, Duration ttl) => null;
 
   static Future<FilesystemArtifactStore> open(Config cfg) async {
     final root = Directory('${cfg.dataDir}/artifacts')
@@ -254,6 +263,9 @@ class S3ArtifactStore with _DiskStaging implements ArtifactStore {
       secretKey: cfg.s3SecretKey,
       bucket: cfg.s3Bucket,
       pathStyle: cfg.s3PathStyle,
+      publicEndpoint: cfg.s3PublicEndpoint == null
+          ? null
+          : Uri.parse(cfg.s3PublicEndpoint!),
       onRetry: (m) => stderr.writeln('s3: $m'),
     );
     if (!await s3.bucketExists()) {
@@ -322,4 +334,7 @@ class S3ArtifactStore with _DiskStaging implements ArtifactStore {
   @override
   Future<Stream<List<int>>> openRead(String key, {int? offset, int? length}) =>
       _s3.getObject(key, offset: offset, length: length);
+
+  @override
+  Uri? presignGet(String key, Duration ttl) => _s3.presignGet(key, ttl);
 }

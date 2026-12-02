@@ -6,6 +6,17 @@ All notable changes to `code_push_server` are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Asset patching, server side (`selfhost/ASSET_PATCHING.md`): blob uploads,
+  manifest commit, a promote guard, `asset_manifest` in the patch check and
+  signed blob downloads (a 302 to a presigned URL on S3). Migration 26 adds four
+  tables. Off until `PATCH_ASSET_FLUTTER_REVISIONS` lists a revision; while a
+  revision is not listed, its patches that have a manifest are withheld from
+  devices. `S3_PUBLIC_ENDPOINT` is required on s3 once it is set.
+
 ## 2.1.0 — 2026-11-30
 
 Serves the upstream 1.6.149 CLI's app archiving, debug-symbol uploads and

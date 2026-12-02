@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:code_push_server/src/analytics.dart';
 import 'package:code_push_server/src/artifact_store.dart';
+import 'package:code_push_server/src/asset_patching.dart';
 import 'package:code_push_server/src/audit.dart';
 import 'package:code_push_server/src/config.dart';
 import 'package:code_push_server/src/content_range.dart';
@@ -45,7 +46,7 @@ String loggedRequestPath(Uri url) {
   const beaconPrefix = 'selfhost-beacon/';
   const maxQuery = 512;
 
-  final path = url.path;
+  final path = _maskPatchAssetSignature(url.path);
   final query = url.query;
   if (query.isEmpty || !path.startsWith(beaconPrefix)) return path;
 
@@ -55,6 +56,18 @@ String loggedRequestPath(Uri url) {
   return safe.length > maxQuery
       ? '$path?${safe.substring(0, maxQuery)}(clipped)'
       : '$path?$safe';
+}
+
+/// [path] with the signature segment of a `/patch-assets/...` URL replaced by
+/// `{sig}`. That segment is a capability (it authorizes a blob download), so it
+/// stays out of access logs, exactly as the token of `/uploads/{token}` does.
+String _maskPatchAssetSignature(String path) {
+  final parts = path.split('/');
+  final at = parts.indexOf('patch-assets');
+  // patch-assets/{patch}/{platform}/{channel}/{exp}/{sig}/...
+  if (at == -1 || parts.length <= at + 5) return path;
+  parts[at + 5] = '{sig}';
+  return parts.join('/');
 }
 
 /// The client's network identity: the socket [remoteIp], or a hop from
@@ -598,6 +611,10 @@ class Api {
     // Dart on launch, which has no credential either, and it answers only for a
     // patch number the caller already names.
     if (tail.length == 1 && tail[0] == 'crashes') return true;
+    // Patch-asset downloads carry their authority in the path signature.
+    if (seg.first == 'api' && tail.isNotEmpty && tail[0] == 'patch-assets') {
+      return true;
+    }
     return tail.length == 2 &&
         tail[0] == 'patches' &&
         (tail[1] == 'check' || tail[1] == 'events' || tail[1] == 'assets');
@@ -855,6 +872,10 @@ class Api {
     }
     seg = seg.sublist(2);
 
+    if (seg.isNotEmpty && seg[0] == 'patch-assets' && m == 'GET') {
+      return _patchAssetDownload(req, seg.sublist(1));
+    }
+
     if (seg.length == 1 && seg[0] == 'organizations' && m == 'GET') {
       return _organizations(req);
     }
@@ -977,6 +998,14 @@ class Api {
           rest[1] == 'promote' &&
           m == 'POST') {
         return _promotePatch(req, appId);
+      }
+      if (rest.length == 4 &&
+          rest[0] == 'patches' &&
+          rest[2] == 'assets' &&
+          m == 'POST') {
+        final id = _pathId(rest[1], 'patch id');
+        if (rest[3] == 'uploads') return _patchAssetUploads(req, appId, id);
+        if (rest[3] == 'commit') return _patchAssetCommit(req, appId, id);
       }
       if (rest.length == 3 &&
           rest[0] == 'patches' &&
@@ -2111,7 +2140,26 @@ class Api {
     // attempt is still findable by "what happened to release N" — which is
     // the whole question this audit trail exists to answer.
     _audit(req)?.note(releaseId: releaseId);
-    await _ownedRelease(appId, releaseId);
+    final release = await _ownedRelease(appId, releaseId);
+    // The platforms whose asset plan is non-empty (a fork field): declared with
+    // the patch so it cannot be promoted before its assets commit.
+    final rawPlans = body['asset_platforms'];
+    final assetPlans = <String>{};
+    if (rawPlans != null) {
+      if (rawPlans is! List) throw badRequest('asset_platforms must be a list');
+      for (final p in rawPlans) {
+        if (p is! String || !assetPlatforms.contains(p)) {
+          throw badRequest(
+            'asset_platforms must name platforms: '
+            '${assetPlatforms.join(', ')}',
+          );
+        }
+        assetPlans.add(p);
+      }
+    }
+    if (assetPlans.isNotEmpty) {
+      _requireAssetSupport(release, 'patch_asset_uploads');
+    }
     // `notes` is optional and the pinned CLI never sends it; accepted here so a
     // script or the console can annotate a patch at creation time instead of
     // needing a follow-up PATCH.
@@ -2120,9 +2168,15 @@ class Api {
       releaseId,
       notes: _optNotesField(body),
       metadata: _optMetadataField(body),
+      assetPlatforms: assetPlans,
     );
     _audit(req)?.note(patchId: p.id, patchNumber: p.number);
-    return _json({'id': p.id, 'number': p.number, 'notes': p.notes});
+    return _json({
+      'id': p.id,
+      'number': p.number,
+      'notes': p.notes,
+      'supports_assets': config.supportsAssets(release.flutterRevision),
+    });
   }
 
   /// The platforms a request body's `platforms` names, checked against what
@@ -3584,7 +3638,12 @@ class Api {
 
   Future<Response> _upload(Request req, String token) async {
     var art = await repo.artifactByToken(token);
-    if (art == null) throw notFound('Unknown upload token');
+    if (art == null) {
+      if (await repo.assetBlobByToken(token) != null) {
+        throw badRequest('Asset blobs are uploaded with a resumable PUT');
+      }
+      throw notFound('Unknown upload token');
+    }
     await _noteUploadTarget(req, art);
     final appId = art.ownerKind == 'release'
         ? (await repo.release(art.ownerId))?.appId
@@ -3894,7 +3953,11 @@ class Api {
   /// `Range` on incomplete, `200` on complete. Mirrors the CLI's contract.
   Future<Response> _resumableUpload(Request req, String token) async {
     var art = await repo.artifactByToken(token);
-    if (art == null) throw notFound('Unknown upload token');
+    if (art == null) {
+      final blob = await repo.assetBlobByToken(token);
+      if (blob != null) return _assetBlobUpload(req, blob);
+      throw notFound('Unknown upload token');
+    }
     await _noteUploadTarget(req, art);
     final appId = art.ownerKind == 'release'
         ? (await repo.release(art.ownerId))?.appId
@@ -4337,6 +4400,14 @@ class Api {
       if (rawKinds is List) ...rawKinds.whereType<String>(),
     };
 
+    // A patch with a committed asset manifest is offered only to a release
+    // that still supports asset patches: serving its code without the assets it
+    // expects would run new code on the release's old assets. Support switched
+    // off therefore withholds the patch, as a rollback would.
+    final assetManifest = await repo.assetManifest(patch.id, platform);
+    final assetsServable =
+        assetManifest == null || config.supportsAssets(release.flutterRevision);
+
     var kind = codePatchKind;
     var artifact = await repo.patchArtifact(patch.id, arch, platform);
     if (artifact == null && supportedKinds.contains(assetsPatchKind)) {
@@ -4346,7 +4417,9 @@ class Api {
       kind = assetsPatchKind;
     }
 
-    if (artifact == null || artifact.status != ArtifactStatus.verified) {
+    if (artifact == null ||
+        artifact.status != ArtifactStatus.verified ||
+        !assetsServable) {
       // The active patch is unusable by *this* client — overwhelmingly because
       // it is assets-only and the client is a stock updater. Offering nothing
       // would strip a patch the device was already entitled to: a fresh install
@@ -4382,6 +4455,8 @@ class Api {
           // Always present, including for code, so a client never has to infer
           // the kind from an absent field.
           'kind': kind,
+          if (assetManifest != null && kind == codePatchKind)
+            'asset_manifest': _assetManifestJson(assetManifest, channel.id),
         },
         rolledBack: rolledBack,
       ),
@@ -4439,6 +4514,10 @@ class Api {
       if (artifact == null || artifact.status != ArtifactStatus.verified) {
         continue;
       }
+      // A superseded patch is no longer served on this channel, so the blob
+      // route would refuse its manifest: only a patch with no assets can be
+      // offered here.
+      if (await repo.assetManifest(patch.id, platform) != null) continue;
       return resp(
         patch: {
           'number': patch.number,
@@ -5267,6 +5346,620 @@ class Api {
     });
   }
 
+  // ---- patch assets (selfhost/ASSET_PATCHING.md) ----
+
+  /// Refuses with 403 `app_archived` when [appId] is archived.
+  Future<void> _requireAssetAppActive(String appId) async {
+    if (await repo.appArchived(appId)) {
+      throw DomainException(
+        HttpStatus.forbidden,
+        'app_archived',
+        'App $appId is archived; unarchive it first',
+      );
+    }
+  }
+
+  /// The `supports_assets` gate of [release] for the asset route whose error
+  /// codes start with [prefix] (`patch_asset_uploads` or `patch_asset_commit`):
+  /// 403 `_not_enabled` for the global switch, 409
+  /// `_unsupported_flutter_revision` for a revision not on the list.
+  void _requireAssetSupport(ReleaseRow release, String prefix) {
+    if (!config.patchAssetPatching) {
+      throw DomainException(
+        HttpStatus.forbidden,
+        '${prefix}_not_enabled',
+        'Asset patching is switched off on this server.',
+      );
+    }
+    if (!config.supportsAssets(release.flutterRevision)) {
+      throw DomainException(
+        HttpStatus.conflict,
+        '${prefix}_unsupported_flutter_revision',
+        'Release ${release.version} was built with Flutter revision '
+            '${release.flutterRevision ?? '(unrecorded)'}, which this server '
+            'does not list as supporting asset patches.',
+      );
+    }
+  }
+
+  /// A JSON body whose parse failure is reported as [code] instead of the
+  /// generic `bad_request`.
+  Future<Map<String, dynamic>> _assetJsonBody(Request req, String code) async {
+    try {
+      return await _jsonBody(req);
+    } on DomainException catch (e) {
+      throw DomainException(HttpStatus.badRequest, code, e.message);
+    }
+  }
+
+  /// `POST /apps/{app}/patches/{patch}/assets/uploads`: declares the blobs of a
+  /// patch and opens one resumable session for each.
+  Future<Response> _patchAssetUploads(
+    Request req,
+    String appId,
+    int patchId,
+  ) async {
+    await _requireAssetAppActive(appId);
+    const malformed = 'patch_asset_uploads_malformed_request_body';
+    final body = await _assetJsonBody(req, malformed);
+    DomainException bad(String message) =>
+        DomainException(HttpStatus.badRequest, malformed, message);
+    final raw = body['blobs'];
+    if (raw is! List) throw bad('blobs must be a list');
+    if (raw.length > config.patchAssetMaxEntries) {
+      throw bad('At most ${config.patchAssetMaxEntries} blobs per patch');
+    }
+    final blobs = <({String hash, int size})>[];
+    final largest = config.patchAssetMaxBytes < config.maxUploadBytes
+        ? config.patchAssetMaxBytes
+        : config.maxUploadBytes;
+    for (final b in raw) {
+      if (b is! Map) throw bad('Each blob must be an object');
+      final hash = b['hash'];
+      final size = b['size'];
+      if (hash is! String || !isAssetHash(hash)) {
+        throw bad('hash must be a lowercase SHA-256 hex string');
+      }
+      if (size is! int || size < 0) {
+        throw bad('size must be a non-negative integer');
+      }
+      if (size == 0 && hash != emptyBlobHash) {
+        throw bad('A 0-byte blob must have the SHA-256 of the empty string');
+      }
+      if (size > largest) {
+        throw DomainException(
+          HttpStatus.requestEntityTooLarge,
+          'patch_asset_limit_exceeded',
+          'Blob $hash is $size bytes, over the limit of $largest.',
+        );
+      }
+      blobs.add((hash: hash, size: size));
+    }
+    final patch = await repo.patch(patchId);
+    if (patch == null || patch.appId != appId) {
+      throw DomainException(
+        HttpStatus.notFound,
+        'patch_asset_uploads_patch_not_found',
+        'No patch $patchId on app $appId',
+      );
+    }
+    final release = (await repo.release(patch.releaseId))!;
+    _audit(req)?.note(
+      releaseId: patch.releaseId,
+      patchNumber: patch.number,
+      detail: {'blobs': blobs.length},
+    );
+    _requireAssetSupport(release, 'patch_asset_uploads');
+    final rows = await repo.declareAssetBlobs(
+      patch,
+      blobs,
+      perPlatformCap: config.patchAssetMaxBytes,
+    );
+    return _json({
+      'uploads': [
+        for (final row in rows)
+          {
+            'hash': row.hash,
+            'url': '${config.publicBaseUrl}/api/v1/uploads/${row.token}',
+            'upload_method': 'resumable',
+          },
+      ],
+    });
+  }
+
+  /// `POST /apps/{app}/patches/{patch}/assets/commit`: validates the manifest of
+  /// one platform, builds its canonical bytes and stores them.
+  Future<Response> _patchAssetCommit(
+    Request req,
+    String appId,
+    int patchId,
+  ) async {
+    await _requireAssetAppActive(appId);
+    const invalid = 'patch_asset_manifest_invalid';
+    final body = await _assetJsonBody(req, invalid);
+    DomainException bad(String message, [String code = invalid]) =>
+        DomainException(HttpStatus.badRequest, code, message);
+    DomainException tooMany(String code, String message) =>
+        DomainException(HttpStatus.requestEntityTooLarge, code, message);
+
+    final rawAssets = body['assets'];
+    if (rawAssets is! Map || rawAssets.isEmpty) {
+      throw bad('assets must be a non-empty object');
+    }
+    if (rawAssets.length > config.patchAssetMaxEntries) {
+      throw tooMany(
+        'patch_asset_entries_exceeded',
+        '${rawAssets.length} assets, over the limit of '
+            '${config.patchAssetMaxEntries}.',
+      );
+    }
+    final rawSignature = body['hash_signature'];
+    if (rawSignature != null && rawSignature is! String) {
+      throw bad('hash_signature must be a string');
+    }
+    final supplied = (rawSignature as String?)?.isEmpty ?? true
+        ? null
+        : rawSignature as String;
+    final rawPlatform = body['platform'];
+    if (rawPlatform != null && rawPlatform is! String) {
+      throw bad('platform must be a string');
+    }
+
+    final entries = <String, AssetEntry>{};
+    final folded = <String>{};
+    final sizes = <String, int>{};
+    for (final MapEntry(:key, :value) in rawAssets.entries) {
+      if (key is! String) throw bad('Asset keys must be strings');
+      final problem = assetKeyProblem(key);
+      if (problem != null) throw bad('Asset key "$key": $problem');
+      if (!folded.add(key.toLowerCase())) {
+        throw bad(
+          'Asset key "$key" collides with another key when case is '
+          'ignored',
+        );
+      }
+      if (value is! Map) throw bad('Asset "$key" must be an object');
+      final hash = value['hash'];
+      final size = value['size'];
+      final encoding = value['encoding'] ?? assetEncodingWhole;
+      if (hash is! String || !isAssetHash(hash)) {
+        throw bad('Asset "$key": hash must be a lowercase SHA-256 hex string');
+      }
+      if (size is! int || size < 0) {
+        throw bad('Asset "$key": size must be a non-negative integer');
+      }
+      if (encoding != assetEncodingWhole) {
+        throw bad('Asset "$key": encoding must be "$assetEncodingWhole"');
+      }
+      if (sizes.putIfAbsent(hash, () => size) != size) {
+        throw bad('Blob $hash is listed with two different sizes');
+      }
+      entries[key] = AssetEntry(
+        hash: hash,
+        size: size,
+        encoding: encoding as String,
+      );
+    }
+
+    final patch = await repo.patch(patchId);
+    if (patch == null || patch.appId != appId) {
+      throw DomainException(
+        HttpStatus.notFound,
+        'patch_asset_commit_patch_not_found',
+        'No patch $patchId on app $appId',
+      );
+    }
+    final release = (await repo.release(patch.releaseId))!;
+    _audit(req)?.note(
+      releaseId: patch.releaseId,
+      patchNumber: patch.number,
+      detail: {'assets': entries.length},
+    );
+    _requireAssetSupport(release, 'patch_asset_commit');
+
+    // Which platform this manifest is for.
+    final platforms = await repo.patchPlatforms(patchId);
+    final String platform;
+    if (rawPlatform != null) {
+      if (!assetPlatforms.contains(rawPlatform) ||
+          !platforms.contains(rawPlatform)) {
+        throw bad(
+          'Patch $patchId has no $rawPlatform artifacts.',
+          'patch_asset_commit_platform_unknown',
+        );
+      }
+      platform = rawPlatform as String;
+    } else if (platforms.length == 1) {
+      platform = platforms.single;
+    } else {
+      throw bad(
+        platforms.isEmpty
+            ? 'Patch $patchId has no artifacts yet; upload them first.'
+            : 'Patch $patchId carries ${(platforms.toList()..sort()).join(', ')}; '
+                  'name the platform.',
+        'patch_asset_commit_platform_required',
+      );
+    }
+    _audit(req)?.note(detail: {'platform': platform});
+
+    final manifest = buildCanonicalManifest(entries);
+    if (manifest.assetBytes > config.patchAssetMaxBytes) {
+      throw tooMany(
+        'patch_asset_limit_exceeded',
+        'The unique blobs total ${manifest.assetBytes} bytes, over the limit '
+            'of ${config.patchAssetMaxBytes}.',
+      );
+    }
+    if (manifest.deviceBytes > config.patchAssetDeviceMaxBytes) {
+      throw tooMany(
+        'patch_asset_device_bytes_exceeded',
+        'The assets total ${manifest.deviceBytes} bytes on the device, over '
+            'the limit of ${config.patchAssetDeviceMaxBytes}.',
+      );
+    }
+
+    final hashSignature = await _assetManifestSignature(
+      patch,
+      platform,
+      manifest.hash,
+      supplied,
+    );
+    final row = await repo.commitAssetManifest(
+      patch,
+      platform,
+      entries,
+      manifest,
+      hashSignature: hashSignature,
+      putObject: store.put,
+    );
+    return _json({
+      'hash': row.hash,
+      'hash_signature': row.hashSignature,
+      'asset_bytes': row.assetBytes,
+      'platform': row.platform,
+    });
+  }
+
+  /// The signature stored with a manifest of [platform], by how the release's
+  /// build on that platform was signed (see [_patchHashSignature]). The
+  /// customer's own key is never on the server, so a supplied signature of a
+  /// customer-signed release is stored as sent, not verified.
+  Future<String?> _assetManifestSignature(
+    PatchRow patch,
+    String platform,
+    String hash,
+    String? supplied,
+  ) async {
+    final signing = (await repo.releaseSigning(patch.releaseId))[platform];
+    switch (signing?.mode) {
+      case 'managed':
+        if (supplied != null) {
+          throw badRequestCode(
+            'patch_asset_commit_signature_on_managed_release',
+            'This release is signed with a Shorebird-managed key, and the '
+                'server signs its patches; do not send hash_signature.',
+          );
+        }
+        final signer = _patchSigner;
+        if (signer == null) {
+          throw DomainException(
+            HttpStatus.serviceUnavailable,
+            'patch_asset_commit_signing_unavailable',
+            'Managed patch signing is not configured on this server: set '
+                'PATCH_SIGNING_KEY_SECRET.',
+          );
+        }
+        try {
+          final key = await repo.signingKeyById(signing!.keyId!);
+          if (key == null) {
+            throw StateError('signing key ${signing.keyId} gone');
+          }
+          return await signer.signHash(key.privateKeyEncrypted, hash);
+        } on Object catch (e, st) {
+          obs.error('asset manifest signing failed (patch ${patch.id})', e, st);
+          throw DomainException(
+            HttpStatus.failedDependency,
+            'patch_asset_commit_signing_error',
+            'The server could not sign the asset manifest.',
+          );
+        }
+      case 'customer':
+        if (supplied == null) {
+          throw badRequestCode(
+            'patch_signature_missing',
+            'This release was signed with the customer\'s own key, so its '
+                'asset manifest must carry a hash_signature.',
+          );
+        }
+        return supplied;
+      default:
+        return supplied;
+    }
+  }
+
+  static DomainException badRequestCode(String code, String message) =>
+      DomainException(HttpStatus.badRequest, code, message);
+
+  /// The `PUT /uploads/{token}` of a patch-asset blob: the same resumable
+  /// contract as an artifact's, over a blob row. The declared size is the whole
+  /// contract, and the blob is verified against its hash when every byte is in.
+  /// A `bytes */0` query (an empty blob) completes the upload.
+  Future<Response> _assetBlobUpload(Request req, AssetBlobRow blob) async {
+    final patch = await repo.patch(blob.patchId);
+    final appId = patch?.appId;
+    _audit(req)?.note(
+      appId: appId,
+      patchId: blob.patchId,
+      detail: {'blob_hash': blob.hash, 'size': blob.size},
+    );
+    if (appId == null || !await repo.userCanAccessApp(_uid(req), appId)) {
+      throw DomainException(
+        HttpStatus.forbidden,
+        'forbidden',
+        'No access to this blob',
+      );
+    }
+    final cr = parseContentRange(req.headers[HttpHeaders.contentRangeHeader]);
+    if (cr == null) throw badRequest('Missing/invalid Content-Range');
+    if (cr.total != blob.size) {
+      throw badRequest(
+        'Content-Range total ${cr.total} differs from the declared size '
+        '${blob.size}',
+      );
+    }
+    var cur = blob;
+    if (cur.verified) {
+      await req.read().drain<void>();
+      return Response(HttpStatus.ok);
+    }
+
+    if (cr.isQuery) {
+      await req.read().drain<void>();
+      // A commit is running: wait for it, never start a second one.
+      final deadline = DateTime.now().add(inFlightWait);
+      while (cur.status == 'uploading') {
+        if (!DateTime.now().isBefore(deadline)) throw _commitInProgress();
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        cur = await repo.assetBlobByToken(blob.token) ?? cur;
+      }
+      if (cur.verified) return Response(HttpStatus.ok);
+      _requireBlobPending(cur);
+      final staged = store.stagedSize(blob.token);
+      // Nothing to wait for: an empty blob completes on its query, and so does
+      // one whose bytes are all staged but whose commit never ran.
+      if (cur.size == 0 || (staged > 0 && staged >= cur.size)) {
+        return _commitAssetBlob(cur, staged);
+      }
+      return _resumeIncomplete(staged);
+    }
+
+    _requireBlobPending(cur);
+    final chunk = await _collect(req.read(), max: blob.size);
+    if (cr.start + chunk.length > blob.size) throw _tooLarge(blob.size);
+    final again = await repo.assetBlobByToken(blob.token);
+    if (again != null && again.verified) return Response(HttpStatus.ok);
+    if (again == null || again.status != 'pending') {
+      throw conflict('Upload token not reusable (a commit is running)');
+    }
+    await store.stageChunk(blob.token, cr.start, chunk);
+    final received = store.stagedSize(blob.token);
+    if (received < blob.size) {
+      _audit(req)?.note(detail: {'complete': false, 'staged_bytes': received});
+      return _resumeIncomplete(received);
+    }
+    if (received > blob.size) {
+      store.discardStaged(blob.token);
+      throw badRequest('Blob is larger than the declared size');
+    }
+    _audit(req)?.note(detail: {'complete': true, 'staged_bytes': received});
+    return _commitAssetBlob(blob, received);
+  }
+
+  void _requireBlobPending(AssetBlobRow blob) {
+    if (blob.status != 'pending') {
+      throw conflict(
+        'Upload token not reusable (status ${blob.status}); request a new '
+        'session from assets/uploads',
+      );
+    }
+  }
+
+  /// Commits the staged bytes of [blob] to the store and verifies them against
+  /// the declared hash and size.
+  Future<Response> _commitAssetBlob(AssetBlobRow blob, int received) async {
+    if (!await repo.claimAssetBlob(blob.id)) {
+      if ((await repo.assetBlobByToken(blob.token))?.verified ?? false) {
+        return Response(HttpStatus.ok);
+      }
+      throw conflict('Upload token not reusable (already in use)');
+    }
+    try {
+      if (blob.size == 0) {
+        await store.put(blob.storageKey, const <int>[]);
+      } else {
+        await store.commitStaged(blob.token, blob.storageKey);
+      }
+    } on Object catch (e, st) {
+      obs.error('asset blob store write failed (blob ${blob.id})', e, st);
+      // The staged bytes are complete and stay, so a status query retries only
+      // the commit.
+      await repo.settleAssetBlob(blob.id, 'pending');
+      rethrow;
+    }
+    final reason = await store.verify(
+      blob.storageKey,
+      blob.hash,
+      blob.size,
+      checkHash: true,
+    );
+    if (reason != null) {
+      await repo.settleAssetBlob(blob.id, 'failed');
+      await _deleteObjects([blob.storageKey]);
+      store.discardStaged(blob.token);
+      throw badRequest('Blob verification failed: $reason');
+    }
+    await repo.settleAssetBlob(blob.id, 'verified');
+    store.discardStaged(blob.token);
+    obs.info('asset blob verified', {'blob': blob.id, 'bytes': received});
+    return Response(HttpStatus.ok);
+  }
+
+  Response _assetNotFound() => _err(
+    HttpStatus.notFound,
+    'not_found',
+    'Not found',
+  ).change(headers: {HttpHeaders.cacheControlHeader: _downloadCacheControl});
+
+  static final _digits = RegExp(r'^\d{1,18}$');
+
+  /// `GET /patch-assets/{patch}/{platform}/{channel}/{exp}/{sig}/blobs/{hash}`
+  /// and `.../manifest.json`. [rest] is the path after `patch-assets`.
+  ///
+  /// Every segment is validated before it reaches a lookup, a storage key or a
+  /// file path. The signature proves the URL was minted by this server for that
+  /// patch, platform and channel; the deployment is then re-checked on every
+  /// request, so a rollback, a switched-off revision or an archived app stops
+  /// serving at once.
+  Future<Response> _patchAssetDownload(Request req, List<String> rest) async {
+    final isBlob = rest.length == 7 && rest[5] == 'blobs';
+    final isManifest = rest.length == 6 && rest[5] == 'manifest.json';
+    if (!isBlob && !isManifest) return _assetNotFound();
+    final platform = rest[1];
+    final hash = isBlob ? rest[6] : null;
+    if (!_digits.hasMatch(rest[0]) ||
+        !assetPlatforms.contains(platform) ||
+        !_digits.hasMatch(rest[2]) ||
+        !_digits.hasMatch(rest[3]) ||
+        (isBlob && !isAssetHash(hash!))) {
+      return _assetNotFound();
+    }
+    final patchId = int.parse(rest[0]);
+    final channelId = int.parse(rest[2]);
+    final exp = int.parse(rest[3]);
+    if (!_signer.validPatchAssets(patchId, platform, channelId, exp, rest[4])) {
+      return _err(
+        HttpStatus.forbidden,
+        'forbidden',
+        'Invalid or expired URL',
+      ).change(
+        headers: {HttpHeaders.cacheControlHeader: _downloadCacheControl},
+      );
+    }
+    final patch = await repo.patch(patchId);
+    if (patch == null || patch.status != PatchStatus.ready) {
+      return _assetNotFound();
+    }
+    if (await repo.appArchived(patch.appId)) return _assetNotFound();
+    final channel = await repo.channelById(channelId);
+    if (channel == null || channel.deleted || channel.appId != patch.appId) {
+      return _assetNotFound();
+    }
+    final release = await repo.release(patch.releaseId);
+    if (release == null || !config.supportsAssets(release.flutterRevision)) {
+      return _assetNotFound();
+    }
+    if (!await repo.channelServesPatchPlatform(channelId, patchId, platform)) {
+      return _assetNotFound();
+    }
+    final manifest = await repo.assetManifest(patchId, platform);
+    if (manifest == null) return _assetNotFound();
+    final key = isBlob
+        ? await repo.manifestBlobKey(patchId, platform, hash!)
+        : manifest.storageKey;
+    if (key == null) return _assetNotFound();
+
+    final presigned = store.presignGet(key, config.downloadUrlTtl);
+    if (presigned != null) {
+      return Response.found(
+        presigned,
+        headers: {HttpHeaders.cacheControlHeader: _downloadCacheControl},
+      );
+    }
+    return _streamObject(
+      req,
+      key,
+      isBlob ? 'application/octet-stream' : 'application/json',
+    );
+  }
+
+  /// Streams the object at [key] with `Range` support and no caching.
+  Future<Response> _streamObject(
+    Request req,
+    String key,
+    String contentType,
+  ) async {
+    if (!await store.exists(key)) return _assetNotFound();
+    final total = await store.size(key);
+    final rangeHeader = req.headers[HttpHeaders.rangeHeader];
+    final parsed = rangeHeader == null
+        ? const ParsedRange(RangeOutcome.ignore)
+        : parseByteRange(rangeHeader, total);
+    if (parsed.outcome == RangeOutcome.unsatisfiable) {
+      return Response(
+        HttpStatus.requestedRangeNotSatisfiable,
+        headers: {
+          HttpHeaders.contentRangeHeader: 'bytes */$total',
+          HttpHeaders.cacheControlHeader: _downloadCacheControl,
+        },
+      );
+    }
+    if (parsed.outcome == RangeOutcome.partial) {
+      final range = parsed.range!;
+      return Response(
+        HttpStatus.partialContent,
+        body: await store.openRead(
+          key,
+          offset: range.start,
+          length: range.length,
+        ),
+        headers: {
+          HttpHeaders.contentTypeHeader: contentType,
+          HttpHeaders.acceptRangesHeader: 'bytes',
+          HttpHeaders.cacheControlHeader: _downloadCacheControl,
+          HttpHeaders.contentRangeHeader:
+              'bytes ${range.start}-${range.end}/$total',
+          HttpHeaders.contentLengthHeader: '${range.length}',
+        },
+      );
+    }
+    return Response.ok(
+      await store.openRead(key),
+      headers: {
+        HttpHeaders.contentTypeHeader: contentType,
+        HttpHeaders.acceptRangesHeader: 'bytes',
+        HttpHeaders.cacheControlHeader: _downloadCacheControl,
+        HttpHeaders.contentLengthHeader: '$total',
+      },
+    );
+  }
+
+  /// The `asset_manifest` a patch check offers for [platform]: the manifest's
+  /// hash and signature, and URLs signed for this patch, platform and channel.
+  Map<String, Object?> _assetManifestJson(
+    AssetManifestRow manifest,
+    int channelId,
+  ) {
+    final s = _signer.signPatchAssets(
+      manifest.patchId,
+      manifest.platform,
+      channelId,
+      DateTime.now().add(config.patchAssetUrlTtl),
+    );
+    final prefix =
+        '${config.publicBaseUrl}/api/v1/patch-assets/${manifest.patchId}/'
+        '${manifest.platform}/$channelId/${s.exp}/${s.sig}';
+    return {
+      'manifest_url':
+          store
+              .presignGet(manifest.storageKey, config.downloadUrlTtl)
+              ?.toString() ??
+          '$prefix/manifest.json',
+      'blob_base_url': '$prefix/blobs',
+      'hash': manifest.hash,
+      'hash_signature': manifest.hashSignature,
+    };
+  }
+
   // ---- signed URLs ----
 
   String _signedUrl(String token) {
@@ -5321,6 +6014,9 @@ class Api {
       // console and any operator tooling can read build provenance without a
       // second round trip.
       'metadata': r.metadata,
+      // Computed at read time from the server's config, never stored.
+      'supports_assets': config.supportsAssets(r.flutterRevision),
+      'asset_max_bytes': config.patchAssetMaxBytes,
     };
   }
 

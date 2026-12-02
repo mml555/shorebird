@@ -49,6 +49,7 @@ class S3Client {
     required this.secretKey,
     required this.bucket,
     this.pathStyle = true,
+    this.publicEndpoint,
     this.responseTimeout = const Duration(seconds: 60),
     this.maxAttempts = 4,
     this.retryBaseDelay = const Duration(milliseconds: 200),
@@ -75,6 +76,11 @@ class S3Client {
   final String accessKey;
   final String secretKey;
   final String bucket;
+
+  /// The base URL a device reaches the store at, when that differs from
+  /// [endpoint] (which is usually an internal name). Presigned URLs are signed
+  /// for this host; requests this client sends itself still use [endpoint].
+  final Uri? publicEndpoint;
 
   /// `true`: `https://host/bucket/key`. `false`: `https://bucket.host/key`.
   final bool pathStyle;
@@ -396,8 +402,24 @@ class S3Client {
     return Duration(microseconds: _random.nextInt(ceiling + 1));
   }
 
-  /// URL of [key] (or of the bucket itself when null).
-  Uri objectUrl(String? key) {
+  /// A query-string (SigV4 presigned) `GET` URL for [key], valid for [ttl]
+  /// (clamped to S3's one-week maximum), signed for [publicEndpoint] (else
+  /// [endpoint]). Needs no request: the URL is the credential.
+  Uri presignGet(String key, Duration ttl, {String? responseContentType}) =>
+      presignUrl(
+        method: 'GET',
+        url: objectUrl(key, base: publicEndpoint),
+        now: _clock(),
+        ttl: ttl,
+        accessKey: accessKey,
+        secretKey: secretKey,
+        region: region,
+        extraQuery: {'response-content-type': ?responseContentType},
+      );
+
+  /// URL of [key] (or of the bucket itself when null), on [base] when given.
+  Uri objectUrl(String? key, {Uri? base}) {
+    final endpoint = base ?? this.endpoint;
     final encodedKey = key == null ? '' : '/${uriEncode(key, slash: false)}';
     // Built from parts: Uri.replace(query: '') would leave a stray `?`.
     final port = endpoint.hasPort ? endpoint.port : null;
@@ -519,4 +541,78 @@ Map<String, String> signRequest({
         'AWS4-HMAC-SHA256 Credential=$accessKey/$scope, '
         'SignedHeaders=$signedHeaders, Signature=$signature',
   };
+}
+
+/// A SigV4 query-string presigned URL for [method] on [url] (whose path must
+/// already be encoded as [uriEncode] does and carry no query string), valid
+/// for [ttl] from [now]. Only the `host` header is signed and the payload is
+/// `UNSIGNED-PAYLOAD`, so any client can use the URL as is.
+Uri presignUrl({
+  required String method,
+  required Uri url,
+  required DateTime now,
+  required Duration ttl,
+  required String accessKey,
+  required String secretKey,
+  required String region,
+  Map<String, String> extraQuery = const {},
+}) {
+  final utc = now.toUtc();
+  String two(int n) => n.toString().padLeft(2, '0');
+  final date =
+      '${utc.year.toString().padLeft(4, '0')}${two(utc.month)}'
+      '${two(utc.day)}';
+  final amzDate =
+      '${date}T${two(utc.hour)}${two(utc.minute)}${two(utc.second)}Z';
+  final scope = '$date/$region/s3/aws4_request';
+  // S3 refuses an expiry over seven days, and one under a second is useless.
+  final seconds = ttl.inSeconds.clamp(1, 604800);
+  final isDefaultPort =
+      (url.scheme == 'http' && url.port == 80) ||
+      (url.scheme == 'https' && url.port == 443);
+  final host = isDefaultPort ? url.host : '${url.host}:${url.port}';
+
+  final query = <String, String>{
+    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+    'X-Amz-Credential': '$accessKey/$scope',
+    'X-Amz-Date': amzDate,
+    'X-Amz-Expires': '$seconds',
+    'X-Amz-SignedHeaders': 'host',
+    ...extraQuery,
+  };
+  final names = query.keys.toList()..sort();
+  final canonicalQuery = names
+      .map(
+        (n) =>
+            '${uriEncode(n, slash: true)}=${uriEncode(query[n]!, slash: true)}',
+      )
+      .join('&');
+  final canonicalRequest = [
+    method,
+    url.path.isEmpty ? '/' : url.path,
+    canonicalQuery,
+    'host:$host\n',
+    'host',
+    'UNSIGNED-PAYLOAD',
+  ].join('\n');
+  final stringToSign = [
+    'AWS4-HMAC-SHA256',
+    amzDate,
+    scope,
+    sha256.convert(utf8.encode(canonicalRequest)).toString(),
+  ].join('\n');
+  var key = _hmac(utf8.encode('AWS4$secretKey'), date);
+  key = _hmac(key, region);
+  key = _hmac(key, 's3');
+  key = _hmac(key, 'aws4_request');
+  final signature = _hex(
+    Hmac(sha256, key).convert(utf8.encode(stringToSign)).bytes,
+  );
+  // Built as text: the query is already percent-encoded for the signature, and
+  // Uri's own encoder would not leave it byte for byte the same.
+  final port = url.hasPort ? ':${url.port}' : '';
+  return Uri.parse(
+    '${url.scheme}://${url.host}$port${url.path}'
+    '?$canonicalQuery&X-Amz-Signature=$signature',
+  );
 }

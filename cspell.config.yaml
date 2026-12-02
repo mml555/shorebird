@@ -497,6 +497,10 @@ overrides:
     words: [stdev]
 
 words:
+  - presign # S3 query-string signing: presignGet, presigned URLs
+  - presigns
+  - presigned
+  - presigning
   # Python's zipfile.ZipFile.namelist, in the Route B mint's Dart SDK checks (#301).
   - namelist
   # The ureq HTTP client crate, named in the updater and selfhost records (mirror #11).

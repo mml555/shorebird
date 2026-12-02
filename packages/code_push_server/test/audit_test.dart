@@ -227,6 +227,16 @@ void main() {
           'release.symbols.create',
         ),
         ('POST', '/api/v1/apps/a1/patches/3/symbols', 'patch.symbols.create'),
+        (
+          'POST',
+          '/api/v1/apps/a1/patches/3/assets/uploads',
+          'patch_asset.uploads',
+        ),
+        (
+          'POST',
+          '/api/v1/apps/a1/patches/3/assets/commit',
+          'patch_asset.commit',
+        ),
         ('PUT', '/api/v1/symbol-uploads/tok', 'symbols.upload'),
         ('POST', '/api/v1/uploads/tok', 'artifact.upload'),
         ('PUT', '/api/v1/uploads/tok', 'artifact.upload'),
@@ -1153,6 +1163,7 @@ class _ThrowingCreatePatch extends Repository {
     int releaseId, {
     String? notes,
     Map<String, Object?>? metadata,
+    Set<String> assetPlatforms = const {},
   }) => throw StateError('injected failure after authorization');
 }
 
