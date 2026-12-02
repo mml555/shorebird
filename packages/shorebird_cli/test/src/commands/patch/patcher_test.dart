@@ -55,15 +55,21 @@ void main() {
     });
 
     group('allowAssetDiffs', () {
-      Patcher patcher({required bool flagPassed, required bool assetsOnly}) {
+      Patcher patcher({
+        required bool flagPassed,
+        required bool assetsOnly,
+        bool bundleAssets = false,
+      }) {
         final argResults = MockArgResults();
         when(() => argResults['allow-asset-diffs']).thenReturn(flagPassed);
         return _TestPatcher(
-          argParser: MockArgParser(),
-          argResults: argResults,
-          flavor: null,
-          target: null,
-        )..assetsOnly = assetsOnly;
+            argParser: MockArgParser(),
+            argResults: argResults,
+            flavor: null,
+            target: null,
+          )
+          ..assetsOnly = assetsOnly
+          ..bundleAssets = bundleAssets;
       }
 
       test('is false when neither the flag nor assetsOnly is set', () {
@@ -76,6 +82,19 @@ void main() {
       test('is true when the flag is passed', () {
         expect(
           patcher(flagPassed: true, assetsOnly: false).allowAssetDiffs,
+          isTrue,
+        );
+      });
+
+      test('is implied by bundleAssets', () {
+        // Changed assets ship in the asset manifest, so the diff check must
+        // not stop for confirmation.
+        expect(
+          patcher(
+            flagPassed: false,
+            assetsOnly: false,
+            bundleAssets: true,
+          ).allowAssetDiffs,
           isTrue,
         );
       });

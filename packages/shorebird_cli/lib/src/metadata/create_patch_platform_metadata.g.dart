@@ -33,6 +33,10 @@ CreatePatchPlatformMetadata _$CreatePatchPlatformMetadataFromJson(
         'allow_unchecked_sdk_calls',
         (v) => v as bool?,
       ),
+      attemptedAssetBytes: $checkedConvert(
+        'attempted_asset_bytes',
+        (v) => (v as num?)?.toInt(),
+      ),
     );
     return val;
   },
@@ -43,6 +47,7 @@ CreatePatchPlatformMetadata _$CreatePatchPlatformMetadataFromJson(
     'linkMetadata': 'link_metadata',
     'buildTraceSummary': 'build_trace_summary',
     'allowUncheckedSdkCalls': 'allow_unchecked_sdk_calls',
+    'attemptedAssetBytes': 'attempted_asset_bytes',
   },
 );
 
@@ -55,4 +60,5 @@ Map<String, dynamic> _$CreatePatchPlatformMetadataToJson(
   'link_metadata': instance.linkMetadata,
   'build_trace_summary': instance.buildTraceSummary,
   'allow_unchecked_sdk_calls': ?instance.allowUncheckedSdkCalls,
+  'attempted_asset_bytes': ?instance.attemptedAssetBytes,
 };

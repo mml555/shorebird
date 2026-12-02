@@ -2,6 +2,7 @@
 // cspell:words bidiff
 // cspell:words xcarchive codesigned xcframework
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
@@ -15,11 +16,13 @@ import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/api_error_exit.dart';
 import 'package:shorebird_cli/src/archive/directory_archive.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
 import 'package:shorebird_cli/src/auth/auth.dart';
 import 'package:shorebird_cli/src/command_error.dart';
 import 'package:shorebird_cli/src/deployment_track.dart';
 import 'package:shorebird_cli/src/executables/executables.dart';
 import 'package:shorebird_cli/src/extensions/directory.dart';
+import 'package:shorebird_cli/src/formatters/formatters.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/rollout_percentage.dart';
@@ -36,6 +39,49 @@ import 'package:shorebird_code_push_client/shorebird_code_push_client.dart';
 /// The server's error code when a request without `platforms` would act on
 /// platforms under one patch number that are in different states.
 const patchPlatformsDifferCode = 'patch_platforms_differ';
+
+/// The server's error code when a patch's changed asset bytes exceed the limit.
+const patchAssetLimitExceededCode = 'patch_asset_limit_exceeded';
+
+/// Hint shown when changed Flutter assets exceed the per-platform byte cap.
+const assetLimitExceededHint =
+    'Pass --no-asset-manifest to publish code changes without assets, or ask '
+    "your server's operator to raise PATCH_ASSET_MAX_BYTES.";
+
+/// Formats the error message when changed assets exceed the byte cap.
+String formatAssetLimitExceededMessage({
+  required int totalBytes,
+  required int maxBytes,
+  String? platformName,
+}) =>
+    'Changed Flutter assets${platformName == null ? '' : ' for $platformName'} '
+    'are $totalBytes bytes (${formatBytes(totalBytes)}), which exceeds the '
+    '$maxBytes bytes (${formatBytes(maxBytes)}) per-platform limit.';
+
+/// Signs the canonical asset manifest [hash] of [platform]'s patch, or returns
+/// null when no signing key is configured.
+typedef AssetManifestSigner =
+    Future<String?> Function(ReleasePlatform platform, String hash);
+
+/// The SHA-256 of the canonical asset manifest for [assets]: exactly
+/// `jsonEncode({'version': 1, 'assets': {KEY: {'hash', 'size',
+/// 'encoding'}}})` with the keys sorted ascending, which is the byte string
+/// the server builds, stores and serves as `manifest.json`.
+String canonicalAssetManifestHash(Map<String, PatchAssetManifestEntry> assets) {
+  final keys = assets.keys.toList()..sort();
+  final encoded = jsonEncode(<String, Object>{
+    'version': 1,
+    'assets': <String, Object>{
+      for (final k in keys)
+        k: {
+          'hash': assets[k]!.hash,
+          'size': assets[k]!.size,
+          'encoding': assets[k]!.encoding,
+        },
+    },
+  });
+  return sha256.convert(utf8.encode(encoded)).toString();
+}
 
 /// {@template patch_artifact_bundle}
 /// Metadata about a patch artifact that we are about to upload.
@@ -1697,6 +1743,7 @@ $name artifact already exists, continuing...''');
     required String appId,
     required int releaseId,
     required Json metadata,
+    List<ReleasePlatform>? assetPlatforms,
   }) {
     return _withProgress(
       'Creating patch',
@@ -1704,6 +1751,7 @@ $name artifact already exists, continuing...''');
         appId: appId,
         releaseId: releaseId,
         metadata: metadata,
+        assetPlatforms: assetPlatforms,
       ),
     );
   }
@@ -1985,6 +2033,99 @@ $name artifact already exists, continuing...''');
     }
   }
 
+  /// Uploads the changed asset blobs of every platform in [assetPlans] to
+  /// [patchId] and commits one asset manifest per platform.
+  ///
+  /// Blobs are content-addressed per patch and shared by its platforms, so the
+  /// union of every plan's blobs is declared and uploaded once, de-duplicated
+  /// by hash. [singlePlatform] is whether the patch has exactly one platform;
+  /// the commit then omits `platform`, which is the call the Shorebird service
+  /// accepts. [signManifestHash] signs each platform's canonical manifest hash
+  /// when a signing key is configured.
+  ///
+  /// Must run before [promotePatch] so devices on the target track never see
+  /// code without its assets and protected tracks do not reject the commit.
+  @visibleForTesting
+  Future<void> uploadAndCommitPatchAssets({
+    required String appId,
+    required int patchId,
+    required Map<ReleasePlatform, AssetPatchPlan> assetPlans,
+    required bool singlePlatform,
+    AssetManifestSigner? signManifestHash,
+  }) async {
+    final progress = logger.progress('Uploading patch assets');
+    final tempDir = Directory.systemTemp.createTempSync();
+    try {
+      final blobsByHash = {
+        for (final plan in assetPlans.values)
+          for (final blob in plan.blobs) blob.sha256: blob,
+      };
+      final uploads = await codePushClient.createPatchAssetUploads(
+        appId: appId,
+        patchId: patchId,
+        blobs: [
+          for (final blob in blobsByHash.values)
+            PatchAssetBlobUploadRequest(hash: blob.sha256, size: blob.size),
+        ],
+      );
+      for (final upload in uploads.uploads) {
+        final blob = blobsByHash[upload.hash];
+        if (blob == null) continue;
+        final file = File(p.join(tempDir.path, blob.sha256))
+          ..writeAsBytesSync(blob.bytes);
+        await codePushClient.uploadPatchAssetBlob(
+          upload: upload,
+          path: file.path,
+        );
+      }
+      for (final MapEntry(key: platform, value: plan) in assetPlans.entries) {
+        final assets = {
+          for (final MapEntry(:key, :value) in plan.entries.entries)
+            key: PatchAssetManifestEntry(
+              hash: value.sha256,
+              size: value.size,
+              encoding: 'whole',
+            ),
+        };
+        final hashSignature = signManifestHash == null
+            ? null
+            : await signManifestHash(
+                platform,
+                canonicalAssetManifestHash(assets),
+              );
+        await codePushClient.commitPatchAssets(
+          appId: appId,
+          patchId: patchId,
+          assets: assets,
+          hashSignature: hashSignature,
+          platform: singlePlatform ? null : platform,
+        );
+      }
+      progress.complete();
+    } on CodePushException catch (error) {
+      if (error.statusCode == HttpStatus.requestEntityTooLarge ||
+          error.code == patchAssetLimitExceededCode) {
+        final largest = assetPlans.values.reduce(
+          (a, b) => a.totalBytes >= b.totalBytes ? a : b,
+        );
+        progress.fail(
+          formatAssetLimitExceededMessage(
+            totalBytes: largest.totalBytes,
+            maxBytes: largest.maxBytes,
+          ),
+        );
+        logger.info(assetLimitExceededHint);
+        if (error.code case final apiCode?) logger.info('Error code: $apiCode');
+        throw ApiErrorExit(error, ExitCode.software.code);
+      }
+      _handleErrorAndExit(error, progress: progress);
+    } catch (error) {
+      _handleErrorAndExit(error, progress: progress);
+    } finally {
+      tempDir.deleteTemporarySync();
+    }
+  }
+
   /// Publishes a patch to the Shorebird server. This consists of creating a
   /// patch, uploading patch artifacts for every platform in
   /// [patchArtifactBundles], and promoting the patch to a specific channel
@@ -2006,6 +2147,12 @@ $name artifact already exists, continuing...''');
   /// a debug-symbol set — which upload alongside that platform's code artifacts
   /// and before promotion, so they are in place by the time any device can see
   /// the patch. A platform absent from the map contributes neither.
+  ///
+  /// [assetPlans], null when there are none, carries each platform's changed
+  /// `flutter_assets` for the asset manifest format (not the [sidecars]
+  /// bundle). The platforms with a
+  /// non-empty plan are declared when the patch is created, then their blobs
+  /// upload and one manifest per platform commits before promotion.
   Future<CreatePatchResponse> publishPatch({
     required String appId,
     required int releaseId,
@@ -2014,13 +2161,22 @@ $name artifact already exists, continuing...''');
     required Map<ReleasePlatform, Map<Arch, PatchArtifactBundle>>
     patchArtifactBundles,
     Map<ReleasePlatform, PatchSidecars> sidecars = const {},
+    Map<ReleasePlatform, AssetPatchPlan>? assetPlans,
+    AssetManifestSigner? signAssetManifestHash,
     double? rolloutPercentage,
     RolloutSchedule? rolloutSchedule,
   }) async {
+    // Only platforms with something to commit: the server declares a plan for
+    // each and holds the patch back from promotion until it commits.
+    final plans = {
+      for (final MapEntry(:key, :value) in (assetPlans ?? const {}).entries)
+        if (value.entries.isNotEmpty) key: value,
+    };
     final patch = await createPatch(
       appId: appId,
       releaseId: releaseId,
       metadata: metadata,
+      assetPlatforms: plans.isEmpty ? null : plans.keys.toList(),
     );
 
     for (final MapEntry(key: platform, value: bundles)
@@ -2050,6 +2206,18 @@ $name artifact already exists, continuing...''');
           symbols: symbols,
         );
       }
+    }
+
+    // After every platform's code artifacts and before promotion, so devices
+    // on the track never see code without the assets it expects.
+    if (plans.isNotEmpty) {
+      await uploadAndCommitPatchAssets(
+        appId: appId,
+        patchId: patch.id,
+        assetPlans: plans,
+        singlePlatform: patchArtifactBundles.length == 1,
+        signManifestHash: signAssetManifestHash,
+      );
     }
 
     final channel =

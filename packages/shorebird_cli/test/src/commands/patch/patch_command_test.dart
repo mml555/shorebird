@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart'
     show Archive, ArchiveException, ArchiveFile, ZipEncoder;
@@ -19,6 +20,8 @@ import 'package:shorebird_cli/src/artifact_builder/build_trace_session.dart';
 import 'package:shorebird_cli/src/artifact_builder/build_trace_summary.dart';
 import 'package:shorebird_cli/src/artifact_builder/shorebird_tracer.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_extractor.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
 import 'package:shorebird_cli/src/build_flags.dart';
 import 'package:shorebird_cli/src/build_history.dart';
 import 'package:shorebird_cli/src/cache.dart' hide PatchArtifact;
@@ -59,6 +62,8 @@ import '../../fakes.dart';
 import '../../helpers.dart';
 import '../../matchers.dart';
 import '../../mocks.dart';
+
+class _MockAssetExtractor extends Mock implements AssetExtractor {}
 
 class _FakeRelease extends Fake with Equatable implements Release {
   _FakeRelease({required this.updatedAt});
@@ -203,6 +208,7 @@ void main() {
       registerFallbackValue(FakeReleaseArtifact());
       registerFallbackValue(<Arch>[]);
       registerFallbackValue(ReleasePlatform.android);
+      registerFallbackValue(ReleaseType.android);
       registerFallbackValue(Uri.parse('https://example.com'));
     });
 
@@ -1366,6 +1372,408 @@ void main() {
           );
           verifyNever(() => logger.info('No issues detected.'));
           verifyNever(anyPublishPatch);
+        });
+      });
+    });
+
+    group('asset manifest', () {
+      late AssetExtractor assetExtractor;
+
+      Release releaseWith({bool supportsAssets = true, int? assetMaxBytes}) =>
+          Release(
+            id: release.id,
+            appId: appId,
+            version: releaseVersion,
+            flutterRevision: flutterRevision,
+            flutterVersion: flutterVersion,
+            displayName: release.displayName,
+            platforms: release.platforms,
+            createdAt: release.createdAt,
+            updatedAt: release.updatedAt,
+            supportsAssets: supportsAssets,
+            assetMaxBytes: assetMaxBytes,
+          );
+
+      void stubRelease(Release value) {
+        when(
+          () => codePushClientWrapper.getRelease(
+            appId: any(named: 'appId'),
+            releaseVersion: any(named: 'releaseVersion'),
+          ),
+        ).thenAnswer((_) async => value);
+        when(
+          () => codePushClientWrapper.getReleases(appId: any(named: 'appId')),
+        ).thenAnswer((_) async => [value]);
+      }
+
+      /// Stubs the release archive then the patch archive, in the order the
+      /// command extracts them.
+      void stubAssets({
+        required Map<String, List<int>> release,
+        required Map<String, List<int>> patch,
+      }) {
+        Map<String, Uint8List> bytes(Map<String, List<int>> m) => {
+          for (final e in m.entries) e.key: Uint8List.fromList(e.value),
+        };
+        final answers = [bytes(release), bytes(patch)];
+        when(
+          () => assetExtractor.extractFlutterAssets(
+            archive: any(named: 'archive'),
+            releaseType: any(named: 'releaseType'),
+            maxBytes: any(named: 'maxBytes'),
+          ),
+        ).thenAnswer((_) async => answers.removeAt(0));
+      }
+
+      Future<T> runJson<T>(Future<T> Function() body) =>
+          runScoped(body, values: {isJsonModeRef.overrideWith(() => true)});
+
+      Future<void> publish() =>
+          runWithOverrides(() => command.createPatch([patcher]));
+
+      PatchCommand commandWith(Map<String, Object?> args) {
+        final results = MockArgResults();
+        args.forEach((name, value) {
+          when(() => results[name]).thenReturn(value);
+        });
+        return PatchCommand()..testArgResults = results;
+      }
+
+      setUp(() {
+        assetExtractor = _MockAssetExtractor();
+        when(() => argResults['asset-manifest']).thenReturn(true);
+        when(
+          () => codePushClientWrapper.publishPatch(
+            appId: any(named: 'appId'),
+            releaseId: any(named: 'releaseId'),
+            track: any(named: 'track'),
+            patchArtifactBundles: any(named: 'patchArtifactBundles'),
+            sidecars: any(named: 'sidecars'),
+            assetPlans: any(named: 'assetPlans'),
+            signAssetManifestHash: any(named: 'signAssetManifestHash'),
+            metadata: any(named: 'metadata'),
+            rolloutPercentage: any(named: 'rolloutPercentage'),
+            rolloutSchedule: any(named: 'rolloutSchedule'),
+          ),
+        ).thenAnswer((_) async => const CreatePatchResponse(id: 3, number: 2));
+      });
+
+      R withExtractor<R>(R Function() body) => runWithOverrides(
+        () => runScoped(
+          body,
+          values: {
+            assetExtractorRef.overrideWith(() => assetExtractor),
+            assetPatchPlannerRef,
+          },
+        ),
+      );
+
+      test('is a hidden flag that defaults to on', () {
+        final option = PatchCommand().argParser.options['asset-manifest']!;
+        expect(option.hide, isTrue);
+        expect(option.negatable, isTrue);
+        expect(PatchCommand().argParser.parse([])['asset-manifest'], isTrue);
+        expect(
+          PatchCommand().argParser.parse([
+            '--no-asset-manifest',
+          ])['asset-manifest'],
+          isFalse,
+        );
+      });
+
+      group('assetManifest', () {
+        test('is on by default', () {
+          expect(commandWith({'asset-manifest': true}).assetManifest, isTrue);
+        });
+
+        test('is off with --no-asset-manifest', () {
+          expect(commandWith({'asset-manifest': false}).assetManifest, isFalse);
+        });
+
+        test('is off with --assets-only, which ships a sidecar', () {
+          expect(
+            commandWith({
+              'asset-manifest': true,
+              'assets-only': true,
+            }).assetManifest,
+            isFalse,
+          );
+        });
+
+        test('is independent of --assets', () {
+          expect(
+            commandWith({
+              'asset-manifest': true,
+              'assets': true,
+              'assets-only': false,
+            }).assetManifest,
+            isTrue,
+          );
+        });
+      });
+
+      group('when the release does not report supports_assets', () {
+        test('does nothing', () async {
+          await withExtractor(publish);
+
+          verify(() => patcher.bundleAssets = false).called(1);
+          verifyNever(
+            () => assetExtractor.extractFlutterAssets(
+              archive: any(named: 'archive'),
+              releaseType: any(named: 'releaseType'),
+              maxBytes: any(named: 'maxBytes'),
+            ),
+          );
+          verify(
+            () => codePushClientWrapper.publishPatch(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              metadata: any(named: 'metadata'),
+              track: any(named: 'track'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+              sidecars: any(named: 'sidecars'),
+            ),
+          ).called(1);
+        });
+      });
+
+      group('when the release reports supports_assets', () {
+        setUp(() {
+          stubRelease(releaseWith());
+        });
+
+        test('does nothing with --no-asset-manifest', () async {
+          when(() => argResults['asset-manifest']).thenReturn(false);
+
+          await withExtractor(publish);
+
+          verify(() => patcher.bundleAssets = false).called(1);
+          verifyNever(
+            () => assetExtractor.extractFlutterAssets(
+              archive: any(named: 'archive'),
+              releaseType: any(named: 'releaseType'),
+              maxBytes: any(named: 'maxBytes'),
+            ),
+          );
+        });
+
+        test('publishes the changed assets, signed', () async {
+          stubAssets(
+            release: {
+              'same.png': [1],
+              'changed.png': [1, 2],
+            },
+            patch: {
+              'same.png': [1],
+              'changed.png': [3, 4, 5],
+              'added.png': [6],
+            },
+          );
+
+          await withExtractor(publish);
+
+          verify(() => patcher.bundleAssets = true).called(1);
+          final captured = verify(
+            () => codePushClientWrapper.publishPatch(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              metadata: any(named: 'metadata'),
+              track: any(named: 'track'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+              sidecars: any(named: 'sidecars'),
+              assetPlans: captureAny(named: 'assetPlans'),
+              signAssetManifestHash: captureAny(named: 'signAssetManifestHash'),
+            ),
+          ).captured;
+          final plans = captured[0] as Map<ReleasePlatform, AssetPatchPlan>;
+          expect(plans.keys, [ReleasePlatform.android]);
+          expect(
+            plans[ReleasePlatform.android]!.entries.keys,
+            unorderedEquals(['changed.png', 'added.png']),
+          );
+          // Each platform's manifest is signed by its own patcher.
+          final signer = captured[1] as AssetManifestSigner;
+          await signer(ReleasePlatform.android, 'abc');
+          verify(() => patcher.signHash('abc')).called(1);
+        });
+
+        test('sends nothing when no asset changed', () async {
+          stubAssets(
+            release: {
+              'same.png': [1],
+            },
+            patch: {
+              'same.png': [1],
+            },
+          );
+
+          await withExtractor(publish);
+
+          verify(
+            () => codePushClientWrapper.publishPatch(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              metadata: any(named: 'metadata'),
+              track: any(named: 'track'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+              sidecars: any(named: 'sidecars'),
+            ),
+          ).called(1);
+        });
+
+        test('fails when the archives yield no assets but the diff check '
+            'saw changes', () async {
+          when(
+            () => patcher.assertUnpatchableDiffs(
+              releaseArtifact: any(named: 'releaseArtifact'),
+              releaseArchive: any(named: 'releaseArchive'),
+              patchArchive: any(named: 'patchArchive'),
+            ),
+          ).thenAnswer(
+            (_) async => const DiffStatus(
+              hasAssetChanges: true,
+              hasNativeChanges: false,
+            ),
+          );
+          stubAssets(
+            release: {
+              'a.png': [1],
+            },
+            patch: {},
+          );
+
+          await expectLater(
+            withExtractor(publish),
+            exitsWithError(
+              message: allOf(contains('patch'), contains('no flutter_assets')),
+              exitCode: ExitCode.software,
+            ),
+          );
+          verifyNever(
+            () => codePushClientWrapper.publishPatch(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              metadata: any(named: 'metadata'),
+              track: any(named: 'track'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+              sidecars: any(named: 'sidecars'),
+            ),
+          );
+        });
+
+        group('byte cap', () {
+          const mebibyte = 1024 * 1024;
+          final big = List.filled(6 * mebibyte, 7);
+
+          test(
+            'defaults to 5 MiB and fails before anything is built',
+            () async {
+              stubAssets(release: {}, patch: {'big.bin': big});
+
+              await expectLater(
+                withExtractor(publish),
+                exitsWithError(
+                  message: allOf(
+                    contains('exceeds'),
+                    contains('big.bin'),
+                    contains('Android'),
+                  ),
+                  exitCode: ExitCode.software,
+                ),
+              );
+              verifyNever(
+                () => patcher.createPatchArtifacts(
+                  appId: any(named: 'appId'),
+                  releaseId: any(named: 'releaseId'),
+                  releaseArtifact: any(named: 'releaseArtifact'),
+                  supplementDirectory: any(named: 'supplementDirectory'),
+                ),
+              );
+            },
+          );
+
+          test("is read from the release's asset_max_bytes", () async {
+            stubRelease(releaseWith(assetMaxBytes: 8 * mebibyte));
+            stubAssets(release: {}, patch: {'big.bin': big});
+
+            await withExtractor(publish);
+
+            final plans =
+                verify(
+                      () => codePushClientWrapper.publishPatch(
+                        appId: any(named: 'appId'),
+                        releaseId: any(named: 'releaseId'),
+                        metadata: any(named: 'metadata'),
+                        track: any(named: 'track'),
+                        patchArtifactBundles: any(
+                          named: 'patchArtifactBundles',
+                        ),
+                        sidecars: any(named: 'sidecars'),
+                        assetPlans: captureAny(named: 'assetPlans'),
+                        signAssetManifestHash: any(
+                          named: 'signAssetManifestHash',
+                        ),
+                      ),
+                    ).captured.single
+                    as Map<ReleasePlatform, AssetPatchPlan>;
+            expect(plans[ReleasePlatform.android]!.maxBytes, 8 * mebibyte);
+          });
+
+          test('also fails a dry run, with the limit message', () async {
+            when(() => argResults['dry-run']).thenReturn(true);
+            stubAssets(release: {}, patch: {'big.bin': big});
+
+            await expectLater(
+              withExtractor(publish),
+              exitsWithError(
+                message: contains('exceeds'),
+                exitCode: ExitCode.software,
+              ),
+            );
+          });
+        });
+
+        group('with --dry-run', () {
+          setUp(() {
+            when(() => argResults['dry-run']).thenReturn(true);
+            when(() => patcher.linkPercentage).thenReturn(97.5);
+            stubAssets(
+              release: {},
+              patch: {
+                'a.png': [1, 2, 3],
+              },
+            );
+          });
+
+          test('reports the planned assets', () async {
+            await expectLater(
+              withExtractor(publish),
+              exitsWithCode(ExitCode.success),
+            );
+
+            verify(
+              () =>
+                  logger.info(any(that: contains('Android assets: 1 changed'))),
+            ).called(1);
+          });
+
+          test('reports them in the JSON output', () async {
+            final captured = <String>[];
+            await expectLater(
+              captureStdout(
+                () => runJson(() => withExtractor(publish)),
+                captured: captured,
+              ),
+              exitsWithCode(ExitCode.success),
+            );
+
+            final data =
+                (jsonDecode(captured.single) as Map<String, dynamic>)['data']
+                    as Map<String, dynamic>;
+            expect(data['asset_count'], 1);
+            expect(data['asset_bytes'], 3);
+            expect(data['asset_device_bytes'], 3);
+          });
         });
       });
     });

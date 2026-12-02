@@ -2181,6 +2181,24 @@ void main() {
         expect(request.hasHeaders(expectedHeaders), isTrue);
       });
 
+      test('sends the platforms that carry assets', () async {
+        codePushClient
+            .createPatch(
+              appId: appId,
+              releaseId: releaseId,
+              metadata: {'foo': 'bar'},
+              assetPlatforms: [ReleasePlatform.android, ReleasePlatform.ios],
+            )
+            .ignore();
+        final request =
+            verify(() => httpClient.send(captureAny())).captured.single
+                as http.Request;
+        expect(
+          (jsonDecode(request.body) as Map<String, dynamic>)['asset_platforms'],
+          ['android', 'ios'],
+        );
+      });
+
       test('throws an exception if the http request fails (unknown)', () async {
         when(() => httpClient.send(any())).thenAnswer(
           (_) async => http.StreamedResponse(

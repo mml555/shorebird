@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart'
     show ArchiveException, InputFileStream, ZipDecoder;
@@ -13,6 +14,8 @@ import 'package:shorebird_cli/src/archive/directory_archive.dart';
 import 'package:shorebird_cli/src/artifact_builder/artifact_builder.dart';
 import 'package:shorebird_cli/src/artifact_builder/build_trace_session.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_extractor.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
 import 'package:shorebird_cli/src/build_flags.dart';
 import 'package:shorebird_cli/src/build_history.dart';
 import 'package:shorebird_cli/src/cache.dart';
@@ -146,6 +149,12 @@ To target the latest release (e.g. the release that was most recently updated) u
       ..addFlag('show-dex-diff', help: showDexDiffHelpText, negatable: false)
       ..addFlag('assets', help: assetsHelpText, negatable: false)
       ..addFlag('assets-only', help: assetsOnlyHelpText, negatable: false)
+      ..addFlag(
+        'asset-manifest',
+        defaultsTo: true,
+        help: assetManifestHelpText,
+        hide: true,
+      )
       ..addOption(
         'track',
         aliases: const ['channel'],
@@ -294,6 +303,11 @@ NOTE: this is ${styleBold.wrap('not')} recommended. A patch built with different
 Attach this patch's assets to it, so an app built against this control plane can pick them up.
 ${styleBold.wrap('Experimental')}, and opt-in because it makes the patch larger. The native updater ignores the bundle; reading it requires app-side support.''';
 
+  /// Help text for shipping changed assets with a code patch.
+  static const assetManifestHelpText =
+      'Ship changed Flutter assets with a code patch (the manifest format). '
+      'A no-op unless the release supports it.';
+
   /// Help text for publishing a patch that carries assets and no code.
   static final assetsOnlyHelpText = '''
 Publish a patch containing only this patch's assets, with no Dart code.
@@ -362,6 +376,14 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
 
   /// Whether to publish a patch carrying assets and no code (--assets-only).
   bool get assetsOnly => results['assets-only'] == true;
+
+  /// Whether changed `flutter_assets` may ship as an asset manifest with the
+  /// code patch (--asset-manifest / --no-asset-manifest).
+  ///
+  /// Not [includeAssets]: that is the fork's own sidecar bundle (--assets),
+  /// which this is independent of. `--assets-only` ships assets as a sidecar
+  /// and no code, so it implies --no-asset-manifest.
+  bool get assetManifest => results['asset-manifest'] != false && !assetsOnly;
 
   /// Whether the patch is targeting the latest release version
   /// (--release-version=latest).
@@ -635,6 +657,9 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
   /// What the diff check found, per platform, once it has run.
   final _diffStatuses = <ReleasePlatform, DiffStatus>{};
 
+  /// The unique changed asset bytes planned for each platform's manifest.
+  final _attemptedAssetBytes = <ReleasePlatform, int>{};
+
   /// Each platform's build-trace session fields, as `prepareBuildTrace` left
   /// them, so the summaries can be written again once the single upload is
   /// done (the session itself holds only the last platform's).
@@ -678,6 +703,7 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
   Future<List<PublishedPatch>> _recordPatchRun(List<Patcher> patchers) {
     _inferredReleaseVersion = false;
     _diffStatuses.clear();
+    _attemptedAssetBytes.clear();
     _traceSessions.clear();
     _releaseShorebirdEnv = null;
     // Every record is started here, before any platform builds, and each
@@ -738,6 +764,7 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
             hasAssetChanges: diffStatus.hasAssetChanges,
             hasNativeChanges: diffStatus.hasNativeChanges,
             buildTraceSummary: buildTraceSession.summary?.toJson(),
+            attemptedAssetBytes: _attemptedAssetBytes[releasePlatform],
           ),
         ),
       },
@@ -1492,6 +1519,7 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
 
     final bundles = <ReleasePlatform, Map<Arch, PatchArtifactBundle>>{};
     final sidecars = <ReleasePlatform, PatchSidecars>{};
+    final assetPlans = <ReleasePlatform, AssetPatchPlan>{};
     final platformMetadata = <ReleasePlatform, CreatePatchPlatformMetadata>{};
     // Shared by every platform: one invocation builds them all on one
     // machine. Each patcher may contribute fields it owns (the Apple
@@ -1507,6 +1535,7 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
       final releasePlatform = patcher.releaseType.releasePlatform;
       bundles[releasePlatform] = result.bundles;
       sidecars[releasePlatform] = result.sidecars;
+      if (result.assetPlan case final plan?) assetPlans[releasePlatform] = plan;
       platformMetadata[releasePlatform] = await patcher.updatedPlatformMetadata(
         result.metadata,
       );
@@ -1533,13 +1562,18 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
       await assertMinLinkPercentage(patcher, namePlatform: patchers.length > 1);
     }
 
-    _exitIfDryRun(patchers: patchers, release: release);
+    _exitIfDryRun(
+      patchers: patchers,
+      release: release,
+      assetPlans: assetPlans,
+    );
 
     await logPatchSummary(
       app: app,
       releaseVersion: release.version,
       patchers: patchers,
       patchArtifactBundles: bundles,
+      assetPlans: assetPlans,
     );
 
     final metadata = _createPatchMetadata(
@@ -1602,6 +1636,14 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
               ? {for (final platform in bundles.keys) platform: const {}}
               : bundles,
           sidecars: sidecars,
+          assetPlans: assetPlans.isEmpty ? null : assetPlans,
+          signAssetManifestHash: assetPlans.isEmpty
+              ? null
+              : (platform, hash) => patchers
+                    .firstWhere(
+                      (p) => p.releaseType.releasePlatform == platform,
+                    )
+                    .signHash(hash),
           rolloutPercentage: rolloutPercentage,
           rolloutSchedule: rolloutSchedule,
         );
@@ -1681,6 +1723,7 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
       Map<Arch, PatchArtifactBundle> bundles,
       CreatePatchPlatformMetadata metadata,
       PatchSidecars sidecars,
+      AssetPatchPlan? assetPlan,
     })
   >
   _buildPlatformPatch({
@@ -1786,6 +1829,17 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
       );
     }
 
+    // Before the diff check, so changed assets stop being a blocker: they ship
+    // in the asset manifest instead. Inert until the release reports
+    // `supportsAssets`, which the server does only for an engine that can apply
+    // a manifest.
+    final shouldBundleAssets =
+        release.supportsAssets &&
+        assetManifest &&
+        addToPatchNumber == null &&
+        AssetExtractor.supportsReleaseType(patcher.releaseType);
+    patcher.bundleAssets = shouldBundleAssets;
+
     final diffStatus = await assertUnpatchableDiffs(
       releaseArtifact: downloaded.releaseArtifact,
       releaseArchive: downloaded.releaseArchive,
@@ -1793,6 +1847,15 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
       patcher: patcher,
     );
     _diffStatuses[releasePlatform] = diffStatus;
+    final assetPlan = shouldBundleAssets
+        ? await _planAssets(
+            patcher: patcher,
+            release: release,
+            releaseArchive: downloaded.releaseArchive,
+            patchArchive: patchArtifactFile,
+            diffStatus: diffStatus,
+          )
+        : null;
     final patchArtifactBundles = await _blameRuns(
       BuildRunFailureReason.buildFailed,
       () => patcher.createPatchArtifacts(
@@ -1819,8 +1882,149 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
         // flag or when trace parsing failed; uploader sends
         // null-as-omitted.
         buildTraceSummary: buildTraceSession.summary?.toJson(),
+        attemptedAssetBytes: _attemptedAssetBytes[releasePlatform],
       ),
+      assetPlan: assetPlan,
     );
+  }
+
+  /// Plans which of [patcher]'s `flutter_assets` ship with the patch: the ones
+  /// that differ from [release]'s. Null when nothing changed.
+  ///
+  /// Exits, before any patch is created, when the plan cannot be shipped: an
+  /// archive that yields no assets while the diff check saw asset changes
+  /// (the changes would be silently dropped), or a plan over the release's
+  /// limits.
+  Future<AssetPatchPlan?> _planAssets({
+    required Patcher patcher,
+    required Release release,
+    required File releaseArchive,
+    required File patchArchive,
+    required DiffStatus diffStatus,
+  }) async {
+    final releasePlatform = patcher.releaseType.releasePlatform;
+    final platformName = releasePlatform.displayName;
+    final maxBytes = release.assetMaxBytes ?? defaultMaxAssetBytes;
+    final extractionMaxBytes =
+        maxBytes * (defaultMaxExtractedBytes ~/ defaultMaxAssetBytes);
+
+    Never fail(String message, {String? hint}) {
+      _failRuns(BuildRunFailureReason.assetDiffs);
+      throw CommandError(
+        message: message,
+        hint: hint,
+        exitCode: ExitCode.software,
+      );
+    }
+
+    Future<Map<String, Uint8List>> extract(File archive, String which) async {
+      try {
+        return await assetExtractor.extractFlutterAssets(
+          archive: archive,
+          releaseType: patcher.releaseType,
+          maxBytes: extractionMaxBytes,
+        );
+      } on FormatException catch (error) {
+        fail(
+          'Could not read the flutter_assets of the $which '
+          '$platformName archive: ${error.message}'
+          '${error.source == null ? '' : ' (${error.source})'}.',
+        );
+      }
+    }
+
+    final releaseAssets = await extract(releaseArchive, 'release');
+    final patchAssets = await extract(patchArchive, 'patch');
+    if (diffStatus.hasAssetChanges) {
+      final empty = [
+        if (releaseAssets.isEmpty) 'release',
+        if (patchAssets.isEmpty) 'patch',
+      ];
+      if (empty.isNotEmpty) {
+        fail(
+          'The ${empty.join(' and ')} $platformName archive has no '
+          'flutter_assets this CLI can read, so the changed assets could not '
+          'be shipped.',
+          hint:
+              'Asset patching reads an Android App Bundle (.aab), an iOS '
+              '.xcarchive or a macOS app. Pass --no-asset-manifest to publish '
+              'the code changes without the assets.',
+        );
+      }
+    }
+
+    final AssetPatchPlan plan;
+    try {
+      plan = assetPatchPlanner.plan(
+        releaseAssets: releaseAssets,
+        patchAssets: patchAssets,
+        maxBytes: maxBytes,
+      );
+    } on FormatException catch (error) {
+      fail(
+        'The changed $platformName assets cannot be shipped: '
+        '${error.message}${error.source == null ? '' : ' (${error.source})'}.',
+      );
+    }
+    if (plan.poisonKeys.isNotEmpty) {
+      logger.warn(
+        'Skipping ${plan.poisonKeys.length} asset registry file(s) that '
+        'cannot be patched over the air: ${plan.poisonKeys.join(', ')}.',
+      );
+    }
+    if (plan.removedKeys.isNotEmpty) {
+      logger.info(
+        '${plan.removedKeys.length} $platformName asset(s) were removed since '
+        'the release and stay available to devices: '
+        '${_listKeys(plan.removedKeys)}.',
+      );
+    }
+    if (plan.entries.isEmpty) return null;
+
+    _attemptedAssetBytes[releasePlatform] = plan.totalBytes;
+    if (plan.exceedsMaxBytes) {
+      _failRuns(BuildRunFailureReason.assetLimitExceeded);
+      final largest = plan.entries.values
+          .sorted((a, b) => b.size - a.size)
+          .take(5)
+          .map((e) => '${e.key} (${formatBytes(e.size)})');
+      final limitMessage = formatAssetLimitExceededMessage(
+        totalBytes: plan.totalBytes,
+        maxBytes: plan.maxBytes,
+        platformName: platformName,
+      );
+      throw CommandError(
+        message:
+            '$limitMessage\n'
+            'Largest changed assets: ${largest.join(', ')}.',
+        hint: assetLimitExceededHint,
+        exitCode: ExitCode.software,
+      );
+    }
+    if (plan.exceedsMaxEntries || plan.exceedsMaxDeviceBytes) {
+      _failRuns(BuildRunFailureReason.assetLimitExceeded);
+      throw CommandError(
+        message: plan.exceedsMaxEntries
+            ? 'Changed $platformName assets are ${plan.entries.length} files, '
+                  'which exceeds the ${plan.maxEntries} file limit.'
+            : 'Changed $platformName assets take '
+                  '${formatBytes(plan.deviceBytes)} on the device (a file per '
+                  'key), which exceeds the '
+                  '${formatBytes(plan.maxDeviceBytes)} limit.',
+        hint: assetLimitExceededHint,
+        exitCode: ExitCode.software,
+      );
+    }
+    return plan;
+  }
+
+  /// [keys] as a comma-separated list of at most ten, then a count.
+  static String _listKeys(Set<String> keys) {
+    const shown = 10;
+    final head = keys.take(shown).join(', ');
+    return keys.length > shown
+        ? '$head, and ${keys.length - shown} more'
+        : head;
   }
 
   /// Exits if [release] was built with a Flutter version older than
@@ -1979,6 +2183,7 @@ To have signatures checked, remove `patch_verification` from shorebird.yaml (or 
   void _exitIfDryRun({
     required List<Patcher> patchers,
     required Release release,
+    Map<ReleasePlatform, AssetPatchPlan> assetPlans = const {},
   }) {
     final dryRun = results['dry-run'] == true;
     if (!dryRun) return;
@@ -2007,14 +2212,38 @@ To have signatures checked, remove `patch_verification` from shorebird.yaml (or 
               patcher.releaseType.releasePlatform.name: patcher.linkPercentage,
           },
         'add_to_patch': ?addToPatchNumber,
+        if (assetPlans.isNotEmpty)
+          if (single != null)
+            ..._assetPlanJson(assetPlans.values.single)
+          else
+            'assets': {
+              for (final MapEntry(key: platform, value: plan)
+                  in assetPlans.entries)
+                platform.name: _assetPlanJson(plan),
+            },
       });
     } else {
+      for (final MapEntry(key: platform, value: plan) in assetPlans.entries) {
+        logger.info(
+          '${platform.displayName} assets: ${plan.entries.length} changed '
+          '(${formatBytes(plan.totalBytes)} / ${formatBytes(plan.maxBytes)}).',
+        );
+      }
       logger
         ..info('No issues detected.')
         ..info('The server may enforce additional checks.');
     }
     throw ProcessExit(ExitCode.success.code);
   }
+
+  /// What a dry run reports about [plan]: the keys, the bytes uploaded (unique
+  /// blobs, the number the cap is on) and the bytes a device writes (one file
+  /// per key).
+  static Map<String, Object> _assetPlanJson(AssetPatchPlan plan) => {
+    'asset_count': plan.entries.length,
+    'asset_bytes': plan.totalBytes,
+    'asset_device_bytes': plan.deviceBytes,
+  };
 
   /// Prompts the user for the specific release to patch.
   ///
@@ -2541,6 +2770,7 @@ this is refused rather than attempted. Nothing was uploaded.''');
     required List<Patcher> patchers,
     required Map<ReleasePlatform, Map<Arch, PatchArtifactBundle>>
     patchArtifactBundles,
+    Map<ReleasePlatform, AssetPatchPlan> assetPlans = const {},
   }) async {
     final rolloutSummary = switch ((rolloutSchedule, rolloutPercentage)) {
       (final RolloutSchedule schedule, _) =>
@@ -2567,7 +2797,16 @@ this is refused rather than attempted. Nothing was uploaded.''');
       final archMetadata = bundles.entries.map(
         (entry) => '${entry.key.name} (${formatBytes(entry.value.size)})',
       );
-      return '''🕹️  Platform: ${lightCyan.wrap(releasePlatform.displayName)} ${lightCyan.wrap('[${archMetadata.join(', ')}]')}''';
+      final assetPlan = assetPlans[releasePlatform];
+      final assetSummary = assetPlan == null
+          ? null
+          : '${assetPlan.entries.length} changed '
+                '(${formatBytes(assetPlan.totalBytes)})';
+      return [
+        '''🕹️  Platform: ${lightCyan.wrap(releasePlatform.displayName)} ${lightCyan.wrap('[${archMetadata.join(', ')}]')}''',
+        if (assetSummary != null)
+          '🖼️  Assets: ${lightCyan.wrap(assetSummary)}',
+      ].join('\n');
     });
 
     final anyLowLinkPercentage = patchers.any(

@@ -260,6 +260,29 @@ void main() {
           ),
           BuildRunFailureReason.serverRejected,
         ),
+        'a 413': (
+          ApiErrorExit(
+            const CodePushException(
+              message: 'too big',
+              statusCode: HttpStatus.requestEntityTooLarge,
+            ),
+            ExitCode.software.code,
+          ),
+          BuildRunFailureReason.assetLimitExceeded,
+        ),
+        'an asset limit error code': (
+          ApiErrorExit(
+            const CodePushException(
+              message: 'too big',
+              response: ErrorResponse(
+                code: 'patch_asset_limit_exceeded',
+                message: 'too big',
+              ),
+            ),
+            ExitCode.software.code,
+          ),
+          BuildRunFailureReason.assetLimitExceeded,
+        ),
         'a declined prompt': (
           PromptDeclinedExit(),
           BuildRunFailureReason.canceled,

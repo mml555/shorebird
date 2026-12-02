@@ -258,9 +258,15 @@ More info: ${linkPercentageUrl.toLink()}.
     return metadata;
   }
 
+  /// Whether this patch's changed `flutter_assets` ship as an asset manifest.
+  /// Set by `shorebird patch` once the release's capabilities are known, before
+  /// the diff check, so changed assets stop blocking the patch.
+  bool bundleAssets = false;
+
   /// Whether to allow changes in assets (--allow-asset-diffs).
   ///
-  /// Implied by [assetsOnly]. Asset changes are that patch's entire payload,
+  /// Implied by [bundleAssets], whose manifest carries them, and by
+  /// [assetsOnly]. Asset changes are that patch's entire payload,
   /// so warning "your app contains asset changes, which will not be included
   /// in the patch" and then demanding an override is both false and
   /// self-contradictory.
@@ -269,7 +275,7 @@ More info: ${linkPercentageUrl.toLink()}.
   /// `--assets-only` failed outright in CI (and under `--no-confirm`) unless
   /// `--allow-asset-diffs` was passed too.
   bool get allowAssetDiffs =>
-      argResults['allow-asset-diffs'] == true || assetsOnly;
+      argResults['allow-asset-diffs'] == true || bundleAssets || assetsOnly;
 
   /// Whether to allow changes in native code (--allow-native-diffs).
   bool get allowNativeDiffs => argResults['allow-native-diffs'] == true;

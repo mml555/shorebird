@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
@@ -10,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:platform/testing.dart';
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/api_error_exit.dart';
+import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
 import 'package:shorebird_cli/src/auth/auth.dart';
 import 'package:shorebird_cli/src/code_push_client_wrapper.dart';
 import 'package:shorebird_cli/src/deployment_track.dart';
@@ -222,6 +224,13 @@ void main() {
         const SetPatchRolloutPercentageRequest(rolloutPercentage: 100),
       );
       registerFallbackValue(ReleaseStatus.draft);
+      registerFallbackValue(
+        const PatchAssetBlobUpload(
+          hash: 'h',
+          url: 'https://example.com',
+          uploadMethod: ArtifactUploadMethod.multipart,
+        ),
+      );
       registerFallbackValue(SymbolsFormat.sbsymbols);
       registerFallbackValue(SymbolsCompression.gzip);
       registerFallbackValue(
@@ -5619,6 +5628,301 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
               channelId: channel.id,
             ),
           ).called(1);
+        });
+
+        group('asset plans', () {
+          AssetPatchPlan planOf(Map<String, List<int>> files) =>
+              const AssetPatchPlanner().plan(
+                releaseAssets: const {},
+                patchAssets: {
+                  for (final e in files.entries)
+                    e.key: Uint8List.fromList(e.value),
+                },
+              );
+
+          setUp(() {
+            when(
+              () => codePushClient.createPatch(
+                appId: any(named: 'appId'),
+                releaseId: any(named: 'releaseId'),
+                metadata: any(named: 'metadata'),
+                assetPlatforms: any(named: 'assetPlatforms'),
+              ),
+            ).thenAnswer((_) async => patch);
+            when(
+              () => codePushClient.createPatchAssetUploads(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                blobs: any(named: 'blobs'),
+              ),
+            ).thenAnswer(
+              (invocation) async => CreatePatchAssetUploadsResponse(
+                uploads: [
+                  for (final blob
+                      in invocation.namedArguments[#blobs]
+                          as List<PatchAssetBlobUploadRequest>)
+                    PatchAssetBlobUpload(
+                      hash: blob.hash,
+                      url: 'https://example.com/${blob.hash}',
+                      uploadMethod: ArtifactUploadMethod.multipart,
+                    ),
+                ],
+              ),
+            );
+            when(
+              () => codePushClient.uploadPatchAssetBlob(
+                upload: any(named: 'upload'),
+                path: any(named: 'path'),
+              ),
+            ).thenAnswer((_) async {});
+            when(
+              () => codePushClient.commitPatchAssets(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                assets: any(named: 'assets'),
+                hashSignature: any(named: 'hashSignature'),
+                platform: any(named: 'platform'),
+              ),
+            ).thenAnswer(
+              (_) async => const CommitPatchAssetManifestResponse(
+                hash: 'manifest-hash',
+                assetBytes: 0,
+              ),
+            );
+          });
+
+          test(
+            'declares platforms, uploads once, commits one platform',
+            () async {
+              final plan = planOf({
+                'a.png': [1, 2, 3],
+                'b.png': [1, 2, 3],
+                'empty.bin': <int>[],
+              });
+              await runWithOverrides(
+                () => codePushClientWrapper.publishPatch(
+                  appId: appId,
+                  releaseId: releaseId,
+                  track: track,
+                  patchArtifactBundles: {releasePlatform: patchArtifactBundles},
+                  metadata: {'foo': 'bar'},
+                  assetPlans: {releasePlatform: plan},
+                ),
+              );
+
+              verify(
+                () => codePushClient.createPatch(
+                  appId: appId,
+                  releaseId: releaseId,
+                  metadata: {'foo': 'bar'},
+                  assetPlatforms: [releasePlatform],
+                ),
+              ).called(1);
+              // Two distinct blobs: the shared one and the 0-byte one.
+              final blobs =
+                  verify(
+                        () => codePushClient.createPatchAssetUploads(
+                          appId: appId,
+                          patchId: patchId,
+                          blobs: captureAny(named: 'blobs'),
+                        ),
+                      ).captured.single
+                      as List<PatchAssetBlobUploadRequest>;
+              expect(blobs, hasLength(2));
+              expect(blobs.map((b) => b.size), unorderedEquals([3, 0]));
+              verify(
+                () => codePushClient.uploadPatchAssetBlob(
+                  upload: any(named: 'upload'),
+                  path: any(named: 'path'),
+                ),
+              ).called(2);
+              // A single-platform patch omits `platform` from the commit.
+              final assets =
+                  verify(
+                        () => codePushClient.commitPatchAssets(
+                          appId: appId,
+                          patchId: patchId,
+                          assets: captureAny(named: 'assets'),
+                        ),
+                      ).captured.single
+                      as Map<String, PatchAssetManifestEntry>;
+              expect(assets.keys, ['a.png', 'b.png', 'empty.bin']);
+              expect(assets['a.png']!.encoding, 'whole');
+              verify(
+                () => codePushClient.promotePatch(
+                  appId: appId,
+                  patchId: patchId,
+                  channelId: channel.id,
+                ),
+              ).called(1);
+            },
+          );
+
+          test('commits each platform, signing its own manifest', () async {
+            const platforms = [ReleasePlatform.android, ReleasePlatform.ios];
+            final shared = planOf({
+              'a.png': [1, 2, 3],
+            });
+            final iosOnly = planOf({
+              'a.png': [1, 2, 3],
+              'b.png': [9],
+            });
+            final signed = <ReleasePlatform, String>{};
+            await runWithOverrides(
+              () => codePushClientWrapper.publishPatch(
+                appId: appId,
+                releaseId: releaseId,
+                track: track,
+                patchArtifactBundles: {
+                  for (final platform in platforms)
+                    platform: patchArtifactBundles,
+                },
+                metadata: const {},
+                assetPlans: {
+                  ReleasePlatform.android: shared,
+                  ReleasePlatform.ios: iosOnly,
+                },
+                signAssetManifestHash: (platform, hash) async {
+                  signed[platform] = hash;
+                  return 'sig-${platform.name}';
+                },
+              ),
+            );
+
+            // The blob union is declared once: a.png and b.png.
+            final blobs =
+                verify(
+                      () => codePushClient.createPatchAssetUploads(
+                        appId: appId,
+                        patchId: patchId,
+                        blobs: captureAny(named: 'blobs'),
+                      ),
+                    ).captured.single
+                    as List<PatchAssetBlobUploadRequest>;
+            expect(blobs, hasLength(2));
+            for (final platform in platforms) {
+              verify(
+                () => codePushClient.commitPatchAssets(
+                  appId: appId,
+                  patchId: patchId,
+                  assets: any(named: 'assets'),
+                  hashSignature: 'sig-${platform.name}',
+                  platform: platform,
+                ),
+              ).called(1);
+            }
+            expect(
+              signed[ReleasePlatform.android],
+              isNot(signed[ReleasePlatform.ios]),
+            );
+          });
+
+          test('skips platforms whose plan is empty', () async {
+            await runWithOverrides(
+              () => codePushClientWrapper.publishPatch(
+                appId: appId,
+                releaseId: releaseId,
+                track: track,
+                patchArtifactBundles: {releasePlatform: patchArtifactBundles},
+                metadata: const {},
+                assetPlans: {releasePlatform: planOf({})},
+              ),
+            );
+
+            verify(
+              () => codePushClient.createPatch(
+                appId: appId,
+                releaseId: releaseId,
+                metadata: const {},
+              ),
+            ).called(1);
+            verifyNever(
+              () => codePushClient.createPatchAssetUploads(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                blobs: any(named: 'blobs'),
+              ),
+            );
+          });
+
+          test('maps a 413 to the asset limit error', () async {
+            when(
+              () => codePushClient.commitPatchAssets(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                assets: any(named: 'assets'),
+                hashSignature: any(named: 'hashSignature'),
+                platform: any(named: 'platform'),
+              ),
+            ).thenThrow(
+              const CodePushException(
+                message: 'too big',
+                statusCode: HttpStatus.requestEntityTooLarge,
+                response: ErrorResponse(
+                  code: patchAssetLimitExceededCode,
+                  message: 'too big',
+                ),
+              ),
+            );
+
+            await expectLater(
+              runWithOverrides(
+                () => codePushClientWrapper.publishPatch(
+                  appId: appId,
+                  releaseId: releaseId,
+                  track: track,
+                  patchArtifactBundles: {releasePlatform: patchArtifactBundles},
+                  metadata: const {},
+                  assetPlans: {
+                    releasePlatform: planOf({
+                      'a.png': [1],
+                    }),
+                  },
+                ),
+              ),
+              throwsA(isA<ApiErrorExit>()),
+            );
+
+            verify(
+              () => progress.fail(any(that: contains('exceeds'))),
+            ).called(1);
+            verify(
+              () => logger.info(any(that: contains('--no-asset-manifest'))),
+            ).called(1);
+            verifyNever(
+              () => codePushClient.promotePatch(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                channelId: any(named: 'channelId'),
+                rolloutPercentage: any(named: 'rolloutPercentage'),
+              ),
+            );
+          });
+        });
+      });
+
+      group('canonicalAssetManifestHash', () {
+        test('hashes the sorted canonical manifest JSON', () {
+          // Shared with the server's golden: if this string changes, the
+          // signature the CLI makes no longer verifies against the stored
+          // manifest.json.
+          const expectedJson =
+              '{"version":1,"assets":{'
+              '"a.png":{"hash":"aa","size":1,"encoding":"whole"},'
+              '"b/c.png":{"hash":"bb","size":2,"encoding":"whole"}}}';
+          final hash = canonicalAssetManifestHash({
+            'b/c.png': const PatchAssetManifestEntry(
+              hash: 'bb',
+              size: 2,
+              encoding: 'whole',
+            ),
+            'a.png': const PatchAssetManifestEntry(
+              hash: 'aa',
+              size: 1,
+              encoding: 'whole',
+            ),
+          });
+          expect(hash, sha256.convert(utf8.encode(expectedJson)).toString());
         });
       });
     });

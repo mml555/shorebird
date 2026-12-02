@@ -23,6 +23,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     this.linkMetadata,
     this.buildTraceSummary,
     this.allowUncheckedSdkCalls,
+    this.attemptedAssetBytes,
   });
 
   // coverage:ignore-start
@@ -35,6 +36,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     Json? linkMetadata,
     Json? buildTraceSummary,
     bool? allowUncheckedSdkCalls,
+    int? attemptedAssetBytes,
   }) => CreatePatchPlatformMetadata(
     hasAssetChanges: hasAssetChanges,
     hasNativeChanges: hasNativeChanges,
@@ -42,6 +44,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     linkMetadata: linkMetadata,
     buildTraceSummary: buildTraceSummary,
     allowUncheckedSdkCalls: allowUncheckedSdkCalls,
+    attemptedAssetBytes: attemptedAssetBytes,
   );
   // coverage:ignore-end
 
@@ -61,6 +64,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     Json? linkMetadata,
     Json? buildTraceSummary,
     bool? allowUncheckedSdkCalls,
+    int? attemptedAssetBytes,
   }) => CreatePatchPlatformMetadata(
     hasAssetChanges: hasAssetChanges ?? this.hasAssetChanges,
     hasNativeChanges: hasNativeChanges ?? this.hasNativeChanges,
@@ -69,6 +73,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     buildTraceSummary: buildTraceSummary ?? this.buildTraceSummary,
     allowUncheckedSdkCalls:
         allowUncheckedSdkCalls ?? this.allowUncheckedSdkCalls,
+    attemptedAssetBytes: attemptedAssetBytes ?? this.attemptedAssetBytes,
   );
 
   /// Whether asset changes were detected in the patch for this platform.
@@ -113,6 +118,14 @@ class CreatePatchPlatformMetadata extends Equatable {
   @JsonKey(includeIfNull: false)
   final bool? allowUncheckedSdkCalls;
 
+  /// The unique changed asset bytes this platform's asset manifest planned to
+  /// upload, when the patch bundled assets. Omitted (null) otherwise.
+  ///
+  /// Reason: the cap is per platform manifest, so a refusal for exceeding it
+  /// is explained by the number that crossed it.
+  @JsonKey(includeIfNull: false)
+  final int? attemptedAssetBytes;
+
   @override
   List<Object?> get props => [
     hasAssetChanges,
@@ -121,5 +134,6 @@ class CreatePatchPlatformMetadata extends Equatable {
     linkMetadata,
     buildTraceSummary,
     allowUncheckedSdkCalls,
+    attemptedAssetBytes,
   ];
 }

@@ -6920,6 +6920,16 @@ components:
             Whether the git working tree had uncommitted changes when the
             patch was built. Sent with `git_sha`.
             Unstable: this may change shape until patch linking ships.
+        asset_platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReleasePlatform'
+          description: |
+            Self-hosted extension. The platforms whose changed Flutter assets
+            this patch will commit a manifest for (their plan is non-empty).
+            Declaring them at creation lets the server refuse to promote the
+            patch before every declared platform has committed. Omit when the
+            patch carries no asset manifest.
     CreatePatchResponse:
       type: object
       description: |

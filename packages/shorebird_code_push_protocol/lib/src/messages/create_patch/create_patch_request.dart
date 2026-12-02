@@ -15,6 +15,7 @@ class CreatePatchRequest {
     this.linkKey,
     this.gitSha,
     this.gitDirty,
+    this.assetPlatforms,
   });
 
   /// Converts a `Map<String, dynamic>` to a [CreatePatchRequest].
@@ -29,6 +30,9 @@ class CreatePatchRequest {
         linkKey: json['link_key'] as String?,
         gitSha: json['git_sha'] as String?,
         gitDirty: json['git_dirty'] as bool?,
+        assetPlatforms: (json['asset_platforms'] as List?)
+            ?.map<ReleasePlatform>((e) => ReleasePlatform.fromJson(e as String))
+            .toList(),
       ),
     );
   }
@@ -73,6 +77,13 @@ class CreatePatchRequest {
   /// Unstable: this may change shape until patch linking ships.
   final bool? gitDirty;
 
+  /// Self-hosted extension. The platforms whose changed Flutter assets
+  /// this patch will commit a manifest for (their plan is non-empty).
+  /// Declaring them at creation lets the server refuse to promote the
+  /// patch before every declared platform has committed. Omit when the
+  /// patch carries no asset manifest.
+  final List<ReleasePlatform>? assetPlatforms;
+
   /// Converts a [CreatePatchRequest] to a `Map<String, dynamic>`.
   Map<String, dynamic> toJson() {
     return {
@@ -82,6 +93,7 @@ class CreatePatchRequest {
       'link_key': ?linkKey,
       'git_sha': ?gitSha,
       'git_dirty': ?gitDirty,
+      'asset_platforms': ?assetPlatforms?.map((e) => e.toJson()).toList(),
     };
   }
 
@@ -93,6 +105,7 @@ class CreatePatchRequest {
     linkKey,
     gitSha,
     gitDirty,
+    listHash(assetPlatforms),
   ]);
 
   @override
@@ -104,6 +117,7 @@ class CreatePatchRequest {
         platform == other.platform &&
         linkKey == other.linkKey &&
         gitSha == other.gitSha &&
-        gitDirty == other.gitDirty;
+        gitDirty == other.gitDirty &&
+        listsEqual(assetPlatforms, other.assetPlatforms);
   }
 }
