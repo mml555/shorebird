@@ -65,9 +65,11 @@ on:
           with cli_version: without it the dispatch is a full run.
         required: false
         type: string
-  schedule:
-    # At the end of every day
-    - cron: "0 0 * * *"
+  # No schedule in this fork. Every job signs in to upstream's dev or prod
+  # environment, whose trust rules admit only upstream's own workflow, and
+  # the Linux jobs need passwordless sudo the ci-build runners don't have,
+  # so the nightly failed every run (60 of 60 to 2026-12-01). Dispatch it by
+  # hand once it points at a server this fork runs.
 
 # No workflow-level env: credentials are set per job, next to the
 # SHOREBIRD_HOSTED_URL they have to match. Every job signs in with GitHub
