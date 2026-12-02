@@ -1,0 +1,83 @@
+--------- beginning of main
+12-02 03:30:15.531  6354  6354 I t.untab.android: Using CollectorTypeCC GC.
+12-02 03:30:15.535  6354  6354 W t.untab.android: Unexpected CPU variant for x86: x86_64.
+12-02 03:30:15.535  6354  6354 W t.untab.android: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-02 03:30:15.541  6354  6354 E t.untab.android: Not starting debugger since process cannot load the jdwp agent.
+12-02 03:30:15.616  6354  6354 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10193; state: ENABLED
+12-02 03:30:15.617  6354  6354 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10193; state: ENABLED
+12-02 03:30:15.646  6354  6354 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-02 03:30:15.647  6354  6354 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-02 03:30:15.654  6354  6354 D nativeloader: Configuring clns-6 for other apk /data/app/~~Ki8DQJL7Nf4mRRNSSnR2_Q==/dev.selfhost.untab.android-5w2PcLg2Ef6QLHoU35uMFQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~Ki8DQJL7Nf4mRRNSSnR2_Q==/dev.selfhost.untab.android-5w2PcLg2Ef6QLHoU35uMFQ==/lib/x86_64:/data/app/~~Ki8DQJL7Nf4mRRNSSnR2_Q==/dev.selfhost.untab.android-5w2PcLg2Ef6QLHoU35uMFQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/dev.selfhost.untab.android
+12-02 03:30:15.670  6354  6354 V GraphicsEnvironment: Currently set values for:
+12-02 03:30:15.671  6354  6354 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-02 03:30:15.671  6354  6354 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-02 03:30:15.672  6354  6354 V GraphicsEnvironment: ANGLE GameManagerService for dev.selfhost.untab.android: false
+12-02 03:30:15.673  6354  6354 V GraphicsEnvironment: dev.selfhost.untab.android is not listed in per-application setting
+12-02 03:30:15.673  6354  6354 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-02 03:30:15.706  6354  6372 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-02 03:30:15.721  6354  6372 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-02 03:30:15.728  6354  6372 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-02 03:30:15.732  6354  6374 D skia    : [SkFontMgr Android Parser] '/product/etc/fonts_customization.xml' could not be opened
+12-02 03:30:15.739  6354  6354 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-02 03:30:15.740  6354  6354 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-02 03:30:15.760  6354  6354 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-02 03:30:15.741  6354  6354 W t.untab.android: type=1400 audit(0.0:350): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344155 scontext=u:r:untrusted_app:s0:c193,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c193,c256,c512,c768 tclass=file app=dev.selfhost.untab.android
+12-02 03:30:15.757  6354  6354 W t.untab.android: type=1400 audit(0.0:351): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344155 scontext=u:r:untrusted_app:s0:c193,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c193,c256,c512,c768 tclass=file app=dev.selfhost.untab.android
+12-02 03:30:15.968  6354  6354 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-02 03:30:15.993  6354  6354 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-02 03:30:16.030  6354  6354 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-02 03:30:16.038  6354  6354 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-02 03:30:16.043  6354  6380 I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: x86_64, current_patch_number: Some(1)
+12-02 03:30:16.061  6354  6380 D TrafficStats: tagSocket(95) with statsTag=0xffffffff, statsUid=-1
+12-02 03:30:16.075  6354  6380 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 2, hash: "66c9cd1a7454cd004bc4d99dd8c76b8f699b9b49f0d4f00e4c9f8c58f8dadc4a", download_url: "http://localhost:18290/download/bbcda012a9d807ad822584b44a8e7f90?exp=1796182517&sig=9b42b3b49325387c5bce074e68b2b68fdb047d909b506c3a289811d30ae4df5c", hash_signature: Some("FlmgTEeyAki6loVMgmeYQuGbqIDxUraC9JwF1kiTMB9p9e12QsG81QLSzDTiNhXFXABQzOY8FwTxQ6IKFzVJdxWDt8mfrynUKXz0KUebhVYXLedDhdQBO1lyMTqm99ttUUZdfQ4W45LYCmsYEDIrfqlr1+WP1SD46p0kS+eye08VpwLt1hww8nvQuPLn4T1foqraOW2g2LdXvDXiuOiwGFOBu5MV5wVDUBsqSdEneWSP+r/y4fBHM2peRt3QrjdYln4GVyXpMRSUdvkKTzBG0zDJGzrdER4f4IHKK+xry9eOhD9xF6TegpFqJfuyZNjItum3dOBW4kmSRDwiQc9nvg=="), kind: Code }), rolled_back_patch_numbers: Some([]) }
+12-02 03:30:16.075  6354  6380 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-02 03:30:16.077  6354  6380 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+12-02 03:30:16.077  6354  6380 I flutter : updater::updater: [shorebird] Downloading patch 2 for app a3496f84-e536-ea8d-4441-58781feb9830 (version 1.0.0+1)
+12-02 03:30:16.080  6354  6380 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/download/bbcda012a9d807ad822584b44a8e7f90?exp=1796182517&sig=9b42b3b49325387c5bce074e68b2b68fdb047d909b506c3a289811d30ae4df5c
+12-02 03:30:16.082  6354  6375 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-02 03:30:16.096  6354  6380 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.untab.android/code_cache/shorebird_updater/downloads/2" (117558 bytes)
+12-02 03:30:16.101  6354  6380 I flutter : updater::updater: [shorebird] Inflating patch from "/data/user/0/dev.selfhost.untab.android/code_cache/shorebird_updater/downloads/2" (117558 bytes)
+12-02 03:30:16.104  6354  6354 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10193; state: DISABLED
+12-02 03:30:16.106  6354  6354 W OpenGLRenderer: Unknown dataspace 0
+12-02 03:30:16.125  6354  6354 I flutter : shape:init=I1
+12-02 03:30:16.126  6354  6354 I flutter : shape:home-build=H1 0
+12-02 03:30:16.126  6354  6354 I flutter : shape:future-builder=FB1 null
+12-02 03:30:16.127  6354  6354 I flutter : shape:label=L1
+12-02 03:30:16.128  6354  6354 I flutter : shape:future-builder=FB1 G4
+12-02 03:30:16.176  6354  6370 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-02 03:30:16.181  6354  6380 I flutter : updater::updater: [shorebird] Patch successfully applied to "/data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode". patch_file=117558b base_size=3146712b decompressed=3150234b base_read=3070284b base_last_seek_pos=3146712 base_seeks=851 output_written=3146712b
+12-02 03:30:16.200  6354  6375 I Gralloc4: mapper 4.x is not supported
+12-02 03:30:16.392  6354  6380 I flutter : updater::updater: [shorebird] Patch 2 successfully downloaded. It will be launched when the app next restarts.
+12-02 03:30:16.405  6354  6380 I flutter : updater::updater: [shorebird] Update thread finished with status: Update installed
+12-02 03:30:16.496  6354  6354 I flutter : shape:count=1
+12-02 03:30:16.538  6354  6354 I flutter : shape:home-build=H1 1
+12-02 03:30:16.542  6354  6354 I flutter : shape:future-builder=FB1 G4
+12-02 03:30:16.797  6354  6354 I flutter : shape:count=2
+12-02 03:30:17.380  6354  6354 I flutter : shape:home-build=H1 2
+12-02 03:30:17.380  6354  6354 I flutter : shape:future-builder=FB1 G4
+12-02 03:30:17.382  6354  6354 I flutter : shape:count=3
+12-02 03:30:17.382  6354  6354 I flutter : shape:greeting=G4
+12-02 03:30:17.386  6354  6354 I flutter : shape:home-build=H1 3
+12-02 03:30:17.386  6354  6354 I flutter : shape:future-builder=FB1 G4
+12-02 03:30:17.419  6354  6354 I flutter : shape:future-builder=FB1 G4
+12-02 03:30:17.445  6354  6354 I flutter : shape:stream=T0
+12-02 03:30:17.501  6354  6354 I flutter : shape:stream=T1
+12-02 03:30:17.554  6354  6354 I flutter : shape:stream=T2
+12-02 03:30:17.554  6354  6354 I flutter : shape:poly=circle1
+12-02 03:30:17.554  6354  6354 I flutter : shape:poly=square1
+12-02 03:30:17.554  6354  6354 I flutter : shape:mood=M1
+12-02 03:30:17.554  6354  6354 I flutter : shape:const=KT1
+12-02 03:30:17.554  6354  6354 I flutter : shape:level=hi1
+12-02 03:30:17.555  6354  6354 I flutter : shape:result=ok 7
+12-02 03:30:17.555  6354  6354 I flutter : shape:stars=***
+12-02 03:30:17.555  6354  6354 I flutter : shape:static=S1
+12-02 03:30:17.555  6354  6354 I flutter : shape:decorate=[P1:3]
+12-02 03:30:17.555  6354  6354 I flutter : shape:arith=2:false
+12-02 03:30:17.556  6354  6354 I flutter : shape:half=1.5
+12-02 03:30:17.556  6354  6354 I flutter : shape:box=T1
+12-02 03:30:17.556  6354  6354 I flutter : shape:generic=F1
+12-02 03:30:17.565  6354  6354 I flutter : shape:stamp=2026-11-15
+12-02 03:30:17.569  6354  6354 I flutter : shape:tally=K1 3 |||
+12-02 03:30:17.569  6354  6354 I flutter : shape:events=0
+12-02 03:30:17.569  6354  6354 I flutter : shape:done=START-DONE
+12-02 03:30:21.904  6354  6393 D ProfileInstaller: Skipping profile installation for dev.selfhost.untab.android

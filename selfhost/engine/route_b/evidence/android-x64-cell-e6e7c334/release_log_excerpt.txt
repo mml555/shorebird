@@ -1,0 +1,124 @@
+# head, identity lines and tail of release.log (521422 B), lines cut at 300 columns; home paths shown as ~
+== head
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains a80b03bc207fdf86848e02bf145295a9e23c2463 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463)
+Exited with code 0
+[Process.run] git for-each-ref --contains a80b03bc207fdf86848e02bf145295a9e23c2463 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463)
+Exited with code 0
+Starting Downloading patch......
+[Process.run] git for-each-ref --contains a80b03bc207fdf86848e02bf145295a9e23c2463 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463)
+Exited with code 0
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/e6e7c33421330e22480048899a7bb83d2bf7305f/patch-darwin-arm64.zip
+Done Downloading patch...
+Starting Extracting patch......
+No checksum provided for patch, skipping file corruption validation
+[Process.start] chmod +x ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/artifacts/patch/patch
+Done Extracting patch...
+Starting Downloading bundletool.jar......
+[HTTP] GET https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+Done Downloading bundletool.jar...
+Starting Extracting bundletool.jar......
+Done Extracting bundletool.jar...
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/e6e7c33421330e22480048899a7bb83d2bf7305f/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+Starting Downloading analyze-snapshot-macos-arm64......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/e6e7c33421330e22480048899a7bb83d2bf7305f/analyze-snapshot-macos-arm64
+Done Downloading analyze-snapshot-macos-arm64...
+Starting Extracting analyze-snapshot-macos-arm64......
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+[Process.start] chmod +x ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/artifacts/analyze-snapshot-macos-arm64/e6e7c33421330e22480048899a7bb83d2bf7305f/analyze-snapshot-macos-arm64
+Done Extracting analyze-snapshot-macos-arm64...
+Starting Downloading analyze-snapshot-macos-x64......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/e6e7c33421330e22480048899a7bb83d2bf7305f/analyze-snapshot-macos-x64
+Done Downloading analyze-snapshot-macos-x64...
+Starting Extracting analyze-snapshot-macos-x64......
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+[Process.start] chmod +x ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/artifacts/analyze-snapshot-macos-x64/e6e7c33421330e22480048899a7bb83d2bf7305f/analyze-snapshot-macos-x64
+Done Extracting analyze-snapshot-macos-x64...
+Starting Fetching app...
+[HTTP] GET http://localhost:18290/api/v1/apps/a3496f84-e536-ea8d-4441-58781feb9830
+== identity
+335:[   +5 ms]   ├─ [5/6] android-x64-profile/darwin-x64
+336:[ +491 ms]   ├─ [5/6] android-x64-profile/darwin-x64 (completed in 491ms)
+337:[        ] executing: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64-profile/darwin-x64.zip -d /var/folders/kw/82hm
+338:[ +131 ms] Exit code 0 from: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64-profile/darwin-x64.zip -d /var/folders/
+339:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.wBcrz9/entitlements.txt ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/andro
+340:[  +40 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.wBcrz9/entitlements.txt ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engin
+346:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.wBcrz9/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engin
+347:[  +37 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.wBcrz9/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifact
+353:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.wBcrz9/gen_snapshot ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/android-x
+354:[ +100 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.wBcrz9/gen_snapshot ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/an
+360:[   +6 ms]   └─ [6/6] android-x64-release/darwin-x64
+361:[ +189 ms]   └─ [6/6] android-x64-release/darwin-x64 (completed in 189ms)
+362:[   +1 ms] executing: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64-release/darwin-x64.zip -d /var/folders/kw/82hm
+363:[ +107 ms] Exit code 0 from: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64-release/darwin-x64.zip -d /var/folders/
+364:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.Ztv7U0/entitlements.txt ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/andro
+365:[  +37 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.Ztv7U0/entitlements.txt ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engin
+371:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.Ztv7U0/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engin
+372:[  +58 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.Ztv7U0/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifact
+378:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.Ztv7U0/gen_snapshot ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/android-x
+379:[  +79 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_darwin-x64.zip.Ztv7U0/gen_snapshot ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/an
+386:[        ]   ├─ [1/9] android-x64
+387:[+5125 ms]   ├─ [1/9] android-x64 (completed in 5.1s)
+388:[        ] executing: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64/artifacts.zip -d /var/folders/kw/82hmq60x5ynb8
+389:[ +887 ms] Exit code 0 from: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64/artifacts.zip -d /var/folders/kw/82hmq6
+390:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_artifacts.zip.SYxtz9/flutter.jar ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/android-x64
+391:[ +263 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_artifacts.zip.SYxtz9/flutter.jar ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/andr
+397:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_artifacts.zip.SYxtz9/LICENSE.flutter_jar_zip.md ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/eng
+398:[  +36 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_artifacts.zip.SYxtz9/LICENSE.flutter_jar_zip.md ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifa
+512:[   +6 ms]   ├─ [8/9] android-x64-profile
+513:[+1388 ms]   ├─ [8/9] android-x64-profile (completed in 1,388ms)
+514:[        ] executing: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64-profile/artifacts.zip -d /var/folders/kw/82hmq
+515:[ +341 ms] Exit code 0 from: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64-profile/artifacts.zip -d /var/folders/k
+516:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_artifacts.zip.Ujses4/flutter.jar ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/android-x64
+517:[ +107 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_artifacts.zip.Ujses4/flutter.jar ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/engine/andr
+523:[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_artifacts.zip.Ujses4/LICENSE.flutter_jar_zip.md ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifacts/eng
+524:[  +36 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.0zjlE6/flutter_artifacts.zip.Ujses4/LICENSE.flutter_jar_zip.md ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/artifa
+530:[   +6 ms]   └─ [9/9] android-x64-release
+531:[+2154 ms]   └─ [9/9] android-x64-release (completed in 2,154ms)
+532:[        ] executing: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64-release/artifacts.zip -d /var/folders/kw/82hmq
+533:[ +321 ms] Exit code 0 from: unzip -o -q ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin/cache/downloads/127.0.0.1/flutter_infra_release/flutter/e6e7c33421330e22480048899a7bb83d2bf7305f/android-x64-release/artifacts.zip -d /var/folders/k
+== tail
+[HTTP] POST http://localhost:18290/api/v1/uploads/0410d44f61adfdb0f8341064352fb255
+Uploading x86_64 artifact from /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsIeMYK8/x86_64/libapp.so
+[HTTP] POST http://localhost:18290/api/v1/apps/a3496f84-e536-ea8d-4441-58781feb9830/releases/1/artifacts
+[HTTP] POST http://localhost:18290/api/v1/uploads/11eef9bec1a4c21c5fa9944d7f8d85cd
+Uploading aab artifact from ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/build/app/outputs/bundle/release/app-release.aab
+[HTTP] POST http://localhost:18290/api/v1/apps/a3496f84-e536-ea8d-4441-58781feb9830/releases/1/artifacts
+[HTTP] POST http://localhost:18290/api/v1/uploads/211728b4fc2481c69fa17d9b7cb6298f
+Done Uploading artifacts
+Starting Uploading supplement artifacts...
+Uploading supplement artifact from /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/zuol9U/android_supplement.zip
+[HTTP] POST http://localhost:18290/api/v1/apps/a3496f84-e536-ea8d-4441-58781feb9830/releases/1/artifacts
+[HTTP] POST http://localhost:18290/api/v1/uploads/2c0c085af7bbf6d6dbc58f4c05805b22
+Done Uploading supplement artifacts
+Build trace summary written to ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/build/shorebird/debug/build-trace-android-summary.json
+Starting Updating release status...
+[HTTP] PATCH http://localhost:18290/api/v1/apps/a3496f84-e536-ea8d-4441-58781feb9830/releases/1
+Done Updating release status
+
+✅ Published Release 1.0.0+1!
+Your next step is to upload the app bundle to the Play Store:
+~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/build/app/outputs/bundle/release/app-release.aab
+
+Or distribute the apk:
+~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/build/app/outputs/flutter-apk/app-release.apk
+
+For information on uploading to the Play Store, see:
+https://support.google.com/googleplay/android-developer/answer/9859152?hl=en
+
+To create a patch for this release, run shorebird patch --platforms=android --release-version=1.0.0+1
+[HTTP] POST http://localhost:18290/api/v1/apps/a3496f84-e536-ea8d-4441-58781feb9830/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

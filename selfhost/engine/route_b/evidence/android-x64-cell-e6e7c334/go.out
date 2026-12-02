@@ -1,0 +1,22 @@
+device
+GO_DONE
+bash bin/go.sh  39.40s user 12.34s system 9% cpu 8:40.72 total
+== up
+18290
+adb reverse tcp:18290 ok
+UP_DONE
+up exit=0
+== release
+Performing Streamed Install
+Success
+RELEASE_DONE
+release exit=0
+== steps
+shape:static=S1
+shape:tally=K1 3 |||
+STEPS_DONE
+steps exit=0
+== down
+DOWN_DONE
+
+[exited with code 0]

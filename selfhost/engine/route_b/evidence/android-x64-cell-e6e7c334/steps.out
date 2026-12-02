@@ -1,0 +1,552 @@
+--- boot_release: pid=5815 (alive after wait: yes); current_patch_number: None;no active patch;
+I flutter : updater::cache::updater_state: [shorebird] No usable state file (File /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/state.json does not exist), creating new state.
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+I flutter : updater::updater: [shorebird] Reporting launch start.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+shape:arith=2:false
+shape:box=T1
+shape:const=KT1
+shape:count=1
+shape:count=2
+shape:count=3
+shape:decorate=[P1:3]
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:half=1.5
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 3 |||
+--- boot_release2: pid=5957 (alive after wait: yes); current_patch_number: None;no active patch;
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+I flutter : updater::updater: [shorebird] Reporting launch start.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+shape:arith=2:false
+shape:box=T1
+shape:const=KT1
+shape:count=1
+shape:count=2
+shape:count=3
+shape:decorate=[P1:3]
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:half=1.5
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 3 |||
+patch t254 exit=0
+1208:[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/android/app
+1209:[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/android/app
+1225:[        ]   Input property 'nativeDebugMetadataFiles' file ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/build/app/intermediates/native_symbol_tables/release/extractReleaseNativeSymbolTables/out/arm64-v8a/libapp.so.sym has c
+1226:[        ]   Input property 'nativeDebugMetadataFiles' file ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/build/app/intermediates/native_symbol_tables/release/extractReleaseNativeSymbolTables/out/armeabi-v7a/libapp.so.sym has
+1350:           /base/lib/armeabi-v7a/
+1351:           /base/lib/armeabi-v7a/libflutter.so
+1352:           /base/lib/armeabi-v7a/libapp.so
+1353:           /base/lib/arm64-v8a/
+1354:           /base/lib/arm64-v8a/libflutter.so
+1355:           /base/lib/arm64-v8a/libapp.so
+1395:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/armeabi-v7a/
+1396:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/armeabi-v7a/libflutter.so.sym
+1397:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/armeabi-v7a/libapp.so.sym
+1398:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/
+1399:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libflutter.so.sym
+1400:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libapp.so.sym
+1414:        BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libapp.so.sym
+1415:        BUNDLE-METADATA/com.android.tools.build.debugsymbols/armeabi-v7a/libapp.so.sym
+1433:Creating artifact for /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsk5D1FE/armeabi-v7a/libapp.so
+1434:[Process.run] ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/release_artifacts/1-fe3cd3a11963a14597e4f73938ca160e2c826fdfa7e29d0ae98e661155634b74 /v
+1440:Creating artifact for /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsk5D1FE/arm64-v8a/libapp.so
+1441:[Process.run] ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/release_artifacts/2-fbc583c3f480cc23f73b1e361faf22f333c5a03152d69e32803aa95213d04bc0 /v
+1461:🕹️  Platform: Android [arm32 (313.45 KB), arm64 (219.60 KB), x86_64 (326.19 KB)]
+1485:✅ Published Patch 1!
+t254 PUBLISHED
+--- t254_download: pid=6057 (alive after wait: yes); current_patch_number: None;no active patch;
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+I flutter : updater::updater: [shorebird] Reporting launch start.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: "1eca5b1278942588edc0e72236e5c7ccbaa81b8a1a2a58345e1952c6cc93bd14", downloa
+I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+I flutter : updater::updater: [shorebird] Downloading patch 1 for app a3496f84-e536-ea8d-4441-58781feb9830 (version 1.0.0+1)
+I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/download/23ce85ceeb9816f4421b1985bfd922ee?exp=1796182401&sig=5ec3d5c1900fa7635a94b0cb5fafaed280e56c7012dc7657886e63206e1a63e9
+12-02 03:28:19.954  6057  6085 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: "1eca5b1278942588edc0e72236e5c7ccbaa81b8a1a2
+12-02 03:28:19.955  6057  6085 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-02 03:28:19.957  6057  6085 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+shape:arith=2:false
+shape:box=T1
+shape:const=KT1
+shape:count=1
+shape:count=2
+shape:count=3
+shape:decorate=[P1:3]
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:half=1.5
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 3 |||
+--- t254_boot: pid=6166 (alive after wait: yes); current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+I flutter : updater::updater: [shorebird] Reporting launch start.
+W t.untab.android: type=1400 audit(0.0:336): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344155 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch paused.
+W t.untab.android: type=1400 audit(0.0:337): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344155 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch resumed.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+shape:arith=2:false
+shape:box=T1
+shape:const=KT1
+shape:count=1
+shape:count=2
+shape:count=3
+shape:decorate=[P1:3]
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G4
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G4
+shape:half=1.5
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 3 |||
+--- t254_boot2: pid=6268 (alive after wait: yes); current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+W t.untab.android: type=1400 audit(0.0:344): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344155 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch start.
+I flutter : updater::updater: [shorebird] Reporting launch paused.
+W t.untab.android: type=1400 audit(0.0:345): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344155 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch resumed.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+shape:arith=2:false
+shape:box=T1
+shape:const=KT1
+shape:count=1
+shape:count=2
+shape:count=3
+shape:decorate=[P1:3]
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G4
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G4
+shape:half=1.5
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 3 |||
+patch awaits exit=0
+1203:[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/android/app
+1204:[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/android/app
+1221:[        ]   Input property 'nativeDebugMetadataFiles' file ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/build/app/intermediates/native_symbol_tables/release/extractReleaseNativeSymbolTables/out/arm64-v8a/libapp.so.sym has c
+1222:[        ]   Input property 'nativeDebugMetadataFiles' file ~/Developer/shorebird-wt/devrun/android-x64-e6e7c334/work/untab/build/app/intermediates/native_symbol_tables/release/extractReleaseNativeSymbolTables/out/armeabi-v7a/libapp.so.sym has
+1346:           /base/lib/armeabi-v7a/
+1347:           /base/lib/armeabi-v7a/libflutter.so
+1348:           /base/lib/armeabi-v7a/libapp.so
+1349:           /base/lib/arm64-v8a/
+1350:           /base/lib/arm64-v8a/libflutter.so
+1351:           /base/lib/arm64-v8a/libapp.so
+1391:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/armeabi-v7a/
+1392:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/armeabi-v7a/libflutter.so.sym
+1393:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/armeabi-v7a/libapp.so.sym
+1394:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/
+1395:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libflutter.so.sym
+1396:           /BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libapp.so.sym
+1410:        BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libapp.so.sym
+1411:        BUNDLE-METADATA/com.android.tools.build.debugsymbols/armeabi-v7a/libapp.so.sym
+1423:Creating artifact for /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsdhJR1G/armeabi-v7a/libapp.so
+1424:[Process.run] ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/release_artifacts/1-fe3cd3a11963a14597e4f73938ca160e2c826fdfa7e29d0ae98e661155634b74 /v
+1430:Creating artifact for /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsdhJR1G/arm64-v8a/libapp.so
+1431:[Process.run] ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/release_artifacts/2-fbc583c3f480cc23f73b1e361faf22f333c5a03152d69e32803aa95213d04bc0 /v
+1451:🕹️  Platform: Android [arm32 (124.09 KB), arm64 (111.72 KB), x86_64 (114.80 KB)]
+1472:✅ Published Patch 2!
+awaits PUBLISHED
+--- awaits_download: pid=6354 (alive after wait: yes); current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+I flutter : updater::updater: [shorebird] Reporting launch start.
+W t.untab.android: type=1400 audit(0.0:350): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344155 scontext=u:r:untrusted_app:s0:
+W t.untab.android: type=1400 audit(0.0:351): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344155 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch paused.
+I flutter : updater::updater: [shorebird] Reporting launch resumed.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+12-02 03:30:16.075  6354  6380 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 2, hash: "66c9cd1a7454cd004bc4d99dd8c76b8f699b9b49f0d
+12-02 03:30:16.075  6354  6380 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-02 03:30:16.077  6354  6380 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+shape:arith=2:false
+shape:box=T1
+shape:const=KT1
+shape:count=1
+shape:count=2
+shape:count=3
+shape:decorate=[P1:3]
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G4
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G4
+shape:half=1.5
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 3 |||
+--- awaits_boot: pid=6439 (alive after wait: yes); current_patch_number: Some(2);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode
+I flutter : updater::updater: [shorebird] Reporting launch start.
+W t.untab.android: type=1400 audit(0.0:356): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-40" ino=344170 scontext=u:r:untrusted_app:s0:
+W t.untab.android: type=1400 audit(0.0:357): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-40" ino=344170 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch paused.
+I flutter : updater::updater: [shorebird] Reporting launch resumed.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::updater: [shorebird] Launch success for patch 2: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+shape:arith=49:true
+shape:box=T1
+shape:const=KT1
+shape:count=10
+shape:count=20
+shape:count=30
+shape:count=40
+shape:count=50
+shape:decorate=[P1:50]
+shape:detail=D1
+shape:done=START-DONE
+shape:events-list=1
+shape:events-list=2
+shape:events-list=3
+shape:events-list=4
+shape:events-list=5
+shape:events=5
+shape:future-builder=FB1 G2
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G2
+shape:half=25.0
+shape:home-build=H1 0
+shape:home-build=H1 10
+shape:home-build=H1 20
+shape:home-build=H1 30
+shape:home-build=H1 40
+shape:home-build=H1 50
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 50 ||||||||||||||||||||||||||||||||||||||||||||||||||
+--- awaits_boot2: pid=6540 (alive after wait: yes); current_patch_number: Some(2);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode
+I flutter : updater::updater: [shorebird] Reporting launch start.
+W t.untab.android: type=1400 audit(0.0:364): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-40" ino=344170 scontext=u:r:untrusted_app:s0:
+W t.untab.android: type=1400 audit(0.0:365): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-40" ino=344170 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch paused.
+I flutter : updater::updater: [shorebird] Reporting launch resumed.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::updater: [shorebird] Launch success for patch 2: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+shape:arith=49:true
+shape:box=T1
+shape:const=KT1
+shape:count=10
+shape:count=20
+shape:count=30
+shape:count=40
+shape:count=50
+shape:decorate=[P1:50]
+shape:detail=D1
+shape:done=START-DONE
+shape:events-list=1
+shape:events-list=2
+shape:events-list=3
+shape:events-list=4
+shape:events-list=5
+shape:events=5
+shape:future-builder=FB1 G2
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G2
+shape:half=25.0
+shape:home-build=H1 0
+shape:home-build=H1 10
+shape:home-build=H1 20
+shape:home-build=H1 30
+shape:home-build=H1 40
+shape:home-build=H1 50
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 50 ||||||||||||||||||||||||||||||||||||||||||||||||||
+--- patches on server:
+Starting Fetching releases...
+Done Fetching releases
+Starting Fetching patches...
+Done Fetching patches
+#1  android  [no track]
+#2  android  track: stable
+t254 1
+awaits 2
+rollback1 (patch 2) exit=0
+  android  arm          124.09 KB
+  android  aarch64      111.72 KB
+  android  x86_64       114.80 KB
+--- rb1_learn: pid=6620 (alive after wait: yes); current_patch_number: Some(2);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode
+W t.untab.android: type=1400 audit(0.0:370): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-40" ino=344170 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch start.
+I flutter : updater::updater: [shorebird] Reporting launch paused.
+I flutter : updater::updater: [shorebird] Reporting launch resumed.
+W t.untab.android: type=1400 audit(0.0:371): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-40" ino=344170 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::updater: [shorebird] Launch success for patch 2: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+12-02 03:31:48.051  6620  6647 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: "1eca5b1278942588edc0e72236e5c7ccbaa81b8a1a2
+12-02 03:31:48.056  6620  6647 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-02 03:31:48.059  6620  6647 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+shape:arith=49:true
+shape:box=T1
+shape:const=KT1
+shape:count=10
+shape:count=20
+shape:count=30
+shape:count=40
+shape:count=50
+shape:decorate=[P1:50]
+shape:detail=D1
+shape:done=START-DONE
+shape:events-list=1
+shape:events-list=2
+shape:events-list=3
+shape:events-list=4
+shape:events-list=5
+shape:events=5
+shape:future-builder=FB1 G2
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G2
+shape:half=25.0
+shape:home-build=H1 0
+shape:home-build=H1 10
+shape:home-build=H1 20
+shape:home-build=H1 30
+shape:home-build=H1 40
+shape:home-build=H1 50
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 50 ||||||||||||||||||||||||||||||||||||||||||||||||||
+--- rb1_boot: pid=6702 (alive after wait: yes); current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+W t.untab.android: type=1400 audit(0.0:376): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344157 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch start.
+W t.untab.android: type=1400 audit(0.0:377): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344157 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch paused.
+I flutter : updater::updater: [shorebird] Reporting launch resumed.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+shape:arith=2:false
+shape:box=T1
+shape:const=KT1
+shape:count=1
+shape:count=2
+shape:count=3
+shape:decorate=[P1:3]
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G4
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G4
+shape:half=1.5
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 3 |||
+--- rb1_boot2: pid=6781 (alive after wait: yes); current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+I flutter : updater::updater: [shorebird] Reporting launch start.
+W t.untab.android: type=1400 audit(0.0:382): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344157 scontext=u:r:untrusted_app:s0:
+W t.untab.android: type=1400 audit(0.0:383): avc:  granted  { execute } for  path="/data/data/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-40" ino=344157 scontext=u:r:untrusted_app:s0:
+I flutter : updater::updater: [shorebird] Reporting launch paused.
+I flutter : updater::updater: [shorebird] Reporting launch resumed.
+I flutter : updater::updater: [shorebird] Reporting successful launch.
+I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+I flutter : updater::network: [shorebird] Sending patch check request: app_id: a3496f84-e536-ea8d-4441-58781feb9830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: androi
+shape:arith=2:false
+shape:box=T1
+shape:const=KT1
+shape:count=1
+shape:count=2
+shape:count=3
+shape:decorate=[P1:3]
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G4
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G4
+shape:half=1.5
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:stamp=2026-11-15
+shape:stars=***
+shape:static=S1
+shape:tally=K1 3 |||
+STEPS_DONE
+steps exit=0
