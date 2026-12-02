@@ -13,6 +13,7 @@ import 'package:shorebird_cli/src/command_error.dart';
 import 'package:shorebird_cli/src/common_arguments.dart';
 import 'package:shorebird_cli/src/config/config.dart';
 import 'package:shorebird_cli/src/extensions/arg_results.dart';
+import 'package:shorebird_cli/src/extensions/directory.dart';
 import 'package:shorebird_cli/src/extensions/iterable.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/metadata/metadata.dart';
@@ -137,10 +138,25 @@ More info: ${linkPercentageUrl.toLink()}.
   /// the one iOS patch we can produce without it.
   bool assetsOnly = false;
 
+  List<String> _extraBuildArgs = const [];
+
   /// Extra build arguments injected by the patch command. These are included
   /// in the Flutter build command args by patchers. Currently used to inject
-  /// obfuscation flags when the release was built with obfuscation.
-  List<String> extraBuildArgs = const [];
+  /// obfuscation flags when the release was built with obfuscation, and a
+  /// temporary `--split-debug-info` directory when [crashReportingEnabled] is
+  /// true on a build that did not pass one.
+  List<String> get extraBuildArgs {
+    final tempDir = _ensureTempSplitDebugInfoDirectory();
+    if (tempDir == null) return _extraBuildArgs;
+    return [..._extraBuildArgs, '--split-debug-info=${tempDir.path}'];
+  }
+
+  set extraBuildArgs(List<String> value) {
+    _extraBuildArgs = value;
+    if (splitDebugInfoDirectory(value) != null) {
+      _deleteTempSplitDebugInfoDirectory();
+    }
+  }
 
   /// The release's extracted supplement, if it has one. Set by the patch
   /// command before building; Android patch builds read the release's object
@@ -469,32 +485,49 @@ More info: ${linkPercentageUrl.toLink()}.
   /// sit behind this gate.
   bool crashReportingEnabled = false;
 
+  /// Temporary `--split-debug-info` directory created when
+  /// [crashReportingEnabled] is true on a build that did not pass one.
+  /// Deleted once [uploadSymbolArtifacts] finishes.
+  Directory? _tempSplitDebugInfoDirectory;
+
+  String? get _configuredSplitDebugInfoPath =>
+      argResults.findOption(
+        CommonArguments.splitDebugInfoArg.name,
+        argParser: argParser,
+      ) ??
+      splitDebugInfoDirectory(_extraBuildArgs);
+
+  Directory? _ensureTempSplitDebugInfoDirectory() {
+    if (!crashReportingEnabled || debugInfoFileNames.isEmpty) return null;
+    if (_configuredSplitDebugInfoPath != null) return null;
+    return _tempSplitDebugInfoDirectory ??= Directory.systemTemp.createTempSync(
+      'shorebird_symbols_',
+    );
+  }
+
+  void _deleteTempSplitDebugInfoDirectory() {
+    final directory = _tempSplitDebugInfoDirectory;
+    if (directory == null) return;
+    _tempSplitDebugInfoDirectory = null;
+    directory.deleteTemporarySync();
+  }
+
   /// Where the patch's Dart symbols go: the `--split-debug-info` directory the
-  /// user passed, or the default added to [extraBuildArgs] for an obfuscated
-  /// patch.
-  String? get splitDebugInfoPath {
-    return argResults.findOption(
-          CommonArguments.splitDebugInfoArg.name,
-          argParser: argParser,
-        ) ??
-        splitDebugInfoDirectory(extraBuildArgs);
-  }
+  /// user passed, the default added to [extraBuildArgs] for an obfuscated
+  /// patch, or the temporary directory created for crash reporting symbol
+  /// extraction.
+  String? get splitDebugInfoPath =>
+      _configuredSplitDebugInfoPath ??
+      _ensureTempSplitDebugInfoDirectory()?.path;
 
-  /// Where this build actually writes debug symbols, which is not always what
-  /// the user asked for: Flutter requires `--split-debug-info` alongside
-  /// `--obfuscate`, so the patch command injects the flag itself when it has
-  /// to enable obfuscation to match the release. Symbols exist in that case
-  /// even though [splitDebugInfoPath] is null.
-  String? get _effectiveSplitDebugInfoPath {
-    final explicit = splitDebugInfoPath;
-    if (explicit != null) return explicit;
-
-    const prefix = '--split-debug-info=';
-    for (final arg in extraBuildArgs) {
-      if (arg.startsWith(prefix)) return arg.substring(prefix.length);
-    }
-    return null;
-  }
+  /// Where this build writes debug symbols because the user, or the patch
+  /// command for an obfuscated patch, asked for them: the `--split-debug-info`
+  /// directory the user passed, or the one in [extraBuildArgs].
+  ///
+  /// Deliberately not [splitDebugInfoPath]: that also answers with the
+  /// temporary directory created only so crash reporting can extract an index,
+  /// and those symbols are uploaded as an index, not retained as a symbols zip.
+  String? get _effectiveSplitDebugInfoPath => _configuredSplitDebugInfoPath;
 
   /// The directory holding the debug symbols this patch's build produced, or
   /// `null` if it produced none.
@@ -536,7 +569,8 @@ More info: ${linkPercentageUrl.toLink()}.
   /// skipped, and a build that was given no `--split-debug-info`, leave
   /// nothing here even when an earlier build wrote to the shared directory.
   Map<Arch, File> debugInfoFiles({required Iterable<Arch> architectures}) {
-    final directory = splitDebugInfoPath;
+    final directory =
+        _configuredSplitDebugInfoPath ?? _tempSplitDebugInfoDirectory?.path;
     if (directory == null) return const {};
     final files = <Arch, File>{};
     for (final arch in architectures) {
@@ -561,11 +595,11 @@ More info: ${linkPercentageUrl.toLink()}.
     required int patchId,
     required Iterable<Arch> architectures,
   }) async {
-    if (!crashReportingEnabled) return;
     // Best-effort end to end: the patch is already published, and symbols only
     // name frames in a later crash report. Extraction is inside the boundary
     // too, so nothing here can fail the patch.
     try {
+      if (!crashReportingEnabled) return;
       for (final MapEntry(key: arch, value: debugInfo) in debugInfoFiles(
         architectures: architectures,
       ).entries) {
@@ -589,6 +623,8 @@ More info: ${linkPercentageUrl.toLink()}.
       }
     } on Object catch (error) {
       logger.detail('Could not upload symbols for patch $patchId: $error');
+    } finally {
+      _deleteTempSplitDebugInfoDirectory();
     }
   }
 
