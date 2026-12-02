@@ -260,7 +260,9 @@ void main() {
           ),
           BuildRunFailureReason.serverRejected,
         ),
-        'a 413': (
+        // Not every 413 is about assets: a code artifact over the upload limit
+        // gets one too.
+        'a plain 413': (
           ApiErrorExit(
             const CodePushException(
               message: 'too big',
@@ -268,7 +270,7 @@ void main() {
             ),
             ExitCode.software.code,
           ),
-          BuildRunFailureReason.assetLimitExceeded,
+          BuildRunFailureReason.serverRejected,
         ),
         'an asset limit error code': (
           ApiErrorExit(

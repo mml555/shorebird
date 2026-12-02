@@ -5845,58 +5845,253 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
             );
           });
 
-          test('maps a 413 to the asset limit error', () async {
-            when(
-              () => codePushClient.commitPatchAssets(
-                appId: any(named: 'appId'),
-                patchId: any(named: 'patchId'),
-                assets: any(named: 'assets'),
-                hashSignature: any(named: 'hashSignature'),
-                platform: any(named: 'platform'),
-              ),
-            ).thenThrow(
-              const CodePushException(
-                message: 'too big',
-                statusCode: HttpStatus.requestEntityTooLarge,
-                response: ErrorResponse(
-                  code: patchAssetLimitExceededCode,
-                  message: 'too big',
-                ),
-              ),
-            );
+          CodePushException limitError(int status, String code) =>
+              CodePushException(
+                message: 'refused',
+                statusCode: status,
+                response: ErrorResponse(code: code, message: 'refused'),
+              );
 
-            await expectLater(
-              runWithOverrides(
-                () => codePushClientWrapper.publishPatch(
-                  appId: appId,
-                  releaseId: releaseId,
-                  track: track,
-                  patchArtifactBundles: {releasePlatform: patchArtifactBundles},
-                  metadata: const {},
-                  assetPlans: {
-                    releasePlatform: planOf({
+          Future<void> publishAndroid({
+            Map<ReleasePlatform, AssetPatchPlan>? plans,
+            Future<String?> Function(ReleasePlatform, String)? signer,
+            List<ReleasePlatform> platforms = const [ReleasePlatform.android],
+          }) => runWithOverrides(
+            () => codePushClientWrapper.publishPatch(
+              appId: appId,
+              releaseId: releaseId,
+              track: track,
+              patchArtifactBundles: {
+                for (final platform in platforms)
+                  platform: patchArtifactBundles,
+              },
+              metadata: const {},
+              assetPlans:
+                  plans ??
+                  {
+                    ReleasePlatform.android: planOf({
                       'a.png': [1],
                     }),
                   },
-                ),
+              signAssetManifestHash: signer,
+            ),
+          );
+
+          void stubCommitThrows(Object error) => when(
+            () => codePushClient.commitPatchAssets(
+              appId: any(named: 'appId'),
+              patchId: any(named: 'patchId'),
+              assets: any(named: 'assets'),
+              hashSignature: any(named: 'hashSignature'),
+              platform: any(named: 'platform'),
+            ),
+          ).thenThrow(error);
+
+          void verifyNeverPromoted() => verifyNever(
+            () => codePushClient.promotePatch(
+              appId: any(named: 'appId'),
+              patchId: any(named: 'patchId'),
+              channelId: any(named: 'channelId'),
+              rolloutPercentage: any(named: 'rolloutPercentage'),
+            ),
+          );
+
+          test('maps the byte limit code to the asset limit error', () async {
+            stubCommitThrows(
+              limitError(
+                HttpStatus.requestEntityTooLarge,
+                patchAssetLimitExceededCode,
               ),
-              throwsA(isA<ApiErrorExit>()),
             );
 
+            await expectLater(publishAndroid(), throwsA(isA<ApiErrorExit>()));
+
             verify(
-              () => progress.fail(any(that: contains('exceeds'))),
+              () => progress.fail(
+                any(that: allOf(contains('exceeds'), contains('Android'))),
+              ),
             ).called(1);
             verify(
               () => logger.info(any(that: contains('--no-asset-manifest'))),
             ).called(1);
-            verifyNever(
-              () => codePushClient.promotePatch(
-                appId: any(named: 'appId'),
-                patchId: any(named: 'patchId'),
-                channelId: any(named: 'channelId'),
-                rolloutPercentage: any(named: 'rolloutPercentage'),
+            verifyNeverPromoted();
+          });
+
+          test('words the entries limit as files, not bytes', () async {
+            stubCommitThrows(
+              limitError(
+                HttpStatus.requestEntityTooLarge,
+                patchAssetEntriesExceededCode,
               ),
             );
+
+            await expectLater(publishAndroid(), throwsA(isA<ApiErrorExit>()));
+
+            verify(
+              () => progress.fail(any(that: contains('more files'))),
+            ).called(1);
+            verifyNeverPromoted();
+          });
+
+          test('words the device bytes limit as device bytes', () async {
+            stubCommitThrows(
+              limitError(
+                HttpStatus.requestEntityTooLarge,
+                patchAssetDeviceBytesExceededCode,
+              ),
+            );
+
+            await expectLater(publishAndroid(), throwsA(isA<ApiErrorExit>()));
+
+            verify(
+              () => progress.fail(any(that: contains('a device would write'))),
+            ).called(1);
+          });
+
+          test('names no numbers when the blob uploads are refused', () async {
+            when(
+              () => codePushClient.createPatchAssetUploads(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                blobs: any(named: 'blobs'),
+              ),
+            ).thenThrow(
+              limitError(
+                HttpStatus.requestEntityTooLarge,
+                patchAssetLimitExceededCode,
+              ),
+            );
+
+            await expectLater(publishAndroid(), throwsA(isA<ApiErrorExit>()));
+
+            verify(
+              () => progress.fail(
+                any(
+                  that: allOf(contains('refused'), isNot(contains('bytes ('))),
+                ),
+              ),
+            ).called(1);
+          });
+
+          test('reports any other 413 as itself, with no asset hint', () async {
+            stubCommitThrows(limitError(HttpStatus.requestEntityTooLarge, 'x'));
+
+            await expectLater(publishAndroid(), throwsA(isA<ApiErrorExit>()));
+
+            verifyNever(
+              () => logger.info(any(that: contains('--no-asset-manifest'))),
+            );
+            verifyNever(
+              () => progress.fail(any(that: contains('Flutter assets'))),
+            );
+          });
+
+          test('fails when the server answers with the wrong blobs', () async {
+            when(
+              () => codePushClient.createPatchAssetUploads(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                blobs: any(named: 'blobs'),
+              ),
+            ).thenAnswer(
+              (_) async => const CreatePatchAssetUploadsResponse(
+                uploads: [
+                  PatchAssetBlobUpload(
+                    hash: 'unrequested',
+                    url: 'https://example.com',
+                    uploadMethod: ArtifactUploadMethod.multipart,
+                  ),
+                ],
+              ),
+            );
+
+            await expectLater(publishAndroid(), throwsA(isA<Exception>()));
+
+            verifyNever(
+              () => codePushClient.uploadPatchAssetBlob(
+                upload: any(named: 'upload'),
+                path: any(named: 'path'),
+              ),
+            );
+            verifyNeverPromoted();
+          });
+
+          test('signs before the patch exists, so a signing failure strands '
+              'nothing', () async {
+            await expectLater(
+              publishAndroid(
+                signer: (_, _) async => throw StateError('no key'),
+              ),
+              throwsA(isA<StateError>()),
+            );
+
+            verifyNever(
+              () => codePushClient.createPatch(
+                appId: any(named: 'appId'),
+                releaseId: any(named: 'releaseId'),
+                metadata: any(named: 'metadata'),
+                assetPlatforms: any(named: 'assetPlatforms'),
+              ),
+            );
+          });
+
+          test('commits with platform when only one of two platforms has '
+              'assets', () async {
+            await publishAndroid(
+              platforms: [ReleasePlatform.android, ReleasePlatform.ios],
+              plans: {
+                ReleasePlatform.android: planOf({
+                  'a.png': [1],
+                }),
+                ReleasePlatform.ios: planOf({}),
+              },
+            );
+
+            verify(
+              () => codePushClient.createPatch(
+                appId: appId,
+                releaseId: releaseId,
+                metadata: const {},
+                assetPlatforms: [ReleasePlatform.android],
+              ),
+            ).called(1);
+            verify(
+              () => codePushClient.commitPatchAssets(
+                appId: appId,
+                patchId: patchId,
+                assets: any(named: 'assets'),
+                hashSignature: any(named: 'hashSignature'),
+                platform: ReleasePlatform.android,
+              ),
+            ).called(1);
+          });
+
+          test('uploads, commits, then promotes, in that order', () async {
+            await publishAndroid();
+
+            verifyInOrder([
+              () => codePushClient.createPatchAssetUploads(
+                appId: appId,
+                patchId: patchId,
+                blobs: any(named: 'blobs'),
+              ),
+              () => codePushClient.uploadPatchAssetBlob(
+                upload: any(named: 'upload'),
+                path: any(named: 'path'),
+              ),
+              () => codePushClient.commitPatchAssets(
+                appId: appId,
+                patchId: patchId,
+                assets: any(named: 'assets'),
+                hashSignature: any(named: 'hashSignature'),
+                platform: any(named: 'platform'),
+              ),
+              () => codePushClient.promotePatch(
+                appId: appId,
+                patchId: patchId,
+                channelId: channel.id,
+              ),
+            ]);
           });
         });
       });

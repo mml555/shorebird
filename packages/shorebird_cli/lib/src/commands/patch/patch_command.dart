@@ -1627,6 +1627,10 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
           );
           return response;
         }
+        final signersByPlatform = {
+          for (final patcher in patchers)
+            patcher.releaseType.releasePlatform: patcher,
+        };
         return codePushClientWrapper.publishPatch(
           appId: appId,
           releaseId: release.id,
@@ -1639,11 +1643,7 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
           assetPlans: assetPlans.isEmpty ? null : assetPlans,
           signAssetManifestHash: assetPlans.isEmpty
               ? null
-              : (platform, hash) => patchers
-                    .firstWhere(
-                      (p) => p.releaseType.releasePlatform == platform,
-                    )
-                    .signHash(hash),
+              : (platform, hash) => signersByPlatform[platform]!.signHash(hash),
           rolloutPercentage: rolloutPercentage,
           rolloutSchedule: rolloutSchedule,
         );
@@ -1917,18 +1917,27 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
       );
     }
 
+    const manifestHint =
+        'Pass --no-asset-manifest to publish the code changes without the '
+        'assets.';
     Future<Map<String, Uint8List>> extract(File archive, String which) async {
       try {
         return await assetExtractor.extractFlutterAssets(
           archive: archive,
           releaseType: patcher.releaseType,
           maxBytes: extractionMaxBytes,
+          // The release is already published: its oddities must not block
+          // every later patch.
+          skipInvalid: which == 'release',
         );
       } on FormatException catch (error) {
         fail(
           'Could not read the flutter_assets of the $which '
           '$platformName archive: ${error.message}'
           '${error.source == null ? '' : ' (${error.source})'}.',
+          hint:
+              '$manifestHint The whole bundle, not only the changed assets, '
+              'is read and held in memory, up to $extractionMaxBytes bytes.',
         );
       }
     }
@@ -1964,6 +1973,7 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
       fail(
         'The changed $platformName assets cannot be shipped: '
         '${error.message}${error.source == null ? '' : ' (${error.source})'}.',
+        hint: manifestHint,
       );
     }
     if (plan.poisonKeys.isNotEmpty) {
@@ -2226,7 +2236,8 @@ To have signatures checked, remove `patch_verification` from shorebird.yaml (or 
       for (final MapEntry(key: platform, value: plan) in assetPlans.entries) {
         logger.info(
           '${platform.displayName} assets: ${plan.entries.length} changed '
-          '(${formatBytes(plan.totalBytes)} / ${formatBytes(plan.maxBytes)}).',
+          '(${formatBytes(plan.totalBytes)} / ${formatBytes(plan.maxBytes)}; '
+          '${formatBytes(plan.deviceBytes)} on the device).',
         );
       }
       logger

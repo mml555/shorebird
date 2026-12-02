@@ -200,12 +200,13 @@ void main() {
         expect(ok['zeros.bin'], hasLength(1024 * 1024));
       });
 
-      test('fails on a repeated entry name', () async {
+      File writeDuplicateZip() {
         // Archive and ZipEncoder both keep one entry per name, so write two
         // distinct names of equal length and rename one in the raw bytes.
         final archive = Archive()
           ..addFile(ArchiveFile('$prefix/a.png', 1, [1]))
-          ..addFile(ArchiveFile('$prefix/b.png', 1, [2]));
+          ..addFile(ArchiveFile('$prefix/b.png', 1, [2]))
+          ..addFile(ArchiveFile('$prefix/ok.png', 1, [3]));
         final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
         final from = utf8.encode('$prefix/b.png');
         final to = utf8.encode('$prefix/a.png');
@@ -222,11 +223,13 @@ void main() {
         }
         // The local header and the central directory entry.
         expect(renamed, 2);
-        final zip = File(p.join(tempDir.path, 'dup.aab'))
-          ..writeAsBytesSync(bytes);
+        return File(p.join(tempDir.path, 'dup.aab'))..writeAsBytesSync(bytes);
+      }
+
+      test('fails on a repeated entry name', () async {
         await expectLater(
           extractor.extractFlutterAssets(
-            archive: zip,
+            archive: writeDuplicateZip(),
             releaseType: ReleaseType.android,
           ),
           throwsA(
@@ -236,6 +239,41 @@ void main() {
               contains('Duplicate'),
             ),
           ),
+        );
+      });
+
+      test('leaves out repeated and non-canonical entries with '
+          'skipInvalid', () async {
+        final out = await extractor.extractFlutterAssets(
+          archive: writeDuplicateZip(),
+          releaseType: ReleaseType.android,
+          skipInvalid: true,
+        );
+        expect(out.keys, ['ok.png']);
+        final colon = writeZip('colon.aab', {
+          '$prefix/a:b.png': [1],
+          '$prefix/fine.png': [2],
+        });
+        final colonOut = await extractor.extractFlutterAssets(
+          archive: colon,
+          releaseType: ReleaseType.android,
+          skipInvalid: true,
+        );
+        expect(colonOut.keys, ['fine.png']);
+      });
+
+      test('refuses declared sizes over maxBytes before inflating', () async {
+        final zip = writeZip('declared.aab', {
+          '$prefix/a.bin': List.filled(100, 0),
+          '$prefix/b.bin': List.filled(100, 0),
+        });
+        await expectLater(
+          extractor.extractFlutterAssets(
+            archive: zip,
+            releaseType: ReleaseType.android,
+            maxBytes: 150,
+          ),
+          throwsA(isA<FormatException>()),
         );
       });
 

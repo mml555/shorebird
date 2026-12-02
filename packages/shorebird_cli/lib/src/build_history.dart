@@ -287,9 +287,7 @@ class BuildHistory {
   }
 
   static BuildRunFailureReason _reasonFor(ProcessExit exit) => switch (exit) {
-    ApiErrorExit(:final error)
-        when error.statusCode == HttpStatus.requestEntityTooLarge ||
-            error.code == patchAssetLimitExceededCode =>
+    ApiErrorExit(:final error) when error.code == patchAssetLimitExceededCode =>
       BuildRunFailureReason.assetLimitExceeded,
     ApiErrorExit() => BuildRunFailureReason.serverRejected,
     PromptDeclinedExit() => BuildRunFailureReason.canceled,

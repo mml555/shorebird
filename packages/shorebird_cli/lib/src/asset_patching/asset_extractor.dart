@@ -58,14 +58,22 @@ class AssetExtractor {
   /// Reads regular `flutter_assets` files from [archive] for [releaseType],
   /// keyed by canonical `flutter_assets`-relative POSIX path.
   ///
-  /// Fails on the first entry that takes the running count past [maxEntries]
-  /// or the running decompressed total past [maxBytes] (a zip bomb), and on a
-  /// repeated entry name. Case-fold collisions are the planner's check.
+  /// Fails when the entries the central directory declares exceed [maxEntries]
+  /// or [maxBytes] decompressed (checked before anything is inflated), when an
+  /// entry inflates to a size other than its declared one (a lying header), or
+  /// when the running decompressed total passes [maxBytes]. Case-fold
+  /// collisions are the planner's check.
+  ///
+  /// By default a non-canonical key or a repeated entry name is an error. With
+  /// [skipInvalid], such entries are left out instead, for an archive (the
+  /// release's) whose oddities must not block patching: a key left out reads as
+  /// absent, so the patch's copy of it ships.
   Future<Map<String, Uint8List>> extractFlutterAssets({
     required File archive,
     required ReleaseType releaseType,
     int maxEntries = defaultMaxExtractedEntries,
     int maxBytes = defaultMaxExtractedBytes,
+    bool skipInvalid = false,
   }) {
     final pattern = _pathPattern(releaseType);
     if (pattern == null) {
@@ -81,19 +89,41 @@ class AssetExtractor {
         final decoder = ZipDecoder();
         final decoded = decoder.decodeStream(input, verify: true);
         // Archive keeps only the last of several same-named entries, so
-        // repeats are looked for in the central directory.
+        // repeats are looked for in the central directory, along with the
+        // declared totals, before any entry is inflated.
         final names = <String>{};
+        final repeated = <String>{};
+        var declaredCount = 0;
+        var declaredBytes = 0;
         for (final header in decoder.directory.fileHeaders) {
-          final key = pattern.firstMatch(header.filename)?.group(1);
-          if (key != null && !names.add(header.filename)) {
+          final name = header.filename;
+          final key = pattern.firstMatch(name)?.group(1);
+          if (key == null || name.endsWith('/')) continue;
+          if (!names.add(name) && repeated.add(name) && !skipInvalid) {
             throw FormatException('Duplicate flutter_assets entry', key);
+          }
+          declaredCount++;
+          declaredBytes += header.uncompressedSize;
+          if (declaredCount > maxEntries) {
+            throw FormatException(
+              'More than $maxEntries flutter_assets entries in the archive',
+              key,
+            );
+          }
+          if (declaredBytes > maxBytes) {
+            throw FormatException(
+              'The flutter_assets in the archive exceed $maxBytes bytes '
+              'decompressed',
+              key,
+            );
           }
         }
         for (final entry in decoded) {
           if (!entry.isFile || entry.isSymbolicLink) continue;
           final key = pattern.firstMatch(entry.name)?.group(1);
-          if (key == null) continue;
+          if (key == null || repeated.contains(entry.name)) continue;
           if (!isCanonicalAssetKey(key)) {
+            if (skipInvalid) continue;
             throw FormatException('Non-canonical flutter_assets path', key);
           }
           if (++entryCount > maxEntries) {
@@ -102,16 +132,16 @@ class AssetExtractor {
               key,
             );
           }
-          // The declared size is checked first so a lying header is refused
-          // before its content is inflated; the real size is checked after.
-          if (totalBytes + entry.size > maxBytes) {
+          final bytes = Uint8List.fromList(entry.content).asUnmodifiableView();
+          // A header that understates its entry would let it inflate past the
+          // declared totals checked above.
+          if (bytes.length != entry.size) {
             throw FormatException(
-              'The flutter_assets in the archive exceed $maxBytes bytes '
-              'decompressed',
+              'A flutter_assets entry inflates to ${bytes.length} bytes, not '
+              'the ${entry.size} its header declares',
               key,
             );
           }
-          final bytes = Uint8List.fromList(entry.content).asUnmodifiableView();
           totalBytes += bytes.length;
           if (totalBytes > maxBytes) {
             throw FormatException(
@@ -121,9 +151,6 @@ class AssetExtractor {
             );
           }
           if (_isSidecar(key, bytes)) continue;
-          if (assets.containsKey(key)) {
-            throw FormatException('Duplicate flutter_assets entry', key);
-          }
           assets[key] = bytes;
         }
       } finally {

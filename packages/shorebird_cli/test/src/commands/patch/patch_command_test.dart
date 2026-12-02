@@ -1379,20 +1379,23 @@ void main() {
     group('asset manifest', () {
       late AssetExtractor assetExtractor;
 
-      Release releaseWith({bool supportsAssets = true, int? assetMaxBytes}) =>
-          Release(
-            id: release.id,
-            appId: appId,
-            version: releaseVersion,
-            flutterRevision: flutterRevision,
-            flutterVersion: flutterVersion,
-            displayName: release.displayName,
-            platforms: release.platforms,
-            createdAt: release.createdAt,
-            updatedAt: release.updatedAt,
-            supportsAssets: supportsAssets,
-            assetMaxBytes: assetMaxBytes,
-          );
+      Release releaseWith({
+        bool supportsAssets = true,
+        int? assetMaxBytes,
+        Map<ReleasePlatform, ReleasePlatformDetails>? platforms,
+      }) => Release(
+        id: release.id,
+        appId: appId,
+        version: releaseVersion,
+        flutterRevision: flutterRevision,
+        flutterVersion: flutterVersion,
+        displayName: release.displayName,
+        platforms: platforms ?? release.platforms,
+        createdAt: release.createdAt,
+        updatedAt: release.updatedAt,
+        supportsAssets: supportsAssets,
+        assetMaxBytes: assetMaxBytes,
+      );
 
       void stubRelease(Release value) {
         when(
@@ -1421,6 +1424,7 @@ void main() {
             archive: any(named: 'archive'),
             releaseType: any(named: 'releaseType'),
             maxBytes: any(named: 'maxBytes'),
+            skipInvalid: any(named: 'skipInvalid'),
           ),
         ).thenAnswer((_) async => answers.removeAt(0));
       }
@@ -1553,6 +1557,7 @@ void main() {
               archive: any(named: 'archive'),
               releaseType: any(named: 'releaseType'),
               maxBytes: any(named: 'maxBytes'),
+              skipInvalid: any(named: 'skipInvalid'),
             ),
           );
         });
@@ -1659,6 +1664,146 @@ void main() {
               sidecars: any(named: 'sidecars'),
             ),
           );
+        });
+
+        test('reads the release leniently and the patch strictly', () async {
+          stubAssets(release: {}, patch: {});
+
+          await withExtractor(publish);
+
+          final skips = verify(
+            () => assetExtractor.extractFlutterAssets(
+              archive: any(named: 'archive'),
+              releaseType: any(named: 'releaseType'),
+              maxBytes: any(named: 'maxBytes'),
+              skipInvalid: captureAny(named: 'skipInvalid'),
+            ),
+          ).captured;
+          expect(skips, [true, false]);
+        });
+
+        test('hints at --no-asset-manifest when an archive cannot be '
+            'read', () async {
+          when(
+            () => assetExtractor.extractFlutterAssets(
+              archive: any(named: 'archive'),
+              releaseType: any(named: 'releaseType'),
+              maxBytes: any(named: 'maxBytes'),
+              skipInvalid: any(named: 'skipInvalid'),
+            ),
+          ).thenThrow(const FormatException('Non-canonical', 'a:b'));
+
+          await expectLater(
+            withExtractor(publish),
+            throwsA(
+              isA<CommandError>().having(
+                (e) => e.hint,
+                'hint',
+                contains('--no-asset-manifest'),
+              ),
+            ),
+          );
+        });
+
+        test(
+          'does nothing for a release type that cannot carry assets',
+          () async {
+            // The only platform --add-to-patch accepts, so this covers it too.
+            when(() => argResults['platforms']).thenReturn(['windows']);
+            when(() => patcher.releaseType).thenReturn(ReleaseType.windows);
+            when(
+              () => codePushClientWrapper.getReleaseArtifact(
+                appId: any(named: 'appId'),
+                releaseId: any(named: 'releaseId'),
+                arch: any(named: 'arch'),
+                platform: ReleasePlatform.windows,
+              ),
+            ).thenAnswer((_) async => aabArtifact);
+            stubRelease(
+              releaseWith(
+                platforms: const {
+                  ReleasePlatform.windows: ReleasePlatformDetails(
+                    status: ReleaseStatus.active,
+                  ),
+                },
+              ),
+            );
+
+            await withExtractor(publish);
+
+            verify(() => patcher.bundleAssets = false).called(1);
+            verifyNever(
+              () => assetExtractor.extractFlutterAssets(
+                archive: any(named: 'archive'),
+                releaseType: any(named: 'releaseType'),
+                maxBytes: any(named: 'maxBytes'),
+                skipInvalid: any(named: 'skipInvalid'),
+              ),
+            );
+          },
+        );
+
+        test('fails over the entries cap', () async {
+          stubAssets(
+            release: {},
+            patch: {
+              for (var i = 0; i <= defaultMaxAssetEntries; i++)
+                'f$i': [i % 200],
+            },
+          );
+
+          await expectLater(
+            withExtractor(publish),
+            exitsWithError(
+              message: contains(
+                'exceeds the $defaultMaxAssetEntries file limit',
+              ),
+              exitCode: ExitCode.software,
+            ),
+          );
+        });
+
+        test(
+          'fails over the device bytes cap even under the byte cap',
+          () async {
+            stubRelease(releaseWith(assetMaxBytes: 10));
+            // Nine keys share one 5 byte blob: 5 bytes to upload, 45 to write.
+            stubAssets(
+              release: {},
+              patch: {
+                for (var i = 0; i < 9; i++) 'f$i': [1, 2, 3, 4, 5],
+              },
+            );
+
+            await expectLater(
+              withExtractor(publish),
+              exitsWithError(
+                message: contains('on the device'),
+                exitCode: ExitCode.software,
+              ),
+            );
+          },
+        );
+
+        group('with --assets-only', () {
+          test('ships no manifest', () async {
+            when(() => argResults['assets-only']).thenReturn(true);
+            final dir = Directory.systemTemp.createTempSync('assets');
+            File(p.join(dir.path, 'asset.txt')).writeAsStringSync('hello');
+            when(patcher.assetsDirectory).thenAnswer((_) async => dir);
+
+            await withExtractor(command.run);
+
+            verify(() => patcher.bundleAssets = false).called(1);
+            verifyNever(
+              () => assetExtractor.extractFlutterAssets(
+                archive: any(named: 'archive'),
+                releaseType: any(named: 'releaseType'),
+                maxBytes: any(named: 'maxBytes'),
+                skipInvalid: any(named: 'skipInvalid'),
+              ),
+            );
+          });
         });
 
         group('byte cap', () {
