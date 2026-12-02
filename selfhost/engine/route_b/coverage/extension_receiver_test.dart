@@ -111,7 +111,7 @@ void main() {
       File('${dir.path}/app.dill').readAsBytesSync(),
     ).readComponent(c);
 
-    check(analysisVersion == 27, 'analysis version is 27');
+    check(analysisVersion == 28, 'analysis version is 28');
 
     final getter = _lowering(c, 'Stars|get#stars');
     check(getter != null, 'a getter lowers');

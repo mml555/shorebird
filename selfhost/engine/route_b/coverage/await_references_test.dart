@@ -176,6 +176,19 @@ void cbThen(Future<int> f, Ticker t) { f.then((_) => t); }
 void cbThenInt(Future<int> f) { f.then((v) => v + 1); }
 void cbThenAsync(Future<int> f) { f.then((_) async => 1); }
 void cbNotAFuture(List<int> l) { l.map((i) => i + 1); }
+void hPause(StreamSubscription<int> s, Ticker t) { s.pause(t); }
+void hPauseNone(StreamSubscription<int> s) { s.pause(); s.pause(null); }
+void hPauseAsync(StreamSubscription<int> s) { s.pause(fetchB()); }
+void hOnCancel(Ticker t) { StreamController<int>(onCancel: () => t); }
+void hOnCancelBlock() { StreamController<int>(onCancel: () {}); }
+void hBroadcast(Ticker t) { StreamController<int>.broadcast(onCancel: () => t); }
+void hSetOnCancel(StreamController<int> c, Ticker t) { c.onCancel = () => t; }
+void hSetOnListen(StreamController<int> c, Ticker t) { c.onListen = () => t; }
+void hPipe(Stream<int> s, StreamController<int> c) { s.pipe(c); }
+void hTearPause(StreamSubscription<int> s, Ticker t) { final p = s.pause; p(t); }
+void hTearCtor(Ticker t) { final c = StreamController<int>.new; c(onCancel: () => t); }
+void hTearPipe(Stream<int> s, StreamController<int> c) { final p = s.pipe; p(c); }
+void hResume(StreamSubscription<int> s) { s.resume(); }
 void main() {}
 ''';
 
@@ -206,6 +219,7 @@ List<Map<String, Object?>> _then(
   TypeEnvironment env,
   String n, {
   FutureWorld? world,
+  String member = 'then',
 }) {
   for (final lib in c.libraries) {
     if (!lib.importUri.toString().endsWith('app.dart')) continue;
@@ -216,7 +230,10 @@ List<Map<String, Object?>> _then(
       if (p.name.text != n) continue;
       return [
         for (final r in externalReferencesOf(p, {}, types: env, world: world))
-          if (r['member'] == 'then') r,
+          if (r['library'] == 'dart:async' &&
+              r['class'] == 'Future' &&
+              r['member'] == member)
+            r,
       ];
     }
   }
@@ -259,7 +276,7 @@ void main() {
     final core = CoreTypes(c);
     final env = TypeEnvironment(core, ClassHierarchy(c, core));
 
-    check(analysisVersion == 27, 'analysis version is 27');
+    check(analysisVersion == 28, 'analysis version is 28');
 
     List<Map<String, Object?>> then(String n) =>
         _then(c, env, n, world: FutureWorld(env));
@@ -529,6 +546,37 @@ void main() {
       'then((_) async => 1) names _Future',
     );
     check(nothing('cbNotAFuture'), 'Iterable.map is not a chain');
+
+    // Analysis 28: futures handed to a `dart:async` API that chains them.
+    List<Map<String, Object?>> wc(String n) =>
+        _then(c, env, n, world: FutureWorld(env), member: 'whenComplete');
+    bool wcIs(String n, String? cls) =>
+        wc(n).length == 1 && wc(n).single['receiverClass'] == cls;
+    check(wcIs('hPause', 'Ticker'), 'pause(ticker) is whenComplete on Ticker');
+    check(wc('hPauseNone').isEmpty, 'pause() and pause(null): nothing');
+    check(wcIs('hPauseAsync', '_Future'), 'pause(async call) names _Future');
+    check(wcIs('hOnCancel', 'Ticker'), 'StreamController(onCancel: ticker)');
+    check(wc('hOnCancelBlock').isEmpty, 'an onCancel that returns nothing');
+    check(
+      wc('hBroadcast').isEmpty,
+      'StreamController.broadcast ignores what onCancel returns',
+    );
+    check(wcIs('hSetOnCancel', 'Ticker'), 'controller.onCancel = () => ticker');
+    check(wc('hSetOnListen').isEmpty, 'controller.onListen is not chained');
+    check(
+      unnarrowed('hPipe') && wc('hPipe').isEmpty,
+      'Stream.pipe is an unnarrowed then',
+    );
+    check(wcIs('hTearPause', null), 'a tear-off of pause is unnarrowed');
+    check(
+      wcIs('hTearCtor', null),
+      'a tear-off of the StreamController constructor is unnarrowed',
+    );
+    check(unnarrowed('hTearPipe'), 'a tear-off of pipe is unnarrowed');
+    check(
+      wc('hResume').isEmpty && nothing('hResume'),
+      'resume() chains nothing',
+    );
 
     // The release's classes count: `Gone` is only in the base.
     final base = _compile(host, dir, 'base', _baseSource);

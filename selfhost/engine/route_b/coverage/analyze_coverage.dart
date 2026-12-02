@@ -411,7 +411,23 @@ import 'package:kernel/type_environment.dart';
 /// kernel instead of inferring it from the snapshot profile (#253). Additive:
 /// every field of 26 means what it did. `null` for a base kernel without its
 /// platform (nothing to read), and a CLI treats that as "not measured".
-const analysisVersion = 27;
+///
+/// Version 28 (#278): the `dart:async` APIs that call a member of a `Future`
+/// the patch hands them, beyond 24's and 26's. `sub.pause(signal)` reports
+/// `Future.whenComplete` for `signal`, as an `await` reports `then` for its
+/// operand; the `onCancel` of `StreamController(...)`, or one assigned to a
+/// controller's `onCancel`, reports `Future.whenComplete` for what it returns,
+/// as a 26 callback does for `then`; and `Stream.pipe` reports `Future.then`
+/// with no receiver (the consumer's `addStream` result is not visible). A
+/// tear-off of `pause`, `pipe` or the `StreamController` constructor reports
+/// with no receiver. Still NOT reported: a `StreamSubscription.cancel()` of
+/// the patch's own class, whose result the SDK chains with `whenComplete`
+/// (`first`, `firstWhere`, `addStream`, ...), and SDK or package code handed
+/// a `Future` (`FutureBuilder(future: ticker)`); a release names `then`,
+/// `catchError`, `whenComplete` and `timeout` (#291, #295) so that it compiles
+/// them on every `Future` subtype it allocates, which is what covers those.
+/// Additive: every field of 27 means what it did.
+const analysisVersion = 28;
 
 /// How the VM names a member of a given kind. ONE place, so no caller has to
 /// know it. Verbatim from gen_target_manifest.dart.
@@ -4315,6 +4331,10 @@ class _ExternalUses extends RecursiveVisitor {
   @override
   void visitInstanceSet(InstanceSet node) {
     _member(node.interfaceTargetReference);
+    // `controller.onCancel = () => ticker` (analysis version 28).
+    if (_handedChain(node.interfaceTarget, set: true) == _Handed.onCancel) {
+      _thenOfCallbackArgs([node.value], member: 'whenComplete');
+    }
     node.receiver.accept(this);
     node.value.accept(this);
   }
@@ -4468,7 +4488,10 @@ class _ExternalUses extends RecursiveVisitor {
   /// receiver. A type that cannot be a `Future` (a record, a function, `Null`,
   /// `int`, `String`, ...) reports nothing; every other type reports the entry
   /// with no receiver, which the CLI reads as every `Future` the release holds.
-  void _thenOf(Expression operand) {
+  ///
+  /// [member] is the member of the `Future` the SDK calls: `then`, or
+  /// `whenComplete` for the APIs of version 28 (see [_handedChain]).
+  void _thenOf(Expression operand, {String member = 'then'}) {
     // `await for` is lowered to `await it.moveNext()` and `await it.cancel()`
     // on a `_StreamIterator`, whose futures are always `_Future`s.
     if (operand is InstanceInvocation &&
@@ -4483,7 +4506,7 @@ class _ExternalUses extends RecursiveVisitor {
         '_Future',
       );
       if (futureImpl != null) {
-        _sdk('dart:async', 'Future', 'then', receiver: futureImpl);
+        _sdk('dart:async', 'Future', member, receiver: futureImpl);
         return;
       }
     }
@@ -4496,12 +4519,13 @@ class _ExternalUses extends RecursiveVisitor {
         type = null;
       }
     }
-    _thenOfType(type);
+    _thenOfType(type, member: member);
   }
 
-  /// Reports the `Future.then` the VM may call on a value of static [type]
-  /// (see [_thenOf]); a null type is not known and reports unnarrowed.
-  void _thenOfType(DartType? type) {
+  /// Reports the `Future.then` (or other [member]) the VM may call on a value
+  /// of static [type] (see [_thenOf]); a null type is not known and reports
+  /// unnarrowed.
+  void _thenOfType(DartType? type, {String member = 'then'}) {
     final context = staticTypes;
     final receivers = <Class>[];
     if (context != null && type != null) {
@@ -4525,7 +4549,7 @@ class _ExternalUses extends RecursiveVisitor {
           // it cannot be one. A world that cannot say reports unnarrowed.
           final subs = futureWorld?.futureSubtypes(cls);
           if (subs == null) {
-            _sdk('dart:async', 'Future', 'then');
+            _sdk('dart:async', 'Future', member);
             return;
           }
           if (subs.isEmpty) return;
@@ -4534,10 +4558,10 @@ class _ExternalUses extends RecursiveVisitor {
       }
     }
     if (receivers.isEmpty) {
-      _sdk('dart:async', 'Future', 'then');
+      _sdk('dart:async', 'Future', member);
     } else {
       for (final r in receivers) {
-        _sdk('dart:async', 'Future', 'then', receiver: r);
+        _sdk('dart:async', 'Future', member, receiver: r);
       }
     }
   }
@@ -4625,12 +4649,105 @@ class _ExternalUses extends RecursiveVisitor {
   /// call that passes the callback (`final w = f.whenComplete; w(() => t)`),
   /// so it reports the unnarrowed entry: fail closed.
   void _thenOfTearOff(Member? target) {
-    if (target != null && _chainsCallback(target)) {
+    if (target == null) return;
+    if (_chainsCallback(target)) {
       _sdk('dart:async', 'Future', 'then');
+    }
+    // Version 28: `final p = sub.pause; p(ticker)`, `StreamController.new`
+    // and `final pipe = s.pipe` cannot be followed to their arguments.
+    switch (_handedChain(target)) {
+      case _Handed.resumeSignal || _Handed.onCancel:
+        _sdk('dart:async', 'Future', 'whenComplete');
+      case _Handed.pipe:
+        _sdk('dart:async', 'Future', 'then');
+      case null:
+        break;
     }
   }
 
-  void _thenOfCallbackArgs(List<Expression> args) {
+  /// The `dart:async` APIs that call a member of a `Future` the patch hands
+  /// them and that versions 24 and 26 do not report (analysis version 28),
+  /// checked against `stream_impl.dart`, `stream_controller.dart` and
+  /// `stream.dart` of the 3.50 engine:
+  ///
+  /// - `StreamSubscription.pause(resumeSignal)` calls
+  ///   `resumeSignal.whenComplete(resume)` (`_BufferingStreamSubscription`,
+  ///   `_DoneStreamSubscription`), also on a subtype's override.
+  /// - The `onCancel` of `StreamController(...)`, or one assigned to a
+  ///   controller's `onCancel` ([set]): `_StreamController._recordCancel`
+  ///   calls `whenComplete` on the `Future` it returns. A broadcast
+  ///   controller ignores what its `onCancel` returns, so
+  ///   `StreamController.broadcast` is not one; its setter is the same
+  ///   interface member as the plain controller's, so an assignment is
+  ///   reported whatever the controller.
+  /// - `Stream.pipe(consumer)` calls `then` on what `consumer.addStream`
+  ///   returns, which the call does not show: reported with no receiver.
+  ///
+  /// Null for any other member.
+  _Handed? _handedChain(Member target, {bool set = false}) {
+    final cls = target.enclosingClass;
+    if (cls == null) return null;
+    final name = target.name.text;
+    final isCtor =
+        target is Constructor ||
+        (target is Procedure && target.kind == ProcedureKind.Factory);
+    if (isCtor) {
+      return name.isEmpty &&
+              cls.name == 'StreamController' &&
+              cls.enclosingLibrary.importUri.toString() == 'dart:async'
+          ? _Handed.onCancel
+          : null;
+    }
+    if (set) {
+      return name == 'onCancel' && _isAsyncSubtype(cls, 'StreamController')
+          ? _Handed.onCancel
+          : null;
+    }
+    if (target is! Procedure || target.kind != ProcedureKind.Method) {
+      return null;
+    }
+    if (name == 'pause' && _isAsyncSubtype(cls, 'StreamSubscription')) {
+      return _Handed.resumeSignal;
+    }
+    if (name == 'pipe' && _isAsyncSubtype(cls, 'Stream')) return _Handed.pipe;
+    return null;
+  }
+
+  /// Whether [cls] is the `dart:async` class [name] or a subtype of it. With
+  /// no type environment only the class itself is known.
+  bool _isAsyncSubtype(Class cls, String name) {
+    if (cls.name == name &&
+        cls.enclosingLibrary.importUri.toString() == 'dart:async') {
+      return true;
+    }
+    final env = staticTypes?.typeEnvironment;
+    final base = env?.coreTypes.index.tryGetClass('dart:async', name);
+    return env != null &&
+        base != null &&
+        env.hierarchy.isSubInterfaceOf(cls, base);
+  }
+
+  /// Reports what [_handedChain] says [target] calls on the futures in
+  /// [arguments] (analysis version 28).
+  void _handedFutures(Member target, Arguments arguments) {
+    switch (_handedChain(target)) {
+      case _Handed.resumeSignal:
+        if (arguments.positional.isNotEmpty) {
+          _thenOf(arguments.positional.first, member: 'whenComplete');
+        }
+      case _Handed.onCancel:
+        _thenOfCallbackArgs([
+          for (final n in arguments.named)
+            if (n.name == 'onCancel') n.value,
+        ], member: 'whenComplete');
+      case _Handed.pipe:
+        _sdk('dart:async', 'Future', 'then');
+      case null:
+        break;
+    }
+  }
+
+  void _thenOfCallbackArgs(List<Expression> args, {String member = 'then'}) {
     final context = staticTypes;
     for (final arg in args) {
       if (arg is FunctionExpression &&
@@ -4640,7 +4757,7 @@ class _ExternalUses extends RecursiveVisitor {
           '_Future',
         );
         if (futureImpl != null) {
-          _sdk('dart:async', 'Future', 'then', receiver: futureImpl);
+          _sdk('dart:async', 'Future', member, receiver: futureImpl);
           continue;
         }
       }
@@ -4653,7 +4770,7 @@ class _ExternalUses extends RecursiveVisitor {
         }
       }
       if (type is FunctionType) {
-        _thenOfType(type.returnType);
+        _thenOfType(type.returnType, member: member);
         continue;
       }
       // Only a function can be a callback: `Future.timeout`'s `Duration` or
@@ -4669,7 +4786,7 @@ class _ExternalUses extends RecursiveVisitor {
               type.classNode.name == 'Function' &&
               type.classNode.enclosingLibrary.importUri.toString() ==
                   'dart:core');
-      if (unknown) _thenOfType(null);
+      if (unknown) _thenOfType(null, member: member);
     }
   }
 
@@ -4682,6 +4799,7 @@ class _ExternalUses extends RecursiveVisitor {
   /// whose element type is not read, so they report the unnarrowed entry.
   void _thenChains(Member target, Arguments arguments, Expression? receiver) {
     _thenOfCallbacks(target, arguments);
+    _handedFutures(target, arguments);
     final name = target.name.text;
     // `[a, b].wait` and `(a, b).wait` are `dart:async` extension getters,
     // which have no enclosing class.
@@ -5220,4 +5338,17 @@ class _ReceiverFinder extends RecursiveVisitor {
       init.accept(this);
     }
   }
+}
+
+/// What a `dart:async` API calls on a `Future` the patch hands it (analysis
+/// version 28); see `_handedChain`.
+enum _Handed {
+  /// `StreamSubscription.pause(resumeSignal)`: `resumeSignal.whenComplete`.
+  resumeSignal,
+
+  /// A `StreamController`'s `onCancel`: `whenComplete` on what it returns.
+  onCancel,
+
+  /// `Stream.pipe(consumer)`: `then` on what `consumer.addStream` returns.
+  pipe,
 }
