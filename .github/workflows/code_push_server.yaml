@@ -94,10 +94,11 @@ jobs:
           git ls-files -z '*.sh' | xargs -0 -r shellcheck -x --source-path=SCRIPTDIR --severity=warning
 
       # ci-build is one 32-core host shared by four runners, and `dart test`
-      # defaults to one file per core, so four jobs run up to 128 files at once.
-      # Under that load (load average 28-34, 2026-12-02) api_test.dart requests
-      # passed the 30 s per-test default and failed PRs that had not touched
-      # them. Cap the files per job and double the per-test timeout.
+      # runs half the cores' worth of files at once by default (16 there), so
+      # four such jobs can have 64 files in flight. Under that load (load
+      # average 28-34, 2026-12-02) api_test.dart tests passed the 30 s per-test
+      # default and failed PRs that had not touched them. Cap the files per job
+      # and double the per-test timeout.
       - name: Unit + backend tests
         run: dart test -x integration -j 4 --timeout 2x
 
