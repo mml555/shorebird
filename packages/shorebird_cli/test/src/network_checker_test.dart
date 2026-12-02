@@ -57,8 +57,9 @@ void main() {
 
       when(() => logger.progress(any())).thenReturn(progress);
       when(() => shorebirdEnv.hostedUri).thenReturn(null);
-      when(() => shorebirdEnv.authServiceUri)
-          .thenReturn(Uri.parse(defaultAuthServiceUrl));
+      when(
+        () => shorebirdEnv.authServiceUri,
+      ).thenReturn(Uri.parse(defaultAuthServiceUrl));
       when(() => shorebirdEnv.downloadUrl).thenReturn(defaultDownloadUrl);
 
       networkChecker = NetworkChecker();
@@ -85,10 +86,12 @@ void main() {
       test('probes the configured hosts in place of the defaults', () {
         when(() => shorebirdEnv.hostedUri).thenReturn(Uri.parse(devHostedUrl));
         when(() => shorebirdEnv.hostedEnvironment).thenReturn(devEnvironment);
-        when(() => shorebirdEnv.authServiceUri)
-            .thenReturn(Uri.parse('https://auth.example.com'));
-        when(() => shorebirdEnv.downloadUrl)
-            .thenReturn('https://mirror.example.com/shorebird');
+        when(
+          () => shorebirdEnv.authServiceUri,
+        ).thenReturn(Uri.parse('https://auth.example.com'));
+        when(
+          () => shorebirdEnv.downloadUrl,
+        ).thenReturn('https://mirror.example.com/shorebird');
 
         expect(
           runWithOverrides(() => networkChecker.urlsToCheck),
@@ -105,28 +108,67 @@ void main() {
         );
       });
 
+      test(
+        'probes the default hosts when SHOREBIRD_HOSTED_URL names '
+        "Shorebird's production server",
+        () {
+          when(
+            () => shorebirdEnv.hostedUri,
+          ).thenReturn(Uri.parse(productionEnvironment.hostedUrl));
+          when(
+            () => shorebirdEnv.hostedEnvironment,
+          ).thenReturn(productionEnvironment);
+
+          expect(
+            runWithOverrides(() => networkChecker.urlsToCheck),
+            equals(defaultUrls),
+          );
+        },
+      );
+
       group('when the server is self-hosted', () {
         setUp(() {
-          when(() => shorebirdEnv.hostedUri)
-              .thenReturn(Uri.parse('https://cps.example.com/'));
           when(() => shorebirdEnv.hostedEnvironment).thenReturn(null);
-          when(() => shorebirdEnv.authServiceUri)
-              .thenReturn(Uri.parse('https://cps.example.com/'));
-          when(() => shorebirdEnv.downloadUrl)
-              .thenReturn('https://mirror.example.com/shorebird');
+          when(
+            () => shorebirdEnv.downloadUrl,
+          ).thenReturn('https://mirror.example.com/shorebird');
         });
 
-        test("probes the server's console and no Shorebird host", () {
+        test("probes the server's console, not Shorebird's console or "
+            'CDN', () {
+          // A base_url written with a trailing slash, and the auth service
+          // derived from it without one: one probe, not two.
+          when(
+            () => shorebirdEnv.hostedUri,
+          ).thenReturn(Uri.parse('https://cps.example.com/'));
+          when(
+            () => shorebirdEnv.authServiceUri,
+          ).thenReturn(Uri.parse('https://cps.example.com'));
+
           expect(
             runWithOverrides(() => networkChecker.urlsToCheck),
             equals(
               [
-                'https://cps.example.com/',
+                'https://cps.example.com',
                 'https://cps.example.com/console',
                 'https://mirror.example.com/shorebird',
                 'https://storage.googleapis.com',
               ].map(Uri.parse),
             ),
+          );
+        });
+
+        test('keeps a path prefix and drops a query from the console', () {
+          when(
+            () => shorebirdEnv.hostedUri,
+          ).thenReturn(Uri.parse('https://example.com/cps/?tenant=a#top'));
+          when(
+            () => shorebirdEnv.authServiceUri,
+          ).thenReturn(Uri.parse('https://example.com/cps'));
+
+          expect(
+            runWithOverrides(() => networkChecker.urlsToCheck),
+            contains(Uri.parse('https://example.com/cps/console')),
           );
         });
       });
@@ -135,15 +177,17 @@ void main() {
     group('checkReachability', () {
       group('when endpoints are reachable', () {
         setUp(() {
-          when(() => httpClient.get(any()))
-              .thenAnswer((_) async => http.Response('', HttpStatus.ok));
+          when(
+            () => httpClient.get(any()),
+          ).thenAnswer((_) async => http.Response('', HttpStatus.ok));
         });
 
         test('logs reachability for each checked url', () async {
           await runWithOverrides(networkChecker.checkReachability);
 
-          verify(() => progress.complete(any(that: contains('OK'))))
-              .called(defaultUrls.length);
+          verify(
+            () => progress.complete(any(that: contains('OK'))),
+          ).called(defaultUrls.length);
         });
       });
 
@@ -155,8 +199,9 @@ void main() {
         test('logs reachability for each checked url', () async {
           await runWithOverrides(networkChecker.checkReachability);
 
-          verify(() => progress.fail(any(that: contains('unreachable'))))
-              .called(defaultUrls.length);
+          verify(
+            () => progress.fail(any(that: contains('unreachable'))),
+          ).called(defaultUrls.length);
         });
       });
     });
@@ -175,15 +220,23 @@ void main() {
 
           final results = await runWithOverrides(networkChecker.reachability);
 
-          expect(results.map((r) => r.url), equals(defaultUrls));
+          expect(
+            results.map((r) => r.url),
+            equals(defaultUrls),
+          );
           expect(
             results.map((r) => r.reachable),
-            equals([for (final url in defaultUrls) url != defaultUrls[1]]),
+            equals([
+              for (final url in defaultUrls) url != defaultUrls[1],
+            ]),
           );
           expect(results[1].error, isA<Exception>());
           expect(
             results[1].toJson(),
-            equals({'url': '${defaultUrls[1]}', 'reachable': false}),
+            equals({
+              'url': '${defaultUrls[1]}',
+              'reachable': false,
+            }),
           );
           verifyNever(() => logger.progress(any()));
         },
@@ -191,8 +244,9 @@ void main() {
 
       test('reports a malformed url as unreachable', () async {
         when(() => shorebirdEnv.downloadUrl).thenReturn('mirror.example.com');
-        when(() => httpClient.get(any()))
-            .thenThrow(ArgumentError('No host specified in URI'));
+        when(
+          () => httpClient.get(any()),
+        ).thenThrow(ArgumentError('No host specified in URI'));
 
         final results = await runWithOverrides(networkChecker.reachability);
 
@@ -206,8 +260,9 @@ void main() {
       final gcpUri = Uri.parse('http://localhost');
 
       setUp(() {
-        when(() => codePushClientWrapper.getGCPDownloadSpeedTestUrl())
-            .thenAnswer((_) async => gcpUri);
+        when(
+          () => codePushClientWrapper.getGCPDownloadSpeedTestUrl(),
+        ).thenAnswer((_) async => gcpUri);
       });
 
       group('when download fails', () {
@@ -336,8 +391,9 @@ void main() {
       final gcpUri = Uri.parse('http://localhost');
 
       setUp(() {
-        when(() => codePushClientWrapper.getGCPUploadSpeedTestUrl())
-            .thenAnswer((_) async => gcpUri);
+        when(
+          () => codePushClientWrapper.getGCPUploadSpeedTestUrl(),
+        ).thenAnswer((_) async => gcpUri);
       });
 
       group('when upload fails', () {
@@ -369,8 +425,9 @@ void main() {
         setUp(() {
           // Use a Completer that never completes so the timeout always fires,
           // regardless of how slow the CI machine is.
-          when(() => httpClient.send(any()))
-              .thenAnswer((_) => Completer<http.StreamedResponse>().future);
+          when(
+            () => httpClient.send(any()),
+          ).thenAnswer((_) => Completer<http.StreamedResponse>().future);
         });
 
         test('throws a NetworkCheckerException', () async {

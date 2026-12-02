@@ -81,7 +81,7 @@ class NetworkChecker {
   List<Uri> get urlsToCheck {
     final server = shorebirdEnv.hostedUri;
     final selfHosted = server != null && shorebirdEnv.hostedEnvironment == null;
-    return <Uri>{
+    return [
       server ?? Uri.parse(productionEnvironment.hostedUrl),
       shorebirdEnv.authServiceUri,
       if (selfHosted)
@@ -91,14 +91,26 @@ class NetworkChecker {
       Uri.parse(shorebirdEnv.downloadUrl),
       Uri.parse(ArtifactOrigin.shorebirdStorageBaseUrl()),
       if (!selfHosted) Uri.https('cdn.shorebird.cloud'),
-    }.toList();
+    ].map(_withoutTrailingSlash).toSet().toList();
   }
 
-  /// The web console a self-hosted control plane at [server] serves.
-  static Uri _selfHostedConsole(Uri server) {
-    final base = server.toString().replaceFirst(RegExp(r'/+$'), '');
-    return Uri.parse('$base/console');
-  }
+  /// [url] without trailing slashes on its path, so a `base_url` written as
+  /// `https://host/` and the auth service derived from it as `https://host`
+  /// are probed once.
+  static Uri _withoutTrailingSlash(Uri url) => url.path.endsWith('/')
+      ? url.replace(path: url.path.replaceFirst(RegExp(r'/+$'), ''))
+      : url;
+
+  /// The web console a self-hosted control plane at [server] serves:
+  /// `/console` under the server's path (a prefix a proxy strips is kept),
+  /// without the server's query or fragment.
+  static Uri _selfHostedConsole(Uri server) => Uri(
+    scheme: server.scheme,
+    userInfo: server.userInfo.isEmpty ? null : server.userInfo,
+    host: server.host,
+    port: server.hasPort ? server.port : null,
+    path: '${_withoutTrailingSlash(server).path}/console',
+  );
 
   /// Checks whether [url] responds to an HTTP GET request.
   Future<ReachabilityResult> checkUrl(Uri url) async {
