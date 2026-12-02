@@ -69,14 +69,36 @@ class NetworkChecker {
   /// The artifact-storage entry is RESOLVED rather than hard-coded, so on a
   /// self-hosted deployment `doctor` probes the origin the build will actually
   /// use (`SHOREBIRD_STORAGE_BASE_URL` / `SHOREBIRD_ARTIFACT_ORIGIN`).
-  List<Uri> get urlsToCheck => <Uri>{
-    shorebirdEnv.hostedUri ?? Uri.parse(productionEnvironment.hostedUrl),
-    shorebirdEnv.authServiceUri,
-    ShorebirdWebConsole.baseUri,
-    Uri.parse(shorebirdEnv.downloadUrl),
-    Uri.parse(ArtifactOrigin.shorebirdStorageBaseUrl()),
-    Uri.https('cdn.shorebird.cloud'),
-  }.toList();
+  ///
+  /// On a server Shorebird does not host (`SHOREBIRD_HOSTED_URL` or
+  /// `base_url` naming a self-hosted control plane), the console is the one
+  /// that server serves at `/console`, and `cdn.shorebird.cloud` is not
+  /// probed: apps download patches from the server itself (signed `/download`
+  /// URLs under its public base URL), which is already the first entry.
+  /// Probing Shorebird's console and CDN there would contact hosts the
+  /// deployment never uses, and the console redirects to
+  /// `auth.shorebird.dev` as well.
+  List<Uri> get urlsToCheck {
+    final server = shorebirdEnv.hostedUri;
+    final selfHosted = server != null && shorebirdEnv.hostedEnvironment == null;
+    return <Uri>{
+      server ?? Uri.parse(productionEnvironment.hostedUrl),
+      shorebirdEnv.authServiceUri,
+      if (selfHosted)
+        _selfHostedConsole(server)
+      else
+        ShorebirdWebConsole.baseUri,
+      Uri.parse(shorebirdEnv.downloadUrl),
+      Uri.parse(ArtifactOrigin.shorebirdStorageBaseUrl()),
+      if (!selfHosted) Uri.https('cdn.shorebird.cloud'),
+    }.toList();
+  }
+
+  /// The web console a self-hosted control plane at [server] serves.
+  static Uri _selfHostedConsole(Uri server) {
+    final base = server.toString().replaceFirst(RegExp(r'/+$'), '');
+    return Uri.parse('$base/console');
+  }
 
   /// Checks whether [url] responds to an HTTP GET request.
   Future<ReachabilityResult> checkUrl(Uri url) async {
