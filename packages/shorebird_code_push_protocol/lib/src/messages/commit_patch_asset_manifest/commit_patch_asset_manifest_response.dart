@@ -1,6 +1,5 @@
 import 'package:meta/meta.dart';
 import 'package:shorebird_code_push_protocol/model_helpers.dart';
-import 'package:shorebird_code_push_protocol/src/models/release_platform.dart';
 
 /// {@template commit_patch_asset_manifest_response}
 /// Committed patch asset manifest metadata.
@@ -24,7 +23,7 @@ class CommitPatchAssetManifestResponse {
         hash: json['hash'] as String,
         hashSignature: json['hash_signature'] as String?,
         assetBytes: json['asset_bytes'] as int,
-        platform: ReleasePlatform.maybeFromJson(json['platform'] as String?),
+        platform: json['platform'] as String?,
       ),
     );
   }
@@ -50,8 +49,12 @@ class CommitPatchAssetManifestResponse {
   /// Total unique asset blob bytes committed for this patch.
   final int assetBytes;
 
-  /// A platform to which a Shorebird release can be deployed.
-  final ReleasePlatform? platform;
+  /// Self-hosted extension. The platform the manifest was committed
+  /// for, as the server spells it. A plain string on purpose: the
+  /// client only echoes it, so a platform this client does not know
+  /// must not fail a commit that succeeded. Absent from the Shorebird
+  /// service.
+  final String? platform;
 
   /// Converts a [CommitPatchAssetManifestResponse] to a `Map<String, dynamic>`.
   Map<String, dynamic> toJson() {
@@ -59,7 +62,7 @@ class CommitPatchAssetManifestResponse {
       'hash': hash,
       'hash_signature': ?hashSignature,
       'asset_bytes': assetBytes,
-      'platform': ?platform?.toJson(),
+      'platform': ?platform,
     };
   }
 

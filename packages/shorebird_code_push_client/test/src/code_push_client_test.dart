@@ -1887,7 +1887,7 @@ void main() {
           const expectedResponse = CommitPatchAssetManifestResponse(
             hash: blobHash,
             assetBytes: 128,
-            platform: ReleasePlatform.ios,
+            platform: 'ios',
           );
           when(() => httpClient.send(any())).thenAnswer(
             (_) async => http.StreamedResponse(
@@ -1904,7 +1904,7 @@ void main() {
           );
 
           expect(result, equals(expectedResponse));
-          expect(result.platform, equals(ReleasePlatform.ios));
+          expect(result.platform, equals('ios'));
           final request =
               verify(() => httpClient.send(captureAny())).captured.single
                   as http.Request;

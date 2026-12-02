@@ -123,10 +123,11 @@ class Release {
   /// release.
   final bool supportsAssets;
 
-  /// Self-hosted extension. The most changed asset bytes one patch of
-  /// this release may carry, as configured on the server. Absent when
-  /// the server does not state a limit; clients then fall back to their
-  /// own default.
+  /// Self-hosted extension. The most unique asset blob bytes one
+  /// platform manifest of a patch of this release may carry, as
+  /// configured on the server (a patch with several platforms may carry
+  /// that much per platform). Absent when the server does not state a
+  /// limit; clients then fall back to their own default.
   final int? assetMaxBytes;
 
   /// Converts a [Release] to a `Map<String, dynamic>`.

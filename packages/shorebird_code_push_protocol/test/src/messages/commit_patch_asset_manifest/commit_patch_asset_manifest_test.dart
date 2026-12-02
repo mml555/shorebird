@@ -62,7 +62,7 @@ void main() {
       const withPlatform = CommitPatchAssetManifestResponse(
         hash: 'h',
         assetBytes: 3,
-        platform: ReleasePlatform.macos,
+        platform: 'macos',
       );
       expect(
         CommitPatchAssetManifestResponse.fromJson(withPlatform.toJson()),
@@ -73,6 +73,16 @@ void main() {
         assetBytes: 3,
       );
       expect(without.toJson().containsKey('platform'), isFalse);
+    });
+
+    test('an unknown platform parses instead of throwing', () {
+      final json = <String, dynamic>{
+        'hash': 'h',
+        'asset_bytes': 3,
+        'platform': 'web',
+      };
+      final parsed = CommitPatchAssetManifestResponse.fromJson(json);
+      expect(parsed.platform, equals('web'));
     });
   });
 }

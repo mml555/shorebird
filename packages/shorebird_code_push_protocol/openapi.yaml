@@ -5642,10 +5642,11 @@ components:
           type: integer
           format: int64
           description: |
-            Self-hosted extension. The most changed asset bytes one patch of
-            this release may carry, as configured on the server. Absent when
-            the server does not state a limit; clients then fall back to their
-            own default.
+            Self-hosted extension. The most unique asset blob bytes one
+            platform manifest of a patch of this release may carry, as
+            configured on the server (a patch with several platforms may carry
+            that much per platform). Absent when the server does not state a
+            limit; clients then fall back to their own default.
     FlutterRevisionIssue:
       type: object
       description: |
@@ -7333,11 +7334,13 @@ components:
           format: int64
           description: Total unique asset blob bytes committed for this patch.
         platform:
-          allOf:
-            - $ref: '#/components/schemas/ReleasePlatform'
+          type: string
           description: |
             Self-hosted extension. The platform the manifest was committed
-            for. Absent from the Shorebird service.
+            for, as the server spells it. A plain string on purpose: the
+            client only echoes it, so a platform this client does not know
+            must not fail a commit that succeeded. Absent from the Shorebird
+            service.
     UpdatePatchRequest:
       type: object
       description: |
