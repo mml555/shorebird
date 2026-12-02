@@ -435,7 +435,8 @@ jobs:
   # patch with the real CLI against dev, then run the app and check which code
   # it runs. One leg per platform, on the Flutter the CLI pins; pass a version to
   # the script to run another (scripts/patch_signing_e2e.dart). Runs on every
-  # dispatch, and unlike the patch job also on a cli_ref one, testing that ref.
+  # dispatch but a cli_version one, and unlike the patch job also on a cli_ref
+  # one, testing that ref.
   linux_signing:
     name: linux signing
     needs: check_cli_ref
@@ -656,8 +657,8 @@ jobs:
 
   # Rollback end to end on Linux: publish two patches, roll them back and
   # forward with the real CLI against dev, and check which code the app runs
-  # after each (scripts/patch_rollback_e2e.dart). Runs on every dispatch, with
-  # or without cli_ref, like linux_signing.
+  # after each (scripts/patch_rollback_e2e.dart). Runs on every dispatch but
+  # a cli_version one, with or without cli_ref, like linux_signing.
   linux_rollback:
     name: linux rollback
     needs: check_cli_ref
