@@ -84,9 +84,8 @@ void main() {
       });
 
       test('probes the configured hosts in place of the defaults', () {
-        when(
-          () => shorebirdEnv.hostedUri,
-        ).thenReturn(Uri.parse('https://api.example.com'));
+        when(() => shorebirdEnv.hostedUri).thenReturn(Uri.parse(devHostedUrl));
+        when(() => shorebirdEnv.hostedEnvironment).thenReturn(devEnvironment);
         when(
           () => shorebirdEnv.authServiceUri,
         ).thenReturn(Uri.parse('https://auth.example.com'));
@@ -98,15 +97,80 @@ void main() {
           runWithOverrides(() => networkChecker.urlsToCheck),
           equals(
             [
-              'https://api.example.com',
+              devHostedUrl,
               'https://auth.example.com',
-              'https://console.shorebird.dev',
+              devConsoleUrl,
               'https://mirror.example.com/shorebird',
               'https://storage.googleapis.com',
               'https://cdn.shorebird.cloud',
             ].map(Uri.parse),
           ),
         );
+      });
+
+      test(
+        'probes the default hosts when SHOREBIRD_HOSTED_URL names '
+        "Shorebird's production server",
+        () {
+          when(
+            () => shorebirdEnv.hostedUri,
+          ).thenReturn(Uri.parse(productionEnvironment.hostedUrl));
+          when(
+            () => shorebirdEnv.hostedEnvironment,
+          ).thenReturn(productionEnvironment);
+
+          expect(
+            runWithOverrides(() => networkChecker.urlsToCheck),
+            equals(defaultUrls),
+          );
+        },
+      );
+
+      group('when the server is self-hosted', () {
+        setUp(() {
+          when(() => shorebirdEnv.hostedEnvironment).thenReturn(null);
+          when(
+            () => shorebirdEnv.downloadUrl,
+          ).thenReturn('https://mirror.example.com/shorebird');
+        });
+
+        test("probes the server's console, not Shorebird's console or "
+            'CDN', () {
+          // A base_url written with a trailing slash, and the auth service
+          // derived from it without one: one probe, not two.
+          when(
+            () => shorebirdEnv.hostedUri,
+          ).thenReturn(Uri.parse('https://cps.example.com/'));
+          when(
+            () => shorebirdEnv.authServiceUri,
+          ).thenReturn(Uri.parse('https://cps.example.com'));
+
+          expect(
+            runWithOverrides(() => networkChecker.urlsToCheck),
+            equals(
+              [
+                'https://cps.example.com',
+                'https://cps.example.com/console',
+                'https://mirror.example.com/shorebird',
+                'https://storage.googleapis.com',
+              ].map(Uri.parse),
+            ),
+          );
+        });
+
+        test('keeps a path prefix and drops a query from the console', () {
+          when(
+            () => shorebirdEnv.hostedUri,
+          ).thenReturn(Uri.parse('https://example.com/cps/?tenant=a#top'));
+          when(
+            () => shorebirdEnv.authServiceUri,
+          ).thenReturn(Uri.parse('https://example.com/cps'));
+
+          expect(
+            runWithOverrides(() => networkChecker.urlsToCheck),
+            contains(Uri.parse('https://example.com/cps/console')),
+          );
+        });
       });
     });
 
