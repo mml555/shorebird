@@ -1,4 +1,5 @@
 #!/bin/bash
+# cspell:words Ddart
 # e5 from flutter_3501_plan.md: does snapshot ref ordering shrink Android patches?
 # App: Flutter's dev/integration_tests/new_gallery (about 1.2 MB of Dart), copied to ./gallery with packages resolved.
 # gen_snapshot: the Mac-built android_release_arm64 one in ~/shorebird-engine/flutter-350 (engine 7db2878e, Dart f4d110d2).
