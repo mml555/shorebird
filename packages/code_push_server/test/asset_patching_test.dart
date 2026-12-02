@@ -9,6 +9,7 @@ import 'package:code_push_server/src/artifact_store.dart';
 import 'package:code_push_server/src/asset_patching.dart';
 import 'package:code_push_server/src/config.dart';
 import 'package:code_push_server/src/domain.dart';
+import 'package:code_push_server/src/observability.dart';
 import 'package:code_push_server/src/patch_signing.dart';
 import 'package:code_push_server/src/repository.dart';
 import 'package:code_push_server/src/s3_client.dart';
@@ -32,6 +33,14 @@ class _PresigningStore extends FilesystemArtifactStore {
 }
 
 String _sha(List<int> bytes) => sha256.convert(bytes).toString();
+
+class _BoomRepo extends Repository {
+  _BoomRepo(super.db);
+
+  @override
+  Future<bool> channelServesPatchPlatform(int c, int p, String platform) =>
+      throw StateError('injected failure');
+}
 
 typedef _Seed = ({String appId, int releaseId, int stable, int beta});
 
@@ -77,6 +86,7 @@ void main() {
     List<int>? bytes,
     Map<String, String> headers = const {},
     bool auth = true,
+    String key = _key,
     Api? via,
   }) => Future.sync(
     () => (via ?? api).handler(
@@ -84,7 +94,7 @@ void main() {
         method,
         Uri.parse('http://localhost:8080$path'),
         headers: {
-          if (auth) HttpHeaders.authorizationHeader: 'Bearer $_key',
+          if (auth) HttpHeaders.authorizationHeader: 'Bearer $key',
           ...headers,
         },
         body: bytes ?? (json == null ? null : jsonEncode(json)),
@@ -112,6 +122,8 @@ void main() {
       version: '1.0.0',
       flutterRevision: revision ?? _rev,
     );
+    await repo.setReleasePlatformStatus(release.id, 'android', 'active');
+    await repo.setReleasePlatformStatus(release.id, 'ios', 'active');
     final stable = await repo.createChannel(appId, 'stable');
     final beta = await repo.createChannel(appId, 'beta');
     return (
@@ -1024,7 +1036,10 @@ void main() {
       await repo.db.query('UPDATE patch_asset_plans SET declared_at = @t', {
         't': DateTime.utc(2000),
       });
-      await repo.purgeStaleAssetBlobs(Duration.zero);
+      await repo.purgeStaleAssetBlobs(
+        Duration.zero,
+        deleteObject: store.delete,
+      );
       expect(
         await codeOf(await promote(s.appId, patch, s.stable)),
         'patch_asset_commit_pending',
@@ -1333,22 +1348,270 @@ void main() {
       }
     });
 
+    Future<int> purge(Duration ttl) =>
+        repo.purgeStaleAssetBlobs(ttl, deleteObject: store.delete);
+
+    Future<void> backdate(int patch, {bool touched = false}) => repo.db.query(
+      'UPDATE patch_asset_blobs SET created_at = @t'
+      '${touched ? ', updated_at = @t' : ''} WHERE patch_id = @p',
+      {
+        't': DateTime.now().toUtc().subtract(const Duration(hours: 5)),
+        'p': patch,
+      },
+    );
+
     test(
-      'the janitor removes unreferenced blobs and keeps referenced ones',
+      'removes unreferenced blobs, keeps referenced and young ones',
       () async {
         final s = await seed();
         final patch = await makePatch(s);
         final stray = utf8.encode('stray');
         await uploadBlobs(s.appId, patch, [logo, stray]);
         await commit(s.appId, patch, entries({'a': logo}));
+        expect(await purge(const Duration(hours: 1)), 0);
+        await backdate(patch);
+        expect(await purge(const Duration(hours: 1)), 1);
+        final strayKey = assetBlobKey(s.appId, patch, _sha(stray));
+        expect(await store.exists(strayKey), isFalse);
         expect(
-          await repo.purgeStaleAssetBlobs(const Duration(hours: 1)),
-          isEmpty,
+          await store.exists(assetBlobKey(s.appId, patch, _sha(logo))),
+          isTrue,
         );
-        final keys = await repo.purgeStaleAssetBlobs(Duration.zero);
-        expect(keys, [assetBlobKey(s.appId, patch, _sha(stray))]);
         final left = await repo.db.query('SELECT hash FROM patch_asset_blobs');
         expect(left.single['hash'], _sha(logo));
+      },
+    );
+
+    test(
+      'a re-declare restarts the clock, so the janitor keeps the blob',
+      () async {
+        final s = await seed();
+        final patch = await makePatch(s);
+        await uploadBlobs(s.appId, patch, [logo]);
+        await backdate(patch);
+        expect((await declare(s.appId, patch, [logo])).statusCode, 200);
+        expect(await purge(const Duration(hours: 1)), 0);
+        expect(
+          await store.exists(assetBlobKey(s.appId, patch, _sha(logo))),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'a blob purged and declared again verifies with its object present',
+      () async {
+        final s = await seed();
+        final patch = await makePatch(s);
+        await uploadBlobs(s.appId, patch, [logo]);
+        await backdate(patch);
+        expect(await purge(const Duration(hours: 1)), 1);
+        // The retrying client: the same blob, after the janitor ran.
+        await uploadBlobs(s.appId, patch, [logo]);
+        final c = await commit(s.appId, patch, entries({'a': logo}));
+        expect(c.statusCode, 200, reason: await c.readAsString());
+        expect(
+          await store.exists(assetBlobKey(s.appId, patch, _sha(logo))),
+          isTrue,
+        );
+      },
+    );
+
+    test('a commit mid-flight is not purged until it looks crashed', () async {
+      final s = await seed();
+      final patch = await makePatch(s);
+      final res = await declare(s.appId, patch, [logo]);
+      final token =
+          (((await jsonOf(res))['uploads'] as List).single as Map)['url']
+              .toString()
+              .split('/')
+              .last;
+      final blob = (await repo.assetBlobByToken(token))!;
+      expect(await repo.claimAssetBlob(blob.id), isTrue);
+      await backdate(patch);
+      expect(await purge(const Duration(hours: 1)), 0);
+      // Declared again inside the window: stays uploading.
+      await declare(s.appId, patch, [logo]);
+      expect((await repo.assetBlobByToken(token))!.status, 'uploading');
+      // Untouched past the window: reclaimed, then removable.
+      await backdate(patch, touched: true);
+      await declare(s.appId, patch, [logo]);
+      expect((await repo.assetBlobByToken(token))!.status, 'pending');
+      await backdate(patch, touched: true);
+      expect(await purge(const Duration(hours: 1)), 1);
+    });
+
+    test('a commit refuses a blob whose object is gone', () async {
+      final s = await seed();
+      final patch = await makePatch(s);
+      await uploadBlobs(s.appId, patch, [logo]);
+      await store.delete(assetBlobKey(s.appId, patch, _sha(logo)));
+      final c = await commit(s.appId, patch, entries({'a': logo}));
+      expect(c.statusCode, 409);
+      expect(await codeOf(c), 'patch_asset_blob_missing');
+    });
+  });
+
+  group('more checks', () {
+    test('an unsigned release stores no supplied signature', () async {
+      final s = await seed();
+      final patch = await makePatch(s);
+      await uploadBlobs(s.appId, patch, [logo]);
+      final res = await commit(
+        s.appId,
+        patch,
+        entries({'a': logo}),
+        signature: 'c2ln',
+      );
+      expect((await jsonOf(res))['hash_signature'], isNull);
+      expect(
+        (await repo.assetManifest(patch, 'android'))!.hashSignature,
+        isNull,
+      );
+    });
+
+    test('an oversized signature is refused', () async {
+      final s = await seed();
+      final patch = await makePatch(s);
+      await uploadBlobs(s.appId, patch, [logo]);
+      final res = await commit(
+        s.appId,
+        patch,
+        entries({'a': logo}),
+        signature: 'A' * (assetMaxSignatureLength + 1),
+      );
+      expect(res.statusCode, 400);
+    });
+
+    test('the blob count is capped across calls', () async {
+      await reboot(
+        override: sqliteConfig(
+          Directory.systemTemp.createTempSync('cps_assets_cnt').path,
+          assetRevisions: {_rev},
+          assetMaxEntries: 2,
+        ),
+      );
+      final s = await seed();
+      final patch = await makePatch(s);
+      expect(
+        (await declare(s.appId, patch, [
+          utf8.encode('a'),
+          utf8.encode('b'),
+        ])).statusCode,
+        200,
+      );
+      final over = await declare(s.appId, patch, [utf8.encode('c')]);
+      expect(over.statusCode, 413);
+      expect(await codeOf(over), 'patch_asset_limit_exceeded');
+    });
+
+    test('asset_platforms must be platforms the release has', () async {
+      final s = await seed();
+      await repo.db.query(
+        'DELETE FROM release_platform_status WHERE release_id = @r AND platform = @p',
+        {'r': s.releaseId, 'p': 'ios'},
+      );
+      final res = await send(
+        'POST',
+        '/api/v1/apps/${s.appId}/patches',
+        json: {
+          'release_id': s.releaseId,
+          'asset_platforms': ['ios'],
+        },
+      );
+      expect(res.statusCode, 400);
+    });
+
+    test(
+      'promote and commit race: no live platform without its manifest',
+      () async {
+        final s = await seed();
+        final patch = await makePatch(s, assetPlatforms: ['android']);
+        await uploadBlobs(s.appId, patch, [logo]);
+        final results = await Future.wait([
+          promote(s.appId, patch, s.stable),
+          commit(s.appId, patch, entries({'a': logo})),
+        ]);
+        final promoted = results[0].statusCode == 204;
+        final committed = results[1].statusCode == 200;
+        expect(promoted && !committed, isFalse);
+        expect(await repo.assetManifest(patch, 'android') != null, committed);
+      },
+    );
+
+    test('a 0-byte blob downloads as an empty 200', () async {
+      final s = await seed();
+      final patch = await makePatch(s, assetPlatforms: ['android']);
+      await uploadBlobs(s.appId, patch, [const <int>[]]);
+      await commit(s.appId, patch, entries({'.keep': const <int>[]}));
+      await promote(s.appId, patch, s.stable);
+      final m =
+          ((await check(s.appId))['patch'] as Map)['asset_manifest'] as Map;
+      final url =
+          '${Uri.parse(m['blob_base_url'] as String).path}/$emptyBlobHash';
+      final res = await send('GET', url, auth: false);
+      expect(res.statusCode, 200);
+      expect(await bodyOf(res), isEmpty);
+    });
+
+    test(
+      'a user without access cannot PUT a blob; another app cannot declare',
+      () async {
+        final s = await seed();
+        final patch = await makePatch(s);
+        final res = await declare(s.appId, patch, [logo]);
+        final u = ((await jsonOf(res))['uploads'] as List).single as Map;
+        final other = await repo.upsertUser('mallory@evil.test', 'M');
+        final otherKey = await repo.createApiKey(other.id);
+        final r = await send(
+          'PUT',
+          Uri.parse(u['url'] as String).path,
+          bytes: logo,
+          key: otherKey,
+          headers: {
+            HttpHeaders.contentRangeHeader:
+                'bytes 0-${logo.length - 1}/${logo.length}',
+          },
+        );
+        expect(r.statusCode, 403);
+
+        final s2 = await seed();
+        final cross = await declare(s2.appId, patch, [logo]);
+        expect(cross.statusCode, 404);
+        expect(await codeOf(cross), 'patch_asset_uploads_patch_not_found');
+      },
+    );
+
+    test(
+      'a 500 on the download route logs the path without its signature',
+      () async {
+        final s = await seed();
+        final patch = await makePatch(s, assetPlatforms: ['android']);
+        await uploadBlobs(s.appId, patch, [logo]);
+        await commit(s.appId, patch, entries({'a': logo}));
+        await promote(s.appId, patch, s.stable);
+        final m =
+            ((await check(s.appId))['patch'] as Map)['asset_manifest'] as Map;
+        final url =
+            '${Uri.parse(m['blob_base_url'] as String).path}/${_sha(logo)}';
+        final sig = url.split('/')[8];
+        final lines = <String>[];
+        final saved = logSink;
+        logSink = lines.add;
+        addTearDown(() => logSink = saved);
+        final boom = Api(_BoomRepo(repo.db), store, config);
+        final res = await send('GET', url, auth: false, via: boom);
+        expect(res.statusCode, 500);
+        final log = lines.join('\n');
+        expect(log, contains('unhandled request error'));
+        expect(log, contains('{sig}'));
+        expect(log, isNot(contains(sig)));
+        final nf = await send(
+          'GET',
+          '/api/v1/patch-assets/1/android/2/3/$sig/x/y/z/w',
+          auth: false,
+        );
+        expect(await nf.readAsString(), isNot(contains(sig)));
       },
     );
   });
@@ -1455,6 +1718,49 @@ void main() {
           env({...on, 'PATCH_ASSET_PATCHING': 'off'}),
         ).validate().join(),
         isNot(contains('S3_PUBLIC_ENDPOINT')),
+      );
+    });
+
+    test('S3_PUBLIC_ENDPOINT shape: path, loopback by address, warnings', () {
+      final on = {'PATCH_ASSET_FLUTTER_REVISIONS': _rev};
+      String problems(String endpoint) => Config.fromEnv(
+        env({...on, 'S3_PUBLIC_ENDPOINT': endpoint}),
+      ).validate().join();
+      expect(problems('https://cdn.example.com/x'), contains('bare origin'));
+      expect(problems('http://127.0.0.1:9000'), contains('S3_PUBLIC_ENDPOINT'));
+      expect(problems('http://[::1]:9000'), contains('S3_PUBLIC_ENDPOINT'));
+      expect(problems('https://127.example.com'), isNot(contains('S3_PUBLIC')));
+      expect(
+        problems('https://[2001:db8::1]:9000'),
+        isNot(contains('S3_PUBLIC')),
+      );
+      List<String> warnings(String endpoint) => Config.fromEnv(
+        env({...on, 'S3_PUBLIC_ENDPOINT': endpoint}),
+      ).productionWarnings.where((w) => w.contains('S3_PUBLIC')).toList();
+      expect(warnings('https://objects.example.com'), isEmpty);
+      expect(warnings('http://objects.example.com'), hasLength(1));
+      expect(warnings('https://10.1.2.3'), hasLength(1));
+      expect(warnings('https://192.168.1.5'), hasLength(1));
+    });
+
+    test('PATCH_ASSET_* values are range-checked', () {
+      for (final bad in [
+        {'PATCH_ASSET_MAX_BYTES': '0'},
+        {'PATCH_ASSET_MAX_ENTRIES': '0'},
+        {'PATCH_ASSET_URL_TTL': '0'},
+        {'PATCH_ASSET_URL_TTL': '604801'},
+        {'PATCH_ASSET_PENDING_TTL': '0'},
+        {'PATCH_ASSET_DEVICE_MAX_BYTES': '-1'},
+      ]) {
+        final c = Config.fromEnv({
+          'PATCH_ASSET_FLUTTER_REVISIONS': _rev,
+          ...bad,
+        });
+        expect(c.validate().join(), contains(bad.keys.single), reason: '$bad');
+      }
+      expect(
+        () => Config.fromEnv({'PATCH_ASSET_DEVICE_MAX_BYTES': 'lots'}),
+        throwsFormatException,
       );
     });
 

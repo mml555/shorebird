@@ -7,6 +7,14 @@ import 'package:crypto/crypto.dart';
 /// The only `version` the manifest format has.
 const assetManifestVersion = 1;
 
+/// How long an `uploading` blob may go untouched before a declare treats its
+/// commit as crashed and reopens it, and the janitor as stale.
+const assetInflightWindow = Duration(minutes: 10);
+
+/// The longest `hash_signature` a commit accepts (an RSA-4096 signature in
+/// base64 is under 700 characters).
+const assetMaxSignatureLength = 4096;
+
 /// The only blob `encoding` the manifest format has.
 const assetEncodingWhole = 'whole';
 

@@ -689,7 +689,7 @@ class Api {
     } catch (e, st) {
       final rid = _rid(req);
       obs.error(
-        'unhandled request error: ${req.method} /${req.url.path} [$rid]',
+        'unhandled request error: ${req.method} /${loggedRequestPath(req.url)} [$rid]',
         e,
         st,
       );
@@ -867,7 +867,7 @@ class Api {
       return _err(
         HttpStatus.notFound,
         'not_found',
-        'No route /${req.url.path}',
+        'No route /${loggedRequestPath(req.url)}',
       );
     }
     seg = seg.sublist(2);
@@ -1116,7 +1116,7 @@ class Api {
     return _err(
       HttpStatus.notFound,
       'not_found',
-      'No route $m /${req.url.path}',
+      'No route $m /${loggedRequestPath(req.url)}',
     );
   }
 
@@ -2159,6 +2159,14 @@ class Api {
     }
     if (assetPlans.isNotEmpty) {
       _requireAssetSupport(release, 'patch_asset_uploads');
+      final onRelease = release.platformStatuses.keys.toSet();
+      final stray = assetPlans.difference(onRelease);
+      if (stray.isNotEmpty) {
+        throw badRequest(
+          'asset_platforms names platforms the release has no build for: '
+          '${stray.join(', ')}',
+        );
+      }
     }
     // `notes` is optional and the pinned CLI never sends it; accepted here so a
     // script or the console can annotate a patch at creation time instead of
@@ -2770,7 +2778,9 @@ class Api {
         }
         return supplied;
       default:
-        return supplied;
+        // A release built without signing stores no signature, whatever the
+        // client sent.
+        return null;
     }
   }
 
@@ -5250,7 +5260,7 @@ class Api {
     return _err(
       HttpStatus.notFound,
       'not_found',
-      'No admin route /${req.url.path}',
+      'No admin route /${loggedRequestPath(req.url)}',
     );
   }
 
@@ -5454,6 +5464,7 @@ class Api {
       patch,
       blobs,
       perPlatformCap: config.patchAssetMaxBytes,
+      perPlatformBlobs: config.patchAssetMaxEntries,
     );
     return _json({
       'uploads': [
@@ -5501,6 +5512,9 @@ class Api {
         ? null
         : rawSignature as String;
     final rawPlatform = body['platform'];
+    if (supplied != null && supplied.length > assetMaxSignatureLength) {
+      throw bad('hash_signature is longer than $assetMaxSignatureLength');
+    }
     if (rawPlatform != null && rawPlatform is! String) {
       throw bad('platform must be a string');
     }
@@ -5611,6 +5625,14 @@ class Api {
       manifest,
       hashSignature: hashSignature,
       putObject: store.put,
+      deleteObject: store.delete,
+      objectSize: (key) async {
+        try {
+          return await store.size(key);
+        } on Object {
+          return null;
+        }
+      },
     );
     return _json({
       'hash': row.hash,
@@ -5673,7 +5695,9 @@ class Api {
         }
         return supplied;
       default:
-        return supplied;
+        // A release built without signing stores no signature, whatever the
+        // client sent.
+        return null;
     }
   }
 
@@ -5793,12 +5817,19 @@ class Api {
       checkHash: true,
     );
     if (reason != null) {
-      await repo.settleAssetBlob(blob.id, 'failed');
-      await _deleteObjects([blob.storageKey]);
+      if (await repo.settleAssetBlob(blob.id, 'failed')) {
+        await _deleteObjects([blob.storageKey]);
+      }
       store.discardStaged(blob.token);
       throw badRequest('Blob verification failed: $reason');
     }
-    await repo.settleAssetBlob(blob.id, 'verified');
+    if (!await repo.settleAssetBlob(blob.id, 'verified')) {
+      // A declare reopened the row (this commit looked crashed) while it ran.
+      // The object is verified, so say so only after the row agrees.
+      if (!((await repo.assetBlobByToken(blob.token))?.verified ?? false)) {
+        throw conflict('The upload was reset while it was committing; retry');
+      }
+    }
     store.discardStaged(blob.token);
     obs.info('asset blob verified', {'blob': blob.id, 'bytes': received});
     return Response(HttpStatus.ok);

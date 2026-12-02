@@ -929,6 +929,7 @@ class Repository {
               status TEXT NOT NULL,
               storage_key TEXT,
               created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+              updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
               UNIQUE(patch_id, hash))''',
         // A declared plan: the promote guard's input. A platform is pending
         // while it has a plan row and no manifest row.
@@ -2047,6 +2048,7 @@ class Repository {
     PatchRow patch,
     List<({String hash, int size})> blobs, {
     required int perPlatformCap,
+    required int perPlatformBlobs,
   }) => _db.tx((s) async {
     await _lockPatch(s, patch.id);
     final platforms = await _patchPlatformsIn(s, patch.id);
@@ -2084,6 +2086,17 @@ class Repository {
       }
       if (known == null) fresh[b.hash] = b.size;
     }
+    final count = existing.length + fresh.length;
+    final countCap =
+        perPlatformBlobs * (platforms.isEmpty ? 1 : platforms.length);
+    if (count > countCap) {
+      throw DomainException(
+        413,
+        'patch_asset_limit_exceeded',
+        'This patch would have $count blobs, over the limit of $countCap '
+            '($perPlatformBlobs per platform).',
+      );
+    }
     final total =
         existing.values.fold<int>(0, (a, b) => a + b.size) +
         fresh.values.fold<int>(0, (a, b) => a + b);
@@ -2110,12 +2123,33 @@ class Repository {
         },
       );
     }
-    // A failed (or crashed mid-commit) session starts over under its token.
+    // A failed session starts over under its token, and so does an `uploading`
+    // one that nothing has touched for [assetInflightWindow] (a crash
+    // mid-commit); a commit still inside the window is never reset.
+    final now = DateTime.now().toUtc();
     await s.query(
-      "UPDATE patch_asset_blobs SET status = 'pending' "
-      "WHERE patch_id = @p AND status IN ('failed', 'uploading')",
-      {'p': patch.id},
+      "UPDATE patch_asset_blobs SET status = 'pending', updated_at = @now "
+      "WHERE patch_id = @p AND (status = 'failed' OR "
+      "(status = 'uploading' AND updated_at < @stale))",
+      {'p': patch.id, 'now': now, 'stale': now.subtract(assetInflightWindow)},
     );
+    // Declaring a blob again is a sign of life: the janitor's clock restarts.
+    final hashes = {for (final b in blobs) b.hash}.toList();
+    for (var i = 0; i < hashes.length; i += 200) {
+      final chunk = hashes.sublist(
+        i,
+        i + 200 > hashes.length ? hashes.length : i + 200,
+      );
+      await s.query(
+        'UPDATE patch_asset_blobs SET created_at = @now WHERE patch_id = @p '
+        'AND hash IN (${[for (var k = 0; k < chunk.length; k++) '@h$k'].join(',')})',
+        {
+          'p': patch.id,
+          'now': now,
+          for (var k = 0; k < chunk.length; k++) 'h$k': chunk[k],
+        },
+      );
+    }
     final rows = {
       for (final m in await s.query(
         'SELECT * FROM patch_asset_blobs WHERE patch_id = @p',
@@ -2137,9 +2171,9 @@ class Repository {
   /// compare-and-set; false when another request holds it.
   Future<bool> claimAssetBlob(int blobId) async {
     final r = await _q(
-      "UPDATE patch_asset_blobs SET status = 'uploading' "
-      "WHERE id = @id AND status = 'pending' RETURNING id",
-      {'id': blobId},
+      "UPDATE patch_asset_blobs SET status = 'uploading', "
+      "updated_at = @now WHERE id = @id AND status = 'pending' RETURNING id",
+      {'id': blobId, 'now': DateTime.now().toUtc()},
     );
     return r.isNotEmpty;
   }
@@ -2228,6 +2262,8 @@ class Repository {
     CanonicalManifest manifest, {
     required String? hashSignature,
     required Future<void> Function(String key, List<int> bytes) putObject,
+    required Future<void> Function(String key) deleteObject,
+    required Future<int?> Function(String key) objectSize,
   }) => _db.tx((s) async {
     await _lockPatch(s, patch.id);
     final blobs = {
@@ -2244,6 +2280,15 @@ class Repository {
           409,
           'patch_asset_blob_missing',
           'Blob ${e.hash} has not been uploaded and verified.',
+        );
+      }
+      // The row says verified; the object must still say so (a janitor or an
+      // operator may have removed it).
+      if (await objectSize(blob.storageKey) != blob.size) {
+        throw DomainException(
+          409,
+          'patch_asset_blob_missing',
+          'Blob ${e.hash} is no longer in storage; upload it again.',
         );
       }
       if (blob.size != e.size) {
@@ -2279,28 +2324,35 @@ class Repository {
       );
     }
     final key = assetManifestKey(patch.appId, patch.id, platform);
+    // No manifest row exists for this key (checked above, under the lock), so
+    // the object is ours to remove if the rows do not follow.
     await putObject(key, utf8.encode(manifest.json));
-    await s.query(
-      'INSERT INTO patch_asset_manifests(patch_id, platform, manifest_hash, '
-      'hash_signature, asset_bytes, device_bytes, entry_count, storage_key) '
-      'VALUES (@p, @pl, @h, @sig, @ab, @db, @n, @k)',
-      {
-        'p': patch.id,
-        'pl': platform,
-        'h': manifest.hash,
-        'sig': hashSignature,
-        'ab': manifest.assetBytes,
-        'db': manifest.deviceBytes,
-        'n': entries.length,
-        'k': key,
-      },
-    );
-    for (final MapEntry(:key, :value) in entries.entries) {
+    try {
       await s.query(
-        'INSERT INTO patch_asset_manifest_entries(patch_id, platform, key, '
-        'hash) VALUES (@p, @pl, @k, @h)',
-        {'p': patch.id, 'pl': platform, 'k': key, 'h': value.hash},
+        'INSERT INTO patch_asset_manifests(patch_id, platform, manifest_hash, '
+        'hash_signature, asset_bytes, device_bytes, entry_count, storage_key) '
+        'VALUES (@p, @pl, @h, @sig, @ab, @db, @n, @k)',
+        {
+          'p': patch.id,
+          'pl': platform,
+          'h': manifest.hash,
+          'sig': hashSignature,
+          'ab': manifest.assetBytes,
+          'db': manifest.deviceBytes,
+          'n': entries.length,
+          'k': key,
+        },
       );
+      for (final MapEntry(:key, :value) in entries.entries) {
+        await s.query(
+          'INSERT INTO patch_asset_manifest_entries(patch_id, platform, key, '
+          'hash) VALUES (@p, @pl, @k, @h)',
+          {'p': patch.id, 'pl': platform, 'k': key, 'h': value.hash},
+        );
+      }
+    } on Object {
+      await deleteObject(key).catchError((Object _) {});
+      rethrow;
     }
     return AssetManifestRow(
       patchId: patch.id,
@@ -2334,27 +2386,47 @@ class Repository {
     ];
   }
 
-  /// Deletes the blob rows no manifest references that were declared more than
-  /// [ttl] ago and returns their storage keys, so the caller can delete the
-  /// objects. A blob a manifest references is never removed.
-  Future<List<String>> purgeStaleAssetBlobs(Duration ttl) => _db.tx((s) async {
-    final r = await s.query(
-      'SELECT b.id AS id, b.storage_key AS storage_key '
-      'FROM patch_asset_blobs b WHERE b.created_at < @cut AND NOT EXISTS ('
-      '  SELECT 1 FROM patch_asset_manifest_entries e '
-      '  WHERE e.patch_id = b.patch_id AND e.hash = b.hash)',
-      {'cut': DateTime.now().toUtc().subtract(ttl)},
+  /// Removes the blobs no manifest references that were last declared more than
+  /// [ttl] ago, and not those mid-commit within the window; returns how many.
+  /// Each goes under its patch's lock, re-checked there, with the object
+  /// deleted by [deleteObject] before its row, so a declare that races the
+  /// janitor either refreshes the row first (kept) or finds it gone and
+  /// re-creates it after the object is.
+  Future<int> purgeStaleAssetBlobs(
+    Duration ttl, {
+    required Future<void> Function(String key) deleteObject,
+  }) async {
+    final cut = DateTime.now().toUtc().subtract(ttl);
+    const stale =
+        'b.created_at < @cut AND (b.status <> \'uploading\' OR '
+        'b.updated_at < @cut) AND NOT EXISTS ('
+        '  SELECT 1 FROM patch_asset_manifest_entries e '
+        '  WHERE e.patch_id = b.patch_id AND e.hash = b.hash)';
+    final candidates = await _q(
+      'SELECT b.id AS id, b.patch_id AS patch_id FROM patch_asset_blobs b '
+      'WHERE $stale',
+      {'cut': cut},
     );
-    for (final m in r) {
-      await s.query('DELETE FROM patch_asset_blobs WHERE id = @id', {
-        'id': _int(m['id']),
+    var removed = 0;
+    for (final c in candidates) {
+      removed += await _db.tx((s) async {
+        await _lockPatch(s, _int(c['patch_id']));
+        final r = await s.query(
+          'SELECT b.storage_key AS storage_key FROM patch_asset_blobs b '
+          'WHERE b.id = @id AND $stale',
+          {'id': _int(c['id']), 'cut': cut},
+        );
+        if (r.isEmpty) return 0;
+        final key = r.first['storage_key'] as String?;
+        if (key != null) await deleteObject(key);
+        await s.query('DELETE FROM patch_asset_blobs WHERE id = @id', {
+          'id': _int(c['id']),
+        });
+        return 1;
       });
     }
-    return [
-      for (final m in r)
-        if (m['storage_key'] != null) m['storage_key']! as String,
-    ];
-  });
+    return removed;
+  }
 
   // ---- Patches ----
 

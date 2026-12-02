@@ -170,4 +170,59 @@ void main() {
       },
     );
   });
+
+  group('migration 26 (asset patching tables)', () {
+    late Directory tmp;
+
+    setUp(() => tmp = Directory.systemTemp.createTempSync('cps_mig26'));
+    tearDown(() => tmp.deleteSync(recursive: true));
+
+    const tables = [
+      'patch_asset_manifest_entries',
+      'patch_asset_manifests',
+      'patch_asset_plans',
+      'patch_asset_blobs',
+    ];
+
+    test('replays over existing tables and recreates dropped ones', () async {
+      var repo = await Repository.open(sqliteConfig(tmp.path));
+      final org = (await repo.db.query('SELECT id FROM organizations')).first;
+      final app = await repo.createApp('a', (org['id']! as num).toInt());
+      final rel = await repo.createRelease(appId: app.appId, version: '1.0.0');
+      final p = await repo.createPatch(
+        app.appId,
+        rel.id,
+        assetPlatforms: {'android'},
+      );
+      // Migration 26 unrecorded with its tables still there (a crash between
+      // the statements and the version row): the replay keeps the data.
+      await repo.db.query('DELETE FROM schema_migrations WHERE version >= 26');
+      await repo.close();
+      repo = await Repository.open(sqliteConfig(tmp.path));
+      expect(
+        await repo.db.query(
+          'SELECT 1 FROM patch_asset_plans WHERE patch_id = @p',
+          {'p': p.id},
+        ),
+        isNotEmpty,
+      );
+      // And from a database that never had them.
+      for (final t in tables) {
+        await repo.db.query('DROP TABLE $t');
+      }
+      await repo.db.query('DELETE FROM schema_migrations WHERE version >= 26');
+      await repo.close();
+      repo = await Repository.open(sqliteConfig(tmp.path));
+      for (final t in tables) {
+        expect(
+          await repo.db.query(
+            "SELECT name FROM sqlite_master WHERE name = '$t'",
+          ),
+          isNotEmpty,
+          reason: t,
+        );
+      }
+      await repo.close();
+    });
+  });
 }

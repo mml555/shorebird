@@ -500,7 +500,8 @@ Map<String, String> signRequest({
   final isDefaultPort =
       (url.scheme == 'http' && url.port == 80) ||
       (url.scheme == 'https' && url.port == 443);
-  final host = isDefaultPort ? url.host : '${url.host}:${url.port}';
+  final hostName = url.host.contains(':') ? '[${url.host}]' : url.host;
+  final host = isDefaultPort ? hostName : '$hostName:${url.port}';
 
   final all = <String, String>{
     for (final e in headers.entries) e.key.toLowerCase(): e.value.trim(),
@@ -570,7 +571,8 @@ Uri presignUrl({
   final isDefaultPort =
       (url.scheme == 'http' && url.port == 80) ||
       (url.scheme == 'https' && url.port == 443);
-  final host = isDefaultPort ? url.host : '${url.host}:${url.port}';
+  final hostName = url.host.contains(':') ? '[${url.host}]' : url.host;
+  final host = isDefaultPort ? hostName : '$hostName:${url.port}';
 
   final query = <String, String>{
     'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
@@ -612,7 +614,7 @@ Uri presignUrl({
   // Uri's own encoder would not leave it byte for byte the same.
   final port = url.hasPort ? ':${url.port}' : '';
   return Uri.parse(
-    '${url.scheme}://${url.host}$port${url.path}'
+    '${url.scheme}://$hostName$port${url.path}'
     '?$canonicalQuery&X-Amz-Signature=$signature',
   );
 }

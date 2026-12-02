@@ -158,12 +158,10 @@ Future<void> main(List<String> args) async {
         // Blobs of a patch asset upload that no manifest references, such as
         // those of a CLI run that died before its commit.
         'asset blobs': () async {
-          final keys = await repo.purgeStaleAssetBlobs(
+          await repo.purgeStaleAssetBlobs(
             config.patchAssetPendingTtl,
+            deleteObject: store.delete,
           );
-          for (final key in keys) {
-            await store.delete(key);
-          }
         },
       };
       for (final MapEntry(:key, :value) in purges.entries) {
