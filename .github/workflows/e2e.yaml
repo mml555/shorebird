@@ -7,7 +7,7 @@ name: e2e
 # name, e.g. "e2e cli_ref=<sha> patch_matrix", rather than dispatching
 # another. Inputs a run ignores (patch_matrix without cli_ref,
 # flutter_version without cli_version) are left out, as in the concurrency
-# group. A scheduled run is plain "e2e".
+# group. A plain dispatch is "e2e".
 run-name: >-
   e2e${{ inputs.cli_ref && format(' cli_ref={0}', inputs.cli_ref) || '' }}${{ inputs.cli_ref && inputs.patch_matrix && ' patch_matrix' || '' }}${{ inputs.cli_version && format(' cli_version={0}', inputs.cli_version) || '' }}${{ inputs.cli_version && inputs.flutter_version && format(' flutter_version={0}', inputs.flutter_version) || '' }}
 
@@ -16,7 +16,7 @@ concurrency:
   # patch_matrix is set, so that's in its group too), so it gets its own
   # group: sharing main's would cancel a full run in progress. A cli_version
   # dispatch likewise, per candidate it tests. patch_matrix counts only with
-  # cli_ref, so a plain dispatch still shares the nightly's group.
+  # cli_ref, so a plain dispatch still shares main's full-run group.
   group: ${{ github.workflow }}-${{ github.ref }}-e2e-${{ inputs.cli_ref }}-${{ inputs.cli_ref && inputs.patch_matrix && 'matrix' || '' }}-${{ inputs.cli_version }}-${{ inputs.flutter_version }}
   cancel-in-progress: true
 
@@ -432,7 +432,7 @@ jobs:
   # Patch signing end to end on Linux, macOS, Windows and Android: release and
   # patch with the real CLI against dev, then run the app and check which code
   # it runs. One leg per platform, on the Flutter the CLI pins; pass a version to
-  # the script to run another (scripts/patch_signing_e2e.dart). Runs nightly,
+  # the script to run another (scripts/patch_signing_e2e.dart). Runs on a full run,
   # and unlike the patch job also on a cli_ref dispatch, testing that ref.
   linux_signing:
     name: linux signing
@@ -654,7 +654,7 @@ jobs:
 
   # Rollback end to end on Linux: publish two patches, roll them back and
   # forward with the real CLI against dev, and check which code the app runs
-  # after each (scripts/patch_rollback_e2e.dart). Runs nightly and on a cli_ref
+  # after each (scripts/patch_rollback_e2e.dart). Runs on a full run and on a cli_ref
   # dispatch, like linux_signing.
   linux_rollback:
     name: linux rollback
