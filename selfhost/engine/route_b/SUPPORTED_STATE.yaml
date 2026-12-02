@@ -672,7 +672,7 @@ cells:
     pin_flutter_revision: 7db2878ee2154266bbf2c9635491c89109c1072e   # the selector's parent is the engine commit itself; no pin commit
     pin_engine_version: 7db2878ee2154266bbf2c9635491c89109c1072e     # Flutter 3.50.1; Dart f4d110d2; updater 64a458f0
     qualified: >-
-      verify_supported_state.sh: SUPPORTED STATE VERIFIED (35 checks, 0 failed) and audit_route_b_compiler.sh: AUDIT CLEAN, 2026-12-01, from a clean bootstrap_selfhost.sh run at tag
+      verify_supported_state.sh: SUPPORTED STATE VERIFIED (35 checks ok, 0 failed, one optional check skipped) and audit_route_b_compiler.sh: AUDIT CLEAN, 2026-12-01, from a clean bootstrap_selfhost.sh run at tag
       selfhost-v3.1.0, which downloaded the bundle and host extras from the cell-e6e7c334 release and matched them to cell_distribution (evidence/verify-e6e7c334/RESULT.md). The
       release's parts were not downloaded. The compiler archive's sha256 and its route_b_analyze.aot were first read from the overlay on ci-build. tool/check_supported_state_record.sh
       was run (see the PR).
