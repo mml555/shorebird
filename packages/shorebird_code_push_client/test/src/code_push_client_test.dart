@@ -1883,6 +1883,70 @@ void main() {
           );
         });
 
+        test('sends platform and decodes it back when provided', () async {
+          const expectedResponse = CommitPatchAssetManifestResponse(
+            hash: blobHash,
+            assetBytes: 128,
+            platform: ReleasePlatform.ios,
+          );
+          when(() => httpClient.send(any())).thenAnswer(
+            (_) async => http.StreamedResponse(
+              Stream.value(utf8.encode(json.encode(expectedResponse))),
+              HttpStatus.ok,
+            ),
+          );
+
+          final result = await codePushClient.commitPatchAssets(
+            appId: appId,
+            patchId: patchId,
+            assets: assets,
+            platform: ReleasePlatform.ios,
+          );
+
+          expect(result, equals(expectedResponse));
+          expect(result.platform, equals(ReleasePlatform.ios));
+          final request =
+              verify(() => httpClient.send(captureAny())).captured.single
+                  as http.Request;
+          expect(
+            (json.decode(request.body) as Map<String, dynamic>)['platform'],
+            equals('ios'),
+          );
+        });
+
+        test('omits platform when not provided', () async {
+          when(() => httpClient.send(any())).thenAnswer(
+            (_) async => http.StreamedResponse(
+              Stream.value(
+                utf8.encode(
+                  json.encode(
+                    const CommitPatchAssetManifestResponse(
+                      hash: blobHash,
+                      assetBytes: 128,
+                    ),
+                  ),
+                ),
+              ),
+              HttpStatus.ok,
+            ),
+          );
+
+          final result = await codePushClient.commitPatchAssets(
+            appId: appId,
+            patchId: patchId,
+            assets: assets,
+          );
+
+          expect(result.platform, isNull);
+          final request =
+              verify(() => httpClient.send(captureAny())).captured.single
+                  as http.Request;
+          expect(
+            (json.decode(request.body) as Map<String, dynamic>).keys,
+            isNot(contains('platform')),
+          );
+        });
+
         test('throws CodePushException when commit fails', () async {
           when(() => httpClient.send(any())).thenAnswer(
             (_) async => http.StreamedResponse(

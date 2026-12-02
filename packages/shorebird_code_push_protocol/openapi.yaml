@@ -5638,6 +5638,14 @@ components:
           description: |
             Whether over-the-air Flutter asset patching is enabled for this
             release.
+        asset_max_bytes:
+          type: integer
+          format: int64
+          description: |
+            Self-hosted extension. The most changed asset bytes one patch of
+            this release may carry, as configured on the server. Absent when
+            the server does not state a limit; clients then fall back to their
+            own default.
     FlutterRevisionIssue:
       type: object
       description: |
@@ -7299,6 +7307,14 @@ components:
           description: |
             Optional base64-encoded customer signature over the canonical
             manifest SHA-256 hash when the release uses customer signing.
+        platform:
+          allOf:
+            - $ref: '#/components/schemas/ReleasePlatform'
+          description: |
+            Self-hosted extension. The platform whose `flutter_assets` this
+            manifest describes. May be omitted when the patch has exactly one
+            platform, which is the only form the Shorebird service accepts. A
+            patch with several platforms needs one commit per platform.
     CommitPatchAssetManifestResponse:
       type: object
       description: Committed patch asset manifest metadata.
@@ -7316,6 +7332,12 @@ components:
           type: integer
           format: int64
           description: Total unique asset blob bytes committed for this patch.
+        platform:
+          allOf:
+            - $ref: '#/components/schemas/ReleasePlatform'
+          description: |
+            Self-hosted extension. The platform the manifest was committed
+            for. Absent from the Shorebird service.
     UpdatePatchRequest:
       type: object
       description: |

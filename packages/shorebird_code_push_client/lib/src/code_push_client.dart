@@ -764,15 +764,22 @@ class CodePushClient {
   ///
   /// When the release uses customer signing, pass the base64-encoded
   /// [hashSignature] over the canonical manifest SHA-256 hash.
+  ///
+  /// Self-hosted extension: [platform] names the platform whose
+  /// `flutter_assets` [assets] describe. Leave it null for a patch with one
+  /// platform (the only form the Shorebird service accepts); a self-hosted
+  /// server requires it for a patch with several.
   Future<CommitPatchAssetManifestResponse> commitPatchAssets({
     required String appId,
     required int patchId,
     required Map<String, PatchAssetManifestEntry> assets,
     String? hashSignature,
+    ReleasePlatform? platform,
   }) async {
     final request = CommitPatchAssetManifestRequest(
       assets: assets,
       hashSignature: hashSignature,
+      platform: platform,
     );
     final response = await _httpClient.post(
       Uri.parse('$_v1/apps/$appId/patches/$patchId/assets/commit'),

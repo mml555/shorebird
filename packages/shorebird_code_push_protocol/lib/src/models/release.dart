@@ -26,6 +26,7 @@ class Release {
     this.notes,
     this.flutterRevisionIssue,
     this.supportsAssets = false,
+    this.assetMaxBytes,
   });
 
   /// Converts a `Map<String, dynamic>` to a [Release].
@@ -60,6 +61,7 @@ class Release {
           json['flutter_revision_issue'] as Map<String, dynamic>?,
         ),
         supportsAssets: (json['supports_assets'] as bool?) ?? false,
+        assetMaxBytes: json['asset_max_bytes'] as int?,
       ),
     );
   }
@@ -121,6 +123,12 @@ class Release {
   /// release.
   final bool supportsAssets;
 
+  /// Self-hosted extension. The most changed asset bytes one patch of
+  /// this release may carry, as configured on the server. Absent when
+  /// the server does not state a limit; clients then fall back to their
+  /// own default.
+  final int? assetMaxBytes;
+
   /// Converts a [Release] to a `Map<String, dynamic>`.
   Map<String, dynamic> toJson() {
     return {
@@ -141,6 +149,7 @@ class Release {
       'notes': ?notes,
       'flutter_revision_issue': ?flutterRevisionIssue?.toJson(),
       'supports_assets': supportsAssets,
+      'asset_max_bytes': ?assetMaxBytes,
     };
   }
 
@@ -159,6 +168,7 @@ class Release {
     notes,
     flutterRevisionIssue,
     supportsAssets,
+    assetMaxBytes,
   ]);
 
   @override
@@ -177,6 +187,7 @@ class Release {
         updatedAt == other.updatedAt &&
         notes == other.notes &&
         flutterRevisionIssue == other.flutterRevisionIssue &&
-        supportsAssets == other.supportsAssets;
+        supportsAssets == other.supportsAssets &&
+        assetMaxBytes == other.assetMaxBytes;
   }
 }

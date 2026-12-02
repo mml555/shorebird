@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:shorebird_code_push_protocol/model_helpers.dart';
+import 'package:shorebird_code_push_protocol/src/models/release_platform.dart';
 
 /// {@template commit_patch_asset_manifest_response}
 /// Committed patch asset manifest metadata.
@@ -11,6 +12,7 @@ class CommitPatchAssetManifestResponse {
     required this.hash,
     required this.assetBytes,
     this.hashSignature,
+    this.platform,
   });
 
   /// Converts a `Map<String, dynamic>` to a [CommitPatchAssetManifestResponse].
@@ -22,6 +24,7 @@ class CommitPatchAssetManifestResponse {
         hash: json['hash'] as String,
         hashSignature: json['hash_signature'] as String?,
         assetBytes: json['asset_bytes'] as int,
+        platform: ReleasePlatform.maybeFromJson(json['platform'] as String?),
       ),
     );
   }
@@ -47,12 +50,16 @@ class CommitPatchAssetManifestResponse {
   /// Total unique asset blob bytes committed for this patch.
   final int assetBytes;
 
+  /// A platform to which a Shorebird release can be deployed.
+  final ReleasePlatform? platform;
+
   /// Converts a [CommitPatchAssetManifestResponse] to a `Map<String, dynamic>`.
   Map<String, dynamic> toJson() {
     return {
       'hash': hash,
       'hash_signature': ?hashSignature,
       'asset_bytes': assetBytes,
+      'platform': ?platform?.toJson(),
     };
   }
 
@@ -61,6 +68,7 @@ class CommitPatchAssetManifestResponse {
     hash,
     hashSignature,
     assetBytes,
+    platform,
   ]);
 
   @override
@@ -69,6 +77,7 @@ class CommitPatchAssetManifestResponse {
     return other is CommitPatchAssetManifestResponse &&
         hash == other.hash &&
         hashSignature == other.hashSignature &&
-        assetBytes == other.assetBytes;
+        assetBytes == other.assetBytes &&
+        platform == other.platform;
   }
 }
