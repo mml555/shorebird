@@ -1,4 +1,4 @@
-# Cell e6e7c334 x86_64 EMULATOR ANDROID run (2026-12-01), CLI = the clean selfhost-v3.1.0 bootstrap (tag at f6f6e2bb; same product trees as 4a1ee69a). The arm64 phone run is android-cell-e6e7c334.
+# Cell e6e7c334 x86_64 EMULATOR ANDROID run (2026-12-01), CLI = the runtime checkout at 4a1ee69a made by the clean bootstrap from tag selfhost-v3.1.0 (f6f6e2bb). The arm64 phone run is android-cell-e6e7c334.
 export R=~/Developer/shorebird-wt/devrun/android-x64-e6e7c334; export CLI=~/Developer/shorebird-wt/clean-v310/runtime; export PATH=/opt/homebrew/bin:$PATH
 export CELL=e6e7c33421330e22480048899a7bb83d2bf7305f FLUTTER_REV=a80b03bc207fdf86848e02bf145295a9e23c2463
 export ADB=~/Library/Android/sdk/platform-tools/adb DEV=localhost:15585; export PKG=dev.selfhost.untab.android; export VERSION=1.0.0+1
