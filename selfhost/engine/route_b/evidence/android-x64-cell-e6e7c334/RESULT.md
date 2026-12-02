@@ -12,7 +12,7 @@
 - **App:** `dev.selfhost.untab.android`, release `1.0.0+1` (app `a3496f84-e536-ea8d-4441-58781feb9830`, `harness/app.env`).
   - `release.apk`: sha256 `ab9fcfe14ac63a75da8fd3436cca75b684bfc2d371bf60b7468f9e4f4edcda82`, 45072847 B. It was installed over adb (`release.out`). The APK is not committed.
 - **Stack:**
-  - The CLI is the runtime checkout that `bootstrap_selfhost.sh --ref selfhost-v3.1.0` made at the recorded `cli_revision` `4a1ee69a`. That bootstrap is recorded in `evidence/verify-e6e7c334` ([#371](https://github.com/mml555/shorebird/pull/371)), whose `bootstrap.log` step 4 has `PASS runtime checkout at 4a1ee69a…`.
+  - The CLI is the runtime checkout that `bootstrap_selfhost.sh --ref selfhost-v3.1.0` made at the recorded `cli_revision` `4a1ee69a`. That bootstrap is recorded in [`verify-e6e7c334`](../verify-e6e7c334/RESULT.md) (#371), whose `bootstrap.log` step 4 has `PASS runtime checkout at 4a1ee69a…`.
   - Flutter is `a80b03bc207fdf86848e02bf145295a9e23c2463` and the Shorebird engine is `e6e7c33421330e22480048899a7bb83d2bf7305f` (the same `bootstrap.log`, in #371).
   - `patch_t254.log` and `patch_awaits.log` print `COHERENT platform=android engine=e6e7c334... | iOS Route B capability: NOT EVALUATED`, so this run does not exercise the cell's iOS engine changes.
 - **Server and artifacts:**

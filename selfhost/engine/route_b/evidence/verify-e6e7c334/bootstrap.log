@@ -1,0 +1,109 @@
+
+== 1 - the distribution ref (annotated tag, immutable intent)
+    using ref: selfhost-v3.1.0
+
+== 2 - clone the repository at that ref
+  PASS  checked out selfhost-v3.1.0 (f6f6e2bb1)
+  PASS  the supported-state record is present at that ref
+
+== 3 - read the identities the record names
+    cli_revision           4a1ee69a3885492915b22af98ea4be8edb3fd50d
+    flutter_selector       a80b03bc207fdf86848e02bf145295a9e23c2463
+    cell_address           e6e7c33421330e22480048899a7bb83d2bf7305f
+    cell_distribution      cell-e6e7c334
+
+== 4 - create the runtime CLI checkout at cli_revision
+Note: switching to 'f6f6e2bb13614d63dfa0b0870376b024fc4ab1ca'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+  PASS  runtime checkout at 4a1ee69a3885492915b22af98ea4be8edb3fd50d
+  PASS  runtime checkout is clean
+
+== 5 - hydrate the cell from the RECORDED durable distribution
+    downloading cell-e6e7c33421330e22480048899a7bb83d2bf7305f.tar
+    downloading cell_manifest.v2
+    downloading LAYOUT.txt
+    downloading MANIFEST.sha256
+    downloading CELL.txt
+    downloading host-extras-e6e7c33421330e22480048899a7bb83d2bf7305f.tar
+  PASS  the bundle matches the digest committed in the record
+  PASS  the host extras match the digest committed in the record
+  PASS  cell hydrated and verified 30/30 into ~/Developer/shorebird-wt/clean-v310/shorebird/selfhost/cdn/overlay
+
+== 6 - bootstrap the CLI, which fetches the exact Flutter selector
+    starting the artifact mirror (docker compose, port 8085)
+  PASS  the mirror serves the cell at http://127.0.0.1:8085
+  PASS  the CLI bootstrapped: Flutter • revision a80b03bc207fdf86848e02bf145295a9e23c2463
+    Shorebird Engine • revision e6e7c33421330e22480048899a7bb83d2bf7305f
+  PASS  the Flutter version resolves from tags: 3.50.0-269-ga80b03bc2
+
+== 7 - derive SHOREBIRD_ROOT mechanically, so nothing has to be known
+  PASS  wrote .runtime_root = ~/Developer/shorebird-wt/clean-v310/runtime
+
+== 8 - verify the supported state
+      ok      record format is clean (no duplicate keys, coherent indentation)
+      ok      and a real YAML loader accepts it (Ruby Psych's safe loader; PyYAML absent)
+      ok      recorded cli_revision exists in this repository
+      ok      cli_revision is in this branch's history
+      ok      cli_revision contains 6b4f6c42 (private-name resolution)
+      ok      CLI flutter.version (committed blob at cli_revision) selects the recorded Flutter
+      ok      repo HEAD product tree packages/shorebird_cli
+      ok      runtime checkout product tree packages/shorebird_cli
+      ok      repo HEAD product tree bin/internal
+      ok      runtime checkout product tree bin/internal
+      ok      runtime checkout has no uncommitted changes at all
+      ok      runtime checkout's flutter.version matches the committed selector
+      ok      runtime checkout's bin/internal is clean
+      ok      Flutter engine.version at the RECORDED selector selects the recorded cell
+      ok      the Flutter checkout's HEAD IS the recorded selector
+      ok      Flutter checkout is clean
+      ok      compiler archive digest
+      ok      compiler archive size
+      ok      analyzer digest (extracted from the published archive)
+      ok      producer engine revision
+      ok      dart revision
+      --      analyzer not resolved into this root's cache (archive already verified)
+      ok      v2 manifest recomputes to the cell address
+      ok      all addressed cell members match the bytes served
+      ok      fallback engine revision
+      ok      updater revision agrees with selfhost/compatibility.yaml
+      ok      engine producer f1a59b8a1609 durable AND matches the banked patch, parent dfa2b24ac384
+      ok      engine producer 09c6f4225d3d is reachable on the remote
+      ok      engine producer 2c4b071817c5 is reachable on the remote
+      ok      engine producer 7db2878ee215 is reachable on the remote
+      ok      engine producer 88a7bf8cdb2a is reachable on the remote
+      ok      engine producer 93adf4fb25a2 is reachable on the remote
+      ok      engine producer d0714887dd95 is reachable on the remote
+      ok      engine producer dfa2b24ac384 is reachable on the remote
+      ok      engine producer e737ede3bcf9 is reachable on the remote
+      ok      audit_route_b_compiler: AUDIT CLEAN
+    
+    SUPPORTED STATE VERIFIED
+  PASS  SUPPORTED STATE VERIFIED
+
+== RESULT
+  clone    ~/Developer/shorebird-wt/clean-v310/shorebird
+  runtime  ~/Developer/shorebird-wt/clean-v310/runtime
+  overlay  ~/Developer/shorebird-wt/clean-v310/shorebird/selfhost/cdn/overlay
+  BOOTSTRAP COMPLETE
+
+  Use this CLI from your shell (add these to your shell profile):
+    export PATH="~/Developer/shorebird-wt/clean-v310/runtime/bin:~/Developer/shorebird-wt/clean-v310/runtime/bin/cache/flutter/a80b03bc207fdf86848e02bf145295a9e23c2463/bin:$PATH"
+    export SHOREBIRD_ARTIFACT_ORIGIN=http://127.0.0.1:8085
+    export FLUTTER_STORAGE_BASE_URL=http://127.0.0.1:8085
+bash tmp/bootstrap_v310.sh --root ~/Developer/shorebird-wt/clean-v310 --ref    38.01s user 11.58s system 23% cpu 3:31.62 total
+exit=0

@@ -1,0 +1,32 @@
+Route B compiler cell audit
+  engine : e6e7c33421330e22480048899a7bb83d2bf7305f
+  bundle : ~/Developer/shorebird-wt/clean-v310/shorebird/selfhost/cdn/overlay/download.shorebird.dev/shorebird/e6e7c33421330e22480048899a7bb83d2bf7305f/route-b-compiler-darwin-arm64.zip
+
+  ok      bundle exists ( 19M)
+  ok      contains dartaotruntime
+  ok      contains dart2bytecode.aot
+  ok      contains vm_platform.dill
+  ok      contains route_b_analyze.aot
+  ok      contains route_b_gen_kernel.aot
+  ok      contains flutter_platform_strong.dill
+  ok      contains route_b_gen_dynamic_interface.aot
+  ok      contains route_b_release_probe.aot
+  ok      dart2bytecode.aot matches its recorded hash
+  ok      dartaotruntime matches its recorded hash
+  ok      vm_platform.dill matches its recorded hash
+  ok      route_b_analyze.aot matches its recorded hash
+  ok      route_b_gen_kernel.aot matches its recorded hash
+  ok      flutter_platform_strong.dill matches its recorded hash
+  ok      route_b_gen_dynamic_interface.aot matches its recorded hash
+  ok      route_b_release_probe.aot matches its recorded hash
+  ok      v2 address self-authenticates (manifest digest == address)
+  ok      served bundle is the one the address was computed over
+  --      producer engine   7db2878ee2154266bbf2c9635491c89109c1072e   (built in; not the address)
+  --      fallback engine   12266459c26067c9772a6e175db6163007032885
+  --      no ios_artifacts_sha256 recorded (pre-dates iOS-in-address; host-cell identity only)
+  ok      served platform dill is the one the address was computed over
+  ok      dart revision recorded (f4d110d28f2515468b6d0a3fa9bc0eeb9c48edc8)
+  ok      capability probe: runs and advertises --target flutter
+
+AUDIT CLEAN — this compiler cell is reconstructible
+audit exit=0
