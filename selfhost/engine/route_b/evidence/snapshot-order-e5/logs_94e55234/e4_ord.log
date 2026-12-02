@@ -1,0 +1,19 @@
+Ref order: 67763 of 67763 objects found in the --base_ref_order file (67763 entries).
+       21.42 real        19.71 user         1.55 sys
+           561725440  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1085710  page reclaims
+                  44  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  11  voluntary context switches
+               21105  involuntary context switches
+        165498039102  instructions retired
+         66073784209  cycles elapsed
+           555372912  peak memory footprint

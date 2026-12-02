@@ -1,0 +1,10 @@
+== release
+  libapp.so 15362288 bytes, 67766 lines in rel.ref, 21.98s, 544 MiB
+
+var  edit                                 plain_diff ordered_diff        ratio    match t plain/ord    MiB p/o
+e0   no change (rebuild)                         498          498        1.000 67763/67763 19.49/21.57    492/539
+e1   one function body                        268926       365996        1.361 67757/67763 20.11/22.52    493/532
+e2   new function, called                     105252       191842        1.823 67757/67763 29.77/23.74    417/554
+e3   new widget class, used                  1510770       815699        0.540 67751/67763 20.62/21.03    478/554
+e4   unused decl atop pages/home.dart          14628       330416       22.588 67717/67763 21.26/21.78    474/537
+E5 DONE
