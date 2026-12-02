@@ -319,7 +319,7 @@ lineage:
   # files (route_b_producer.dart, route_b_release_kernels.dart, the route_b_scope
   # fixture pair and route_b_producer_test.dart), the iOS release and patch path,
   # which the Linux chain's steps do not run.
-  cli_revision: 4a1ee69a3885492915b22af98ea4be8edb3fd50d   # the merge of PR #354, which selects e6e7c334 (flutter.version a80b03bc). Its packages/shorebird_cli (af8f15ce), bin/internal (e364f285) and packages/code_push_server (1865a189) trees equal those of #354's head 3617271d, the CLI the promotion chain ran (git rev-parse on both). No device run has used it.
+  cli_revision: 4a1ee69a3885492915b22af98ea4be8edb3fd50d   # the merge of PR #354, which selects e6e7c334 (flutter.version a80b03bc). Its packages/shorebird_cli (af8f15ce), bin/internal (e364f285) and packages/code_push_server (1865a189) trees equal those of #354's head 3617271d, the CLI the promotion chain ran (git rev-parse on both). The iPhone, OnePlus and x86_64 emulator runs on e6e7c334 (2026-12-01) built with a checkout at it.
   # e987fc45's fourth pin, kept as written:
   # cli_revision: 20187589813a58d670a5085fa44e367b938b9fb9   # PR #327's merge of main (after #324 and #325): a self-hosted release with no patch signing key is refused unless --no-patch-signing is given. Its packages/shorebird_cli (b4db409c) differs from 7f14e427's (fa4101a4) only in releaser.dart, release_command.dart and their tests (the refusal before the build); bin/internal (ddf55108) is unchanged, so flutter.version still selects 38eec048. Neither the chain nor a device ran this CLI; the refusal it adds fires only when no key is given, and a release with a key takes the same path as before. cli_version 1.6.144+selfhost.1.
   # e987fc45's second pin, kept as written:
@@ -680,7 +680,11 @@ cells:
       sealed release/patch discovery (check_rp_arms ok) and R12 arm A (exit 0, CHAIN_DONE 2026-12-01T04:53:01Z), then R12 arm B (exit 0, ARMB_DONE 2026-12-01T05:13:20Z), run with #354's
       head 3617271d, whose product trees equal the pinned 4a1ee69a's. One run. Request counts equal e987fc45's file by file. See evidence/r12-linux-ci/PROMOTION_e6e7c334.md.
     physically_qualified: >-
-      NOT YET. No iPhone and no Android run has been made on this cell. That evidence will come in a later commit. The runs on e987fc45 and c9208259 are not evidence for this engine.
+      Three runs on 2026-12-01, each with signed patches. iPhone 7 (iOS 15.8.8): release 1.0.0+82 took a signed 3-target patch and ran it; the combo set was refused
+      (evidence/ios-cell-e6e7c334/RESULT.md). OnePlus CPH2551 (Android 16, arm64): patches t254 and awaits each verified and launched, and a rollback of patch 2 fell back to
+      patch 1 (evidence/android-cell-e6e7c334/RESULT.md). x86_64 emulator (AVD x64api34, Android 14, on ci-build): the same steps passed, with the CLI from a clean
+      bootstrap_selfhost.sh run at selfhost-v3.1.0 (evidence/android-x64-cell-e6e7c334/RESULT.md). No negative signing cases were run on Android. The runs on e987fc45 and
+      c9208259 are not evidence for this engine.
     producer_lineage: 7db2878ee2154266bbf2c9635491c89109c1072e
     fallback_engine_revision: 12266459c26067c9772a6e175db6163007032885
     evidence: evidence/r12-linux-ci/PROMOTION_e6e7c334.md

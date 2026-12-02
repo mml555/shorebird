@@ -368,6 +368,9 @@ overrides:
   # The cell e6e7c334 Android run: the c9208259 vocabulary, plus words the 600-column cut of patch_*.log splits (artifa, UDED) and this run's .so names.
   - filename: "selfhost/engine/route_b/evidence/android-cell-e6e7c334/**"
     ignoreWords: [UDED, artifa, libappsis, libappspuu, verif, Oplus, Supression, androi, debugsymbols, downloa, objcopy, scontext, vmfjjh, KEYGUARD, Keyguard, keyguard, dumpsys, keyevent, unlaunchable, opsec, pubadd, NUMS]
+  # The cell e6e7c334 x86_64 emulator run: the same harness, the emulator's CPU-variant and loader lines, and temp-dir names in the release log.
+  - filename: "selfhost/engine/route_b/evidence/android-x64-cell-e6e7c334/**"
+    ignoreWords: [Bcrz, DQJL, Davey, Gralloc, KEYGUARD, Keyguard, NUMS, RRNS, Ujses, andr, andro, androi, artifa, clns, dataspace, debugsymbols, downloa, dumpsys, goldmont, jdwp, kabylake, keyevent, keyguard, libappsdh, libappsk, nativeloader, objcopy, opsec, pubadd, sandybridge, scontext, silvermont, sysdir, tclass, tcontext, tremont, unlaunchable, verif, vmfjjh, zuol]
 
   # The cell 9995f957 Android run: the same captured logcat, Gradle and CLI lines as
   # android-cell-f2458551, nc's name for port 18185, and the harness's adb vocabulary.
