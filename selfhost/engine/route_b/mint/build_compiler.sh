@@ -24,7 +24,7 @@ say "ddm out dir $DDM; patched SDK $PSDK_ZIP; compiler zip $COMPILER_ZIP"
 # still holds that engine's Dart, and the build would succeed with it (the mint of engine bbe9ed8e, DART
 # 07733a14, found the previous mint's Dart f4d110d2 there). Its dart-sdk/revision must be DART, and the
 # engine_version gn recorded must be E (a gn run alone moves that one; the revision is what proves the build).
-if [[ -z ${DDM_OUT_DIR:-} ]]; then REBUILD="rebuild it: selfhost/flutter_fork/bin/build $T host_release_arm64_ddm"
+if [[ -z ${DDM_OUT_DIR:-} ]]; then REBUILD="rebuild it: bash $(cd "$HERE/../../../flutter_fork/bin" && pwd)/build $T host_release_arm64_ddm"
 else REBUILD="rebuild it at E and DART (bin/build writes only out/host_release_arm64_ddm, not DDM_OUT_DIR)"; fi
 got=$(cat "$DDM/dart-sdk/revision" 2>/dev/null || true)
 [[ $got == "$DART" ]] || die "$DDM/dart-sdk/revision is '${got:-missing}', not DART=$DART; $REBUILD"
