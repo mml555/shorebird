@@ -813,15 +813,13 @@ void main() {
             ),
           ).thenThrow(Exception('upload failed'));
 
-          await expectLater(
-            () => runWithOverrides(
-              () => patcher.uploadSymbolArtifacts(
-                appId: appId,
-                patchId: patchId,
-                architectures: const [Arch.arm64],
-              ),
+          // Best-effort: a failed upload is logged, never thrown.
+          await runWithOverrides(
+            () => patcher.uploadSymbolArtifacts(
+              appId: appId,
+              patchId: patchId,
+              architectures: const [Arch.arm64],
             ),
-            throwsException,
           );
           expect(tempDir.existsSync(), isFalse);
         });
