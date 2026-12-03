@@ -14,7 +14,8 @@
 #   3. a patch that calls two functions in the other order, so that its own order differs from the release's, ordered by
 #      the release's order: is accepted without a warning, reprints the release's order, differs from the unordered
 #      patch (the order took effect), and is deterministic over two runs. A patch that only edits a function body
-#      does not do: gen_snapshot already gives it the release's order, so ordering it changes nothing;
+#      does not do: gen_snapshot already gives it the release's order, so ordering it changes nothing. The first of
+#      these checks guards the test app, not the engine: if it fails, change the patch until its order differs;
 #   4. a truncated, edited, empty or missing base file warns and gives the unordered ELF. The order file ends in a
 #      SHA-256 trailer, so any cut or edit is rejected. (The tool passes only a base file that exists; missing is
 #      checked anyway.)
@@ -128,7 +129,9 @@ gs p0.so --print_ref_order_to=p0.ref patch.dill
 gs p1.so --base_ref_order=release.ref --print_ref_order_to=p1.ref patch.dill
 gs p2.so --base_ref_order=release.ref --print_ref_order_to=p2.ref patch.dill
 check "the release's order is accepted without a warning" no_warning
-check "the patch's own order differs from the release's (else ordering it proves nothing)" bash -c '! cmp -s release.ref p0.ref'
+# Guards the test app: on failure, change app_main's patch until gen_snapshot orders it differently; the engine is not at fault.
+check "the patch's own order differs from the release's (else ordering it proves nothing)" bash -c '[[ -s p0.ref ]] && ! cmp -s release.ref p0.ref'
+# Holds because the patch only swaps two calls, so it has exactly the release's objects; a patch that adds or drops one would not reprint it.
 check "ordered by the release's order, the patch reprints the release's order" cmp -s release.ref p1.ref
 check "the release's order changes the patch's layout" bash -c '! cmp -s p0.so p1.so'
 check "an ordered patch is deterministic (ELF)" cmp -s p1.so p2.so
