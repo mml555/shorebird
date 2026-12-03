@@ -33,6 +33,11 @@
 #   WATCH_FAILS=3           consecutive failed starts that count
 #   WATCH_QUEUE_MIN=20      minutes a run or job may sit queued
 #   WATCH_JOURNAL_SINCE=-3h how far back the journal is read
+#   WATCH_IGNORE_RUNS="1 2" space-separated numeric run ids the queue check skips (the run
+#                           and its jobs). For a run GitHub will neither cancel nor delete.
+#                           They show as "ignoring queued run N" in --show and $STATE/ignored,
+#                           not as warnings. Anything but digits and spaces: the key is ignored.
+#                           Remove an id once GitHub drops the run.
 set -uo pipefail
 export PATH=/usr/local/bin:/usr/bin:/bin
 umask 077
@@ -42,6 +47,7 @@ WATCH_ISSUE_REPO=mml555/shorebird
 WATCH_FAILS=3
 WATCH_QUEUE_MIN=20
 WATCH_JOURNAL_SINCE=-3h
+WATCH_IGNORE_RUNS=
 GH_TOKEN=${GH_TOKEN:-}
 
 # Parse, do not source: the file is data. Refuse one the user does not own or that others can write or read.
@@ -58,6 +64,7 @@ if [[ -e $cfg ]]; then
       case $key in
         GH_TOKEN|WATCH_REPOS|WATCH_ISSUE_REPO|WATCH_JOURNAL_SINCE) printf -v "$key" '%s' "$val" ;;
         WATCH_FAILS|WATCH_QUEUE_MIN) [[ $val =~ ^[0-9]+$ ]] && printf -v "$key" '%s' "$val" ;;
+        WATCH_IGNORE_RUNS) [[ $val =~ ^\ *[0-9]+(\ +[0-9]+)*\ *$ ]] && printf -v "$key" '%s' "$val" ;;
       esac
     done <"$cfg"
   else
@@ -78,6 +85,7 @@ if [[ ${1:-} == --show ]]; then
   if (( lr == 0 )); then echo "gha-watch: has never run (cron not installed?)"
   elif (( age > 30 )); then echo "gha-watch: STALE, last ran ${age} min ago (cron stopped? crontab -l)"; fi
   [[ -s $STATE/current ]] && { echo "gha-watch: warnings from the run ${age} min ago:"; cat "$STATE/current"; }
+  [[ -s $STATE/ignored ]] && cat "$STATE/ignored"
   exit 0
 fi
 exec 9>"$STATE/lock"
@@ -86,6 +94,7 @@ flock -n 9 || exit 0
 now=$(date +%s)
 warnings=()   # things that are wrong
 notes=()      # things we could not check
+ignored=()    # queued runs skipped by WATCH_IGNORE_RUNS: shown, not warnings
 [[ -n $cfg_note ]] && notes+=("$cfg_note")
 
 # A killed run can leave its token header file behind: sweep ours.
@@ -134,7 +143,8 @@ api() {   # api <path> <array key> [optional]: sets API_BODY, returns 1 on any f
   if (( rate_left < 10 )); then [[ ${3:-} == optional ]] || notes+=("GitHub API rate limit nearly used up ($rate_left left); skipped $1"); return 1; fi
   budget=$((budget - 1))
   local code
-  code=$(curl -sS --max-time 15 -D "$tmp/h" -o "$tmp/body" -w '%{http_code}' -H 'Accept: application/vnd.github+json' \
+  # GHA_WATCH_CURL: tests put a fake curl here (PATH is fixed above).
+  code=$("${GHA_WATCH_CURL:-curl}" -sS --max-time 15 -D "$tmp/h" -o "$tmp/body" -w '%{http_code}' -H 'Accept: application/vnd.github+json' \
     "${auth_args[@]}" "https://api.github.com$1" 2>"$tmp/cerr") || code=000
   local rl
   rl=$(tr -d '\r' <"$tmp/h" 2>/dev/null | awk -F': *' 'tolower($1)=="x-ratelimit-remaining"{print $2}')
@@ -149,6 +159,7 @@ api() {   # api <path> <array key> [optional]: sets API_BODY, returns 1 on any f
   fi
   API_BODY=$(<"$tmp/body")
 }
+is_ignored() { [[ " $WATCH_IGNORE_RUNS " == *" $1 "* ]]; }   # is_ignored <run id>
 age_min() {   # age_min <ISO time>: minutes since; fails on a missing or unreadable time
   local t
   t=$(date -d "$1" +%s 2>/dev/null) && [[ $t =~ ^[0-9]+$ ]] || return 1
@@ -165,6 +176,7 @@ for repo in $WATCH_REPOS; do
     || { notes+=("could not parse the queued runs of $repo"); continue; }
   while read -r id created name; do
     [[ -n $id ]] || continue
+    if is_ignored "$id"; then ignored+=("ignoring queued run $id in $repo (WATCH_IGNORE_RUNS)"); continue; fi
     m=$(age_min "$created") || { notes+=("$repo run $id has no readable start time ('$created')"); continue; }
     (( m >= WATCH_QUEUE_MIN )) && warnings+=("$repo run $id '$name' has been queued for ${m} min (https://github.com/$repo/actions/runs/$id)")
   done <<<"$rows"
@@ -178,6 +190,7 @@ for repo in $WATCH_REPOS; do
   old=$(jq -r ".workflow_runs[] | select((now - ((.run_started_at // .created_at) | fromdateiso8601)) > $((WATCH_QUEUE_MIN * 60))) | .id" <<<"$API_BODY") \
     || { notes+=("could not parse the in-progress runs of $repo"); continue; }
   for id in $old; do
+    is_ignored "$id" && continue
     api "/repos/$repo/actions/runs/$id/jobs?filter=latest&per_page=100" jobs optional || break
     rows=$(jq -r ".jobs[] | select(.status == \"queued\") | [(.started_at // .created_at), ($clean)] | @tsv" <<<"$API_BODY" | tr '\t' ' ') \
       || { notes+=("could not parse the jobs of run $id"); continue; }
@@ -191,6 +204,7 @@ done
 
 # ---- report -----------------------------------------------------------------------------
 ts=$(date -u +%FT%TZ)
+if (( ${#ignored[@]} )); then printf '%s\n' "${ignored[@]}" >"$STATE/ignored"; else rm -f "$STATE/ignored"; fi
 wbody=; nbody=
 (( ${#warnings[@]} )) && wbody=$(printf '%s\n' "${warnings[@]}")
 (( ${#notes[@]} )) && nbody=$(printf 'NOTE (could not check) %s\n' "${notes[@]}")

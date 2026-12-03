@@ -154,6 +154,22 @@ is limited to 10 per minute (burst 5).
 A read that fails (journal, API, rate limit) is logged as `NOTE (could not check)` and never
 counts as all clear: exit status 2, and an open issue stays open.
 
+**A run GitHub will neither cancel nor delete.** A run queued for a runner that no longer
+exists can stay queued for good (force-cancel answers 409 "has not been queued yet", delete
+refuses), so the issue would never close. Put its id in `~/.config/gha-watch.env`:
+
+```sh
+WATCH_IGNORE_RUNS="46218809593 46218809485"   # space-separated run ids, digits only
+```
+
+Those runs and their jobs are skipped by the queue check and are not warnings. `gha-watch --show`
+(and `~/.local/state/gha-watch/ignored`) lists them as `ignoring queued run N (WATCH_IGNORE_RUNS)`
+so they stay visible. A value with anything but digits and spaces is ignored whole. Use it only
+for such a run, and remove the id once GitHub drops the run. After editing the script (not the
+env file) rerun `install-watch.sh`, since it installs a copy.
+
+Tests: `bash selfhost/ci-host/test/gha-watch_test.sh` (needs GNU userland and `jq`; CI runs it).
+
 **Where a human sees it.** Without a token, nobody is paged. The warnings are in
 `~/.local/state/gha-watch/current` (the last run), and `install-watch.sh` makes every
 interactive login to `oem` run `gha-watch --show`, which prints them with their age and

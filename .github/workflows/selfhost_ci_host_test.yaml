@@ -1,0 +1,20 @@
+# Tests for the CI host's gha-watch script (selfhost/ci-host/bin/gha-watch).
+name: selfhost_ci_host_test
+
+on:
+  pull_request:
+    paths:
+      - selfhost/ci-host/bin/gha-watch
+      - selfhost/ci-host/test/**
+      - .github/workflows/selfhost_ci_host_test.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  gha_watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash selfhost/ci-host/test/gha-watch_test.sh
