@@ -22,6 +22,7 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
         'patch_verification',
         'channel',
         'keep_sdk_collection_methods',
+        'crash_reporting',
       ],
     );
     final val = ShorebirdYaml(
@@ -41,6 +42,7 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
         'keep_sdk_collection_methods',
         (v) => v as bool?,
       ),
+      crashReporting: $checkedConvert('crash_reporting', (v) => v as bool?),
     );
     return val;
   },
@@ -50,6 +52,7 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
     'autoUpdate': 'auto_update',
     'patchVerification': 'patch_verification',
     'keepSdkCollectionMethods': 'keep_sdk_collection_methods',
+    'crashReporting': 'crash_reporting',
   },
 );
 
@@ -63,6 +66,7 @@ Map<String, dynamic> _$ShorebirdYamlToJson(
   'patch_verification': _$PatchVerificationEnumMap[instance.patchVerification],
   'channel': instance.channel,
   'keep_sdk_collection_methods': instance.keepSdkCollectionMethods,
+  'crash_reporting': instance.crashReporting,
 };
 
 const _$PatchVerificationEnumMap = {

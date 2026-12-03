@@ -27,6 +27,8 @@ class ShorebirdYaml {
     this.patchVerification,
     this.channel,
     this.keepSdkCollectionMethods,
+
+    this.crashReporting,
   });
 
   /// Creates a [ShorebirdYaml] from a JSON map.
@@ -98,6 +100,9 @@ class ShorebirdYaml {
   /// into every typed-data list class, so it is opt-in per app. The value is
   /// read at release time; set it before running `shorebird release ios`.
   final bool? keepSdkCollectionMethods;
+
+  /// Whether or not to enable crash reporting for the app.
+  final bool? crashReporting;
 }
 
 /// Extension on [ShorebirdYaml] to get the app id for a specific flavor.
