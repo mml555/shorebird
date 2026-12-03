@@ -224,7 +224,9 @@ as they do the token of `/uploads/{token}` (it is a capability in the path);
 Every referenced blob exists, is `verified` and has the declared size; each key is canonical (no
 `\`, empty segment, `.`, `..`, NUL, or `:`; no leading `/`); no two keys equal after case-folding
 (`A.png` and `a.png`); none of the poison keys (`AssetManifest.json`, `AssetManifest.bin`,
-`AssetManifest.bin.json`, `FontManifest.json`, `NOTICES.Z`, `NOTICES`); `encoding == "whole"`; entry
+`AssetManifest.bin.json`, `FontManifest.json`, `NOTICES.Z`, `NOTICES`); not the generated (bundled)
+`shorebird.yaml`, which the device reads from the release bundle and the CLI never uploads (upstream
+#4587; a real change to it is reported by the archive differ, not shipped); `encoding == "whole"`; entry
 count within `PATCH_ASSET_MAX_ENTRIES`; `asset_bytes` (the sum over **unique** blobs) within
 `PATCH_ASSET_MAX_BYTES`; the release's `supports_assets` is true. The CLI checks the same keys; the
 server checks again because it is the boundary (extractor item 4).

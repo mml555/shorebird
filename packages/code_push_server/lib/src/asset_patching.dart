@@ -33,6 +33,12 @@ const assetPoisonKeys = {
   'NOTICES',
 };
 
+/// The generated (bundled) shorebird.yaml (app_id, base_url,
+/// patch_public_key). The engine and the updater read it from the release
+/// bundle, so a patched copy would only look like it worked; the CLI never
+/// uploads it (upstream #4587), and the server refuses it from any client.
+const bundledShorebirdYamlKey = 'shorebird.yaml';
+
 final _hashPattern = RegExp(r'^[0-9a-f]{64}$');
 
 /// Whether [s] is a lowercase 64-character hex SHA-256 digest.
@@ -62,6 +68,9 @@ String? assetKeyProblem(String key) {
   }
   if (assetPoisonKeys.contains(key)) {
     return '"$key" is a registry file of the release and cannot be patched';
+  }
+  if (key == bundledShorebirdYamlKey) {
+    return '"$key" is the release\'s configuration and cannot be patched';
   }
   return null;
 }
