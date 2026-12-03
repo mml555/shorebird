@@ -3,7 +3,7 @@
 W="${SHOREBIRD_ENGINE_DIR:-$HOME/shorebird-engine}"
 WT="${SHOREBIRD_WT_DIR:-$HOME/Developer/shorebird-wt}"
 HEAVY_LOCK="$WT/tmp/heavy.lock"
-FROZEN_TREE="$W/flutter"          # d0714887, the supported cell's engine. Never modified.
+FROZEN_TREE="$W/flutter"          # the 3.47 tree at d0714887. Never modified; may be deleted.
 # out/ configs the supported cell needs; `clean` keeps them unless --include-supported.
 # shellcheck disable=SC2034  # read by clean
 SUPPORTED_CONFIGS="ios_release ios_release_rb ios_release_rb_gen host_release_arm64_ddm host_release_arm64 engine_stamp.json"
@@ -25,9 +25,17 @@ tree_dir() {
     *) echo "$W/flutter-$1" ;;
   esac
 }
-# Fails closed: if either path cannot be resolved, the tree counts as frozen.
+# Fails closed: if either path cannot be resolved, the tree counts as frozen. One exception:
+# while the frozen tree is absent (the 3.47 tree was deleted after the 3.50 move) there is
+# nothing to protect, so a tree is not frozen, unless it is itself named `flutter`. Absent
+# means $W is a directory we can list and `flutter` is not in it, not even as a dangling
+# link; an unreadable $W still fails closed. Without this every tree was refused.
 is_frozen() {
   local a b
+  if [[ -d "$W" && -r "$W" && -x "$W" ]] && ! [[ -e "$FROZEN_TREE" || -L "$FROZEN_TREE" ]] &&
+    [[ "$(basename "$1")" != flutter ]]; then
+    return 1
+  fi
   a="$(cd "$1" 2>/dev/null && pwd -P)" || return 0
   b="$(cd "$FROZEN_TREE" 2>/dev/null && pwd -P)" || return 0
   [[ -n "$a" && -n "$b" ]] || return 0

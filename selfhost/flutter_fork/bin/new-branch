@@ -23,7 +23,7 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -n "$name" ]] || die "usage: new-branch NAME [--from REF] [--engine] [--tree TREE]"
 src="$(tree_dir "$tree_arg")"; require_tree "$src"
-is_frozen "$src" && die "$src is the frozen supported-cell tree; a worktree or clone from it writes into its .git. Use --tree 350 (the default)"
+is_frozen "$src" && die "$src is the frozen 3.47 tree; a worktree or clone from it writes into its .git. Use --tree 350 (the default)"
 slug="${name//\//-}"
 from="${from:-$(git -C "$src" rev-parse --abbrev-ref HEAD)}"
 

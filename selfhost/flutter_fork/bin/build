@@ -23,7 +23,7 @@ done
 [[ -n "$tree_arg" && ${#configs[@]} -gt 0 ]] || die "usage: build TREE CONFIG... [-j N]"
 (( jobs > 8 )) && { warn "capping -j $jobs to 8 (shared Mac)"; jobs=8; }
 tree="$(tree_dir "$tree_arg")"; require_tree "$tree"
-if is_frozen "$tree" && [[ "$allow" != 1 ]]; then die "$tree is the frozen supported-cell tree; pass --allow-frozen if you mean it"; fi
+if is_frozen "$tree" && [[ "$allow" != 1 ]]; then die "$tree is the frozen 3.47 tree; pass --allow-frozen if you mean it"; fi
 src="$tree/engine/src"
 
 # config -> "gn flags|ninja targets"

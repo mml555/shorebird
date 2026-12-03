@@ -21,7 +21,7 @@ while [[ $# -gt 0 ]]; do
 done
 TREE="$(tree_dir "$TREE_NAME")"
 require_tree "$TREE"
-is_frozen "$TREE" && die "$TREE is frozen at the supported cell's engine; sync never touches it"
+is_frozen "$TREE" && die "$TREE is the frozen 3.47 tree; sync never touches it"
 
 cat <<EOF
 sync will, in $TREE:
