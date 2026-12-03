@@ -101,7 +101,7 @@ The updater moved (`64a458f0` to `ae2b78b3`) and so did the engine. This record 
 
 ## Device run
 
-At promotion, none. The `e6e7c334`, `e987fc45` and `c9208259` runs are on different engines and are not evidence for this one. The iPhone and Android runs are being done separately and will land in a separate PR.
+At promotion, none. The `e6e7c334`, `e987fc45` and `c9208259` runs are on different engines and are not evidence for this one. After promotion, on 2026-12-03, an iPhone 7 run and an OnePlus run passed with CLI `677f318f`: [`ios-cell-70f295fa`](../../engine/route_b/evidence/ios-cell-70f295fa/RESULT.md) and [`android-cell-70f295fa`](../../engine/route_b/evidence/android-cell-70f295fa/RESULT.md).
 
 ## Record checks
 
@@ -109,7 +109,7 @@ At promotion, none. The `e6e7c334`, `e987fc45` and `c9208259` runs are on differ
 
 ## Not done
 
-- No iPhone or Android run, and no unsigned or forged patch run, on this cell.
+- No unsigned or forged patch run, no negative signing case on Android and no x86_64 emulator run on this cell. (The iPhone and Android runs came after promotion; see Device run.)
 - `DartSdkCompatibility.supportedCell` still names `e6e7c334`. The record pins the CLI tree at `677f318f`; changing the CLI in a records PR would leave main's tree different from the recorded one. The move goes in the next CLI PR, which the next record pins (the #322 and #324 pattern).
 - `audit_route_b_compiler.sh` and `verify_supported_state.sh` were not run; the release parts were not downloaded and hashed.
 - `PolicyEpoch.b` and `epoch_b_progress.sh` do not count updater `ae2b78b30f1d` (see Engine and updater).
