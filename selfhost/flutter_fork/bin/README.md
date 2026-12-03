@@ -15,7 +15,8 @@ Full guide: `selfhost/FLUTTER_FORK.md` in the shorebird repo. These files are sy
 | `clean [TREE] [--configs a,b] [--dry-run] [--include-supported] [--allow-frozen]` | List `out/` by size and age; delete only named configs (takes the heavy lock); configs named like the supported cell's are protected in any tree. List-only on the frozen tree (`--allow-frozen` is owner-only). |
 
 Trees: `flutter` (alias `347`) is frozen at d0714887, the 3.47 engine; never modify it.
-Once it is deleted, no tree counts as frozen. `flutter-350` (alias `350`) is the Flutter 3.50.0 port, branch `selfhost/3.50`.
+While it is absent, no other tree counts as frozen (`bootstrap.sh` recreating it makes it
+frozen again). `flutter-350` (alias `350`) is the Flutter 3.50.0 port, branch `selfhost/3.50`.
 
 Heavy work is serialized by `mkdir ~/Developer/shorebird-wt/tmp/heavy.lock`. Never delete
 Time Machine snapshots; if a write fails for space, stop and report.

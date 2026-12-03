@@ -25,7 +25,7 @@ while [[ $# -gt 0 ]]; do
 done
 tree="$(tree_dir "$tree_arg")"; require_tree "$tree"
 if is_frozen "$tree" && [[ -n "$configs" && "$allow" != 1 ]]; then
-  die "$tree is the frozen supported-cell tree: clean is list-only there (--allow-frozen is owner-only)"
+  die "$tree is the frozen 3.47 tree: clean is list-only there (--allow-frozen is owner-only)"
 fi
 out="$tree/engine/src/out"
 [[ -d "$out" ]] || { say "no out/ in $tree"; exit 0; }

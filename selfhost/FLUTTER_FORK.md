@@ -114,7 +114,8 @@ a host config about the same. `sync` and `build` stop below 20 GB free, and
 free space. Do not delete them; if a write fails for space, stop and report. Delete unused
 `out/` configs with `bin/clean` (never on the frozen tree; it takes the heavy lock to delete). Set
 `SHOREBIRD_ENGINE_DIR` only to relocate the whole `~/shorebird-engine` layout; the scripts
-treat any tree they cannot resolve as frozen.
+treat any tree they cannot resolve as frozen, except while the frozen `flutter` tree is
+absent from that layout: then only a tree named `flutter` is.
 
 ## Worktrees to prune
 

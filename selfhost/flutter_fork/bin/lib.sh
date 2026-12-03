@@ -26,11 +26,16 @@ tree_dir() {
   esac
 }
 # Fails closed: if either path cannot be resolved, the tree counts as frozen. One exception:
-# once the frozen tree is gone altogether (the 3.47 tree was deleted after the 3.50 move),
-# there is nothing left to protect, so no tree is frozen. Without it every tree was refused.
+# while the frozen tree is absent (the 3.47 tree was deleted after the 3.50 move) there is
+# nothing to protect, so a tree is not frozen, unless it is itself named `flutter`. Absent
+# means $W is a directory we can list and `flutter` is not in it, not even as a dangling
+# link; an unreadable $W still fails closed. Without this every tree was refused.
 is_frozen() {
   local a b
-  [[ -e "$FROZEN_TREE" || -L "$FROZEN_TREE" ]] || return 1
+  if [[ -d "$W" && -r "$W" && -x "$W" ]] && ! [[ -e "$FROZEN_TREE" || -L "$FROZEN_TREE" ]] &&
+    [[ "$(basename "$1")" != flutter ]]; then
+    return 1
+  fi
   a="$(cd "$1" 2>/dev/null && pwd -P)" || return 0
   b="$(cd "$FROZEN_TREE" 2>/dev/null && pwd -P)" || return 0
   [[ -n "$a" && -n "$b" ]] || return 0
