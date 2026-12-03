@@ -1,0 +1,37 @@
+name: Setup Flutter
+description: Install Flutter SDK via git clone without unpinned third-party actions
+
+inputs:
+  flutter_version:
+    required: false
+    default: ""
+    description: Flutter version tag (defaults to channel when empty)
+  channel:
+    required: false
+    default: "stable"
+    description: Flutter channel to clone when flutter_version is empty
+
+runs:
+  using: "composite"
+  steps:
+    - name: Clone Flutter SDK
+      shell: bash
+      env:
+        FLUTTER_VERSION: ${{ inputs.flutter_version }}
+        FLUTTER_CHANNEL: ${{ inputs.channel }}
+      run: | # zizmor: ignore[github-env] ref is checked to tag/branch characters below; the PATH entries are the SDK it clones
+        ref="${FLUTTER_VERSION:-${FLUTTER_CHANNEL:-stable}}"
+        # ref becomes part of the GITHUB_PATH lines below; allow only
+        # tag/branch characters so an input can't add its own PATH entry.
+        if [[ ! "$ref" =~ ^[A-Za-z0-9._+-]+$ ]]; then
+          echo "::error::Invalid Flutter version or channel: $ref"
+          exit 1
+        fi
+        flutter_dir="$RUNNER_TOOL_CACHE/flutter-$ref"
+        if [ ! -x "$flutter_dir/bin/flutter" ]; then
+          rm -rf "$flutter_dir"
+          git clone --depth 1 --branch "$ref" https://github.com/flutter/flutter.git "$flutter_dir"
+        fi
+        echo "$flutter_dir/bin" >> "$GITHUB_PATH"
+        echo "$flutter_dir/bin/cache/dart-sdk/bin" >> "$GITHUB_PATH"
+        "$flutter_dir/bin/flutter" --version

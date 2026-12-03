@@ -426,14 +426,9 @@ mod test {
                 assert_eq!(request.channel, "stable");
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -481,14 +476,9 @@ mod test {
                 assert_eq!(request.channel, "beta");
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -546,6 +536,7 @@ mod test {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -623,14 +614,9 @@ mod test {
                 assert_eq!(request.channel, "beta");
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, _dest: &Path, _resume_from: u64| Err(anyhow::anyhow!("Error")),
@@ -674,14 +660,9 @@ mod test {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -735,14 +716,9 @@ mod test {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: Default::default(),
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -808,14 +784,9 @@ mod test {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -845,6 +816,7 @@ mod test {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: Some(vec![1]),
+                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -894,14 +866,9 @@ mod test {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -924,6 +891,7 @@ mod test {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: Some(vec![1]),
+                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -985,14 +953,9 @@ mod test {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -1015,6 +978,7 @@ mod test {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: Some(vec![1]),
+                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -1031,14 +995,9 @@ mod test {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: Some(vec![]),
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -1084,14 +1043,9 @@ mod test {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 2,
-                        hash: HELLO_PATCH_2_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(2, "ignored", HELLO_PATCH_2_PATCH.hash)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_PATCH_2_PATCH.write_to(dest),
@@ -1109,14 +1063,9 @@ mod test {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: HELLO_TESTS_PATCH.hash.to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", HELLO_TESTS_PATCH.hash)),
                     rolled_back_patch_numbers: Some(vec![2]),
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| HELLO_TESTS_PATCH.write_to(dest),
@@ -1145,14 +1094,10 @@ mod test {
                 };
                 Ok(PatchCheckResponse {
                     patch_available: patch.is_some(),
-                    patch: patch.map(|(number, hash)| crate::Patch {
-                        number,
-                        hash: hash.to_owned(),
-                        download_url: number.to_string(),
-                        hash_signature: None,
-                        kind: Default::default(),
-                    }),
+                    patch: patch
+                        .map(|(number, hash)| crate::Patch::code(number, number.to_string(), hash)),
                     rolled_back_patch_numbers: Some(vec![]),
+                    crash_reporting_enabled: false,
                 })
             },
             |url, dest: &Path, _resume_from: u64| match url {
@@ -1350,14 +1295,9 @@ mod test {
                 let _lock = CALLBACK_MUTEX.lock().unwrap();
                 Ok(PatchCheckResponse {
                     patch_available: false,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: "ignored".to_owned(),
-                        download_url: "ignored".to_owned(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(1, "ignored", "ignored")),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -1390,5 +1330,162 @@ mod test {
             updater::update(None).unwrap(),
             crate::UpdateStatus::NoUpdate
         );
+    }
+
+    #[serial]
+    #[test]
+    fn asset_only_patch_install_through_c_api() {
+        testing_reset_config();
+        let tmp = TempDir::new().unwrap();
+        init_two_track_app(&tmp);
+        const BLOB: &[u8] = b"hello, world!";
+        const M: &str = r#"{"version":1,"assets":{"a/b.txt":{"hash":"68e656b251e67e8358bef8483ab0d51c6619f3e7a1a9f0e75838d41ff368f728","size":13}}}"#;
+        const RESP: &str = r#"{"patch_available":true,"patch":{"number":1,"asset_manifest":{"manifest_url":"http://c/m","blob_base_url":"http://c/b","hash":"e3a3c8971a5278a71f0050fc3ad6e2b10fae36145996ec89ec6450cbd4bec491"}}}"#;
+        testing_set_network_hooks(
+            |_, _| Ok(serde_json::from_str(RESP)?),
+            |url, dest: &Path, _| {
+                let b = if url == "http://c/m" {
+                    M.as_bytes()
+                } else {
+                    BLOB
+                };
+                std::fs::write(dest, b)?;
+                let n = b.len() as u64;
+                Ok(DownloadResult {
+                    total_bytes: n,
+                    content_length: Some(n),
+                })
+            },
+            |_, _| Ok(()),
+        );
+        assert!(shorebird_check_for_downloadable_update(std::ptr::null()));
+        run_update_expecting(std::ptr::null(), SHOREBIRD_UPDATE_INSTALLED);
+        shorebird_validate_next_boot_patch();
+        assert_eq!(shorebird_next_boot_patch_number(), 1);
+        assert_eq!(shorebird_next_boot_patch_path(), null_mut());
+        let c_dir = shorebird_next_boot_patch_assets_dir();
+        let dir = to_rust(c_dir).unwrap();
+        unsafe { shorebird_free_string(c_dir) };
+        let path = Path::new(&dir).join("a/b.txt");
+        assert_eq!(std::fs::read(path).unwrap(), BLOB);
+    }
+
+    #[serial]
+    #[test]
+    fn crash_reporting_opt_in_arming_dedup_and_identifier_free_upload() {
+        use std::sync::Mutex;
+
+        testing_reset_config();
+        let tmp = TempDir::new().unwrap();
+        let fake_libapp = tmp.path().join("lib/arch/libapp.so");
+
+        let init_app = |base_url: &str| {
+            let c_params = parameters(&tmp, fake_libapp.to_str().unwrap());
+            let c_yaml = c_string(&format!(
+                "app_id: 17a28ec1-00cf-452d-bdf9-dbb9acb78600\nbase_url: {base_url}"
+            ));
+            assert!(shorebird_init(&c_params, FileCallbacks::new(), c_yaml));
+            free_c_string(c_yaml);
+            free_parameters(c_params);
+        };
+
+        let mut server = mockito::Server::new();
+        init_app(&server.url());
+
+        // Disabled by default: hooks are not armed and reporting is a no-op.
+        assert!(!shorebird_is_crash_reporting_enabled());
+        let kinds = [SHOREBIRD_CRASH_IMAGE_RELEASE, SHOREBIRD_CRASH_IMAGE_VMCODE];
+        let pcs = [0x1000u64, 0x2000u64];
+        unsafe {
+            shorebird_report_crash(42, 0, 2, kinds.as_ptr(), pcs.as_ptr());
+        }
+        assert!(!tmp.path().join("pending_crash.bin").exists());
+
+        // Patch check opts the app in -> persists crash_reporting_enabled and arms hooks.
+        testing_set_network_hooks(
+            |_url, _req| {
+                Ok(PatchCheckResponse {
+                    patch_available: false,
+                    patch: None,
+                    rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: true,
+                })
+            },
+            UNEXPECTED_DOWNLOAD,
+            |_url, _event| Ok(()),
+        );
+        assert_eq!(
+            updater::update(None).unwrap(),
+            crate::UpdateStatus::NoUpdate
+        );
+        assert!(shorebird_is_crash_reporting_enabled());
+
+        // Record a crash through the C API to the pre-opened fd.
+        unsafe {
+            shorebird_report_crash(42, 0, 2, kinds.as_ptr(), pcs.as_ptr());
+        }
+        assert!(tmp.path().join("pending_crash.bin").exists());
+
+        // Simulate next boot: shorebird_init reads pending_crash.bin, re-arms, and
+        // shorebird_report_launch_success uploads it without client_id to /api/v1/patches/crashes.
+        static UPLOADED: Mutex<Vec<crate::network::CreateCrashReportRequest>> =
+            Mutex::new(Vec::new());
+        UPLOADED.lock().unwrap().clear();
+
+        testing_reset_config();
+        let crash_mock = server
+            .mock("POST", "/api/v1/patches/crashes")
+            .match_body(mockito::Matcher::PartialJson(serde_json::json!({
+                "app_id": "17a28ec1-00cf-452d-bdf9-dbb9acb78600",
+                "patch_number": 0,
+                "exception_class_id": 42,
+                "frames": [
+                    {"image_kind": "release", "pc_offset": 0x1000},
+                    {"image_kind": "vmcode", "pc_offset": 0x2000},
+                ],
+            })))
+            .with_status(204)
+            .expect(1)
+            .create();
+        init_app(&server.url());
+        assert!(shorebird_is_crash_reporting_enabled());
+        shorebird_report_launch_success();
+        crash_mock.assert();
+
+        // Same crash again on the next boot is deduplicated locally and not re-uploaded.
+        unsafe {
+            shorebird_report_crash(42, 0, 2, kinds.as_ptr(), pcs.as_ptr());
+        }
+        testing_reset_config();
+        init_app(&server.url());
+        crate::network::testing_set_report_crash_hook(|_url, req| {
+            UPLOADED.lock().unwrap().push(req);
+            Ok(())
+        });
+        shorebird_report_launch_success();
+        assert!(UPLOADED.lock().unwrap().is_empty());
+
+        // Patch check flipping crash_reporting_enabled to false disarms hooks.
+        testing_set_network_hooks(
+            |_url, _req| {
+                Ok(PatchCheckResponse {
+                    patch_available: false,
+                    patch: None,
+                    rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
+                })
+            },
+            UNEXPECTED_DOWNLOAD,
+            |_url, _event| Ok(()),
+        );
+        assert_eq!(
+            updater::update(None).unwrap(),
+            crate::UpdateStatus::NoUpdate
+        );
+        assert!(!shorebird_is_crash_reporting_enabled());
+        unsafe {
+            shorebird_report_crash(99, 0, 1, kinds.as_ptr(), pcs.as_ptr());
+        }
+        assert!(!tmp.path().join("pending_crash.bin").exists());
     }
 }

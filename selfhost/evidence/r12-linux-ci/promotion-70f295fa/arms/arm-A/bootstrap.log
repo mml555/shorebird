@@ -1,0 +1,21 @@
+Updating Flutter...
+Cloning into '/r12src/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd'...
+warning: filtering not recognized by server, ignoring
+HEAD is now at 654a8fe252c Select cell 70f295fa (macos-ios-android) over engine bbe9ed8e
+Shorebird Engine • revision 70f295fa4a87e61d40876bceb5a69e8bf96c1bd0
+Downloading Linux x64 Dart SDK from Flutter engine 70f295fa4a87e61d40876bceb5a69e8bf96c1bd0...
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0 31  216M   31 68.1M    0     0  69.0M      0  0:00:03 --:--:--  0:00:03 69.0M 67  216M   67  146M    0     0  73.5M      0  0:00:02  0:00:01  0:00:01 73.5M100  216M  100  216M    0     0  74.2M      0  0:00:02  0:00:02 --:--:-- 74.2M
+Building flutter tool...
+Got dependencies.
+Flutter assets will be downloaded from https://host.docker.internal:8087. Make sure you trust this source!
+Flutter 3.50.2-0.0.pre-541 • channel [user-branch] • git://host.docker.internal:9418/flutter.git
+Framework • revision 654a8fe252 (2 hours ago) • 2026-12-03 13:06:07 -0500
+Engine • hash 9aa7d9a1600afd32706f158cc5e3073c8176efca (revision 70f295fa4a) (15 hours ago) • 2026-12-03 03:57:04.000Z
+Tools • Dart 3.14.0 • DevTools 2.61.0
+Building Shorebird...
+Got dependencies in `/r12src`.
+Shorebird 1.6.144+selfhost.1 • git@github.com:shorebirdtech/shorebird.git
+Flutter • revision 654a8fe252ccc1e40fc99487d304c752175649bd
+Engine • revision 70f295fa4a87e61d40876bceb5a69e8bf96c1bd0

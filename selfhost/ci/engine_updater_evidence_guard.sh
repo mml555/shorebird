@@ -116,12 +116,37 @@ if mode == "sig":
     t = code(sys.argv[2])
     _, body = fn(t, "download_and_install_patch")
     a = body.find("if let Err(e) = crate::cache::check_patch_signature(")
-    need(a >= 0, "no `if let Err(e) = crate::cache::check_patch_signature(` in download_and_install_patch")
-    blk = block(body, a)
-    need("return Err(e.context(UpdateError::InvalidSignature))" in blk,
-         "the failed signature branch no longer returns InvalidSignature")
-    need("record_signature_refused(" in blk, "the failed branch no longer tombstones the refusal")
-    after = body[a + len(blk):]
+    if a >= 0:
+        blk = block(body, a)
+        need("return Err(e.context(UpdateError::InvalidSignature))" in blk,
+             "the failed signature branch no longer returns InvalidSignature")
+        need("record_signature_refused(" in blk, "the failed branch no longer tombstones the refusal")
+        end = a + len(blk)
+    else:
+        # Upstream asset patching (#465-#467, in ae2b78b3) moved the check into
+        # verify_sig, called with `?` for the patch hash and the asset manifest
+        # hash. Follow that one hop, and no further.
+        calls = [m.start() for m in re.finditer(r"(?<![A-Za-z0-9_])verify_sig\(", body)]
+        need(calls, "download_and_install_patch calls neither check_patch_signature nor verify_sig")
+        for c in calls:
+            stmt = body[c:body.find(";", c)]
+            need(stmt.rstrip().endswith("?"), "a verify_sig call in download_and_install_patch does not return on failure (no `?`)")
+        statements = [body[c:body.find(";", c)] for c in calls]
+        need(any("patch.hash_signature" in x for x in statements), "no verify_sig call checks the patch hash signature")
+        p = body.find("if let Some(m) = patch.asset_manifest")
+        need(p >= 0 and p < calls[-1], "download_and_install_patch no longer checks the asset manifest before downloading")
+        need(re.search(r"(?<![A-Za-z0-9_])verify_sig\(config, patch\.number, &m\.hash, m\.hash_signature", block(body, p)) is not None,
+             "the asset manifest branch no longer verifies the manifest hash signature")
+        a = calls[0]
+        end = body.find(";", calls[-1])
+        _, v = fn(t, "verify_sig")
+        need("let Err(e) = crate::cache::check_patch_signature(hash, sig, config.patch_public_key.as_deref())" in v,
+             "verify_sig no longer calls check_patch_signature with the configured public key")
+        need("return Ok(())" in v, "verify_sig no longer returns Ok only when the signature passes")
+        need("Err(e.context(UpdateError::InvalidSignature))" in v,
+             "the failed branch of verify_sig no longer returns InvalidSignature")
+        need("record_signature_refused(" in v, "the failed branch of verify_sig no longer tombstones the refusal")
+    after = body[end:]
     need("record_download_started(" in after and "download_to_path(" in after,
          "record_download_started/download_to_path not found after the signature check")
     need("record_download_started(" not in body[:a] and "download_to_path(" not in body[:a],

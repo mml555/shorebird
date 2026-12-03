@@ -103,7 +103,7 @@ All of it is in `vendor/updater/library/src`.
 
 | when | what happens | mode |
 |---|---|---|
-| **Download time** | `download_and_install_patch` (`updater.rs`) calls `check_patch_signature` on the server's `hash` and `hash_signature` before any network fetch. A refusal tombstones that exact (hash, signature) pair, so a forged offer cannot block the genuine patch with the same number | every mode |
+| **Download time** | `download_and_install_patch` (`updater.rs`) calls `check_patch_signature`, through `verify_sig`, on the server's `hash` and `hash_signature`, and on the asset manifest's when the patch has one, before any network fetch. A refusal tombstones that exact (hash, signature) pair, so a forged offer cannot block the genuine patch with the same number | every mode |
 | **Install** | `record_install_complete` (`cache/lifecycle.rs`) copies the stored signature and does not verify again | every mode |
 | **Boot** | `validate_installed_patch` (`cache/lifecycle.rs`) re-hashes the installed file and re-verifies the signature. A failure marks the patch bad and boots the previous patch or the base. In every mode it also checks that the installed file's size is what was recorded | signature re-check only under `patch_verification: strict`, and only with a public key |
 
@@ -273,3 +273,4 @@ How the statements above were established, for whoever maintains this file.
   accepts, and on-device behaviour.
 - On the Flutter 3.50 engine (`e737ede3`, 2026-11-22) the updater is `a58774ab8a88a04ae5f96ce4e5a9825561a2f2f3` (`DEPS` `updater_rev` at `52347b61`); its `yaml.rs` still defaults `patch_verification` to `install_only` (`library/src/yaml.rs:8-14`). Not re-read here beyond that default; the 2026-11-16 reading above is about `d0714887`.
 - On engine `09c6f422` (cell `f2458551`, 2026-11-22) the updater is `64a458f034c86bca2eff6541a19d73781728b18f` (`DEPS` `updater_rev`, mirror #10 and #11 on top of `a58774ab8a88`); `tool/check_updater_pin.sh` reads `patch_verification`'s default (`install_only`) and the download-time signature check from the vendored copy of that tree. Not re-read here beyond that.
+- On engine `bbe9ed8e` (cell `70f295fa`, 2026-12-03) the updater is `ae2b78b30f1d98ce28bca9099cc15076e147c9f9` (`DEPS` `updater_rev`; mirror PR #16 merged upstream `21e130930`); `vendor/updater` is that tree and `tool/check_updater_pin.sh` reads the same two facts from it. Not re-read here beyond that.

@@ -1,3 +1,4 @@
+pub mod asset_manifest;
 pub(crate) mod disk_io;
 pub mod lifecycle;
 /// C1-C4 lifecycle policy suite. A sibling module rather than a child of
