@@ -55,7 +55,6 @@ class CreatePatchRequest {
 
   /// The platform the patch is built for. Linking needs it; without
   /// it the server reads `metadata.release_platform`.
-  /// Unstable: this may change shape until patch linking ships.
   final ReleasePlatform? platform;
 
   /// Links this platform's patch to patches for other platforms
@@ -63,18 +62,15 @@ class CreatePatchRequest {
   /// number. Clients send one key for every platform built from one
   /// commit, usually its SHA. At most 255 characters; a blank key is
   /// refused.
-  /// Unstable: this may change shape until patch linking ships.
   final String? linkKey;
 
   /// The commit the patch was built from, when it is built in a git
   /// checkout, as at most 64 hex characters. Recorded as provenance
   /// whether or not the patch is linked.
-  /// Unstable: this may change shape until patch linking ships.
   final String? gitSha;
 
   /// Whether the git working tree had uncommitted changes when the
   /// patch was built. Sent with `git_sha`.
-  /// Unstable: this may change shape until patch linking ships.
   final bool? gitDirty;
 
   /// Self-hosted extension. The platforms whose changed Flutter assets
