@@ -2,7 +2,7 @@
 
 # Asset patching (upstream manifest format): the spec
 
-Status: **design, nothing implemented beyond the inert planner (#365) and the protocol/client port (#378).**
+Status: **server (#383) and CLI (#382) implemented, off until the engine promotion; each PR lists its deviations from this spec.**
 Written 2026-12-02. The research behind it is the scoping of upstream #4547, #4555, #4556 and #4572
 (`shorebird-wt/tmp/asset_patching_scope.md`, not checked in). Upstream's server is closed, so every
 server rule here is ours; the wire shapes are upstream's from #4555 plus one fork extension.
@@ -569,10 +569,10 @@ retiring the fork's path is a later decision once the manifest path is device-pr
 
 1. **Spec** (this PR).
 2. **Protocol and client port** (#378): inert.
-3. **Server**: migration 26, routes, presigner, supports_assets, guard, limits, tests, API_REFERENCE.
+3. **Server** (#383, done): migration 26, routes, presigner, supports_assets, guard, limits, tests, API_REFERENCE.
    `PATCH_ASSET_FLUTTER_REVISIONS` empty: every route that depends on support answers 409/absent.
-4. **CLI**: per-platform wiring and the six safety items, behind `release.supportsAssets`.
-5. **#4572 Linux rollback e2e** (a baseline, not proof of asset patching).
+4. **CLI** (#382, done): per-platform wiring and the six safety items, behind `release.supportsAssets`.
+5. **#4572 Linux rollback e2e** (#375, done; a baseline, not proof of asset patching).
 6. **Engine promotion** (below). Only then does step 7 happen.
 7. **Turn on**: add the new cell's `flutter_revision` to `PATCH_ASSET_FLUTTER_REVISIONS`.
 
