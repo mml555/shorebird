@@ -9,7 +9,8 @@
 #      Strict (or anything else) makes them wrong, and an operator who trusts
 #      them picks the wrong verification setting.
 #   2. vendor/updater updater.rs: download_and_install_patch still calls
-#      check_patch_signature as a statement. Without that call a device installs
+#      check_patch_signature as a statement, directly or through verify_sig(..)?.
+#      Without that call a device installs
 #      an unsigned or forged offer in InstallOnly mode, and the default above is
 #      unsafe. A commented-out call does not count.
 #   3. selfhost/compatibility.yaml `shorebird.updater_revision` equals the first
@@ -63,7 +64,13 @@ fi
 #    and generics), as a call statement rather than a mention.
 fn_body=$(code "$updater_rs" | awk '/^[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?fn[[:space:]]+download_and_install_patch[[:space:]]*[<(]/{on=1} on&&!done{print} on&&/^[[:space:]]*}/{done=1}')
 [ -n "$fn_body" ] || { echo "check_updater_pin: download_and_install_patch not found in $updater_rs" >&2; exit 2; }
-if ! printf '%s\n' "$fn_body" | grep -Eq '(^|[^[:alnum:]_])(crate::cache::|cache::|signing::)?check_patch_signature[[:space:]]*\('; then
+# Upstream asset patching (#465-#467, in ae2b78b3) moved the call into verify_sig,
+# which download_and_install_patch calls with `?`. Follow that one hop.
+sig_call='(^|[^[:alnum:]_])(crate::cache::|cache::|signing::)?check_patch_signature[[:space:]]*\('
+verify_body=$(code "$updater_rs" | awk '/^[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?fn[[:space:]]+verify_sig[[:space:]]*[<(]/{on=1} on&&!done{print} on&&/^}/{done=1}')
+if ! printf '%s\n' "$fn_body" | grep -Eq "$sig_call" &&
+  ! { printf '%s\n' "$fn_body" | grep -Eq '(^|[^[:alnum:]_])verify_sig[[:space:]]*\(.*\)\?;' &&
+      printf '%s\n' "$verify_body" | grep -Eq "$sig_call"; }; then
   drift "download_and_install_patch in vendor/updater/library/src/updater.rs no longer calls check_patch_signature. Install-time verification is gone; selfhost/SIGNING.md is wrong and InstallOnly verifies nothing."
 fi
 
