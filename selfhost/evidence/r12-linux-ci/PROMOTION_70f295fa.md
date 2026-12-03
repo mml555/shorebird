@@ -101,7 +101,7 @@ The updater moved (`64a458f0` to `ae2b78b3`) and so did the engine. This record 
 
 ## Device run
 
-At promotion, none. The `e6e7c334`, `e987fc45` and `c9208259` runs are on different engines and are not evidence for this one. After promotion, on 2026-12-03, an iPhone 7 run and an OnePlus run passed with CLI `677f318f`: [`ios-cell-70f295fa`](../../engine/route_b/evidence/ios-cell-70f295fa/RESULT.md) and [`android-cell-70f295fa`](../../engine/route_b/evidence/android-cell-70f295fa/RESULT.md).
+At promotion, none. The `e6e7c334`, `e987fc45` and `c9208259` runs are on different engines and are not evidence for this one. After promotion, on 2026-12-03, an iPhone 7 run and a OnePlus run passed with CLI `677f318f`: [`ios-cell-70f295fa`](../../engine/route_b/evidence/ios-cell-70f295fa/RESULT.md) and [`android-cell-70f295fa`](../../engine/route_b/evidence/android-cell-70f295fa/RESULT.md).
 
 ## Record checks
 
