@@ -1,0 +1,26 @@
+# Tests for the CI host's gha-watch script (selfhost/ci-host/bin/gha-watch).
+name: selfhost_ci_host_test
+
+on:
+  pull_request:
+    paths:
+      - selfhost/ci-host/bin/gha-watch
+      - selfhost/ci-host/test/**
+      - .github/workflows/selfhost_ci_host_test.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  gha_watch:
+    # Same-repository pull requests run on the self-hosted runners: hosted runners have not been
+    # available to this repository. A pull request from a fork keeps the hosted runner, so outside
+    # contributors' code never reaches the LAN, and runs only when HOSTED_RUNNERS is on.
+    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","linux","x64","shorebird"]') || 'ubuntu-latest' }}
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository || vars.HOSTED_RUNNERS == 'true' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash selfhost/ci-host/test/gha-watch_test.sh
