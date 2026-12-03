@@ -93,8 +93,14 @@ jobs:
           git ls-files -z '*.sh' | xargs -0 -r -n1 echo " -"
           git ls-files -z '*.sh' | xargs -0 -r shellcheck -x --source-path=SCRIPTDIR --severity=warning
 
+      # ci-build is one 32-core host shared by four runners, and `dart test`
+      # runs half the cores' worth of files at once by default (16 there), so
+      # four such jobs can have 64 files in flight. Under that load (load
+      # average 28-34, 2026-12-02) api_test.dart tests passed the 30 s per-test
+      # default and failed PRs that had not touched them. Cap the files per job
+      # and double the per-test timeout.
       - name: Unit + backend tests
-        run: dart test -x integration
+        run: dart test -x integration -j 4 --timeout 2x
 
       # The prod compose pins the server image; it must name the version this
       # package ships, and the Caddyfile must still hide /metrics and /readyz.
@@ -174,7 +180,7 @@ jobs:
         run: dart analyze --fatal-infos --fatal-warnings
 
       - name: Contract test
-        run: dart test -j 3
+        run: dart test -j 3 --timeout 2x
 
   # Exercises the scale backend (Postgres metadata + filesystem artifacts) that
   # the SQLite job never touches: the PgDb adapter, unrewritten Postgres SQL,
@@ -222,7 +228,7 @@ jobs:
         # test is not hidden behind tee.
         shell: bash
         run: |
-          dart test --tags integration -j 1 -r expanded test/integration/migration_lock_pg_test.dart | tee "$RUNNER_TEMP/migration_lock.txt"
+          dart test --tags integration -j 1 --timeout 2x -r expanded test/integration/migration_lock_pg_test.dart | tee "$RUNNER_TEMP/migration_lock.txt"
           # The expanded reporter counts skips as ~N, so this also catches one skipped test.
           if grep -Eq ' ~[0-9]+:' "$RUNNER_TEMP/migration_lock.txt" || ! grep -q 'All tests passed!' "$RUNNER_TEMP/migration_lock.txt"; then
             echo "::error::migration_lock_pg_test.dart skipped a test, so it did not test everything"
@@ -292,7 +298,7 @@ jobs:
         # test is not hidden behind tee.
         shell: bash
         run: |
-          dart test --tags integration -j 1 -r expanded test/integration/platform_rollback_pg_test.dart | tee "$RUNNER_TEMP/platform_rollback.txt"
+          dart test --tags integration -j 1 --timeout 2x -r expanded test/integration/platform_rollback_pg_test.dart | tee "$RUNNER_TEMP/platform_rollback.txt"
           # The expanded reporter counts skips as ~N, so this also catches one skipped test.
           if grep -Eq ' ~[0-9]+:' "$RUNNER_TEMP/platform_rollback.txt" || ! grep -q 'All tests passed!' "$RUNNER_TEMP/platform_rollback.txt"; then
             echo "::error::platform_rollback_pg_test.dart skipped a test, so it did not test everything"
