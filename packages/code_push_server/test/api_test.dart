@@ -716,6 +716,32 @@ void main() {
       expect(r.statusCode, HttpStatus.notFound);
     });
 
+    test('cannot read or set another app\'s release production', () async {
+      await repo.setReleasePlatformStatus(
+        victim.releaseId,
+        'android',
+        'active',
+      );
+      final url =
+          '/api/v1/apps/${victim.appId}/releases/${victim.releaseId}/production';
+      final read = await send('GET', url, bearer: attacker.key);
+      expect(
+        read.statusCode,
+        isIn([HttpStatus.forbidden, HttpStatus.notFound]),
+      );
+      final write = await send(
+        'PUT',
+        '$url/android',
+        bearer: attacker.key,
+        json: {'setting': 'production'},
+      );
+      expect(
+        write.statusCode,
+        isIn([HttpStatus.forbidden, HttpStatus.notFound]),
+      );
+      expect(await repo.releaseProductionSettings(victim.releaseId), isEmpty);
+    });
+
     test('cannot promote onto another app\'s channel', () async {
       // Build a legitimate, ready patch inside the attacker's OWN app, so the
       // only thing under test is the foreign channel id.
