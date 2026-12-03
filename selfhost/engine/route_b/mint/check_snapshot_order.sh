@@ -11,8 +11,11 @@
 # (the kernel step is a minimal AOT compile, not the tool's exact command):
 #   1. printing the order leaves the ELF byte-identical;
 #   2. ordering by the release's own order is a no-op (ELF and order file) and is accepted without a warning;
-#   3. a patch (one changed function) ordered by the release's order is accepted without a warning, differs from the
-#      unordered patch (the order took effect), and is deterministic over two runs;
+#   3. a patch that calls two functions in the other order, so that its own order differs from the release's, ordered by
+#      the release's order: is accepted without a warning, reprints the release's order, differs from the unordered
+#      patch (the order took effect), and is deterministic over two runs. A patch that only edits a function body
+#      does not do: gen_snapshot already gives it the release's order, so ordering it changes nothing. The first of
+#      these checks guards the test app, not the engine: if it fails, change the patch until its order differs;
 #   4. a truncated, edited, empty or missing base file warns and gives the unordered ELF. The order file ends in a
 #      SHA-256 trailer, so any cut or edit is rejected. (The tool passes only a base file that exists; missing is
 #      checked anyway.)
@@ -73,14 +76,16 @@ pkgs = [{"name": n, "rootUri": pathlib.Path(r).as_uri(), "packageUri": "lib/", "
 json.dump({"configVersion": 2, "packages": pkgs}, open(os.path.join(APP, ".dart_tool", "package_config.json"), "w"), indent=1)
 PY
 
-app_main() {  # $1: an extra statement, for the patch
+app_main() {  # $1 $2: the two functions label() calls, in that order (never inlined, so each is its own code object)
   cat >"$D/app/lib/main.dart" <<DART
 import 'package:flutter/material.dart';
 void main() => runApp(const MaterialApp(home: Counter()));
 class Counter extends StatefulWidget { const Counter({super.key}); @override State<Counter> createState() => _S(); }
 class _S extends State<Counter> {
   int n = 0;
-  String label() { $1 return 'Taps: \$n'; }
+  @pragma('vm:never-inline') String first() => 'first \$n';
+  @pragma('vm:never-inline') String second() => 'second \$n';
+  String label() => 'Taps: \$n \${$1()} \${$2()}';
   @override Widget build(BuildContext c) => Scaffold(appBar: AppBar(title: const Text('order check')),
     body: Center(child: Text(label())),
     floatingActionButton: FloatingActionButton(onPressed: () => setState(() => n++), child: const Icon(Icons.add)));
@@ -105,8 +110,8 @@ fails=0
 check() { local what=$1; shift; if "$@"; then echo "  pass  $what"; else echo "  FAIL  $what"; fails=$((fails + 1)); fi; }
 no_warning() { ! grep -q 'warning:' "$D/work/gs.log"; }
 
-app_main ""; kernel "$D/work/release.dill"
-app_main "if (n > 100) n = 0;"; kernel "$D/work/patch.dill"
+app_main first second; kernel "$D/work/release.dill"
+app_main second first; kernel "$D/work/patch.dill"
 cd "$D/work"
 say "release"
 gs a.so release.dill
@@ -119,11 +124,15 @@ check "ordering by its own order leaves the ELF unchanged" cmp -s a.so c.so
 check "ordering by its own order reprints the same order" cmp -s release.ref self.ref
 echo "  order file: $(grep -vc '^#' release.ref) entries; $(cut -c1 release.ref | grep -v '#' | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
 say "patch"
-gs p0.so patch.dill
+gs p0.so --print_ref_order_to=p0.ref patch.dill
 : >"$D/work/gs.log"
 gs p1.so --base_ref_order=release.ref --print_ref_order_to=p1.ref patch.dill
 gs p2.so --base_ref_order=release.ref --print_ref_order_to=p2.ref patch.dill
 check "the release's order is accepted without a warning" no_warning
+# Guards the test app: on failure, change app_main's patch until gen_snapshot orders it differently; the engine is not at fault.
+check "the patch's own order differs from the release's (else ordering it proves nothing)" bash -c '[[ -s p0.ref ]] && ! cmp -s release.ref p0.ref'
+# Holds because the patch only swaps two calls, so it has exactly the release's objects; a patch that adds or drops one would not reprint it.
+check "ordered by the release's order, the patch reprints the release's order" cmp -s release.ref p1.ref
 check "the release's order changes the patch's layout" bash -c '! cmp -s p0.so p1.so'
 check "an ordered patch is deterministic (ELF)" cmp -s p1.so p2.so
 check "an ordered patch is deterministic (order file)" cmp -s p1.ref p2.ref
