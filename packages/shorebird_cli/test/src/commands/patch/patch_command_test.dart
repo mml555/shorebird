@@ -1621,6 +1621,38 @@ void main() {
           verify(() => patcher.signHash('abc')).called(1);
         });
 
+        test('never puts the bundled shorebird.yaml in the manifest', () async {
+          stubAssets(
+            release: {
+              'shorebird.yaml': [1],
+              'changed.png': [1, 2],
+            },
+            patch: {
+              'shorebird.yaml': [9, 9],
+              'changed.png': [3, 4, 5],
+            },
+          );
+
+          await withExtractor(publish);
+
+          final captured = verify(
+            () => codePushClientWrapper.publishPatch(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              metadata: any(named: 'metadata'),
+              track: any(named: 'track'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+              sidecars: any(named: 'sidecars'),
+              assetPlans: captureAny(named: 'assetPlans'),
+              signAssetManifestHash: any(named: 'signAssetManifestHash'),
+            ),
+          ).captured;
+          final plans = captured[0] as Map<ReleasePlatform, AssetPatchPlan>;
+          final plan = plans[ReleasePlatform.android]!;
+          expect(plan.entries.keys, ['changed.png']);
+          expect(plan.poisonKeys, isEmpty);
+        });
+
         test('sends nothing when no asset changed', () async {
           stubAssets(
             release: {

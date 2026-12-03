@@ -316,9 +316,11 @@ void main() {
         'a\u0000b',
         'AssetManifest.json',
         'FontManifest.json',
+        'shorebird.yaml',
       ]) {
         expect(assetKeyProblem(bad), isNotNull, reason: '"$bad"');
       }
+      expect(assetKeyProblem('assets/shorebird.yaml'), isNull);
     });
   });
 
