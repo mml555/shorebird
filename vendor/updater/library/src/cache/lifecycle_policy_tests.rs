@@ -34,6 +34,7 @@ fn install_state(lifecycle: &PatchLifecycle, n: usize, size: u64) {
             &PatchState::Installed {
                 signature: None,
                 size,
+                has_code_artifact: true,
             },
         )
         .unwrap();

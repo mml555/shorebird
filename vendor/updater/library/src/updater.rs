@@ -3,12 +3,8 @@
 use std::fmt::{Debug, Display, Formatter};
 use std::fs::{self};
 use std::io::{Cursor, Read, Seek};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-// PathBuf is only used by `libapp_path_from_settings`, which is itself
-// gated to non-android, non-test builds.
-#[cfg(not(any(target_os = "android", test)))]
-use std::path::PathBuf;
 
 use crate::file_errors::{FileOperation, IoResultExt};
 use anyhow::{bail, Context, Result};
@@ -28,6 +24,11 @@ use crate::yaml::YamlConfig;
 
 // Expose testing_reset_config for in-crate unit tests (under #[cfg(test)])
 // and for the `library_test_hooks` sibling crate (under feature = "test-hooks").
+pub use crate::cache::asset_manifest::{
+    asset_files_path, asset_path_for_key, blob_url, is_poison_asset_key, is_valid_sha256_hex,
+    manifest_path, validate_asset_key, PatchAssetEncoding, PatchAssetEntry, PatchAssetManifest,
+    POISON_ASSET_KEYS, SUPPORTED_VERSION,
+};
 #[cfg(any(test, feature = "test-hooks"))]
 pub use crate::config::testing_reset_config;
 
@@ -52,7 +53,8 @@ pub fn testing_check_signature(
     crate::cache::signing::check_signature(message, signature, public_key)
 }
 #[cfg(test)]
-pub use crate::network::{DownloadToPathFn, Patch, PatchCheckRequestFn};
+pub use crate::network::{DownloadToPathFn, PatchCheckRequestFn};
+pub use crate::network::{Patch, PatchAssetManifestRef, PatchCheckResponse};
 
 #[derive(Debug, PartialEq)]
 pub enum UpdateStatus {
@@ -323,7 +325,7 @@ static UNREADABLE_STATE: Mutex<Option<UnreadableState>> = Mutex::new(None);
 
 /// Loads the updater state. A read failure is held (see [`UnreadableState`]);
 /// the first load that succeeds afterwards queues a `state_unreadable`
-/// failure event for it. The engine calls [`protected_data_available`] when
+/// diagnostic event for it. The engine calls [`protected_data_available`] when
 /// iOS unlocks the files, which makes that load.
 ///
 /// The state is loaded under [`StateLock`], which the caller holds until it's
@@ -352,6 +354,14 @@ pub(crate) fn load_state(config: &UpdateConfig) -> anyhow::Result<(StateLock, Up
             Err(err)
         }
         Ok(mut state) => {
+            if let Some(reason) = state.take_regenerated_reason() {
+                let event = client_id_regenerated_event(&mut state, config, reason);
+                shorebird_warn!(
+                    "Updater client_id was regenerated ({}); reporting it now",
+                    reason
+                );
+                queue_or_send_event(&mut state, config, event);
+            }
             if let Some(unreadable) = held.take() {
                 let event = unreadable_state_event(&mut state, config, &unreadable);
                 shorebird_error!(
@@ -365,7 +375,7 @@ pub(crate) fn load_state(config: &UpdateConfig) -> anyhow::Result<(StateLock, Up
     }
 }
 
-/// The `PatchUpdateFailure` event for `unreadable`, made from the first
+/// The `state_unreadable` diagnostic for `unreadable`, made from the first
 /// state that reads after it. Its patch number is the patch that state would
 /// boot (0 for none), so a report with a patch is a launch that lost it.
 fn unreadable_state_event(
@@ -374,22 +384,40 @@ fn unreadable_state_event(
     unreadable: &UnreadableState,
 ) -> PatchEvent {
     let patch_number = state.next_boot_patch().map(|p| p.number);
+    // The message keeps the `state_unreadable:` lead that the server's
+    // readers of the `__patch_update_failure__` form match, and carries the
+    // category, which diagnostics have no column for.
     let message = format!(
-        "state_unreadable: booted_base={},patch_installed={},first_failed_at={} ({})",
+        "state_unreadable: booted_base={},patch_installed={},first_failed_at={},category={} ({})",
         unreadable.booted_base,
         patch_number.is_some(),
         unreadable.first_failed_at,
+        unreadable.category.code(),
         unreadable.message,
     );
-    let mut event = PatchEvent::new(
+    PatchEvent::diagnostic(
         config,
-        EventType::PatchUpdateFailure,
+        "state_unreadable",
         patch_number.unwrap_or(0),
         state.client_id(),
-        Some(&message),
-    );
-    event.failure_category = Some(unreadable.category.code().to_string());
-    event
+        &message,
+    )
+}
+
+/// The `client_id_regenerated` diagnostic for a state that had to mint a new
+/// client_id because of `reason`.
+fn client_id_regenerated_event(
+    state: &mut UpdaterState,
+    config: &UpdateConfig,
+    reason: &str,
+) -> PatchEvent {
+    PatchEvent::diagnostic(
+        config,
+        "client_id_regenerated",
+        state.next_boot_patch().map(|p| p.number).unwrap_or(0),
+        state.client_id(),
+        &format!("client_id_regenerated: reason={reason}"),
+    )
 }
 
 /// The engine calls this when the app's protected files become readable
@@ -591,6 +619,27 @@ pub fn handle_prior_boot_failure_if_necessary() -> Result<(), InitError> {
                 }
             }
         }
+        state.lifecycle().cleanup_unreferenced_patch_dirs();
+
+        if state.crash_reporting_enabled() {
+            if let Some(record) = crate::crash_reporting::take_pending_crash(&config.storage_dir) {
+                if let Some(report) =
+                    crate::network::CreateCrashReportRequest::from_record(config, &record)
+                {
+                    if !state.has_reported_crash(&report.dedup_hash) {
+                        if let Err(err) = state.set_pending_crash_report(Some(report)) {
+                            shorebird_warn!("Failed to persist pending crash report: {:?}", err);
+                        }
+                    }
+                }
+            }
+            crate::crash_reporting::arm(&config.storage_dir);
+        } else {
+            crate::crash_reporting::disarm(&config.storage_dir);
+            if let Err(err) = state.set_pending_crash_report(None) {
+                shorebird_warn!("Failed to clear pending crash report: {:?}", err);
+            }
+        }
 
         Ok(())
     })
@@ -637,19 +686,16 @@ pub fn check_for_downloadable_update(channel: Option<&str>) -> anyhow::Result<bo
     let response = request_fn(&url, request)?;
     shorebird_debug!("Patch check response: {:?}", response);
 
+    apply_crash_reporting_setting(response.crash_reporting_enabled);
+
     if let Some(rolled_back_patches) = response.rolled_back_patch_numbers {
         roll_back_patches_if_needed(rolled_back_patches)?;
     }
 
     if let Some(patch) = response.patch {
-        let action = with_state(|state| {
-            Ok(state.lifecycle().decide_start(
-                patch.number,
-                &patch.download_url,
-                &patch.hash,
-                patch.hash_signature.as_deref(),
-            ))
-        })?;
+        let Some(action) = with_state(|s| Ok(decide_patch_start(s.lifecycle(), &patch)))? else {
+            return Ok(false);
+        };
         Ok(matches!(
             action,
             DownloadAction::Fresh | DownloadAction::Resume { .. } | DownloadAction::Complete
@@ -657,6 +703,38 @@ pub fn check_for_downloadable_update(channel: Option<&str>) -> anyhow::Result<bo
     } else {
         Ok(false)
     }
+}
+
+fn decide_patch_start(
+    lifecycle: &lifecycle::PatchLifecycle,
+    patch: &Patch,
+) -> Option<DownloadAction> {
+    let (url, hash, sig) = match (&patch.download_url, &patch.hash, &patch.asset_manifest) {
+        (Some(u), Some(h), _) => (u.as_str(), h.as_str(), patch.hash_signature.as_deref()),
+        (None, None, Some(m)) => (
+            m.manifest_url.as_str(),
+            m.hash.as_str(),
+            m.hash_signature.as_deref(),
+        ),
+        _ => return None,
+    };
+    let action = lifecycle.decide_start(patch.number, url, hash, sig);
+    if matches!(action, DownloadAction::Fresh) && patch.hash.is_some() {
+        if let Some(m) = patch.asset_manifest.as_ref() {
+            if matches!(
+                lifecycle.decide_start(
+                    patch.number,
+                    &m.manifest_url,
+                    &m.hash,
+                    m.hash_signature.as_deref(),
+                ),
+                DownloadAction::Skip(SkipReason::KnownBad)
+            ) {
+                return Some(DownloadAction::Skip(SkipReason::KnownBad));
+            }
+        }
+    }
+    Some(action)
 }
 
 fn check_hash(path: &Path, expected_string: &str) -> anyhow::Result<()> {
@@ -786,6 +864,8 @@ fn update_internal(_: &UpdaterLockState, channel: Option<&str>) -> anyhow::Resul
     let response = patch_check_request_fn(&patches_check_url(&config.base_url), request)?;
     shorebird_info!("Patch check response: {:?}", response);
 
+    apply_crash_reporting_setting(response.crash_reporting_enabled);
+
     if let Some(rolled_back_patches) = response.rolled_back_patch_numbers {
         roll_back_patches_if_needed(rolled_back_patches)?;
     }
@@ -795,15 +875,8 @@ fn update_internal(_: &UpdaterLockState, channel: Option<&str>) -> anyhow::Resul
     }
 
     let patch = response.patch.ok_or(UpdateError::BadServerResponse)?;
-
-    let action = with_state(|state| {
-        Ok(state.lifecycle().decide_start(
-            patch.number,
-            &patch.download_url,
-            &patch.hash,
-            patch.hash_signature.as_deref(),
-        ))
-    })?;
+    let action = with_state(|s| Ok(decide_patch_start(s.lifecycle(), &patch)))?
+        .ok_or(UpdateError::BadServerResponse)?;
     match action {
         DownloadAction::Skip(SkipReason::KnownBad) => {
             shorebird_info!("Patch {} is known bad, skipping.", patch.number);
@@ -870,12 +943,30 @@ fn flush_queued_events() {
     send_queued_events(&flush);
 }
 
+/// Persists `crash_reporting_enabled` from a `PatchCheckResponse` and arms or
+/// disarms pre-opened fd crash capture accordingly.
+fn apply_crash_reporting_setting(enabled: bool) {
+    let storage_dir = match with_config(|config| Ok(config.storage_dir.clone())) {
+        Ok(dir) => dir,
+        Err(_) => return,
+    };
+    if let Err(err) = with_mut_state(|state| state.set_crash_reporting_enabled(enabled)) {
+        shorebird_warn!("Failed to persist crash_reporting_enabled: {:?}", err);
+    }
+    if enabled {
+        crate::crash_reporting::arm(&storage_dir);
+    } else {
+        crate::crash_reporting::disarm(&storage_dir);
+    }
+}
+
 /// The body of [`flush_queued_events`], for a caller already holding
 /// [`EVENT_FLUSH_LOCK`].
 fn send_queued_events(_flush: &std::sync::MutexGuard<'_, ()>) {
     let Ok(config) = copy_update_config() else {
         return;
     };
+    flush_pending_crash_report(&config);
     let events = match with_state(|state| Ok(state.copy_events(MAX_EVENTS_PER_FLUSH))) {
         Ok(events) => events,
         Err(err) => {
@@ -897,6 +988,44 @@ fn send_queued_events(_flush: &std::sync::MutexGuard<'_, ()>) {
         if let Err(err) = with_mut_state(|state| state.remove_event(&event)) {
             shorebird_error!("Failed to remove sent event: {:?}", err);
             return;
+        }
+    }
+}
+
+/// Uploads the persisted pending crash report once when crash reporting is
+/// enabled, recording its dedup hash on 2xx or dropping it if the server
+/// refuses the payload (400/413/422). Transient failures leave it for retry.
+fn flush_pending_crash_report(config: &UpdateConfig) {
+    let pending = match with_state(|state| {
+        if !state.crash_reporting_enabled() {
+            return Ok(None);
+        }
+        Ok(state.pending_crash_report().cloned())
+    }) {
+        Ok(Some(report)) => report,
+        Ok(None) => return,
+        Err(err) => {
+            shorebird_error!("Failed to read pending crash report: {:?}", err);
+            return;
+        }
+    };
+
+    match crate::network::send_crash_report(pending.clone(), config) {
+        Ok(()) => {
+            if let Err(err) =
+                with_mut_state(|state| state.mark_crash_report_sent(&pending.dedup_hash))
+            {
+                shorebird_error!("Failed to record sent crash report: {:?}", err);
+            }
+        }
+        Err(err) if is_refused_event(&err) => {
+            shorebird_error!("Server refused crash report, dropping it: {:?}", err);
+            if let Err(clear_err) = with_mut_state(|state| state.set_pending_crash_report(None)) {
+                shorebird_error!("Failed to clear refused crash report: {:?}", clear_err);
+            }
+        }
+        Err(err) => {
+            shorebird_error!("Failed to upload crash report, will retry: {:?}", err);
         }
     }
 }
@@ -1109,37 +1238,33 @@ fn truncate_error_message(msg: &str) -> String {
     format!("{}...", &msg[..end])
 }
 
+fn verify_sig(config: &UpdateConfig, n: usize, hash: &str, sig: Option<&str>) -> Result<()> {
+    let Err(e) = crate::cache::check_patch_signature(hash, sig, config.patch_public_key.as_deref())
+    else {
+        return Ok(());
+    };
+    let _ = with_mut_state(|s| s.lifecycle_mut().record_signature_refused(n, hash, sig));
+    Err(e.context(UpdateError::InvalidSignature))
+}
+
+fn download_verified(hooks: &NetworkHooks, url: &str, dest: &Path, hash: &str) -> Result<()> {
+    let dl = download_to_path(hooks, url, dest, 0)?;
+    if dl.content_length.is_some_and(|exp| dl.total_bytes != exp) {
+        return Err(UpdateError::BadServerResponse).context("Download size mismatch");
+    }
+    check_hash(dest, hash)
+}
+
 fn download_and_install_patch(
     config: &UpdateConfig,
     patch: &crate::network::Patch,
     action: DownloadAction,
 ) -> anyhow::Result<UpdateStatus> {
-    // Verify the signature before anything is fetched, in every mode: it
-    // covers `patch.hash`, and the post-inflate hash check ties the
-    // installed bytes to that hash, so an unverifiable offer never reaches
-    // the network, the inflater or the lifecycle's install path. Strict
-    // mode re-verifies the installed artifact on every boot as well. The
-    // refused pair is tombstoned so later checks skip it quietly rather
-    // than re-reporting it on every launch.
-    if let Err(e) = crate::cache::check_patch_signature(
-        &patch.hash,
-        patch.hash_signature.as_deref(),
-        config.patch_public_key.as_deref(),
-    ) {
-        if let Err(state_err) = with_mut_state(|state| {
-            state.lifecycle_mut().record_signature_refused(
-                patch.number,
-                &patch.hash,
-                patch.hash_signature.as_deref(),
-            )
-        }) {
-            shorebird_error!(
-                "Failed to record signature refusal for patch {}: {:?}",
-                patch.number,
-                state_err
-            );
-        }
-        return Err(e.context(UpdateError::InvalidSignature));
+    if let Some(h) = patch.hash.as_deref() {
+        verify_sig(config, patch.number, h, patch.hash_signature.as_deref())?;
+    }
+    if let Some(m) = patch.asset_manifest.as_ref() {
+        verify_sig(config, patch.number, &m.hash, m.hash_signature.as_deref())?;
     }
 
     shorebird_info!(
@@ -1148,6 +1273,16 @@ fn download_and_install_patch(
         config.app_id,
         config.release_version
     );
+
+    let Some((download_url, hash)) = patch.download_url.as_deref().zip(patch.hash.as_deref())
+    else {
+        let manifest_ref = patch
+            .asset_manifest
+            .as_ref()
+            .ok_or(UpdateError::BadServerResponse)?;
+        install_patch_assets(config, patch.number, manifest_ref, false)?;
+        return finalize_installed_patch(config, patch.number, None);
+    };
 
     let download_path =
         lifecycle::download_artifact_path(Path::new(&config.download_dir), patch.number);
@@ -1166,8 +1301,8 @@ fn download_and_install_patch(
         with_mut_state(|state| {
             state.lifecycle_mut().record_download_started(
                 patch.number,
-                &patch.download_url,
-                &patch.hash,
+                download_url,
+                hash,
                 patch.hash_signature.as_deref(),
             )
         })?;
@@ -1179,7 +1314,7 @@ fn download_and_install_patch(
         // Consider supporting allowing the system to download for us (e.g. iOS).
         let dl_result = download_to_path(
             &config.network_hooks,
-            &patch.download_url,
+            download_url,
             &download_path,
             resume_from,
         )?;
@@ -1214,7 +1349,7 @@ fn download_and_install_patch(
         shorebird_info!("Prior download already complete; skipping fetch.");
     }
 
-    install_downloaded_patch(config, patch, &download_path)
+    install_downloaded_patch(config, patch, hash, &download_path)
 }
 
 /// Inflates the compressed bytes at `download_path` into the lifecycle's
@@ -1292,8 +1427,10 @@ fn install_asset_patch(download_path: &Path, installed_path: &Path) -> anyhow::R
 fn install_downloaded_patch(
     config: &UpdateConfig,
     patch: &crate::network::Patch,
+    hash: &str,
     download_path: &Path,
 ) -> anyhow::Result<UpdateStatus> {
+    let patch_number = patch.number;
     let kind = match patch.kind {
         PatchPayloadKind::Code => PatchKind::Code,
         PatchPayloadKind::Assets => PatchKind::Assets,
@@ -1301,12 +1438,12 @@ fn install_downloaded_patch(
             // Only reachable if a server ignored our capability list. Refuse
             // rather than guess: applying an unknown payload as a code diff is
             // how you brick a launch.
-            mark_patch_bad(patch.number, BadReason::InvalidPatchBytes);
-            bail!("Patch {} has an unsupported payload kind", patch.number);
+            mark_patch_bad(patch_number, BadReason::InvalidPatchBytes);
+            bail!("Patch {patch_number} has an unsupported payload kind");
         }
     };
     let installed_path =
-        lifecycle::installed_artifact_path_for(Path::new(&config.storage_dir), patch.number, kind);
+        lifecycle::installed_artifact_path_for(Path::new(&config.storage_dir), patch_number, kind);
 
     match kind {
         PatchKind::Code => {
@@ -1317,11 +1454,11 @@ fn install_downloaded_patch(
                 // are already tagged `CorruptPatch` inside `validate_compressed_patch`,
                 // and a disk-full/permission IO cause stays downcastable for
                 // classification.
-                mark_patch_bad(patch.number, BadReason::InvalidPatchBytes);
+                mark_patch_bad(patch_number, BadReason::InvalidPatchBytes);
                 return Err(e);
             }
 
-            if let Err(e) = check_hash(&installed_path, &patch.hash).with_context(|| {
+            if let Err(e) = check_hash(&installed_path, hash).with_context(|| {
                 format!(
                     "This app reports version {}, but the binary is different from \
         the version {} that was submitted to Shorebird.",
@@ -1331,7 +1468,7 @@ fn install_downloaded_patch(
                 // Hash mismatch — bytes decompressed but produced the wrong
                 // result. Most often a customer build/release mismatch on their
                 // side; deterministic on this device.
-                mark_patch_bad(patch.number, BadReason::InstallHashMismatch);
+                mark_patch_bad(patch_number, BadReason::InstallHashMismatch);
                 return Err(e);
             }
         }
@@ -1344,38 +1481,50 @@ fn install_downloaded_patch(
             // install, because unlike a code patch there is no reconstruction
             // step whose output could be verified — the archive *is* the
             // artifact.
-            if let Err(e) = check_hash(download_path, &patch.hash) {
-                mark_patch_bad(patch.number, BadReason::InstallHashMismatch);
+            if let Err(e) = check_hash(download_path, hash) {
+                mark_patch_bad(patch_number, BadReason::InstallHashMismatch);
                 return Err(e);
             }
             if let Err(e) = install_asset_patch(download_path, &installed_path) {
-                mark_patch_bad(patch.number, BadReason::InvalidPatchBytes);
+                mark_patch_bad(patch_number, BadReason::InvalidPatchBytes);
                 return Err(e);
             }
         }
     }
 
     let installed_size = std::fs::metadata(&installed_path)?.len();
+    if let Some(manifest_ref) = patch.asset_manifest.as_ref() {
+        install_patch_assets(config, patch_number, manifest_ref, true)?;
+    }
+    finalize_installed_patch(config, patch_number, Some(installed_size))
+}
 
+fn finalize_installed_patch(
+    config: &UpdateConfig,
+    patch_number: usize,
+    installed_code_size: Option<u64>,
+) -> anyhow::Result<UpdateStatus> {
     with_mut_state(|state| {
-        state
-            .lifecycle_mut()
-            .record_install_complete(patch.number, installed_size)?;
+        let lc = state.lifecycle_mut();
+        match installed_code_size {
+            Some(size) => lc.record_install_complete(patch_number, size)?,
+            None => lc.record_asset_only_install_complete(patch_number)?,
+        }
         // The patch this process loaded stays installed even while no boot
         // breadcrumb names it (an engine built and not yet run).
         let running_patch = crate::config::running_patch_number();
         state
             .lifecycle_mut()
-            .promote_to_next_boot(patch.number, running_patch)?;
+            .promote_to_next_boot(patch_number, running_patch)?;
         shorebird_info!(
             "Patch {} successfully downloaded. It will be launched when the app next restarts.",
-            patch.number
+            patch_number
         );
 
         let event = PatchEvent::new(
             config,
             EventType::PatchDownload,
-            patch.number,
+            patch_number,
             state.client_id(),
             None,
         );
@@ -1384,6 +1533,96 @@ fn install_downloaded_patch(
     })?;
     spawn_event_flush();
     Ok(UpdateStatus::UpdateInstalled)
+}
+
+fn install_patch_assets(
+    config: &UpdateConfig,
+    n: usize,
+    manifest_ref: &PatchAssetManifestRef,
+    has_code: bool,
+) -> Result<()> {
+    let final_dir = lifecycle::installed_assets_dir(&config.storage_dir, n);
+    let staging = final_dir.with_file_name("assets.staging");
+    let _ = fs::remove_dir_all(&staging);
+    let res = (|| -> Result<()> {
+        let path = manifest_path(&staging);
+        download_verified(
+            &config.network_hooks,
+            &manifest_ref.manifest_url,
+            &path,
+            &manifest_ref.hash,
+        )?;
+        let bytes = fs::read(&path).with_file_context(FileOperation::ReadFile, &path)?;
+        let manifest = PatchAssetManifest::parse(&bytes)?;
+        if !has_code && manifest.assets.is_empty() {
+            return Err(UpdateError::CorruptPatch).context("Asset-only manifest has no assets");
+        }
+        let mut local = collect_local_asset_blobs(&config.storage_dir, n);
+        let files_dir = asset_files_path(&staging);
+        fs::create_dir_all(&files_dir).with_file_context(FileOperation::CreateDir, &files_dir)?;
+        for (key, entry) in &manifest.assets {
+            let dest = asset_path_for_key(&files_dir, key)?;
+            if let Some(p) = dest.parent() {
+                fs::create_dir_all(p).with_file_context(FileOperation::CreateDir, p)?;
+            }
+            let reused = local.get(&entry.hash).into_iter().flatten().find(|c| {
+                fs::metadata(c).is_ok_and(|m| m.is_file() && m.len() == entry.size)
+                    && crate::cache::hash_file(c).is_ok_and(|h| h == entry.hash)
+            });
+            if let Some(src) = reused {
+                fs::copy(src, &dest).with_file_context(FileOperation::WriteFile, &dest)?;
+            } else {
+                let url = blob_url(&manifest_ref.blob_base_url, &entry.hash);
+                download_verified(&config.network_hooks, &url, &dest, &entry.hash)?;
+                let meta = fs::metadata(&dest).with_file_context(FileOperation::GetMetadata, &dest);
+                if meta?.len() != entry.size {
+                    return Err(UpdateError::CorruptPatch).context(format!("Asset {key:?} size"));
+                }
+            }
+            local.entry(entry.hash.clone()).or_default().push(dest);
+        }
+        if final_dir.exists() {
+            fs::remove_dir_all(&final_dir)
+                .with_file_context(FileOperation::DeleteDir, &final_dir)?;
+        }
+        fs::rename(&staging, &final_dir).with_file_context(FileOperation::RenameFile, &final_dir)
+    })();
+    if let Err(ref err) = res {
+        let _ = fs::remove_dir_all(&staging);
+        if err.downcast_ref::<UpdateError>() == Some(&UpdateError::CorruptPatch) {
+            mark_patch_bad(n, BadReason::InstallHashMismatch);
+        }
+    }
+    res
+}
+
+fn collect_local_asset_blobs(
+    storage_dir: &Path,
+    exclude: usize,
+) -> std::collections::HashMap<String, Vec<PathBuf>> {
+    let mut blobs: std::collections::HashMap<String, Vec<PathBuf>> = Default::default();
+    let Ok(entries) = fs::read_dir(storage_dir.join("patches")) else {
+        return blobs;
+    };
+    for e in entries.flatten() {
+        let Ok(num) = e.file_name().to_string_lossy().parse::<usize>() else {
+            continue;
+        };
+        let dir = lifecycle::installed_assets_dir(storage_dir, num);
+        let m = (num != exclude)
+            .then(|| fs::read(manifest_path(&dir)).ok())
+            .flatten()
+            .and_then(|b| PatchAssetManifest::parse(&b).ok());
+        for (k, a) in m.into_iter().flat_map(|m| m.assets) {
+            if let Some(p) = asset_path_for_key(&asset_files_path(&dir), &k)
+                .ok()
+                .filter(|p| p.is_file())
+            {
+                blobs.entry(a.hash).or_default().push(p);
+            }
+        }
+    }
+    blobs
 }
 
 /// Marks `patch_number` Bad{reason} and recomputes `next_boot_patch`.
@@ -1790,16 +2029,32 @@ pub fn validate_next_boot_patch() -> anyhow::Result<()> {
 ///  1. `update()`
 ///  2. `start_update_thread()`
 ///  3. `report_launch_failure()`
-pub fn next_boot_patch() -> anyhow::Result<Option<PatchInfo>> {
+fn with_boot_state<T>(f: impl FnOnce(&mut UpdaterState) -> T) -> anyhow::Result<T> {
     // Marked under the config lock, so protected_data_available can't send
     // the report between the failed load and the mark.
     with_config(|config| match load_state(config) {
-        Ok((_lock, mut state)) => Ok(state.next_boot_patch()),
+        Ok((_lock, mut state)) => Ok(f(&mut state)),
         Err(err) => {
             note_unreadable_state_booted_base();
             Err(err)
         }
     })
+}
+
+pub fn next_boot_patch() -> anyhow::Result<Option<PatchInfo>> {
+    with_boot_state(|state| state.next_boot_patch())
+}
+
+/// Path to the code artifact for the next boot patch, or `None` when there is
+/// no next patch or the next patch is asset-only.
+pub fn next_boot_patch_path() -> anyhow::Result<Option<PathBuf>> {
+    with_boot_state(|state| state.next_boot_patch_code_path())
+}
+
+/// Path to the patched assets directory for the next boot patch, or `None`
+/// when there is no next patch or it carries no patched assets.
+pub fn next_boot_patch_assets_dir() -> anyhow::Result<Option<PathBuf>> {
+    with_boot_state(|state| state.next_boot_patch_assets_dir())
 }
 
 /// The patch this process is using, set at `report_launch_start` and
@@ -1893,13 +2148,21 @@ pub fn prepare_next_boot() -> anyhow::Result<Option<PatchInfo>> {
     Ok(selected)
 }
 
-/// The engine has built its Shell but hasn't launched Dart: clears the boot
-/// breadcrumb without promoting the patch, so a process that ends before
-/// [`report_launch_resumed`] (an engine created and never run) doesn't mark
-/// the patch Bad. The patch stays the running patch. Clears only a
-/// breadcrumb naming the running patch, so another process's boot stays
-/// armed. Skips the state when this process runs the base release.
+/// The engine has built its Shell but hasn't launched Dart: disarms crash
+/// capture and clears the boot breadcrumb without promoting the patch, so a
+/// process that ends before [`report_launch_resumed`] (an engine created and
+/// never run) doesn't blame the release or mark the patch Bad. The patch stays
+/// the running patch. Clears only a breadcrumb naming the running patch, so
+/// another process's boot stays armed. Skips the state when this process runs
+/// the base release.
 pub fn report_launch_paused() -> anyhow::Result<()> {
+    if crate::config::launch_outcome_reported() {
+        return Ok(());
+    }
+    if with_config(|_| Ok(())).is_err() {
+        return Ok(());
+    }
+    crate::crash_reporting::pause();
     let Some(patch_number) = crate::config::running_patch_number() else {
         return Ok(());
     };
@@ -1907,16 +2170,20 @@ pub fn report_launch_paused() -> anyhow::Result<()> {
     with_mut_state(|state| state.lifecycle_mut().record_boot_pause(patch_number))
 }
 
-/// The engine is launching the root isolate: arms the boot breadcrumb again
-/// for the running patch, the one this process loaded, whatever
-/// `next_boot_patch` says by now. A death from here until
-/// [`report_launch_success`] or [`report_launch_failure`] is a death booting
-/// the patch. A no-op once this process reported its outcome (nothing would
-/// clear the breadcrumb again) and when it runs the base release.
+/// The engine is launching the root isolate: re-arms crash capture if opted in
+/// and arms the boot breadcrumb again for the running patch, the one this
+/// process loaded, whatever `next_boot_patch` says by now. A death from here
+/// until [`report_launch_success`] or [`report_launch_failure`] is a death
+/// booting the patch. A no-op once this process reported its outcome (nothing
+/// would clear the breadcrumb again).
 pub fn report_launch_resumed() -> anyhow::Result<()> {
     if crate::config::launch_outcome_reported() {
         return Ok(());
     }
+    if with_config(|_| Ok(())).is_err() {
+        return Ok(());
+    }
+    crate::crash_reporting::resume();
     let Some(patch_number) = crate::config::running_patch_number() else {
         return Ok(());
     };
@@ -2102,7 +2369,8 @@ fn record_launch_success(record: BootToRecord) -> anyhow::Result<()> {
                 }
             }
         }
-        Ok(!state.copy_events(1).is_empty())
+        Ok(!state.copy_events(1).is_empty()
+            || (state.crash_reporting_enabled() && state.pending_crash_report().is_some()))
     })?;
 
     // Every launch sends what's queued, so events reach the server even when
@@ -3465,14 +3733,15 @@ patch_verification: bogus_mode
             patch_available: true,
             patch: Some(Patch {
                 number: 1,
-                download_url: download_url.to_string(),
+                download_url: Some(download_url.to_string()),
                 // Generated by `string_patch "hello world" "hello tests"`
-                hash: "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45"
-                    .to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
+                hash: Some(
+                    "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45".to_string(),
+                ),
+                ..Default::default()
             }),
             rolled_back_patch_numbers: Some(vec![2]),
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -3535,14 +3804,15 @@ patch_verification: bogus_mode
             patch_available: true,
             patch: Some(Patch {
                 number: 1,
-                download_url: download_url.to_string(),
+                download_url: Some(download_url.to_string()),
                 // Generated by `string_patch "hello world" "hello tests"`
-                hash: "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45"
-                    .to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
+                hash: Some(
+                    "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45".to_string(),
+                ),
+                ..Default::default()
             }),
             rolled_back_patch_numbers: Some(vec![2]),
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4032,14 +4302,9 @@ patch_verification: bogus_mode
         let mut server = mockito::Server::new();
         let check_response = PatchCheckResponse {
             patch_available: true,
-            patch: Some(crate::network::Patch {
-                number: 1,
-                download_url: "download_url".to_string(),
-                hash: "hash".to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
-            }),
+            patch: Some(crate::network::Patch::code(1, "download_url", "hash")),
             rolled_back_patch_numbers: None,
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4083,14 +4348,9 @@ patch_verification: bogus_mode
         let mut server = mockito::Server::new();
         let check_response = PatchCheckResponse {
             patch_available: true,
-            patch: Some(Patch {
-                number: patch_number,
-                hash: "#".to_string(),
-                download_url: "download_url".to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
-            }),
+            patch: Some(Patch::code(patch_number, "download_url", "#")),
             rolled_back_patch_numbers: None,
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4123,6 +4383,7 @@ patch_verification: bogus_mode
             patch_available: false,
             patch: None,
             rolled_back_patch_numbers: None,
+            crash_reporting_enabled: false,
         };
         let _ = server
             .mock("POST", "/api/v1/patches/check")
@@ -4199,6 +4460,7 @@ patch_verification: bogus_mode
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             crate::network::UNEXPECTED_DOWNLOAD,
@@ -4293,13 +4555,14 @@ patch_verification: bogus_mode
             patch_available: true,
             patch: Some(Patch {
                 number: 1,
-                download_url: download_url.to_string(),
-                hash: "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45"
-                    .to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
+                download_url: Some(download_url.to_string()),
+                hash: Some(
+                    "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45".to_string(),
+                ),
+                ..Default::default()
             }),
             rolled_back_patch_numbers: None,
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4362,14 +4625,9 @@ patch_verification: bogus_mode
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(Patch {
-                        number: 1,
-                        hash: "abc123".to_string(),
-                        download_url: "http://example.com/patch/1".to_string(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(Patch::code(1, "http://example.com/patch/1", "abc123")),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| {
@@ -4401,10 +4659,7 @@ patch_verification: bogus_mode
         with_state(|state| {
             let events = state.copy_events(10);
             assert_eq!(events.len(), 1, "expected one queued event");
-            assert_eq!(
-                events[0].identifier,
-                crate::events::EventType::PatchUpdateFailure
-            );
+            assert_eq!(events[0].identifier, EventType::PatchUpdateFailure);
             assert_eq!(events[0].patch_number, 1);
             let message = events[0].message.as_ref().unwrap();
             assert!(
@@ -4433,13 +4688,13 @@ patch_verification: bogus_mode
     // kept), as `patch_public_key` expects it: base64 DER `RSAPublicKey`.
     //   openssl genrsa -out k.pem 2048
     //   openssl rsa -in k.pem -RSAPublicKey_out -outform DER | base64
-    const TEST_PUBLIC_KEY: &str = "MIIBCgKCAQEArCQP+TK07V2b/Oux0AlNIQQ+A4j3dY2A8ITpjrQ+g2x0uv1vTLnX/ykLPwD8LFyS2PupJYUVtG6Djm+UCdoeNCX35+Layveax1dv0p4N/R2Xnhm9DYx/WSbI5HE6hZ4okduTWlkHZXS63WK56vQFHzXkzuQqiMQmcFFv2oDF2lQ/kwHCPqhDYPH5Oy0hILBmu88xQhZUs5DqV/vJz0T+r9PYvYaAvrS1g3v+kwTG7vKUJ1HAm6mZekrUVrdNogbBtPPBVvnhnSWFDPzCZ4mQbWyQfKQVszUOCLS84QPZFgAkAzmeouYfuJnT2sIk6syEk9eVaiYhIdds5nNNZsopYwIDAQAB";
+    pub(super) const TEST_PUBLIC_KEY: &str = "MIIBCgKCAQEArCQP+TK07V2b/Oux0AlNIQQ+A4j3dY2A8ITpjrQ+g2x0uv1vTLnX/ykLPwD8LFyS2PupJYUVtG6Djm+UCdoeNCX35+Layveax1dv0p4N/R2Xnhm9DYx/WSbI5HE6hZ4okduTWlkHZXS63WK56vQFHzXkzuQqiMQmcFFv2oDF2lQ/kwHCPqhDYPH5Oy0hILBmu88xQhZUs5DqV/vJz0T+r9PYvYaAvrS1g3v+kwTG7vKUJ1HAm6mZekrUVrdNogbBtPPBVvnhnSWFDPzCZ4mQbWyQfKQVszUOCLS84QPZFgAkAzmeouYfuJnT2sIk6syEk9eVaiYhIdds5nNNZsopYwIDAQAB";
     // Hash of "hello tests", the result of applying `HELLO_TESTS_PATCH`
     // to the base "hello world".
-    const HELLO_TESTS_HASH: &str =
+    pub(super) const HELLO_TESTS_HASH: &str =
         "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45";
     // `printf %s $HELLO_TESTS_HASH | openssl dgst -sha256 -sign k.pem | base64`
-    const HELLO_TESTS_SIGNATURE: &str = "lzJx8h1RT9lgHU+whC15OwDVRRjPNxomt0YwNTAil69J8+SNHzrU204827GzdYy81PZMVvKLLoW6FHlHmz/fzZ+0QkXpPyg+Lln7vBn6rM2BM6F5rwacg9TPCwmQwZC0eF5g3o9of9HdIb/1M69QM8z05JcdohaV42Um7BdHNQZt9W5Td7LuYbBEfyX6q0bO8YlbXNzzyANFudD/OCJLRCiDBkSHHO6+SmQZtUlapRMf2q1/4FAVGclAtc0yfD5pdD0EURECW30UATMGRXluPn+5vf8kqn8o2whu6pvqC0PMQqBLF7MGcz3hdB+wWqERB+NLx+HqpYTpgfhlzAb/pg==";
+    pub(super) const HELLO_TESTS_SIGNATURE: &str = "lzJx8h1RT9lgHU+whC15OwDVRRjPNxomt0YwNTAil69J8+SNHzrU204827GzdYy81PZMVvKLLoW6FHlHmz/fzZ+0QkXpPyg+Lln7vBn6rM2BM6F5rwacg9TPCwmQwZC0eF5g3o9of9HdIb/1M69QM8z05JcdohaV42Um7BdHNQZt9W5Td7LuYbBEfyX6q0bO8YlbXNzzyANFudD/OCJLRCiDBkSHHO6+SmQZtUlapRMf2q1/4FAVGclAtc0yfD5pdD0EURECW30UATMGRXluPn+5vf8kqn8o2whu6pvqC0PMQqBLF7MGcz3hdB+wWqERB+NLx+HqpYTpgfhlzAb/pg==";
     // The same key's signature over a different hash (64 zeros), so it fails
     // to verify for `HELLO_TESTS_HASH`.
     const WRONG_MESSAGE_SIGNATURE: &str = "iybpSSyEEpwJ7ta5Tma1R/caW1bnLcijYaVpIBUdH9I7dv75M0ekPXFMpdv3NfYcptOFRhz3Ht9+qd+nCy0+9isOGHyK6piiu9VGv5ScRuk2oP5ZiSRWZTtwzbIKOQ5LysSqFsD1/+GMkzRWCAwpSQu9bD57/uPtZgs6fy0qFp7pZ+1lkXCI/d9MX7657MhdQYlrrPImBUwCTztzyJ9nDVt23xZfSBBteseXCXXhGQ8nS9CYycQSQkLwrG6hTLixO0kOAVDGN9P5mKb1EXKaEao+lSET8nBysmEqTlt40xjOHN19ymtWw5Xr2Gw2yTNDH6AIQNs7mziMDiLX+Jg7CA==";
@@ -4471,16 +4726,18 @@ patch_verification: bogus_mode
                     patch_available: true,
                     patch: Some(Patch {
                         number: 1,
-                        hash: HELLO_TESTS_HASH.to_string(),
-                        download_url: "http://example.com/patch/1".to_string(),
+                        hash: Some(HELLO_TESTS_HASH.to_string()),
+                        download_url: Some("http://example.com/patch/1".to_string()),
                         hash_signature: OFFERED_SIGNATURE.lock().unwrap().clone(),
                         kind: if OFFER_ASSETS.load(std::sync::atomic::Ordering::SeqCst) {
                             crate::network::PatchPayloadKind::Assets
                         } else {
                             crate::network::PatchPayloadKind::Code
                         },
+                        asset_manifest: None,
                     }),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| {
@@ -4936,13 +5193,14 @@ patch_verification: bogus_mode
             patch_available: true,
             patch: Some(Patch {
                 number: 1,
-                download_url: download_url.to_string(),
-                hash: "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45"
-                    .to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
+                download_url: Some(download_url.to_string()),
+                hash: Some(
+                    "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45".to_string(),
+                ),
+                ..Default::default()
             }),
             rolled_back_patch_numbers: None,
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4999,13 +5257,14 @@ patch_verification: bogus_mode
             patch_available: true,
             patch: Some(Patch {
                 number: 1,
-                download_url: download_url.to_string(),
-                hash: "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45"
-                    .to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
+                download_url: Some(download_url.to_string()),
+                hash: Some(
+                    "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45".to_string(),
+                ),
+                ..Default::default()
             }),
             rolled_back_patch_numbers: None,
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5083,13 +5342,14 @@ patch_verification: bogus_mode
             patch_available: true,
             patch: Some(Patch {
                 number: 1,
-                download_url: download_url.to_string(),
-                hash: "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45"
-                    .to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
+                download_url: Some(download_url.to_string()),
+                hash: Some(
+                    "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45".to_string(),
+                ),
+                ..Default::default()
             }),
             rolled_back_patch_numbers: None,
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5162,6 +5422,7 @@ patch_verification: bogus_mode
                         patch_available: false,
                         patch: None,
                         rolled_back_patch_numbers: None,
+                        crash_reporting_enabled: false,
                     });
                 }
 
@@ -5175,6 +5436,7 @@ patch_verification: bogus_mode
                 })
             },
             report_event_fn: |_url, _event| Ok(()),
+            report_crash_fn: crate::network::report_crash_default,
         };
 
         testing_set_network_hooks(
@@ -5234,13 +5496,14 @@ mod rollback_tests {
             patch_available: true,
             patch: Some(Patch {
                 number: 4,
-                hash: "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45"
-                    .to_string(),
-                download_url: download_url.to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
+                hash: Some(
+                    "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45".to_string(),
+                ),
+                download_url: Some(download_url.to_string()),
+                ..Default::default()
             }),
             rolled_back_patch_numbers: Some(vec![3, 2]),
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5307,6 +5570,7 @@ mod rollback_tests {
             patch_available: false,
             patch: None,
             rolled_back_patch_numbers: Some(vec![]),
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5346,6 +5610,7 @@ mod rollback_tests {
             patch_available: false,
             patch: None,
             rolled_back_patch_numbers: Some(vec![1]),
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5386,14 +5651,15 @@ mod rollback_tests {
             patch_available: true,
             patch: Some(Patch {
                 number: 1,
-                download_url: download_url.to_string(),
+                download_url: Some(download_url.to_string()),
                 // Generated by `string_patch "hello world" "hello tests"`
-                hash: "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45"
-                    .to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
+                hash: Some(
+                    "bb8f1d041a5cdc259055afe9617136799543e0a7a86f86db82f8c1fadbd8cc45".to_string(),
+                ),
+                ..Default::default()
             }),
             rolled_back_patch_numbers: Some(vec![2]),
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5470,14 +5736,9 @@ mod check_for_downloadable_update_tests {
         let mut server = mockito::Server::new();
         let check_response = PatchCheckResponse {
             patch_available: available_patch_number.is_some(),
-            patch: available_patch_number.map(|number| Patch {
-                number,
-                hash: "#".to_string(),
-                download_url: "download_url".to_string(),
-                hash_signature: None,
-                kind: crate::network::PatchPayloadKind::Code,
-            }),
+            patch: available_patch_number.map(|number| Patch::code(number, "download_url", "#")),
             rolled_back_patch_numbers,
+            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5689,7 +5950,13 @@ mod state_recovery_tests {
         let tmp_dir = TempDir::new().unwrap();
         init_for_testing(&tmp_dir, None);
 
-        let original_client_id = with_state(|state| Ok(state.client_id()))?;
+        let original_client_id = with_state(|state| {
+            assert!(
+                state.copy_events(10).is_empty(),
+                "fresh install should not queue a regeneration event"
+            );
+            Ok(state.client_id())
+        })?;
         assert!(!original_client_id.is_empty());
 
         // Truncate state.json to empty.
@@ -5703,13 +5970,25 @@ mod state_recovery_tests {
         // Reinitialize.
         init_for_testing(&tmp_dir, None);
 
-        let new_client_id = with_state(|state| Ok(state.client_id()))?;
+        let (new_client_id, events) =
+            with_state(|state| Ok((state.client_id(), state.copy_events(10))))?;
         // A fresh state should have a new client_id (the old one was lost
         // along with the truncated file).
         assert!(!new_client_id.is_empty());
         assert_ne!(
             original_client_id, new_client_id,
             "Truncated state.json should generate a new client_id"
+        );
+        assert_eq!(events.len(), 1);
+        assert_eq!(
+            events[0].identifier,
+            crate::events::EventType::UpdaterDiagnostic
+        );
+        assert_eq!(events[0].kind.as_deref(), Some("client_id_regenerated"));
+        assert_eq!(events[0].failure_category, None);
+        assert_eq!(
+            events[0].message.as_deref(),
+            Some("client_id_regenerated: reason=corrupt_state")
         );
 
         Ok(())
@@ -6072,6 +6351,83 @@ mod state_recovery_tests {
         assert!(crate::report_launch_resumed().is_ok());
     }
 
+    /// Add-to-app engines paused before running Dart disarm crash capture on
+    /// both patched and base-release launches, and re-arm it on resume.
+    #[serial]
+    #[test]
+    fn crash_reporting_disarms_while_launch_paused_and_rearms_on_resume() -> Result<()> {
+        for with_patch in [false, true] {
+            let tmp_dir = TempDir::new().unwrap();
+            init_for_testing(&tmp_dir, None);
+            if with_patch {
+                install_fake_patch(1)?;
+            }
+            crate::updater::apply_crash_reporting_setting(true);
+            assert!(crate::crash_reporting::is_armed());
+
+            report_launch_start()?;
+            crate::report_launch_paused()?;
+            assert!(!crate::crash_reporting::is_armed());
+
+            crate::crash_reporting::report_crash_from_c_api(
+                55,
+                0,
+                1,
+                &[crate::crash_reporting::CrashImageKind::Release as u8],
+                &[0x200],
+            );
+            assert!(!crate::crash_reporting::pending_crash_path(tmp_dir.path()).exists());
+
+            crate::report_launch_resumed()?;
+            assert!(crate::crash_reporting::is_armed());
+
+            crate::crash_reporting::report_crash_from_c_api(
+                55,
+                0,
+                1,
+                &[crate::crash_reporting::CrashImageKind::Release as u8],
+                &[0x200],
+            );
+            let rec = crate::crash_reporting::take_pending_crash(tmp_dir.path())
+                .expect("crash after resume should persist");
+            assert_eq!(rec.patch_number, u32::from(with_patch));
+
+            report_launch_success()?;
+            crate::updater::testing_wait_for_event_flushes();
+            // A later paused call after launch outcome does not disarm an
+            // already-running process.
+            crate::report_launch_paused()?;
+            assert!(crate::crash_reporting::is_armed());
+        }
+        Ok(())
+    }
+
+    /// Enabling or disabling crash reporting via patch check while launch is
+    /// paused persists the setting without arming until launch resumes.
+    #[serial]
+    #[test]
+    fn crash_reporting_patch_check_while_paused_gates_arming_until_resume() -> Result<()> {
+        let tmp_dir = TempDir::new().unwrap();
+        init_for_testing(&tmp_dir, None);
+        assert!(!crate::crash_reporting::is_armed());
+
+        report_launch_start()?;
+        crate::report_launch_paused()?;
+        crate::updater::apply_crash_reporting_setting(true);
+        assert!(!crate::crash_reporting::is_armed());
+        assert!(with_state(|s| Ok(s.crash_reporting_enabled()))?);
+
+        crate::report_launch_resumed()?;
+        assert!(crate::crash_reporting::is_armed());
+
+        crate::report_launch_paused()?;
+        assert!(!crate::crash_reporting::is_armed());
+        crate::updater::apply_crash_reporting_setting(false);
+        crate::report_launch_resumed()?;
+        assert!(!crate::crash_reporting::is_armed());
+        Ok(())
+    }
+
     /// When a newer patch crashes during boot, it should be marked bad.
     /// The previously-good patch (patch 1) was booted successfully before
     /// patch 2 was installed, so crash recovery should mark only patch 2 bad.
@@ -6175,14 +6531,9 @@ mod download_validation_tests {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(Patch {
-                        number: 1,
-                        hash: "abc123".to_string(),
-                        download_url: "http://example.com/patch/1".to_string(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(Patch::code(1, "http://example.com/patch/1", "abc123")),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, _dest: &Path, _resume_from: u64| {
@@ -6223,14 +6574,9 @@ mod download_validation_tests {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(Patch {
-                        number: 1,
-                        hash: "abc123".to_string(),
-                        download_url: "http://example.com/patch/1".to_string(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(Patch::code(1, "http://example.com/patch/1", "abc123")),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| {
@@ -6272,14 +6618,9 @@ mod download_validation_tests {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(Patch {
-                        number: 1,
-                        hash: "abc123".to_string(),
-                        download_url: "http://example.com/patch/1".to_string(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(Patch::code(1, "http://example.com/patch/1", "abc123")),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| {
@@ -6318,6 +6659,7 @@ mod download_validation_tests {
                     patch_available: true,
                     patch: None, // Server says available but doesn't provide patch.
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             |_url, _dest: &Path, _resume_from: u64| {
@@ -6404,6 +6746,7 @@ mod rollback_unit_tests {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: Some(vec![99]),
+                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -6447,6 +6790,7 @@ mod rollback_unit_tests {
                     patch: None,
                     // Roll back both patches.
                     rolled_back_patch_numbers: Some(vec![1, 2]),
+                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -6498,14 +6842,9 @@ mod resume_edge_case_tests {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(Patch {
-                        number: 1,
-                        hash: PATCH_HASH.to_string(),
-                        download_url: "http://example.com/patch/1".to_string(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(Patch::code(1, "http://example.com/patch/1", PATCH_HASH)),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             download_fn,
@@ -6787,14 +7126,13 @@ mod resume_edge_case_tests {
             |_url, _request| {
                 Ok(PatchCheckResponse {
                     patch_available: true,
-                    patch: Some(crate::Patch {
-                        number: 1,
-                        hash: PATCH_HASH.to_string(),
-                        download_url: "http://example.com/patch/1".to_string(),
-                        hash_signature: None,
-                        kind: crate::network::PatchPayloadKind::Code,
-                    }),
+                    patch: Some(crate::Patch::code(
+                        1,
+                        "http://example.com/patch/1",
+                        PATCH_HASH,
+                    )),
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             crate::network::UNEXPECTED_DOWNLOAD,
@@ -6833,6 +7171,7 @@ mod multi_engine_tests {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -7077,6 +7416,7 @@ mod patch_check_current_patch_number_tests {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: None,
+                    crash_reporting_enabled: false,
                 })
             },
             // No update is offered, so no download; booting patch 1
@@ -7320,7 +7660,9 @@ mod unreadable_state_tests {
             let events = state.copy_events(10);
             assert_eq!(events.len(), 1);
             let event = &events[0];
-            assert_eq!(event.identifier, EventType::PatchUpdateFailure);
+            assert_eq!(event.identifier, EventType::UpdaterDiagnostic);
+            assert_eq!(event.kind.as_deref(), Some("state_unreadable"));
+            assert_eq!(event.failure_category, None);
             assert_eq!(event.patch_number, 1);
             let message = event.message.as_deref().unwrap();
             assert!(
@@ -7330,7 +7672,7 @@ mod unreadable_state_tests {
             assert!(message.contains("state.json"), "{message}");
             // A directory opens, so its read error comes from inside the
             // JSON reader; the EPERM test below covers the category.
-            assert!(event.failure_category.is_some());
+            assert!(message.contains(",category="), "{message}");
             Ok(())
         })?;
         // Reported once.
@@ -7388,9 +7730,10 @@ mod unreadable_state_tests {
         let events = with_state(|state| Ok(state.copy_events(10)))?;
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].patch_number, 1);
-        assert_eq!(
-            events[0].failure_category.as_deref(),
-            Some("permission_denied")
+        let message = events[0].message.as_deref().unwrap();
+        assert!(
+            message.contains(",category=permission_denied ("),
+            "{message}"
         );
         Ok(())
     }
@@ -7415,11 +7758,12 @@ mod unreadable_state_tests {
             };
             let (_lock, mut state) = load_state(config)?;
             let event = unreadable_state_event(&mut state, config, &unreadable);
-            assert_eq!(event.failure_category.as_deref(), Some("permission_denied"));
+            assert_eq!(event.identifier, EventType::UpdaterDiagnostic);
+            assert_eq!(event.kind.as_deref(), Some("state_unreadable"));
             let message = event.message.unwrap();
             assert!(
                 message.starts_with(
-                    "state_unreadable: booted_base=true,patch_installed=false,first_failed_at=7 ("
+                    "state_unreadable: booted_base=true,patch_installed=false,first_failed_at=7,category=permission_denied ("
                 ),
                 "{message}"
             );
@@ -7485,5 +7829,165 @@ mod host_field_tests {
         let request = PatchCheckRequest::new(&config, "c", None);
         assert_eq!(request.host_bundle_id.as_deref(), Some("com.example.app"));
         assert_eq!(request.host_version, None);
+    }
+
+    #[serial]
+    #[test]
+    fn asset_patch_c_api_and_deferred_live_rollback_cleanup() {
+        use crate::c_api::engine::{
+            shorebird_free_string, shorebird_next_boot_patch_assets_dir,
+            shorebird_next_boot_patch_path,
+        };
+        use crate::cache::{asset_manifest, lifecycle::PatchState};
+        use crate::updater::tests::init_for_testing;
+
+        let tmp = TempDir::new().unwrap();
+        init_for_testing(&tmp, None);
+        assert!(shorebird_next_boot_patch_assets_dir().is_null());
+
+        crate::with_mut_state(|state| {
+            let lc = state.lifecycle_mut();
+            let installed = PatchState::Installed {
+                signature: None,
+                size: 0,
+                has_code_artifact: false,
+            };
+            lc.write_state(1, &installed)?;
+            let dir = lc.installed_assets_dir(1);
+            std::fs::create_dir_all(asset_manifest::asset_files_path(&dir))?;
+            std::fs::write(
+                asset_manifest::manifest_path(&dir),
+                r#"{"version":1,"assets":{}}"#,
+            )?;
+            lc.promote_to_next_boot(1, None)
+        })
+        .unwrap();
+
+        assert!(shorebird_next_boot_patch_path().is_null());
+        let ptr = shorebird_next_boot_patch_assets_dir();
+        assert!(!ptr.is_null());
+        let dir = unsafe { std::ffi::CStr::from_ptr(ptr) }
+            .to_str()
+            .unwrap()
+            .to_string();
+        unsafe { shorebird_free_string(ptr) };
+        assert!(
+            dir.ends_with("patches/1/assets/files") || dir.ends_with(r"patches\1\assets\files")
+        );
+
+        crate::report_launch_start().unwrap();
+        super::roll_back_patches_if_needed(vec![1]).unwrap();
+        assert!(shorebird_next_boot_patch_assets_dir().is_null());
+        assert!(std::path::Path::new(&dir).is_dir());
+
+        init_for_testing(&tmp, None);
+        assert!(!tmp.path().join("patches/1").exists());
+    }
+
+    #[serial]
+    #[test]
+    fn asset_install_verifies_reuses_and_rejects_bad_offers() {
+        use crate::network::{testing_set_network_hooks, DownloadResult};
+        use crate::{UpdateError, UpdateStatus};
+        use std::sync::Mutex;
+
+        const BLOB: &[u8] = b"hello, world!";
+        const BH: &str = "68e656b251e67e8358bef8483ab0d51c6619f3e7a1a9f0e75838d41ff368f728";
+        const M1: &str = r#"{"version":1,"assets":{"a/b.txt":{"hash":"68e656b251e67e8358bef8483ab0d51c6619f3e7a1a9f0e75838d41ff368f728","size":13}}}"#;
+        const M1H: &str = "e3a3c8971a5278a71f0050fc3ad6e2b10fae36145996ec89ec6450cbd4bec491";
+        const M3: &str = r#"{"version":1,"assets":{"a/x.txt":{"hash":"0000000000000000000000000000000000000000000000000000000000000000","size":4}}}"#;
+        const M3H: &str = "f0cafa2a856c07bb2d40076f3490bac2a2bc09a1ff1213ad48e98d95204c943e";
+        static RESP: Mutex<String> = Mutex::new(String::new());
+        static GETS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+        let hooks = || {
+            testing_set_network_hooks(
+                |_, _| Ok(serde_json::from_str(&RESP.lock().unwrap())?),
+                |url, dest, _| {
+                    GETS.lock().unwrap().push(url.into());
+                    let b: &[u8] = match url {
+                        "http://c/1/m" | "http://c/2/m" => M1.as_bytes(),
+                        "http://c/3/m" => M3.as_bytes(),
+                        u if u == format!("http://c/1/b/{BH}") => BLOB,
+                        u if u.starts_with("http://c/3/b/") => b"nope",
+                        _ => anyhow::bail!("unexpected {url}"),
+                    };
+                    std::fs::write(dest, b)?;
+                    let n = b.len() as u64;
+                    Ok(DownloadResult {
+                        total_bytes: n,
+                        content_length: Some(n),
+                    })
+                },
+                |_, _| Ok(()),
+            );
+        };
+        let set_offer = |n: usize, code: &str, h: &str, sig: &str| {
+            let s = format!(
+                r#"{{"patch_available":true,"patch":{{"number":{n},{code}"asset_manifest":{{"manifest_url":"http://c/{n}/m","blob_base_url":"http://c/{n}/b","hash":"{h}"{sig}}}}}}}"#
+            );
+            *RESP.lock().unwrap() = s;
+            GETS.lock().unwrap().clear();
+        };
+
+        let err = || {
+            super::update(None)
+                .unwrap_err()
+                .downcast::<UpdateError>()
+                .unwrap()
+        };
+        let asset = || {
+            std::fs::read(
+                super::next_boot_patch_assets_dir()
+                    .unwrap()
+                    .unwrap()
+                    .join("a/b.txt"),
+            )
+            .unwrap()
+        };
+
+        let tmp = TempDir::new().unwrap();
+        crate::updater::tests::init_for_testing(&tmp, None);
+        hooks();
+        set_offer(1, "", M1H, "");
+        assert!(super::check_for_downloadable_update(None).unwrap());
+        assert_eq!(super::update(None).unwrap(), UpdateStatus::UpdateInstalled);
+        assert_eq!(GETS.lock().unwrap().len(), 2);
+        assert_eq!(super::next_boot_patch_path().unwrap(), None);
+        assert_eq!(asset(), BLOB);
+        super::validate_next_boot_patch().unwrap();
+        super::report_launch_start().unwrap();
+        super::report_launch_success().unwrap();
+
+        set_offer(2, "", M1H, "");
+        assert_eq!(super::update(None).unwrap(), UpdateStatus::UpdateInstalled);
+        assert_eq!(*GETS.lock().unwrap(), vec!["http://c/2/m"]);
+        assert_eq!(asset(), BLOB);
+
+        set_offer(3, "", M3H, "");
+        assert_eq!(err(), UpdateError::CorruptPatch);
+        assert!(!tmp.path().join("patches/3/assets").exists());
+        assert_eq!(super::update(None).unwrap(), UpdateStatus::UpdateIsBadPatch);
+
+        let sig_tmp = TempDir::new().unwrap();
+        let pk = crate::updater::tests::TEST_PUBLIC_KEY;
+        init_for_testing_with_yaml(&sig_tmp, None, &format!("\npatch_public_key: {pk}"));
+        hooks();
+        set_offer(1, "", M1H, r#","hash_signature":"bad-sig""#);
+        assert_eq!(err(), UpdateError::InvalidSignature);
+        assert!(GETS.lock().unwrap().is_empty());
+
+        let code = format!(
+            r#""download_url":"http://c/2/p","hash":"{}","hash_signature":"{}","#,
+            crate::updater::tests::HELLO_TESTS_HASH,
+            crate::updater::tests::HELLO_TESTS_SIGNATURE,
+        );
+        set_offer(2, &code, M1H, r#","hash_signature":"bad-sig""#);
+        assert_eq!(err(), UpdateError::InvalidSignature);
+        assert!(GETS.lock().unwrap().is_empty());
+        assert!(!super::check_for_downloadable_update(None).unwrap());
+        assert_eq!(super::update(None).unwrap(), UpdateStatus::UpdateIsBadPatch);
+        set_offer(2, &code, M1H, r#","hash_signature":"other-sig""#);
+        assert!(super::check_for_downloadable_update(None).unwrap());
+        assert_eq!(err(), UpdateError::InvalidSignature);
     }
 }

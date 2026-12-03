@@ -6,17 +6,35 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use crate::cache::lifecycle::{BootRecovery, BootSuccess};
+use crate::crash_reporting::PENDING_CRASH_FILE_NAME;
 use crate::events::PatchEvent;
+use crate::network::CreateCrashReportRequest;
 use crate::yaml::PatchVerificationMode;
 
 use super::lifecycle::{PatchLifecycle, PatchState};
 use super::{disk_io, PatchInfo};
 
 const STATE_FILE_NAME: &str = "state.json";
+const CURRENT_SCHEMA_VERSION: u32 = 1;
+
+fn default_schema_version() -> u32 {
+    CURRENT_SCHEMA_VERSION
+}
+
+fn is_default_schema_version(v: &u32) -> bool {
+    *v == CURRENT_SCHEMA_VERSION
+}
+
+fn is_false(v: &bool) -> bool {
+    !*v
+}
 
 /// The most events kept waiting to be sent. A device offline for long enough
 /// to queue more drops the oldest, so the state file stays small.
 pub const MAX_QUEUED_EVENTS: usize = 50;
+
+/// The most crash dedup hashes retained per release for local deduplication.
+pub const MAX_REPORTED_CRASH_HASHES: usize = 64;
 
 /// Files and directories under `cache_dir` that shorebird has ever
 /// written. On a release-version change or unparseable state we wipe
@@ -32,7 +50,12 @@ pub const MAX_QUEUED_EVENTS: usize = 50;
 // in-flight devices upgrading from a pre-PR build have all wiped it
 // once on their first release-version change, and nothing on disk
 // references it anymore.
-const SHOREBIRD_OWNED_PATHS: &[&str] = &["patches", "pointers.json", "patches_state.json"];
+const SHOREBIRD_OWNED_PATHS: &[&str] = &[
+    "patches",
+    "pointers.json",
+    "patches_state.json",
+    PENDING_CRASH_FILE_NAME,
+];
 
 /// Records the updater's "state of the world": which patches we have
 /// downloaded or installed, which patch booted last, events that need to
@@ -63,6 +86,10 @@ pub struct UpdaterState {
     /// by instance A can be silently discarded by a later whole-file save from
     /// instance B, which loaded before that event existed.
     instance_id: u64,
+    /// Set when `load_or_new_on_error` had to mint a new `client_id` because
+    /// an existing state file was corrupt or held an invalid `client_id` (not
+    /// on a fresh install where `state.json` did not exist).
+    regenerated_reason: Option<&'static str>,
 }
 
 /// Diagnostic-only instance counter.
@@ -113,24 +140,95 @@ fn state_diag(cache_dir: &Path, line: &str) {
 /// recognize, so we discard it.
 #[derive(Debug, Deserialize, Serialize)]
 struct SerializedState {
+    #[serde(
+        default = "default_schema_version",
+        skip_serializing_if = "is_default_schema_version"
+    )]
+    schema_version: u32,
     /// Stable per-install ID. Survives release-version changes; only
     /// reset when the app is uninstalled. Used for analytics.
     /// <https://shorebird.dev/privacy/>
+    #[serde(default)]
     client_id: String,
     /// The release version this cache corresponds to. Mismatch with the
     /// app's reported release version triggers a wipe of all per-release
     /// state.
+    #[serde(default)]
     release_version: String,
     /// Events that have not yet been sent to the server, oldest first. Kept
     /// across release-version changes: each event names its own release, and
-    /// dropping them would lose installs the server should count. An updater
-    /// that can't read an older format falls back to a new state (see
-    /// `load_or_new_on_error`), as for any unreadable state file.
+    /// dropping them would lose installs the server should count. Individual
+    /// unparseable entries (e.g. an unknown `EventType` from a newer updater)
+    /// are dropped so they do not fail the whole state file.
+    #[serde(default, deserialize_with = "deserialize_lossy_events")]
     queued_events: Vec<PatchEvent>,
+    /// Whether the app has opted in to crash reporting, updated from
+    /// `PatchCheckResponse`. Defaults to false and survives release upgrades.
+    #[serde(default, skip_serializing_if = "is_false")]
+    crash_reporting_enabled: bool,
+    /// `sha256(release + patch + pcs)` hashes of crashes already uploaded for
+    /// this release so a crash-looping device reports each stack once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    reported_crash_hashes: Vec<String>,
+    /// One parsed crash report waiting to be uploaded to `/api/v1/patches/crashes`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pending_crash_report: Option<CreateCrashReportRequest>,
+}
+
+fn deserialize_lossy_events<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Vec<PatchEvent>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let values: Vec<serde_json::Value> = Vec::deserialize(deserializer)?;
+    Ok(values
+        .into_iter()
+        .filter_map(|v| match serde_json::from_value::<PatchEvent>(v) {
+            Ok(event) => Some(event),
+            Err(e) => {
+                shorebird_warn!("Dropping unparseable queued event: {}", e);
+                None
+            }
+        })
+        .collect())
 }
 
 fn generate_client_id() -> String {
     uuid::Uuid::new_v4().to_string()
+}
+
+fn is_valid_client_id(id: &str) -> bool {
+    uuid::Uuid::parse_str(id).is_ok_and(|u| !u.is_nil())
+}
+
+#[derive(Debug)]
+struct InvalidClientIdError;
+
+impl std::fmt::Display for InvalidClientIdError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("invalid client_id in state.json")
+    }
+}
+
+impl std::error::Error for InvalidClientIdError {}
+
+fn is_not_found(error: &anyhow::Error) -> bool {
+    error.chain().any(|cause| {
+        cause
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|io_error| io_error.kind() == std::io::ErrorKind::NotFound)
+    })
+}
+
+/// Best-effort extraction of a valid `client_id` from a `state.json` that
+/// failed full `SerializedState` deserialization (e.g. due to a schema change
+/// in another field or partial corruption).
+fn recover_client_id_from_file(path: &Path) -> Option<String> {
+    let bytes = std::fs::read(path).ok()?;
+    let value: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    let id = value.get("client_id")?.as_str()?;
+    is_valid_client_id(id).then(|| id.to_owned())
 }
 
 /// True if `error` is a failure to read the file rather than to parse what
@@ -157,6 +255,19 @@ impl UpdaterState {
     pub fn client_id(&self) -> String {
         self.serialized_state.client_id.clone()
     }
+
+    /// Returns the reason `client_id` was regenerated on this load, if any,
+    /// clearing it so each regeneration is reported at most once.
+    pub(crate) fn take_regenerated_reason(&mut self) -> Option<&'static str> {
+        self.regenerated_reason.take()
+    }
+}
+
+/// Per-install fields carried across release-version resets.
+struct PreservedState {
+    client_id: String,
+    queued_events: Vec<PatchEvent>,
+    crash_reporting_enabled: bool,
 }
 
 impl UpdaterState {
@@ -166,8 +277,7 @@ impl UpdaterState {
         release_version: String,
         patch_public_key: Option<&str>,
         verification_mode: PatchVerificationMode,
-        client_id: String,
-        queued_events: Vec<PatchEvent>,
+        preserved: PreservedState,
     ) -> Self {
         Self {
             lifecycle: PatchLifecycle::load_or_default(cache_dir.clone(), download_dir),
@@ -176,10 +286,15 @@ impl UpdaterState {
             verification_mode,
             instance_id: next_instance_id(),
             serialized_state: SerializedState {
-                client_id,
+                schema_version: CURRENT_SCHEMA_VERSION,
+                client_id: preserved.client_id,
                 release_version,
-                queued_events,
+                queued_events: preserved.queued_events,
+                crash_reporting_enabled: preserved.crash_reporting_enabled,
+                reported_crash_hashes: Vec::new(),
+                pending_crash_report: None,
             },
+            regenerated_reason: None,
         }
     }
 
@@ -190,9 +305,10 @@ impl UpdaterState {
         verification_mode: PatchVerificationMode,
     ) -> Result<Self> {
         let path = cache_dir.join(STATE_FILE_NAME);
-        // Annotated because the value is now read (for the LOAD diagnostic) before
-        // the struct literal that used to pin its type.
         let serialized_state: SerializedState = disk_io::read(&path)?;
+        if !is_valid_client_id(&serialized_state.client_id) {
+            return Err(anyhow::Error::new(InvalidClientIdError));
+        }
         let instance_id = next_instance_id();
         state_diag(
             cache_dir,
@@ -213,6 +329,7 @@ impl UpdaterState {
             verification_mode,
             serialized_state,
             instance_id,
+            regenerated_reason: None,
         })
     }
 
@@ -234,8 +351,7 @@ impl UpdaterState {
         release_version: &str,
         patch_public_key: Option<&str>,
         verification_mode: PatchVerificationMode,
-        client_id: String,
-        queued_events: Vec<PatchEvent>,
+        preserved: PreservedState,
     ) -> Self {
         for relative in SHOREBIRD_OWNED_PATHS {
             let path = cache_dir.join(relative);
@@ -264,8 +380,7 @@ impl UpdaterState {
             release_version.to_owned(),
             patch_public_key,
             verification_mode,
-            client_id,
-            queued_events,
+            preserved,
         );
         if let Err(e) = state.save() {
             shorebird_warn!("Error saving state {:?}, ignoring.", e);
@@ -297,14 +412,20 @@ impl UpdaterState {
                         loaded.serialized_state.release_version,
                         release_version
                     );
+                    let client_id = loaded.client_id();
                     return Ok(Self::create_new_and_save(
                         cache_dir,
                         download_dir,
                         release_version,
                         patch_public_key,
                         verification_mode,
-                        loaded.client_id(),
-                        loaded.serialized_state.queued_events,
+                        PreservedState {
+                            client_id,
+                            queued_events: loaded.serialized_state.queued_events,
+                            crash_reporting_enabled: loaded
+                                .serialized_state
+                                .crash_reporting_enabled,
+                        },
                     ));
                 }
                 Ok(loaded)
@@ -318,15 +439,31 @@ impl UpdaterState {
             }
             Err(e) => {
                 shorebird_info!("No usable state file ({:#}), creating new state.", e);
-                Ok(Self::create_new_and_save(
+                let state_path = cache_dir.join(STATE_FILE_NAME);
+                let (client_id, regenerated_reason) = if is_not_found(&e) {
+                    (generate_client_id(), None)
+                } else if e.downcast_ref::<InvalidClientIdError>().is_some() {
+                    (generate_client_id(), Some("invalid_client_id"))
+                } else if let Some(recovered) = recover_client_id_from_file(&state_path) {
+                    shorebird_info!("Recovered client_id from partially readable state file.");
+                    (recovered, None)
+                } else {
+                    (generate_client_id(), Some("corrupt_state"))
+                };
+                let mut state = Self::create_new_and_save(
                     cache_dir,
                     download_dir,
                     release_version,
                     patch_public_key,
                     verification_mode,
-                    generate_client_id(),
-                    Vec::new(),
-                ))
+                    PreservedState {
+                        client_id,
+                        queued_events: Vec::new(),
+                        crash_reporting_enabled: false,
+                    },
+                );
+                state.regenerated_reason = regenerated_reason;
+                Ok(state)
             }
         }
     }
@@ -448,6 +585,41 @@ impl UpdaterState {
             .map(|n| self.patch_info(n))
     }
 
+    pub fn next_boot_patch_code_path(&self) -> Option<PathBuf> {
+        let n = self.lifecycle.pointers().next_boot_patch?;
+        if matches!(
+            self.lifecycle.read_state(n),
+            Some(PatchState::Installed {
+                has_code_artifact: false,
+                ..
+            })
+        ) {
+            return None;
+        }
+        // Resolved, not assumed `dlc.vmcode`: a fork `dlc.assets` patch answers
+        // `patches/N/dlc.assets`, from which the engine derives the patch dir
+        // while declining to load it as a snapshot (same as `patch_info`).
+        Some(self.lifecycle.resolved_artifact_path(n))
+    }
+
+    /// Patched assets directory for the boot. After `prepare_next_boot` ran in
+    /// this process the answer is the PREPARED patch's (the one attributed and
+    /// executed, possibly a fallback), never the on-disk pointer, which an
+    /// update can have moved since. Before that, the pointer (legacy flow).
+    ///
+    /// This is the upstream manifest mechanism (`patches/N/assets/files`). The
+    /// fork's own `PatchKind::Assets` payload (`dlc.assets`, unpacked to
+    /// `patches/N/flutter_assets`) is a different mechanism: the engine derives
+    /// that directory from the returned patch path, so it returns `None` here.
+    pub fn next_boot_patch_assets_dir(&self) -> Option<PathBuf> {
+        let n = if crate::config::boot_prepared() {
+            crate::config::running_patch_number()?
+        } else {
+            self.lifecycle.pointers().next_boot_patch?
+        };
+        self.lifecycle.installed_assets_files_dir(n)
+    }
+
     /// Validates that `next_boot_patch` is bootable. On failure, marks
     /// the patch `Bad{ValidationFailed}` and recomputes `next_boot_patch`.
     pub fn validate_next_boot_patch(&mut self) -> Result<()> {
@@ -493,18 +665,38 @@ impl UpdaterState {
 
         // Read the pointer only AFTER validation has had its say.
         let selected = self.next_boot_patch();
-        self.set_running_patch(selected.as_ref().map(|p| p.number));
+        // The process boots base code unless this finishes: a prepare that
+        // errors must not leave the running patch (and so the assets dir)
+        // naming a patch the engine was told nothing about.
+        self.set_running_patch(None);
+        crate::config::set_boot_prepared();
         if let Some(patch) = &selected {
             self.record_boot_start_for_patch(patch.number)?;
+            self.set_running_patch(Some(patch.number));
         }
-        Ok((selected, rejected))
+        // An upstream-style asset-only patch has no code artifact: it is the
+        // running patch (its assets are served) but there is no code path to
+        // hand the engine, which then boots the base release's code.
+        let code_less = selected.as_ref().is_some_and(|p| {
+            matches!(
+                self.lifecycle.read_state(p.number),
+                Some(PatchState::Installed {
+                    has_code_artifact: false,
+                    ..
+                })
+            )
+        });
+        Ok((if code_less { None } else { selected }, rejected))
     }
 
     /// Removes the artifacts for `patch_number`, clears the boot breadcrumb
-    /// if it names it, and recomputes pointers. Used for server-driven
-    /// rollbacks and downloads the server cut short.
+    /// if it names it, and recomputes pointers. Defers removing `assets/` when
+    /// `patch_number` is currently running so lazy asset opens stay consistent.
     pub fn uninstall_patch(&mut self, patch_number: usize) -> Result<()> {
-        self.lifecycle.uninstall(patch_number)
+        self.lifecycle.uninstall_preserving_running_assets(
+            patch_number,
+            crate::config::running_patch_number(),
+        )
     }
 
     /// True if `patch_number` is currently in `Bad` state — we tried it
@@ -665,6 +857,75 @@ impl UpdaterState {
     }
 }
 
+/// Crash reporting opt-in and local deduplication state.
+impl UpdaterState {
+    pub fn crash_reporting_enabled(&self) -> bool {
+        self.serialized_state.crash_reporting_enabled
+    }
+
+    /// Persists the server-controlled crash reporting opt-in flag.
+    /// Turning crash reporting off also drops any unsent crash report.
+    pub fn set_crash_reporting_enabled(&mut self, enabled: bool) -> Result<()> {
+        let mut changed = false;
+        if self.serialized_state.crash_reporting_enabled != enabled {
+            self.serialized_state.crash_reporting_enabled = enabled;
+            changed = true;
+        }
+        if !enabled && self.serialized_state.pending_crash_report.is_some() {
+            self.serialized_state.pending_crash_report = None;
+            changed = true;
+        }
+        if changed {
+            self.save()?;
+        }
+        Ok(())
+    }
+
+    pub fn has_reported_crash(&self, dedup_hash: &str) -> bool {
+        self.serialized_state
+            .reported_crash_hashes
+            .iter()
+            .any(|h| h == dedup_hash)
+    }
+
+    pub fn pending_crash_report(&self) -> Option<&CreateCrashReportRequest> {
+        self.serialized_state.pending_crash_report.as_ref()
+    }
+
+    pub fn set_pending_crash_report(
+        &mut self,
+        report: Option<CreateCrashReportRequest>,
+    ) -> Result<()> {
+        if self.serialized_state.pending_crash_report != report {
+            self.serialized_state.pending_crash_report = report;
+            self.save()?;
+        }
+        Ok(())
+    }
+
+    /// Records `dedup_hash` as uploaded (bounded to [`MAX_REPORTED_CRASH_HASHES`])
+    /// and clears the matching pending crash report.
+    pub fn mark_crash_report_sent(&mut self, dedup_hash: &str) -> Result<()> {
+        let hashes = &mut self.serialized_state.reported_crash_hashes;
+        if !hashes.iter().any(|h| h == dedup_hash) {
+            hashes.push(dedup_hash.to_owned());
+            if hashes.len() > MAX_REPORTED_CRASH_HASHES {
+                let excess = hashes.len() - MAX_REPORTED_CRASH_HASHES;
+                hashes.drain(..excess);
+            }
+        }
+        if self
+            .serialized_state
+            .pending_crash_report
+            .as_ref()
+            .is_some_and(|r| r.dedup_hash == dedup_hash)
+        {
+            self.serialized_state.pending_crash_report = None;
+        }
+        self.save()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -716,6 +977,192 @@ mod tests {
     /// SIGNATURE reason -- the Arm C device defect -- rather than a size one.
     fn reopen_strict(tmp: &TempDir) -> UpdaterState {
         load_with_verification(tmp, Some(TEST_PUBLIC_KEY), PatchVerificationMode::Strict)
+    }
+
+    // ---- prepare_next_boot and the assets dir ---------------------------------
+
+    const ASSET_HASH: &str = "68e656b251e67e8358bef8483ab0d51c6619f3e7a1a9f0e75838d41ff368f728";
+
+    /// Writes an upstream-style asset manifest and its one file for patch `n`.
+    /// With `write_file` false the manifest names a file that is missing, which
+    /// boot validation rejects.
+    fn write_assets(state: &UpdaterState, n: usize, write_file: bool) {
+        let dir = state.lifecycle.installed_assets_dir(n);
+        let files = crate::cache::asset_manifest::asset_files_path(&dir);
+        std::fs::create_dir_all(&files).unwrap();
+        std::fs::write(
+            crate::cache::asset_manifest::manifest_path(&dir),
+            format!(r#"{{"version":1,"assets":{{"a.txt":{{"hash":"{ASSET_HASH}","size":13}}}}}}"#),
+        )
+        .unwrap();
+        if write_file {
+            std::fs::write(files.join("a.txt"), b"hello, world!").unwrap();
+        }
+    }
+
+    /// An upstream-style asset-only patch: no code artifact, a manifest and files.
+    fn install_asset_only(state: &mut UpdaterState, n: usize) {
+        state
+            .lifecycle
+            .write_state(
+                n,
+                &PatchState::Installed {
+                    signature: None,
+                    size: 0,
+                    has_code_artifact: false,
+                },
+            )
+            .unwrap();
+        write_assets(state, n, true);
+        state.save().unwrap();
+    }
+
+    fn assets_dir_patch(state: &UpdaterState) -> Option<String> {
+        state.next_boot_patch_assets_dir().map(|d| {
+            d.components()
+                .rev()
+                .nth(2)
+                .unwrap()
+                .as_os_str()
+                .to_string_lossy()
+                .into_owned()
+        })
+    }
+
+    #[serial]
+    #[test]
+    fn prepare_for_an_asset_only_patch_returns_no_code_path_but_serves_its_assets() {
+        crate::config::testing_reset_config();
+        let tmp = TempDir::new().unwrap();
+        let mut state = load(&tmp, "1.0.0+1");
+        install_asset_only(&mut state, 1);
+        state.lifecycle.promote_to_next_boot(1, None).unwrap();
+
+        // No path: the engine boots the base release's code.
+        assert!(state.prepare_next_boot().unwrap().is_none());
+        // But the patch is the running one and the breadcrumb is set.
+        assert_eq!(state.running_patch().map(|p| p.number), Some(1));
+        assert_eq!(state.lifecycle.pointers().currently_booting_patch, Some(1));
+        assert_eq!(assets_dir_patch(&state).as_deref(), Some("1"));
+
+        // An update moving the pointer does not move the answer.
+        install_asset_only(&mut state, 2);
+        state.lifecycle.promote_to_next_boot(2, Some(1)).unwrap();
+        assert_eq!(assets_dir_patch(&state).as_deref(), Some("1"));
+        crate::config::testing_reset_config();
+    }
+
+    #[serial]
+    #[test]
+    fn assets_dir_follows_a_fallback_to_an_older_patch() {
+        crate::config::testing_reset_config();
+        let tmp = TempDir::new().unwrap();
+        let mut state = load(&tmp, "1.0.0+1");
+        install(&mut state, &tmp, 1);
+        write_assets(&state, 1, true);
+        state.lifecycle.promote_to_next_boot(1, None).unwrap();
+        assert_eq!(
+            state.prepare_next_boot().unwrap().map(|p| p.number),
+            Some(1)
+        );
+        state.record_boot_success().unwrap();
+
+        // Patch 2 is newer but its asset file is missing, so it is rejected.
+        install(&mut state, &tmp, 2);
+        write_assets(&state, 2, false);
+        state.lifecycle.promote_to_next_boot(2, Some(1)).unwrap();
+        let selected = state.prepare_next_boot().unwrap();
+        assert_eq!(selected.map(|p| p.number), Some(1));
+        assert_eq!(state.running_patch().map(|p| p.number), Some(1));
+        assert_eq!(assets_dir_patch(&state).as_deref(), Some("1"));
+        crate::config::testing_reset_config();
+    }
+
+    #[serial]
+    #[test]
+    fn assets_dir_is_none_after_a_fallback_to_the_base_release() {
+        crate::config::testing_reset_config();
+        let tmp = TempDir::new().unwrap();
+        let mut state = load(&tmp, "1.0.0+1");
+        install(&mut state, &tmp, 1);
+        write_assets(&state, 1, false);
+        state.lifecycle.promote_to_next_boot(1, None).unwrap();
+        assert!(state.prepare_next_boot().unwrap().is_none());
+        assert!(state.running_patch().is_none());
+        assert!(state.next_boot_patch_assets_dir().is_none());
+
+        // A valid patch landing later moves the pointer, not this boot.
+        install(&mut state, &tmp, 2);
+        write_assets(&state, 2, true);
+        state.lifecycle.promote_to_next_boot(2, None).unwrap();
+        assert!(state.next_boot_patch_assets_dir().is_none());
+        crate::config::testing_reset_config();
+    }
+
+    #[cfg(unix)]
+    #[serial]
+    #[test]
+    fn a_failed_breadcrumb_write_leaves_no_running_patch_or_assets_dir() {
+        use std::os::unix::fs::PermissionsExt;
+        crate::config::testing_reset_config();
+        let tmp = TempDir::new().unwrap();
+        let mut state = load(&tmp, "1.0.0+1");
+        install(&mut state, &tmp, 1);
+        write_assets(&state, 1, true);
+        state.lifecycle.promote_to_next_boot(1, None).unwrap();
+
+        // Reads and validation still work; writing pointers.json does not.
+        let root = tmp.path();
+        std::fs::set_permissions(root, std::fs::Permissions::from_mode(0o555)).unwrap();
+        let result = state.prepare_next_boot();
+        std::fs::set_permissions(root, std::fs::Permissions::from_mode(0o755)).unwrap();
+        if result.is_ok() && unsafe { libc::geteuid() } == 0 {
+            // Root: the permission bits do not bind, so the failure cannot be
+            // provoked here.
+            crate::config::testing_reset_config();
+            return;
+        }
+        assert!(result.is_err(), "the breadcrumb write was expected to fail");
+        // The engine was told nothing, so it boots base code: no patch is
+        // running and no assets dir is served.
+        assert!(state.running_patch().is_none());
+        assert!(state.next_boot_patch_assets_dir().is_none());
+        crate::config::testing_reset_config();
+    }
+
+    #[serial]
+    #[test]
+    fn legacy_next_path_resolves_a_fork_assets_kind_patch() {
+        use crate::cache::lifecycle::PatchKind;
+        crate::config::testing_reset_config();
+        let tmp = TempDir::new().unwrap();
+        let mut state = load(&tmp, "1.0.0+1");
+        let path = state
+            .lifecycle
+            .installed_artifact_path_for(1, PatchKind::Assets);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, b"zip").unwrap();
+        state
+            .lifecycle
+            .write_state(
+                1,
+                &PatchState::Installed {
+                    signature: None,
+                    size: 3,
+                    has_code_artifact: true,
+                },
+            )
+            .unwrap();
+        state.lifecycle.promote_to_next_boot(1, None).unwrap();
+        state.save().unwrap();
+
+        // Legacy flow: validate, then ask for the next-boot path.
+        state.validate_next_boot_patch().unwrap();
+        let next = state.next_boot_patch_code_path().unwrap();
+        assert_eq!(next, path);
+        assert!(next.exists());
+        assert!(!next.to_string_lossy().ends_with("dlc.vmcode"));
+        crate::config::testing_reset_config();
     }
 
     // ---- prepare_next_boot ---------------------------------------------------
@@ -958,6 +1405,7 @@ mod tests {
             boot_failure_threshold: None,
             boot_started_at: None,
             updater_revision: "test".to_string(),
+            kind: None,
         }
     }
 
@@ -1217,5 +1665,149 @@ mod tests {
             .collect();
         expected.sort();
         assert_eq!(ids, expected);
+    }
+
+    #[test]
+    fn schema_defaults_preserve_client_id_when_fields_missing() {
+        let tmp = TempDir::new().unwrap();
+        let existing_id = uuid::Uuid::new_v4().to_string();
+        std::fs::write(
+            tmp.path().join(STATE_FILE_NAME),
+            format!(r#"{{"client_id": "{existing_id}", "release_version": "1.0.0+1"}}"#),
+        )
+        .unwrap();
+
+        let mut reloaded = load(&tmp, "1.0.0+1");
+        assert_eq!(reloaded.client_id(), existing_id);
+        assert!(reloaded.take_regenerated_reason().is_none());
+    }
+
+    #[test]
+    fn unknown_event_type_in_queue_is_dropped_without_losing_client_id() {
+        let tmp = TempDir::new().unwrap();
+        let mut original = load(&tmp, "1.0.0+1");
+        let existing_id = original.client_id();
+        original.queue_event(event(1)).unwrap();
+        install_fake_patch_into(&mut original, 1).unwrap();
+        original.save().unwrap();
+
+        let state_path = tmp.path().join(STATE_FILE_NAME);
+        let mut raw: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&state_path).unwrap()).unwrap();
+        let mut unknown = raw["queued_events"][0].clone();
+        unknown["type"] = serde_json::Value::String("__future_event__".to_string());
+        raw["queued_events"].as_array_mut().unwrap().push(unknown);
+        std::fs::write(&state_path, serde_json::to_vec(&raw).unwrap()).unwrap();
+
+        let mut reloaded = load(&tmp, "1.0.0+1");
+        assert_eq!(reloaded.client_id(), existing_id);
+        assert_eq!(reloaded.copy_events(10), vec![event(1)]);
+        assert_eq!(reloaded.next_boot_patch().map(|p| p.number), Some(1));
+        assert!(reloaded.take_regenerated_reason().is_none());
+    }
+
+    #[test]
+    fn partial_parse_failure_recovers_client_id_without_regeneration_reason() {
+        let tmp = TempDir::new().unwrap();
+        let existing_id = uuid::Uuid::new_v4().to_string();
+        // `queued_events` is not an array, so `SerializedState` deserialization
+        // fails, but `client_id` is still readable from the JSON object.
+        std::fs::write(
+            tmp.path().join(STATE_FILE_NAME),
+            format!(
+                r#"{{"client_id": "{existing_id}", "release_version": "1.0.0+1", "queued_events": "corrupt"}}"#
+            ),
+        )
+        .unwrap();
+
+        let mut reloaded = load(&tmp, "1.0.0+1");
+        assert_eq!(reloaded.client_id(), existing_id);
+        assert!(reloaded.take_regenerated_reason().is_none());
+    }
+
+    #[test]
+    fn missing_state_file_generates_client_id_without_regeneration_reason() {
+        let tmp = TempDir::new().unwrap();
+        let mut state = load(&tmp, "1.0.0+1");
+        assert!(is_valid_client_id(&state.client_id()));
+        assert!(state.take_regenerated_reason().is_none());
+    }
+
+    #[test]
+    fn corrupt_state_file_sets_regeneration_reason() {
+        let tmp = TempDir::new().unwrap();
+        let original = load(&tmp, "1.0.0+1");
+        std::fs::write(tmp.path().join(STATE_FILE_NAME), "not json").unwrap();
+
+        let mut reloaded = load(&tmp, "1.0.0+1");
+        assert_ne!(reloaded.client_id(), original.client_id());
+        assert_eq!(reloaded.take_regenerated_reason(), Some("corrupt_state"));
+        assert!(reloaded.take_regenerated_reason().is_none());
+    }
+
+    #[test]
+    fn invalid_client_id_is_replaced_and_sets_regeneration_reason() {
+        let tmp = TempDir::new().unwrap();
+        let nul_id = "\0".repeat(36);
+        let json = serde_json::json!({
+            "client_id": nul_id,
+            "release_version": "1.0.0+1",
+            "queued_events": [],
+        });
+        std::fs::write(
+            tmp.path().join(STATE_FILE_NAME),
+            serde_json::to_vec(&json).unwrap(),
+        )
+        .unwrap();
+
+        let mut reloaded = load(&tmp, "1.0.0+1");
+        assert!(is_valid_client_id(&reloaded.client_id()));
+        assert_eq!(
+            reloaded.take_regenerated_reason(),
+            Some("invalid_client_id")
+        );
+    }
+
+    #[test]
+    fn crash_reporting_enabled_defaults_false_persists_and_survives_release_change() {
+        let tmp = TempDir::new().unwrap();
+        let mut state = load(&tmp, "1.0.0+1");
+        assert!(!state.crash_reporting_enabled());
+
+        state.set_crash_reporting_enabled(true).unwrap();
+        assert!(state.crash_reporting_enabled());
+
+        let reloaded = load(&tmp, "1.0.0+1");
+        assert!(reloaded.crash_reporting_enabled());
+
+        let next_release = load(&tmp, "1.0.0+2");
+        assert!(next_release.crash_reporting_enabled());
+    }
+
+    #[test]
+    fn reported_crash_hashes_deduplicates_bounds_and_clears_on_release_change() {
+        let tmp = TempDir::new().unwrap();
+        let mut state = load(&tmp, "1.0.0+1");
+
+        let first = format!("{:064x}", 1);
+        assert!(!state.has_reported_crash(&first));
+        state.mark_crash_report_sent(&first).unwrap();
+        assert!(state.has_reported_crash(&first));
+
+        // Fill past MAX_REPORTED_CRASH_HASHES and verify oldest is evicted.
+        for i in 2..=(MAX_REPORTED_CRASH_HASHES + 5) {
+            state.mark_crash_report_sent(&format!("{i:064x}")).unwrap();
+        }
+        let reloaded = load(&tmp, "1.0.0+1");
+        assert!(!reloaded.has_reported_crash(&first));
+        assert!(reloaded.has_reported_crash(&format!("{:064x}", MAX_REPORTED_CRASH_HASHES + 5)));
+
+        // Release change clears per-release dedup hashes and wipes pending_crash.bin.
+        std::fs::write(tmp.path().join(PENDING_CRASH_FILE_NAME), b"stale").unwrap();
+        let next_release = load(&tmp, "1.0.0+2");
+        assert!(
+            !next_release.has_reported_crash(&format!("{:064x}", MAX_REPORTED_CRASH_HASHES + 5))
+        );
+        assert!(!tmp.path().join(PENDING_CRASH_FILE_NAME).exists());
     }
 }
