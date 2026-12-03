@@ -163,12 +163,15 @@ WATCH_IGNORE_RUNS="46218809593 46218809485"   # space-separated run ids, digits 
 ```
 
 Those runs and their jobs are skipped by the queue check and are not warnings. `gha-watch --show`
-(and `~/.local/state/gha-watch/ignored`) lists them as `ignoring queued run N (WATCH_IGNORE_RUNS)`
-so they stay visible. A value with anything but digits and spaces is ignored whole. Use it only
+(and `~/.local/state/gha-watch/ignored`) lists the queued ones as `ignoring queued run N (WATCH_IGNORE_RUNS)`
+so they stay visible; an ignored run that is in progress is skipped without a line. The list is
+written at the end of each run, so after a run that stopped early it can be stale. The ignore has
+no expiry and also mutes re-runs of the same run id. A value with anything but digits and spaces is ignored whole. Use it only
 for such a run, and remove the id once GitHub drops the run. After editing the script (not the
 env file) rerun `install-watch.sh`, since it installs a copy.
 
-Tests: `bash selfhost/ci-host/test/gha-watch_test.sh` (needs GNU userland and `jq`; CI runs it).
+Tests: `bash selfhost/ci-host/test/gha-watch_test.sh` (needs GNU userland and `jq`; CI runs it on pull requests that touch the script, its tests or
+the workflow, and it is not a required check).
 
 **Where a human sees it.** Without a token, nobody is paged. The warnings are in
 `~/.local/state/gha-watch/current` (the last run), and `install-watch.sh` makes every
