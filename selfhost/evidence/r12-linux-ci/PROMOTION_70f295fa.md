@@ -97,7 +97,7 @@ The Linux chain does not run the darwin compiler archive. It shows that the new 
 
 ## Engine and updater
 
-The updater moved (`64a458f0` to `ae2b78b3`) and so did the engine, so `engine_updater_evidence_guard.sh` has not been run for `bbe9ed8e`. `compatibility.yaml` and `SUPPORTED_STATE.yaml` keep `updater_revision: 64a458f0` in this record: the guard compares it with `vendor/updater/VENDOR.md`, and `verify_supported_state.sh` compares the two files. Moving that pin is a separate change.
+The updater moved (`64a458f0` to `ae2b78b3`) and so did the engine. This record moves the pin with them: `vendor/updater` is re-vendored at `ae2b78b3` (`VENDOR.md`), and `updater_revision` is `ae2b78b30f1d` in `compatibility.yaml` and `SUPPORTED_STATE.yaml`. `engine_updater_evidence_guard.sh --require-engine` passed against the engine tree at `bbe9ed8e`, after its check 2 learned to follow `verify_sig`, the helper upstream asset patching moved the signature call into. `PolicyEpoch.b` does not count `ae2b78b30f1d` yet; that is the owner's decision.
 
 ## Device run
 
@@ -112,5 +112,5 @@ At promotion, none. The `e6e7c334`, `e987fc45` and `c9208259` runs are on differ
 - No iPhone or Android run, and no unsigned or forged patch run, on this cell.
 - `DartSdkCompatibility.supportedCell` still names `e6e7c334`. The record pins the CLI tree at `677f318f`; changing the CLI in a records PR would leave main's tree different from the recorded one. The move goes in the next CLI PR, which the next record pins (the #322 and #324 pattern).
 - `audit_route_b_compiler.sh` and `verify_supported_state.sh` were not run; the release parts were not downloaded and hashed.
-- The updater pin in the record is not moved (see Engine and updater).
+- `PolicyEpoch.b` and `epoch_b_progress.sh` do not count updater `ae2b78b30f1d` (see Engine and updater).
 - Asset patching on the engine side was not exercised by the chain.

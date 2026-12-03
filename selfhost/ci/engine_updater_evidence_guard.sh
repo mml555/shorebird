@@ -126,13 +126,22 @@ if mode == "sig":
         # Upstream asset patching (#465-#467, in ae2b78b3) moved the check into
         # verify_sig, called with `?` for the patch hash and the asset manifest
         # hash. Follow that one hop, and no further.
-        a = body.find("verify_sig(")
-        need(a >= 0, "download_and_install_patch calls neither check_patch_signature nor verify_sig")
-        end = body.find(";", a)
-        need(end > a and body[a:end].rstrip().endswith("?"),
-             "the first verify_sig call in download_and_install_patch does not return on failure (no `?`)")
+        calls = [m.start() for m in re.finditer(r"(?<![A-Za-z0-9_])verify_sig\(", body)]
+        need(calls, "download_and_install_patch calls neither check_patch_signature nor verify_sig")
+        for c in calls:
+            stmt = body[c:body.find(";", c)]
+            need(stmt.rstrip().endswith("?"), "a verify_sig call in download_and_install_patch does not return on failure (no `?`)")
+        stmts = [body[c:body.find(";", c)] for c in calls]
+        need(any("patch.hash_signature" in x for x in stmts), "no verify_sig call checks the patch hash signature")
+        p = body.find("if let Some(m) = patch.asset_manifest")
+        need(p >= 0 and p < calls[-1], "download_and_install_patch no longer checks the asset manifest before downloading")
+        need(re.search(r"(?<![A-Za-z0-9_])verify_sig\(config, patch\.number, &m\.hash, m\.hash_signature", block(body, p)) is not None,
+             "the asset manifest branch no longer verifies the manifest hash signature")
+        a = calls[0]
+        end = body.find(";", calls[-1])
         _, v = fn(t, "verify_sig")
-        need("let Err(e) = crate::cache::check_patch_signature(" in v, "verify_sig no longer calls check_patch_signature")
+        need("let Err(e) = crate::cache::check_patch_signature(hash, sig, config.patch_public_key.as_deref())" in v,
+             "verify_sig no longer calls check_patch_signature with the configured public key")
         need("return Ok(())" in v, "verify_sig no longer returns Ok only when the signature passes")
         need("Err(e.context(UpdateError::InvalidSignature))" in v,
              "the failed branch of verify_sig no longer returns InvalidSignature")

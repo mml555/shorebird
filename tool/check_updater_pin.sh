@@ -62,7 +62,7 @@ fi
 
 # 2. The download-time check, inside download_and_install_patch (any visibility
 #    and generics), as a call statement rather than a mention.
-fn_body=$(code "$updater_rs" | awk '/^[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?fn[[:space:]]+download_and_install_patch[[:space:]]*[<(]/{on=1} on&&!done{print} on&&/^[[:space:]]*}/{done=1}')
+fn_body=$(code "$updater_rs" | awk '/^[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?fn[[:space:]]+download_and_install_patch[[:space:]]*[<(]/{on=1} on&&!done{print} on&&/^}/{done=1}')
 [ -n "$fn_body" ] || { echo "check_updater_pin: download_and_install_patch not found in $updater_rs" >&2; exit 2; }
 # Upstream asset patching (#465-#467, in ae2b78b3) moved the call into verify_sig,
 # which download_and_install_patch calls with `?`. Follow that one hop.
@@ -70,6 +70,7 @@ sig_call='(^|[^[:alnum:]_])(crate::cache::|cache::|signing::)?check_patch_signat
 verify_body=$(code "$updater_rs" | awk '/^[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?fn[[:space:]]+verify_sig[[:space:]]*[<(]/{on=1} on&&!done{print} on&&/^}/{done=1}')
 if ! printf '%s\n' "$fn_body" | grep -Eq "$sig_call" &&
   ! { printf '%s\n' "$fn_body" | grep -Eq '(^|[^[:alnum:]_])verify_sig[[:space:]]*\(.*\)\?;' &&
+      ! printf '%s\n' "$fn_body" | grep -E '(^|[^[:alnum:]_])verify_sig[[:space:]]*\(' | grep -Evq '\)\?;' &&
       printf '%s\n' "$verify_body" | grep -Eq "$sig_call"; }; then
   drift "download_and_install_patch in vendor/updater/library/src/updater.rs no longer calls check_patch_signature. Install-time verification is gone; selfhost/SIGNING.md is wrong and InstallOnly verifies nothing."
 fi

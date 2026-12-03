@@ -103,7 +103,7 @@ All of it is in `vendor/updater/library/src`.
 
 | when | what happens | mode |
 |---|---|---|
-| **Download time** | `download_and_install_patch` (`updater.rs`) calls `check_patch_signature` on the server's `hash` and `hash_signature` before any network fetch. A refusal tombstones that exact (hash, signature) pair, so a forged offer cannot block the genuine patch with the same number | every mode |
+| **Download time** | `download_and_install_patch` (`updater.rs`) calls `check_patch_signature`, through `verify_sig`, on the server's `hash` and `hash_signature`, and on the asset manifest's when the patch has one, before any network fetch. A refusal tombstones that exact (hash, signature) pair, so a forged offer cannot block the genuine patch with the same number | every mode |
 | **Install** | `record_install_complete` (`cache/lifecycle.rs`) copies the stored signature and does not verify again | every mode |
 | **Boot** | `validate_installed_patch` (`cache/lifecycle.rs`) re-hashes the installed file and re-verifies the signature. A failure marks the patch bad and boots the previous patch or the base. In every mode it also checks that the installed file's size is what was recorded | signature re-check only under `patch_verification: strict`, and only with a public key |
 

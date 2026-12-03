@@ -88,13 +88,15 @@ Citations are `library/src/<file>.rs` plus the function or type, against the ven
 
 ## Provenance / version pinning
 
-- **Updater source pinned to:** `87c198d30f875a3da317d70935e1025dc13064dd`
-  (branch `route-b-ca91f4b3` of `mml555/shorebird-updater-mirror`, on upstream
-  base `ca91f4b3`), vendored at `vendor/updater` plus one later mirror change
-  (#11). `vendor/updater/VENDOR.md` is the record, and
-  `selfhost/compatibility.yaml` `updater_revision: ae2b78b30f1d` must equal its
-  first 12 characters; `tool/check_updater_pin.sh` fails CI when they differ.
-  The pin before the previous one was upstream
+- **Updater source pinned to:** `ae2b78b30f1d98ce28bca9099cc15076e147c9f9`
+  (mml555/shorebird-updater-mirror after mirror PR #16, upstream `21e13093`
+  merged), vendored at `vendor/updater`. `vendor/updater/VENDOR.md` is the
+  record, and `selfhost/compatibility.yaml` `updater_revision: ae2b78b30f1d`
+  must equal its first 12 characters; `tool/check_updater_pin.sh` fails CI when
+  they differ. Most of this file's body was read against earlier pins:
+  `87c198d30f875a3da317d70935e1025dc13064dd` (branch `route-b-ca91f4b3`, upstream
+  base `ca91f4b3`, plus mirror #11), and the dated entries below say which pin
+  each later reading used. Before `87c198d3` the pin was upstream
   `1f85c4ab1ee5b540269b9859c75e1bffbb9050c7` (2026-07-02), which most of this
   file's body was first written against; `af6e842c` sat between them. The crate
   carries no release tag for the library (`library/Cargo.toml` is `0.1.0`), so
@@ -479,8 +481,9 @@ diff, streamed to `dlc.vmcode`. On Android the base is read from the split APKs
   Generation recipe: the doc comment on `cache/signing.rs` `check_signature`.
 - **When verified:**
   1. **Download time, in every mode.** `updater.rs` `download_and_install_patch`
-     calls `check_patch_signature(&patch.hash, patch.hash_signature, patch_public_key)`
-     before any network fetch; the later `check_hash` on the inflated file ties
+     calls `verify_sig`, which calls `check_patch_signature(hash, hash_signature, patch_public_key)`,
+     for the patch hash and for the asset manifest hash (upstream asset patching,
+     updater `ae2b78b3`), each with `?` and before any network fetch; the later `check_hash` on the inflated file ties
      the installed bytes to that hash. A refusal writes a `Bad{InvalidSignature}`
      tombstone for that exact (hash, signature) pair (`lifecycle.rs`
      `record_signature_refused`, `decide_start`), so a forged offer cannot block
