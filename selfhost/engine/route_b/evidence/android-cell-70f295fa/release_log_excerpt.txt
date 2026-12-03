@@ -1,0 +1,70 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+Starting Downloading patch......
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0/patch-darwin-arm64.zip
+Done Downloading patch...
+Starting Extracting patch......
+No checksum provided for patch, skipping file corruption validation
+[Process.start] chmod +x ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/artifacts/patch/patch
+Done Extracting patch...
+Starting Downloading bundletool.jar......
+[HTTP] GET https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+Done Downloading bundletool.jar...
+Starting Extracting bundletool.jar......
+Done Extracting bundletool.jar...
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+Starting Downloading analyze-snapshot-macos-arm64......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0/analyze-snapshot-macos-arm64
+Done Downloading analyze-snapshot-macos-arm64...
+Starting Extracting analyze-snapshot-macos-arm64......
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+[Process.start] chmod +x ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/artifacts/analyze-snapshot-macos-arm64/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0/analyze-snapshot-macos-arm64
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.jC6i3s/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts
+[  +47 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.jC6i3s/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.jC6i3s/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+[  +38 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.jC6i3s/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/c
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.jC6i3s/gen_snapshot ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts/eng
+[  +70 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.jC6i3s/gen_snapshot ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifa
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.y4Vacg/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts
+[  +76 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.y4Vacg/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.y4Vacg/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+[  +53 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.y4Vacg/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/c
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.y4Vacg/gen_snapshot ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts/eng
+[ +104 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.y4Vacg/gen_snapshot ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifa
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.gyMiF8/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts
+[  +39 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.gyMiF8/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.gyMiF8/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+[  +40 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.gyMiF8/LICENSE.gen_snapshot.md ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/c
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.gyMiF8/gen_snapshot ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts/eng
+[  +88 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.gyMiF8/gen_snapshot ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifa
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.eM8R4J/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts
+[  +39 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.WF2L5k/flutter_darwin-x64.zip.eM8R4J/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+~/Developer/shorebird-wt/devrun/android-70f295fa/work/untab/build/app/outputs/bundle/release/app-release.aab
+
+Or distribute the apk:
+~/Developer/shorebird-wt/devrun/android-70f295fa/work/untab/build/app/outputs/flutter-apk/app-release.apk
+
+For information on uploading to the Play Store, see:
+https://support.google.com/googleplay/android-developer/answer/9859152?hl=en
+
+To create a patch for this release, run shorebird patch --platforms=android --release-version=1.0.0+1
+[HTTP] POST http://localhost:18290/api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

@@ -1,0 +1,216 @@
+applied schema migration version=1
+applied schema migration version=2
+applied schema migration version=3
+applied schema migration version=4
+applied schema migration version=5
+applied schema migration version=6
+applied schema migration version=7
+applied schema migration version=8
+applied schema migration version=9
+applied schema migration version=10
+applied schema migration version=11
+applied schema migration version=12
+applied schema migration version=13
+applied schema migration version=14
+applied schema migration version=15
+applied schema migration version=16
+applied schema migration version=17
+applied schema migration version=18
+applied schema migration version=19
+applied schema migration version=20
+applied schema migration version=21
+applied schema migration version=22
+applied schema migration version=23
+applied schema migration version=24
+applied schema migration version=25
+applied schema migration version=26
+code_push_server listening on 18290
+  public base url : http://localhost:18290
+  database        : sqlite (~/Developer/shorebird-wt/devrun/android-70f295fa/data/code_push.db)
+  artifacts       : files (~/Developer/shorebird-wt/devrun/android-70f295fa/data/artifacts)
+  jwt issuer      : http://localhost:18290
+audit audit_id=1 timestamp=2026-12-03T20:58:26.420Z request_id=req_c9316a1e1b7366265f37bb8390f96d0c operation=app.create route=POST /api/v1/apps method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 result=success http_status=200 detail={"org_id":1}
+POST /api/v1/apps -> 200 (11ms) [req_c9316a1e1b7366265f37bb8390f96d0c]
+GET / -> 200 (0ms) [req_06cab8f5c3c14414bd94a9293cf13ea6]
+GET /console -> 200 (6ms) [req_73bb4b83a928a27f007395b54c241f3a]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 -> 200 (4ms) [req_1c353527afd83d9726352d4d56cc2e59]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases -> 200 (5ms) [req_13e971f0f1e39b9efcb72d4d9c4970fb]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases -> 200 (1ms) [req_6f4f0604f7133be864d735693d191c8b]
+audit audit_id=2 timestamp=2026-12-03T21:00:39.000667Z request_id=req_43faba3b297183a04ea9da314dc3e4c9 operation=release.create route=POST /api/v1/apps/{app}/releases method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"version":"1.0.0+1"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases -> 200 (5ms) [req_43faba3b297183a04ea9da314dc3e4c9]
+audit audit_id=3 timestamp=2026-12-03T21:00:39.007671Z request_id=req_e7e3ec8e198a47484ddec00a6e0a05ff operation=release.update route=PATCH /api/v1/apps/{app}/releases/{release} method=PATCH actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=204 detail={"status":"draft","platform":"android"}
+PATCH /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1 -> 204 (3ms) [req_e7e3ec8e198a47484ddec00a6e0a05ff]
+audit audit_id=4 timestamp=2026-12-03T21:00:39.014642Z request_id=req_bd1abc4409b5d46548eccc6bc09f3288 operation=release.update route=PATCH /api/v1/apps/{app}/releases/{release} method=PATCH actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=204 detail={"status":"draft","platform":"android"}
+PATCH /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1 -> 204 (2ms) [req_bd1abc4409b5d46548eccc6bc09f3288]
+audit audit_id=5 timestamp=2026-12-03T21:00:39.172406Z request_id=req_da032dde4ec91b18a8b973e4b5dee652 operation=release.artifact.create route=POST /api/v1/apps/{app}/releases/{release}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"arch":"arm","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (9ms) [req_da032dde4ec91b18a8b973e4b5dee652]
+artifact verified artifact=1 owner=release arch=arm bytes=2818632
+audit audit_id=6 timestamp=2026-12-03T21:00:39.300083Z request_id=req_ee44658b1d3a93ea18968716c945f2cc operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=204 detail={"artifact_id":1,"owner_kind":"release","arch":"arm","platform":"android"}
+POST /api/v1/uploads/d7fd8230ced92cf54723d2d1e24360dd -> 204 (124ms) [req_ee44658b1d3a93ea18968716c945f2cc]
+audit audit_id=7 timestamp=2026-12-03T21:00:39.334844Z request_id=req_56e25e9d1a835e09ee63f113c51556a6 operation=release.artifact.create route=POST /api/v1/apps/{app}/releases/{release}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"arch":"aarch64","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (2ms) [req_56e25e9d1a835e09ee63f113c51556a6]
+artifact verified artifact=2 owner=release arch=aarch64 bytes=2556888
+audit audit_id=8 timestamp=2026-12-03T21:00:39.391169Z request_id=req_85c4aaa8892a4edbf6861e8d76b2073c operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=204 detail={"artifact_id":2,"owner_kind":"release","arch":"aarch64","platform":"android"}
+POST /api/v1/uploads/92aa9e3c5db618f473f4002f9db71ba2 -> 204 (54ms) [req_85c4aaa8892a4edbf6861e8d76b2073c]
+audit audit_id=9 timestamp=2026-12-03T21:00:39.423789Z request_id=req_a66316207d2e5b8f40206a56e8a4712c operation=release.artifact.create route=POST /api/v1/apps/{app}/releases/{release}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"arch":"x86_64","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (1ms) [req_a66316207d2e5b8f40206a56e8a4712c]
+artifact verified artifact=3 owner=release arch=x86_64 bytes=2687960
+audit audit_id=10 timestamp=2026-12-03T21:00:39.478180Z request_id=req_af31dbe984e28ee54710eee7edf94bd7 operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=204 detail={"artifact_id":3,"owner_kind":"release","arch":"x86_64","platform":"android"}
+POST /api/v1/uploads/d7b53452ecfb78f9023541b985b8d3e2 -> 204 (51ms) [req_af31dbe984e28ee54710eee7edf94bd7]
+audit audit_id=11 timestamp=2026-12-03T21:00:39.964597Z request_id=req_a613fd5148703895f929425fe373fc65 operation=release.artifact.create route=POST /api/v1/apps/{app}/releases/{release}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"arch":"aab","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (3ms) [req_a613fd5148703895f929425fe373fc65]
+artifact verified artifact=4 owner=release arch=aab bytes=45671958
+audit audit_id=12 timestamp=2026-12-03T21:00:40.905127Z request_id=req_5a10a75c15896a32a181a0cb1137c1df operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=204 detail={"artifact_id":4,"owner_kind":"release","arch":"aab","platform":"android"}
+POST /api/v1/uploads/93441c11d1b14f5a1a26a3584f2bd7e7 -> 204 (937ms) [req_5a10a75c15896a32a181a0cb1137c1df]
+audit audit_id=13 timestamp=2026-12-03T21:00:41.016734Z request_id=req_7842e18ef86e4620dd927e596b81d686 operation=release.artifact.create route=POST /api/v1/apps/{app}/releases/{release}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"arch":"android_supplement","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (2ms) [req_7842e18ef86e4620dd927e596b81d686]
+artifact verified artifact=5 owner=release arch=android_supplement bytes=708
+audit audit_id=14 timestamp=2026-12-03T21:00:41.022250Z request_id=req_860195cb03edb203bdc6e5e7a910f0d8 operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=204 detail={"artifact_id":5,"owner_kind":"release","arch":"android_supplement","platform":"android"}
+POST /api/v1/uploads/9283b9bd0a7bf4f32a9db976f1d10158 -> 204 (3ms) [req_860195cb03edb203bdc6e5e7a910f0d8]
+audit audit_id=15 timestamp=2026-12-03T21:00:41.040907Z request_id=req_37ecfa7e53c5832c03d2e00efc294ace operation=release.symbols.create route=POST /api/v1/apps/{app}/releases/{release}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"platform":"android","arch":"arm","format":"sbsymbols","size":96154}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/symbols -> 200 (4ms) [req_37ecfa7e53c5832c03d2e00efc294ace]
+symbols stored symbols=1 owner=release arch=arm bytes=96154
+audit audit_id=16 timestamp=2026-12-03T21:00:41.052582Z request_id=req_70febb60354bf292c011b6c211e25fba operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"symbols_id":1,"platform":"android","arch":"arm","format":"sbsymbols","complete":true,"staged_bytes":96154}
+PUT /api/v1/symbol-uploads/7300d4049c76470f80c32168efaf19ad -> 200 (8ms) [req_70febb60354bf292c011b6c211e25fba]
+audit audit_id=17 timestamp=2026-12-03T21:00:41.068220Z request_id=req_f3f94634670f825e764cb119c6c20792 operation=release.symbols.create route=POST /api/v1/apps/{app}/releases/{release}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"platform":"android","arch":"aarch64","format":"sbsymbols","size":95646}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/symbols -> 200 (1ms) [req_f3f94634670f825e764cb119c6c20792]
+symbols stored symbols=2 owner=release arch=aarch64 bytes=95646
+audit audit_id=18 timestamp=2026-12-03T21:00:41.074132Z request_id=req_f27902926a180ada1461365eca9628e2 operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"symbols_id":2,"platform":"android","arch":"aarch64","format":"sbsymbols","complete":true,"staged_bytes":95646}
+PUT /api/v1/symbol-uploads/eeb0544f29627f54cb6fb105cfde2763 -> 200 (3ms) [req_f27902926a180ada1461365eca9628e2]
+audit audit_id=19 timestamp=2026-12-03T21:00:41.086310Z request_id=req_223630f15720bc41c369e13b3d08b6e6 operation=release.symbols.create route=POST /api/v1/apps/{app}/releases/{release}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"platform":"android","arch":"x86_64","format":"sbsymbols","size":98746}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/symbols -> 200 (1ms) [req_223630f15720bc41c369e13b3d08b6e6]
+symbols stored symbols=3 owner=release arch=x86_64 bytes=98746
+audit audit_id=20 timestamp=2026-12-03T21:00:41.091659Z request_id=req_f065a5dbcd456764d8953d7ace53b0bb operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=200 detail={"symbols_id":3,"platform":"android","arch":"x86_64","format":"sbsymbols","complete":true,"staged_bytes":98746}
+PUT /api/v1/symbol-uploads/5c60143c9ac8a3863f047ecab64293f0 -> 200 (3ms) [req_f065a5dbcd456764d8953d7ace53b0bb]
+audit audit_id=22 timestamp=2026-12-03T21:00:41.138313Z request_id=req_054447bf003b6d91190b3a2f870d747f operation=release.update route=PATCH /api/v1/apps/{app}/releases/{release} method=PATCH actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 result=success http_status=204 detail={"status":"active","platform":"android"}
+PATCH /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1 -> 204 (7ms) [req_054447bf003b6d91190b3a2f870d747f]
+audit audit_id=23 timestamp=2026-12-03T21:00:41.148649Z request_id=req_37f1a57844a8b35e9171c53618d68064 operation=build_run.record route=POST /api/v1/apps/{app}/runs method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 result=success http_status=201
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/runs -> 201 (3ms) [req_37f1a57844a8b35e9171c53618d68064]
+POST /api/v1/patches/check -> 200 (2ms) [req_960c8ac49c59be4059286d8ea949300f]
+POST /api/v1/patches/check -> 200 (1ms) [req_3c63d79357aa81a09bcb9976686df389]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 -> 200 (1ms) [req_23d90b752ae70b147262fdb475dfd372]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases -> 200 (1ms) [req_aabe57eac4ffab2164c4b45dd011fb53]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (2ms) [req_f34b2ba555bfc71fcb1dd129c89252fa]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_0807cd5f810ed90018f226ae10a2d6fc]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_0e10a45161f47c50687cae5d510442d8]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_e4fb5da6e81c52e52b40688c0740f80a]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_3d5cd0f73bf25995020efbb6db40192a]
+GET /download/93441c11d1b14f5a1a26a3584f2bd7e7 -> 200 (1ms) [req_bdd50b1999b15a64c5932a8eb3d9b04e]
+GET /download/9283b9bd0a7bf4f32a9db976f1d10158 -> 200 (0ms) [req_25a57387ab94623fab70ea460ab6f498]
+GET /download/d7fd8230ced92cf54723d2d1e24360dd -> 200 (0ms) [req_390e78698ccb89e2bb275ec76531865d]
+GET /download/92aa9e3c5db618f473f4002f9db71ba2 -> 200 (0ms) [req_cadc5c4de9c21f61f43864696ea5d571]
+GET /download/d7b53452ecfb78f9023541b985b8d3e2 -> 200 (0ms) [req_5402b91608f37b3ab10907a027b56151]
+audit audit_id=24 timestamp=2026-12-03T21:02:10.595835Z request_id=req_0fb5a5a9444446f36173cde53448174f operation=patch.create route=POST /api/v1/apps/{app}/patches method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=1 patch_number=1 result=success http_status=200
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches -> 200 (3ms) [req_0fb5a5a9444446f36173cde53448174f]
+audit audit_id=25 timestamp=2026-12-03T21:02:10.609835Z request_id=req_fe535fc5948ef2272d6659c857021358 operation=patch.artifact.create route=POST /api/v1/apps/{app}/patches/{patch}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=1 patch_number=1 result=success http_status=200 detail={"arch":"arm","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/1/artifacts -> 200 (4ms) [req_fe535fc5948ef2272d6659c857021358]
+artifact verified artifact=6 owner=patch arch=arm bytes=246509
+audit audit_id=26 timestamp=2026-12-03T21:02:10.621672Z request_id=req_386bf9da4654e0ca6402949c48ab5936 operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=1 patch_number=1 result=success http_status=204 detail={"artifact_id":6,"owner_kind":"patch","arch":"arm","platform":"android"}
+POST /api/v1/uploads/b6f73a6ff8013bed20909a817a3ad94f -> 204 (8ms) [req_386bf9da4654e0ca6402949c48ab5936]
+audit audit_id=27 timestamp=2026-12-03T21:02:10.625217Z request_id=req_2f62ff81e4cbecb21b13b50fcf954950 operation=patch.artifact.create route=POST /api/v1/apps/{app}/patches/{patch}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=1 patch_number=1 result=success http_status=200 detail={"arch":"aarch64","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/1/artifacts -> 200 (1ms) [req_2f62ff81e4cbecb21b13b50fcf954950]
+artifact verified artifact=7 owner=patch arch=aarch64 bytes=220466
+audit audit_id=28 timestamp=2026-12-03T21:02:10.632079Z request_id=req_deb785993183fd33741db249e818a5e1 operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=1 patch_number=1 result=success http_status=204 detail={"artifact_id":7,"owner_kind":"patch","arch":"aarch64","platform":"android"}
+POST /api/v1/uploads/1231f22dc2775ce24979ede20839abbe -> 204 (5ms) [req_deb785993183fd33741db249e818a5e1]
+audit audit_id=29 timestamp=2026-12-03T21:02:10.637309Z request_id=req_e1532b46374441918f7a062e33031007 operation=patch.artifact.create route=POST /api/v1/apps/{app}/patches/{patch}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=1 patch_number=1 result=success http_status=200 detail={"arch":"x86_64","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/1/artifacts -> 200 (3ms) [req_e1532b46374441918f7a062e33031007]
+artifact verified artifact=8 owner=patch arch=x86_64 bytes=214376
+audit audit_id=30 timestamp=2026-12-03T21:02:10.645214Z request_id=req_939b29a6d3bb4a4210bc0c68b51ec2b8 operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=1 patch_number=1 result=success http_status=204 detail={"artifact_id":8,"owner_kind":"patch","arch":"x86_64","platform":"android"}
+POST /api/v1/uploads/8def18d1aea45f945a1c748be43cb1a5 -> 204 (6ms) [req_939b29a6d3bb4a4210bc0c68b51ec2b8]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/channels -> 200 (0ms) [req_15cbd6179c7809791f470c5329b67b14]
+audit audit_id=31 timestamp=2026-12-03T21:02:10.653076Z request_id=req_96afdd6e0672ca5cf022f5d7bc384325 operation=channel.create route=POST /api/v1/apps/{app}/channels method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 track=stable result=success http_status=200 detail={"channel_id":1}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/channels -> 200 (1ms) [req_96afdd6e0672ca5cf022f5d7bc384325]
+audit audit_id=32 timestamp=2026-12-03T21:02:10.660221Z request_id=req_6533c4f0d193c2385275ea0fb827ba76 operation=patch.promote route=POST /api/v1/apps/{app}/patches/promote method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=1 patch_number=1 track=stable result=success http_status=204 detail={"channel_id":1,"rollout":100}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/promote -> 204 (4ms) [req_6533c4f0d193c2385275ea0fb827ba76]
+audit audit_id=33 timestamp=2026-12-03T21:02:10.703297Z request_id=req_901f6e79b3b11cd3555f4f6a5f2f7675 operation=patch.symbols.create route=POST /api/v1/apps/{app}/patches/{patch}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=1 result=success http_status=200 detail={"platform":"android","arch":"arm","format":"sbsymbols","size":96119}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/1/symbols -> 200 (1ms) [req_901f6e79b3b11cd3555f4f6a5f2f7675]
+symbols stored symbols=4 owner=patch arch=arm bytes=96119
+audit audit_id=34 timestamp=2026-12-03T21:02:10.708727Z request_id=req_5c7a5e9747cf941a93a91202abea98fd operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=1 result=success http_status=200 detail={"symbols_id":4,"platform":"android","arch":"arm","format":"sbsymbols","complete":true,"staged_bytes":96119}
+PUT /api/v1/symbol-uploads/e9cbc5b3988a0e6e89b8756f780db0d2 -> 200 (3ms) [req_5c7a5e9747cf941a93a91202abea98fd]
+audit audit_id=35 timestamp=2026-12-03T21:02:10.742731Z request_id=req_26ae6bf83bd3cd86ddc171d488c94ed2 operation=patch.symbols.create route=POST /api/v1/apps/{app}/patches/{patch}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=1 result=success http_status=200 detail={"platform":"android","arch":"aarch64","format":"sbsymbols","size":95723}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/1/symbols -> 200 (1ms) [req_26ae6bf83bd3cd86ddc171d488c94ed2]
+symbols stored symbols=5 owner=patch arch=aarch64 bytes=95723
+audit audit_id=36 timestamp=2026-12-03T21:02:10.746685Z request_id=req_a2048f17bf7e0d71132408826ce475c1 operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=1 result=success http_status=200 detail={"symbols_id":5,"platform":"android","arch":"aarch64","format":"sbsymbols","complete":true,"staged_bytes":95723}
+PUT /api/v1/symbol-uploads/7b190eedc5b09a466133c05a43ac6bbb -> 200 (2ms) [req_a2048f17bf7e0d71132408826ce475c1]
+audit audit_id=37 timestamp=2026-12-03T21:02:10.768163Z request_id=req_8efc2dc348ea103e89546d56315c58d1 operation=patch.symbols.create route=POST /api/v1/apps/{app}/patches/{patch}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=1 result=success http_status=200 detail={"platform":"android","arch":"x86_64","format":"sbsymbols","size":98781}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/1/symbols -> 200 (1ms) [req_8efc2dc348ea103e89546d56315c58d1]
+symbols stored symbols=6 owner=patch arch=x86_64 bytes=98781
+audit audit_id=38 timestamp=2026-12-03T21:02:10.773604Z request_id=req_a96d7233edd69bdecc8a5d006ea46704 operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=1 result=success http_status=200 detail={"symbols_id":6,"platform":"android","arch":"x86_64","format":"sbsymbols","complete":true,"staged_bytes":98781}
+PUT /api/v1/symbol-uploads/65fc12243b5baf7d595dd8668fb99382 -> 200 (3ms) [req_a96d7233edd69bdecc8a5d006ea46704]
+audit audit_id=39 timestamp=2026-12-03T21:02:10.785675Z request_id=req_ce10247ee2eeb0a4c75d987fcdd80723 operation=build_run.record route=POST /api/v1/apps/{app}/runs method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 result=success http_status=201
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/runs -> 201 (1ms) [req_ce10247ee2eeb0a4c75d987fcdd80723]
+POST /api/v1/patches/check -> 200 (2ms) [req_057092ad4923d6bb8bd0e2c99442c98d]
+GET /download/1231f22dc2775ce24979ede20839abbe -> 200 (0ms) [req_7ce18faff268e2723373a5068eff9b22]
+patches/events body={"event":{"app_id":"9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4","arch":"aarch64","client_id":"1ee157d6-73c9-45fe-ad86-f69e809a15df","type":"__patch_download__","patch_number":1,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.untab.android","timestamp":1796331734,"message":null,"event_id":"1b7d5dfa-ca9c-4296-9329-ed847d48b76d","updater_revision":"ae2b78b30f1d"}}
+POST /api/v1/patches/events -> 204 (3ms) [req_162aeb5727ca36725492709c30603ed9]
+patches/events body={"event":{"app_id":"9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4","arch":"aarch64","client_id":"1ee157d6-73c9-45fe-ad86-f69e809a15df","type":"__patch_install__","patch_number":1,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.untab.android","timestamp":1796331764,"message":null,"event_id":"1849c541-d9a0-4807-b6da-c5a2f7feeeea","updater_revision":"ae2b78b30f1d"}}
+POST /api/v1/patches/events -> 204 (0ms) [req_90e05a79b9def5cfa14cbe79afb968dc]
+POST /api/v1/patches/check -> 200 (0ms) [req_b632edfae7aa6471728ea84f759ec413]
+POST /api/v1/patches/check -> 200 (1ms) [req_54a0093b953741a36d37ed3d212cf53c]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 -> 200 (0ms) [req_6c2a0a4c25b69705c3e87279d04cb8db]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases -> 200 (0ms) [req_4a354690e757bb27569be0d4c9480d43]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_787d920321eb9f3554730c6b4745af37]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_fee0ddbf3791fe32be3222087bad7654]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_5efee3d5c79f6df990f8f937a79b2c87]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_d52d4027c69195ca476ecb9316860597]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/artifacts -> 200 (0ms) [req_7ebb09bde26e395b4d07a0db6d760586]
+audit audit_id=40 timestamp=2026-12-03T21:04:03.215757Z request_id=req_c486efd36b5052f65af994a593f85f41 operation=patch.create route=POST /api/v1/apps/{app}/patches method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 result=success http_status=200
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches -> 200 (1ms) [req_c486efd36b5052f65af994a593f85f41]
+audit audit_id=41 timestamp=2026-12-03T21:04:03.222608Z request_id=req_9c500ac409e90aa155740fc1e60dc447 operation=patch.artifact.create route=POST /api/v1/apps/{app}/patches/{patch}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 result=success http_status=200 detail={"arch":"arm","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/2/artifacts -> 200 (1ms) [req_9c500ac409e90aa155740fc1e60dc447]
+artifact verified artifact=9 owner=patch arch=arm bytes=102469
+audit audit_id=42 timestamp=2026-12-03T21:04:03.229198Z request_id=req_9277cf58ebf5e50b140de9d0b144900f operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 result=success http_status=204 detail={"artifact_id":9,"owner_kind":"patch","arch":"arm","platform":"android"}
+POST /api/v1/uploads/5bb147d0cda1cf1501523f41325a42ee -> 204 (3ms) [req_9277cf58ebf5e50b140de9d0b144900f]
+audit audit_id=43 timestamp=2026-12-03T21:04:03.232222Z request_id=req_43bf6ad8db170c908bc9b577ee37e061 operation=patch.artifact.create route=POST /api/v1/apps/{app}/patches/{patch}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 result=success http_status=200 detail={"arch":"aarch64","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/2/artifacts -> 200 (1ms) [req_43bf6ad8db170c908bc9b577ee37e061]
+artifact verified artifact=10 owner=patch arch=aarch64 bytes=93964
+audit audit_id=44 timestamp=2026-12-03T21:04:03.235943Z request_id=req_af435efcad941607fc85d1e26aa7d003 operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 result=success http_status=204 detail={"artifact_id":10,"owner_kind":"patch","arch":"aarch64","platform":"android"}
+POST /api/v1/uploads/766538deba3760dd480f7756507cd037 -> 204 (2ms) [req_af435efcad941607fc85d1e26aa7d003]
+audit audit_id=45 timestamp=2026-12-03T21:04:03.239695Z request_id=req_648f7f295141e7d2836c4c2d80b7c6d0 operation=patch.artifact.create route=POST /api/v1/apps/{app}/patches/{patch}/artifacts method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 result=success http_status=200 detail={"arch":"x86_64","platform":"android"}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/2/artifacts -> 200 (2ms) [req_648f7f295141e7d2836c4c2d80b7c6d0]
+artifact verified artifact=11 owner=patch arch=x86_64 bytes=97377
+audit audit_id=46 timestamp=2026-12-03T21:04:03.244642Z request_id=req_82a967e4e50c7074b31ec1dbf5aaacbf operation=artifact.upload route=POST /api/v1/uploads/{token} method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 result=success http_status=204 detail={"artifact_id":11,"owner_kind":"patch","arch":"x86_64","platform":"android"}
+POST /api/v1/uploads/ff6bc097e7aa107f6b3e0a3c4b99190b -> 204 (2ms) [req_82a967e4e50c7074b31ec1dbf5aaacbf]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/channels -> 200 (0ms) [req_2dd88b2226dae93c34b662d517cdaed8]
+audit audit_id=47 timestamp=2026-12-03T21:04:03.253297Z request_id=req_19db6fc9a1d8d690b0fdf28c7049256f operation=patch.promote route=POST /api/v1/apps/{app}/patches/promote method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 track=stable result=success http_status=204 detail={"channel_id":1,"rollout":100}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/promote -> 204 (1ms) [req_19db6fc9a1d8d690b0fdf28c7049256f]
+audit audit_id=48 timestamp=2026-12-03T21:04:03.290401Z request_id=req_47a87d46e35379a9fd8472713b5ff97d operation=patch.symbols.create route=POST /api/v1/apps/{app}/patches/{patch}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=2 result=success http_status=200 detail={"platform":"android","arch":"arm","format":"sbsymbols","size":96160}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/2/symbols -> 200 (1ms) [req_47a87d46e35379a9fd8472713b5ff97d]
+symbols stored symbols=7 owner=patch arch=arm bytes=96160
+audit audit_id=49 timestamp=2026-12-03T21:04:03.295645Z request_id=req_af7553bae9b7b51a88a471588924af5b operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=2 result=success http_status=200 detail={"symbols_id":7,"platform":"android","arch":"arm","format":"sbsymbols","complete":true,"staged_bytes":96160}
+PUT /api/v1/symbol-uploads/f44e1a2d539ab3442846821d9144e32e -> 200 (2ms) [req_af7553bae9b7b51a88a471588924af5b]
+audit audit_id=50 timestamp=2026-12-03T21:04:03.323239Z request_id=req_8a220307c16edb313af74af181711332 operation=patch.symbols.create route=POST /api/v1/apps/{app}/patches/{patch}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=2 result=success http_status=200 detail={"platform":"android","arch":"aarch64","format":"sbsymbols","size":95620}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/2/symbols -> 200 (1ms) [req_8a220307c16edb313af74af181711332]
+symbols stored symbols=8 owner=patch arch=aarch64 bytes=95620
+audit audit_id=51 timestamp=2026-12-03T21:04:03.327703Z request_id=req_cde8c211371dd09692b6efd35ee2fc51 operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=2 result=success http_status=200 detail={"symbols_id":8,"platform":"android","arch":"aarch64","format":"sbsymbols","complete":true,"staged_bytes":95620}
+PUT /api/v1/symbol-uploads/31deee9ed029315f411886ded0d4e48e -> 200 (2ms) [req_cde8c211371dd09692b6efd35ee2fc51]
+audit audit_id=52 timestamp=2026-12-03T21:04:03.349547Z request_id=req_2e48b041f81028a26b7c36ef1054b505 operation=patch.symbols.create route=POST /api/v1/apps/{app}/patches/{patch}/symbols method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=2 result=success http_status=200 detail={"platform":"android","arch":"x86_64","format":"sbsymbols","size":98772}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/patches/2/symbols -> 200 (1ms) [req_2e48b041f81028a26b7c36ef1054b505]
+symbols stored symbols=9 owner=patch arch=x86_64 bytes=98772
+audit audit_id=53 timestamp=2026-12-03T21:04:03.353730Z request_id=req_3f801b7e80d6114a659d1ab22e6613ed operation=symbols.upload route=PUT /api/v1/symbol-uploads/{token} method=PUT actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 patch_id=2 result=success http_status=200 detail={"symbols_id":9,"platform":"android","arch":"x86_64","format":"sbsymbols","complete":true,"staged_bytes":98772}
+PUT /api/v1/symbol-uploads/bdc0ddea49dc865e0c9230e97bb08abb -> 200 (2ms) [req_3f801b7e80d6114a659d1ab22e6613ed]
+audit audit_id=54 timestamp=2026-12-03T21:04:03.364928Z request_id=req_63a036a53d999d4799ca0a2b45f00f23 operation=build_run.record route=POST /api/v1/apps/{app}/runs method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 result=success http_status=201
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/runs -> 201 (1ms) [req_63a036a53d999d4799ca0a2b45f00f23]
+POST /api/v1/patches/check -> 200 (2ms) [req_f75a965314ac5542b461d4b922900e88]
+GET /download/766538deba3760dd480f7756507cd037 -> 200 (0ms) [req_3dbd1da7971705bec0b66d97849e0b51]
+patches/events body={"event":{"app_id":"9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4","arch":"aarch64","client_id":"1ee157d6-73c9-45fe-ad86-f69e809a15df","type":"__patch_download__","patch_number":2,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.untab.android","timestamp":1796331847,"message":null,"event_id":"8314784d-f8c6-4788-b6cb-b5a94e305f7f","updater_revision":"ae2b78b30f1d"}}
+POST /api/v1/patches/events -> 204 (2ms) [req_982562d3bf03bd51a953882b368b8a01]
+POST /api/v1/patches/check -> 200 (4ms) [req_becf3df36195e6dffa78c2217553051b]
+patches/events body={"event":{"app_id":"9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4","arch":"aarch64","client_id":"1ee157d6-73c9-45fe-ad86-f69e809a15df","type":"__patch_install__","patch_number":2,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.untab.android","timestamp":1796331876,"message":null,"event_id":"870c5d4f-4005-4f3b-852b-22c7cc727542","updater_revision":"ae2b78b30f1d"}}
+POST /api/v1/patches/events -> 204 (1ms) [req_3a7967de5ff41b8d4e6b497718282a32]
+POST /api/v1/patches/check -> 200 (0ms) [req_8ab1e69bd9cc4d40fce6b8ffa7eb3fe2]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases -> 200 (1ms) [req_499357254474d649110fe5f5d49169ca]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/patches -> 200 (4ms) [req_2c891bb80aefe8a78b01e2f9b1cf78a1]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases -> 200 (0ms) [req_94002fb5399b2610f88fe869393e2c74]
+GET /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/patches -> 200 (1ms) [req_12766db082c824d90be6a46c48de8f67]
+audit audit_id=56 timestamp=2026-12-03T21:05:32.230069Z request_id=req_32b4e0cf88c9aac48ff52620607db14c operation=patch.withdraw route=POST /api/v1/apps/{app}/releases/{release}/patches/{patch}/rollback method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 release_id=1 patch_id=2 patch_number=2 track=stable result=success http_status=200 detail={"rollback":true,"changed":true,"was_active":true,"channels":["stable"],"restored":[{"patch_id":1,"number":1,"channel":"stable","rollout":100}]}
+POST /api/v1/apps/9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4/releases/1/patches/2/rollback -> 200 (5ms) [req_32b4e0cf88c9aac48ff52620607db14c]
+POST /api/v1/patches/check -> 200 (1ms) [req_5d3341e83036d6e97c04c90c833df351]
+GET /download/1231f22dc2775ce24979ede20839abbe -> 200 (0ms) [req_62ac0c3ec06d4e48fc8d929e4b475159]
+patches/events body={"event":{"app_id":"9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4","arch":"aarch64","client_id":"1ee157d6-73c9-45fe-ad86-f69e809a15df","type":"__patch_download__","patch_number":1,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.untab.android","timestamp":1796331936,"message":null,"event_id":"cd7e4433-d5b2-4902-aa99-8e270d38d51c","updater_revision":"ae2b78b30f1d"}}
+POST /api/v1/patches/events -> 204 (0ms) [req_51dec17d69a31557fe1017f47b373837]
+POST /api/v1/patches/check -> 200 (0ms) [req_5706de7d91d727c2b9c5804ce2277a7e]
+patches/events body={"event":{"app_id":"9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4","arch":"aarch64","client_id":"1ee157d6-73c9-45fe-ad86-f69e809a15df","type":"__patch_install__","patch_number":1,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.untab.android","timestamp":1796331965,"message":null,"event_id":"b4d0ab81-aecb-4dd3-ac5a-53af46339545","updater_revision":"ae2b78b30f1d"}}
+POST /api/v1/patches/events -> 204 (22ms) [req_69bbc08a37c03550f3447cc3093b5d93]
+POST /api/v1/patches/check -> 200 (0ms) [req_64250dd453c398056ca4820860cb37a9]
+shutting down signal=SIGTERM

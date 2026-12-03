@@ -1,0 +1,105 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promoting it.
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa
+Done Fetching app
+Starting Fetching releases...
+[HTTP] GET http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/releases
+Done Fetching releases
+[coherence] published iOS engine digests from ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/published_ios_engines/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0-2fc29340dae3f0ac.json
+COHERENT platform=ios engine=70f295fa4a87e61d40876bceb5a69e8bf96c1bd0 | iOS engine identity: VERIFIED against the published cell
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+[route-b] resolved compiler for engine 70f295fa4a87e61d40876bceb5a69e8bf96c1bd0
+Route B producer tooling — one logical artifact, eight files.
+Never substitute any of them independently.
+
+engine revision  : bbe9ed8e6c02f1d0c60b4ed159a1521011ed6285
+
+built            : 2026-12-03T05:59:29Z
+host out         : ~/shorebird-engine/flutter-350/engine/src/out/host_release_arm64_ddm
+dart revision    : 07733a14036c1fbafbef5efb7f97c8c128b5b6bc
+platform         : darwin-arm64
+
+dart2bytecode.aot : 0a48baaa009d1b83e6d8f0abf3efb7eaa284c34b89667aa0115a206e2a479e98
+dartaotruntime    : 10055069981b60e2b7883890b727fd2817ff1895174ff894b92e0fa93ea0e8a8
+vm_platform.dill  : 5758f36c4b16ee2698db86c30514f2c0f15c1498690939bc58916173015b2507
+route_b_analyze.aot : 8a773468cd6fd491bdf4275b7ac67ee688bd7130ad42d4be307ec8917d97c585
+route_b_gen_kernel.aot : ccf747be50dea1f6b73b71a9d8a99312122939e7b5926c1816ccfcbc691021e2
+route_b_gen_dynamic_interface.aot : 5444e58466fc3f9e9b552ec9b3879e062038209290132f5a346673f732a48b18
+route_b_release_probe.aot : 6e256978a5850acacbdce4d1b0aeb92f1a2862819c865f7fa80ad9ee14d0900e
+flutter_platform_strong.dill : 316f4c786e383b26bd5643cc8998547763ec3e2527ac6836fb1a83536cf0c6fd
+
+The runtime and the snapshot are version-locked: a mismatched pair either
+refuses to start ("Wrong full snapshot version") or, worse, runs and produces
+bytecode that fails to bind at load time -- on device, long after the CLI
+reported success.
+
+[route-b] compiled Label.build -> ~/Developer/shorebird-wt/devrun/ios-70f295fa/work/untab/build/route_b/replacement_0.bytecode
+[route-b] compiled _HomeState._increment -> ~/Developer/shorebird-wt/devrun/ios-70f295fa/work/untab/build/route_b/replacement_1.bytecode
+[route-b] compiled _HomeState._start -> ~/Developer/shorebird-wt/devrun/ios-70f295fa/work/untab/build/route_b/replacement_2.bytecode
+[route-b] packed 7828 bytes for release 656db23ccdf89c3c5854cf1ad672d452 at ~/Developer/shorebird-wt/devrun/ios-70f295fa/work/untab/build/route_b/patch.sbrbptch
+[Process.run] ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun/ios-70f295fa/work/untab/build/route_b_base ~/Developer/shorebird-wt/devrun/ios-70f295fa/work/untab/build/route_b/patch.sbrbptch /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/sg2S1a/diff.patch
+Exited with code 0
+
+stdout:
+Completed in 29.44775ms
+
+Build trace summary written to ~/Developer/shorebird-wt/devrun/ios-70f295fa/work/untab/build/shorebird/debug/build-trace-ios-summary.json
+[Process.run] xcodebuild -version
+Exited with code 0
+
+stdout:
+Xcode 27.2
+Build version 27B52
+
+
+🚀 Ready to publish a new patch!
+
+📱 App: shapes-70f295fa (fdab46b1-6d9b-61e2-fbda-1089634345fa)
+📦 Release Version: 1.0.0+83
+🕹️  Platform: iOS [arm64 (3.63 KB)]
+🟢 Track: Stable
+
+Starting Creating patch...
+[HTTP] POST http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/patches
+Done Creating patch
+Starting Uploading iOS artifacts...
+[HTTP] POST http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/patches/1/artifacts
+[HTTP] POST http://10.0.0.242:18290/api/v1/uploads/cc802eebbf2faa6989bbaefdbe09b416
+Done Uploading iOS artifacts
+Starting Fetching channels...
+[HTTP] GET http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/channels
+Done Fetching channels
+Starting Creating channel...
+[HTTP] POST http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/channels
+Done Creating channel
+Starting Promoting patch to stable...
+[HTTP] POST http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/patches/promote
+Done Promoting patch to stable
+
+✅ Published Patch 1!
+Starting Uploading aarch64 sbsymbols for patch 1...
+[HTTP] POST http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/patches/1/symbols
+[HTTP] PUT http://10.0.0.242:18290/api/v1/symbol-uploads/59dada16c9535396fe148675ab28df9d
+Done Uploading aarch64 sbsymbols for patch 1
+Build trace summary written to ~/Developer/shorebird-wt/devrun/ios-70f295fa/work/untab/build/shorebird/debug/build-trace-ios-summary.json
+[HTTP] POST http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
