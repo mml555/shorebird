@@ -845,21 +845,51 @@ void main() {
         );
 
         test(
-          'does not create a temporary directory when crash reporting is off '
-          'or debugInfoFileNames is empty',
+          'does not create a temporary directory when debugInfoFileNames is '
+          'empty',
           () {
-            patcher
-              ..crashReportingEnabled = false
-              ..prepareTemporarySymbols();
-            expect(patcher.extraBuildArgs, isEmpty);
-            expect(patcher.splitDebugInfoPath, isNull);
-
             patcher
               ..crashReportingEnabled = true
               ..testDebugInfoFileNames = null
               ..prepareTemporarySymbols();
             expect(patcher.extraBuildArgs, isEmpty);
             expect(patcher.splitDebugInfoPath, isNull);
+          },
+        );
+
+        test(
+          'a release recorded with split debug info still builds with it when '
+          'crash reporting is off, and uploads nothing',
+          () async {
+            patcher
+              ..crashReportingEnabled = false
+              ..prepareTemporarySymbols();
+            final tempPath = splitDebugInfoDirectory(patcher.extraBuildArgs);
+            expect(tempPath, isNotNull);
+            final tempDir = Directory(tempPath!);
+            File(p.join(tempPath, 'app.test-arm64.symbols'))
+              ..createSync(recursive: true)
+              ..writeAsStringSync('debug info');
+
+            await runWithOverrides(
+              () => patcher.uploadSymbolArtifacts(
+                appId: appId,
+                patchId: patchId,
+                architectures: const [Arch.arm64],
+              ),
+            );
+
+            verifyNever(
+              () => codePushClientWrapper.createPatchSymbols(
+                appId: any(named: 'appId'),
+                patchId: any(named: 'patchId'),
+                platform: any(named: 'platform'),
+                arch: any(named: 'arch'),
+                format: any(named: 'format'),
+                symbols: any(named: 'symbols'),
+              ),
+            );
+            expect(tempDir.existsSync(), isFalse);
           },
         );
 

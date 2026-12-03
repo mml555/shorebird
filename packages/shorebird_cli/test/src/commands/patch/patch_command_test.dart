@@ -51,9 +51,9 @@ import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/route_b_provenance.dart';
 import 'package:shorebird_cli/src/shorebird_documentation.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
-import 'package:shorebird_cli/src/split_debug_info.dart';
 import 'package:shorebird_cli/src/shorebird_flutter.dart';
 import 'package:shorebird_cli/src/shorebird_validator.dart';
+import 'package:shorebird_cli/src/split_debug_info.dart';
 import 'package:shorebird_cli/src/third_party/flutter_tools/lib/flutter_tools.dart';
 import 'package:shorebird_cli/src/toolchain_coherence.dart';
 import 'package:shorebird_code_push_client/shorebird_code_push_client.dart';
@@ -4014,6 +4014,33 @@ A patch cannot change the Flutter version a release was built with. To fix this,
                 ).thenAnswer((_) async => false);
                 stubReleaseFlutterVersion('3.41.2');
               });
+
+              test(
+                'an obfuscated release with no split debug info record still '
+                'gets the obfuscation default --split-debug-info',
+                () async {
+                  when(
+                    () => argResults.wasParsed(
+                      CommonArguments.splitDebugInfoArg.name,
+                    ),
+                  ).thenReturn(false);
+
+                  await runWithOverrides(() => command.createPatch([patcher]));
+
+                  final captured =
+                      verify(
+                            () => patcher.extraBuildArgs = captureAny(),
+                          ).captured.last
+                          as List<String>;
+                  expect(
+                    captured,
+                    contains('--split-debug-info=$defaultSplitDebugInfoPath'),
+                  );
+                  verify(
+                    () => patcher.releaseBuiltWithSplitDebugInfo = false,
+                  ).called(1);
+                },
+              );
 
               test('loads the release obfuscation map', () async {
                 await runWithOverrides(() => command.createPatch([patcher]));
