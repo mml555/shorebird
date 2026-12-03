@@ -6,8 +6,16 @@
 # Remove: delete the "# gha-watch" cron line (crontab -e), the "# gha-watch begin/end"
 # block in ~/.profile or ~/.bash_profile, and ~/.local/bin/gha-watch.
 set -euo pipefail
+# The watcher, its cron line and the login snippet belong on ci-build. On a Mac this
+# would add a cron entry nobody wants (and BSD install has no -D), so refuse first.
+if [[ $(uname -s) != Linux ]]; then
+  echo "install-watch: this installs gha-watch on ci-build (Linux), as oem; this machine is $(uname -s), so nothing was changed." >&2
+  echo "install-watch: run it there, from a checkout on ci-build: ssh ci-build 'cd ~/sb-ci-host && git pull --ff-only && bash selfhost/ci-host/install-watch.sh'" >&2
+  exit 2
+fi
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-install -D -m 0755 "$here/bin/gha-watch" "$HOME/.local/bin/gha-watch"
+mkdir -p "$HOME/.local/bin"
+install -m 0755 "$here/bin/gha-watch" "$HOME/.local/bin/gha-watch"
 
 # Never rewrite a crontab we could not read: only "no crontab" means start empty.
 if cur=$(crontab -l 2>&1); then
