@@ -59,6 +59,7 @@ check "nothing ignored: exit 1" test $rc = 1
 run 'WATCH_IGNORE_RUNS="111 444"'
 check "ignored run 111 not warned" lacks "$current" "run 111 "
 check "ignored run 444 jobs not warned" lacks "$current" "(run 444)"
+check "ignored in-progress run 444 is shown" has "$shown" "ignoring in-progress run 444 in o/r"
 check "other queued run 222 still warned" has "$current" "run 222 "
 check "ignored run is shown, not a warning" has "$shown" "ignoring queued run 111 in o/r (WATCH_IGNORE_RUNS)"
 check "ignore line is not in the warnings file" lacks "$current" "ignoring"

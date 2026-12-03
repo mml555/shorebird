@@ -163,8 +163,8 @@ WATCH_IGNORE_RUNS="46218809593 46218809485"   # space-separated run ids, digits 
 ```
 
 Those runs and their jobs are skipped by the queue check and are not warnings. `gha-watch --show`
-(and `~/.local/state/gha-watch/ignored`) lists the queued ones as `ignoring queued run N (WATCH_IGNORE_RUNS)`
-so they stay visible; an ignored run that is in progress is skipped without a line. The list is
+(and `~/.local/state/gha-watch/ignored`) lists them as `ignoring queued run N` (or `ignoring in-progress run N ... and its queued jobs`)
+so they stay visible. An in-progress run is listed only once it is older than `WATCH_QUEUE_MIN`. The list is
 written at the end of each run, so after a run that stopped early it can be stale. The ignore has
 no expiry and also mutes re-runs of the same run id. A value with anything but digits and spaces is ignored whole. Use it only
 for such a run, and remove the id once GitHub drops the run. After editing the script (not the

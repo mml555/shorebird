@@ -35,7 +35,7 @@
 #   WATCH_JOURNAL_SINCE=-3h how far back the journal is read
 #   WATCH_IGNORE_RUNS="1 2" space-separated numeric run ids the queue check skips (the run
 #                           and its jobs). For a run GitHub will neither cancel nor delete.
-#                           They show as "ignoring queued run N" in --show and $STATE/ignored,
+#                           They show as "ignoring queued run N" (or "in-progress run N") in --show and $STATE/ignored,
 #                           not as warnings. Anything but digits and spaces: the key is ignored.
 #                           Remove an id once GitHub drops the run.
 set -uo pipefail
@@ -190,7 +190,7 @@ for repo in $WATCH_REPOS; do
   old=$(jq -r ".workflow_runs[] | select((now - ((.run_started_at // .created_at) | fromdateiso8601)) > $((WATCH_QUEUE_MIN * 60))) | .id" <<<"$API_BODY") \
     || { notes+=("could not parse the in-progress runs of $repo"); continue; }
   for id in $old; do
-    is_ignored "$id" && continue
+    if is_ignored "$id"; then ignored+=("ignoring in-progress run $id in $repo and its queued jobs (WATCH_IGNORE_RUNS)"); continue; fi
     api "/repos/$repo/actions/runs/$id/jobs?filter=latest&per_page=100" jobs optional || break
     rows=$(jq -r ".jobs[] | select(.status == \"queued\") | [(.started_at // .created_at), ($clean)] | @tsv" <<<"$API_BODY" | tr '\t' ' ') \
       || { notes+=("could not parse the jobs of run $id"); continue; }
