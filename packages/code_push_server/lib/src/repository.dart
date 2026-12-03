@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:code_push_server/src/asset_patching.dart';
 import 'package:code_push_server/src/config.dart';
 import 'package:code_push_server/src/db.dart';
 import 'package:code_push_server/src/domain.dart';
@@ -107,6 +108,51 @@ class ChannelRow {
   /// Soft-deleted: hidden from listings and promotion, but patch-check still
   /// answers for it so devices on it keep receiving rollback signals.
   final bool deleted;
+}
+
+/// One blob of a patch's asset manifest, content-addressed by its SHA-256.
+/// `status` is `pending`, `uploading`, `verified` or `failed`.
+class AssetBlobRow {
+  AssetBlobRow({
+    required this.id,
+    required this.patchId,
+    required this.hash,
+    required this.size,
+    required this.token,
+    required this.status,
+    required this.storageKey,
+  });
+  final int id;
+  final int patchId;
+  final String hash;
+  final int size;
+  final String token;
+  final String status;
+  final String storageKey;
+
+  bool get verified => status == 'verified';
+}
+
+/// A committed asset manifest: one per `(patch, platform)`.
+class AssetManifestRow {
+  AssetManifestRow({
+    required this.patchId,
+    required this.platform,
+    required this.hash,
+    required this.hashSignature,
+    required this.assetBytes,
+    required this.deviceBytes,
+    required this.entryCount,
+    required this.storageKey,
+  });
+  final int patchId;
+  final String platform;
+  final String hash;
+  final String? hashSignature;
+  final int assetBytes;
+  final int deviceBytes;
+  final int entryCount;
+  final String storageKey;
 }
 
 class ChannelPatchRow {
@@ -867,6 +913,51 @@ class Repository {
         // carries, so existing rows and an omitted `platforms` behave as they
         // always did. Forward-only; undo by restoring a backup.
         'ALTER TABLE channel_patches ADD COLUMN platforms TEXT',
+      ],
+    ),
+    (
+      26,
+      [
+        // Asset patching (selfhost/ASSET_PATCHING.md). Blobs are content
+        // addressed per patch and shared by every platform of it; `token` is
+        // the resumable upload session.
+        '''CREATE TABLE IF NOT EXISTS patch_asset_blobs(
+              id SERIAL PRIMARY KEY,
+              patch_id INTEGER NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+              hash TEXT NOT NULL, size BIGINT NOT NULL,
+              token TEXT UNIQUE NOT NULL,
+              status TEXT NOT NULL,
+              storage_key TEXT,
+              created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+              updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+              UNIQUE(patch_id, hash))''',
+        // A declared plan: the promote guard's input. A platform is pending
+        // while it has a plan row and no manifest row.
+        '''CREATE TABLE IF NOT EXISTS patch_asset_plans(
+              patch_id INTEGER NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+              platform TEXT NOT NULL,
+              declared_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+              PRIMARY KEY (patch_id, platform))''',
+        '''CREATE TABLE IF NOT EXISTS patch_asset_manifests(
+              patch_id INTEGER NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+              platform TEXT NOT NULL,
+              manifest_hash TEXT NOT NULL, hash_signature TEXT,
+              asset_bytes BIGINT NOT NULL,
+              device_bytes BIGINT NOT NULL,
+              entry_count INTEGER NOT NULL,
+              storage_key TEXT NOT NULL,
+              committed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+              PRIMARY KEY (patch_id, platform))''',
+        // Which blobs a manifest references: the blob route serves only these.
+        '''CREATE TABLE IF NOT EXISTS patch_asset_manifest_entries(
+              patch_id INTEGER NOT NULL, platform TEXT NOT NULL,
+              key TEXT NOT NULL, hash TEXT NOT NULL,
+              PRIMARY KEY (patch_id, platform, key),
+              FOREIGN KEY (patch_id, platform)
+                REFERENCES patch_asset_manifests(patch_id, platform)
+                ON DELETE CASCADE,
+              FOREIGN KEY (patch_id, hash)
+                REFERENCES patch_asset_blobs(patch_id, hash))''',
       ],
     ),
   ];
@@ -1737,8 +1828,15 @@ class Repository {
     )).map((m) => m['storage_key'] as String).toList();
     await s.query('DELETE FROM artifacts WHERE $mine', p);
     keys.addAll(await _deleteSymbolsWhere(s, mine, p));
+    keys.addAll(await _assetKeysOfRelease(s, releaseId));
     await s.query(
       'DELETE FROM channel_patches WHERE patch_id IN '
+      '(SELECT id FROM patches WHERE release_id = @r)',
+      p,
+    );
+    // The entries reference the blobs, so they go first; the rest cascade.
+    await s.query(
+      'DELETE FROM patch_asset_manifest_entries WHERE patch_id IN '
       '(SELECT id FROM patches WHERE release_id = @r)',
       p,
     );
@@ -1884,6 +1982,452 @@ class Repository {
     return [for (final m in r) SymbolsRow.fromMap(m)];
   }
 
+  // ---- Patch assets (selfhost/ASSET_PATCHING.md) ----
+
+  AssetBlobRow _blobFrom(Map<String, Object?> m) => AssetBlobRow(
+    id: _int(m['id']),
+    patchId: _int(m['patch_id']),
+    hash: m['hash'] as String,
+    size: _int(m['size']),
+    token: m['token'] as String,
+    status: m['status'] as String,
+    storageKey: m['storage_key'] as String,
+  );
+
+  AssetManifestRow _manifestFrom(Map<String, Object?> m) => AssetManifestRow(
+    patchId: _int(m['patch_id']),
+    platform: m['platform'] as String,
+    hash: m['manifest_hash'] as String,
+    hashSignature: m['hash_signature'] as String?,
+    assetBytes: _int(m['asset_bytes']),
+    deviceBytes: _int(m['device_bytes']),
+    entryCount: _int(m['entry_count']),
+    storageKey: m['storage_key'] as String,
+  );
+
+  /// The platforms of [patchId] with a declared asset plan and no committed
+  /// manifest, read inside [s].
+  Future<Set<String>> _pendingAssetPlatformsIn(DbSession s, int patchId) async {
+    final r = await s.query(
+      'SELECT pl.platform AS platform FROM patch_asset_plans pl '
+      'WHERE pl.patch_id = @p AND NOT EXISTS ('
+      '  SELECT 1 FROM patch_asset_manifests m '
+      '  WHERE m.patch_id = pl.patch_id AND m.platform = pl.platform)',
+      {'p': patchId},
+    );
+    return {for (final m in r) m['platform']! as String};
+  }
+
+  /// Whether a `channel_patches` row serves [platform] of [patchId] on any
+  /// channel, whatever its status: promoting is what freezes a manifest, and a
+  /// withdrawn row says the platform was live. A NULL `platforms` column
+  /// serves every platform the patch carries ([full]).
+  Future<bool> _platformPromotedIn(
+    DbSession s,
+    int patchId,
+    String platform,
+    Set<String> full,
+  ) async {
+    final r = await s.query(
+      'SELECT platforms FROM channel_patches WHERE patch_id = @p',
+      {'p': patchId},
+    );
+    return r.any(
+      (m) => (_platformSet(m['platforms']) ?? full).contains(platform),
+    );
+  }
+
+  /// Declares (or re-opens) the blobs of [patchId] and returns their rows, in
+  /// the order of [blobs]. The first call of a patch with no declared plan
+  /// declares every platform of it that is not live, conservatively.
+  ///
+  /// Throws 400 for a hash already declared with another size, and 413
+  /// `patch_asset_limit_exceeded` when the unique declared bytes of the patch
+  /// would pass [perPlatformCap] times its platform count (at least one).
+  Future<List<AssetBlobRow>> declareAssetBlobs(
+    PatchRow patch,
+    List<({String hash, int size})> blobs, {
+    required int perPlatformCap,
+    required int perPlatformBlobs,
+  }) => _db.tx((s) async {
+    await _lockPatch(s, patch.id);
+    final platforms = await _patchPlatformsIn(s, patch.id);
+    final plans = await s.query(
+      'SELECT platform FROM patch_asset_plans WHERE patch_id = @p',
+      {'p': patch.id},
+    );
+    if (plans.isEmpty) {
+      for (final platform in platforms) {
+        if (await _platformPromotedIn(s, patch.id, platform, platforms)) {
+          continue;
+        }
+        await s.query(
+          'INSERT INTO patch_asset_plans(patch_id, platform) VALUES (@p, @pl)',
+          {'p': patch.id, 'pl': platform},
+        );
+      }
+    }
+    final existing = {
+      for (final m in await s.query(
+        'SELECT * FROM patch_asset_blobs WHERE patch_id = @p',
+        {'p': patch.id},
+      ))
+        m['hash']! as String: _blobFrom(m),
+    };
+    final fresh = <String, int>{};
+    for (final b in blobs) {
+      final known = existing[b.hash];
+      if ((known?.size ?? fresh[b.hash] ?? b.size) != b.size) {
+        throw DomainException(
+          400,
+          'patch_asset_uploads_malformed_request_body',
+          'Blob ${b.hash} was already declared with another size.',
+        );
+      }
+      if (known == null) fresh[b.hash] = b.size;
+    }
+    final count = existing.length + fresh.length;
+    final countCap =
+        perPlatformBlobs * (platforms.isEmpty ? 1 : platforms.length);
+    if (count > countCap) {
+      throw DomainException(
+        413,
+        'patch_asset_limit_exceeded',
+        'This patch would have $count blobs, over the limit of $countCap '
+            '($perPlatformBlobs per platform).',
+      );
+    }
+    final total =
+        existing.values.fold<int>(0, (a, b) => a + b.size) +
+        fresh.values.fold<int>(0, (a, b) => a + b);
+    final cap = perPlatformCap * (platforms.isEmpty ? 1 : platforms.length);
+    if (total > cap) {
+      throw DomainException(
+        413,
+        'patch_asset_limit_exceeded',
+        'The blobs of this patch total $total bytes, over the limit of $cap '
+            '($perPlatformCap per platform).',
+      );
+    }
+    for (final MapEntry(:key, :value) in fresh.entries) {
+      await s.query(
+        'INSERT INTO patch_asset_blobs(patch_id, hash, size, token, status, '
+        'storage_key) VALUES (@p, @h, @sz, @t, @st, @k)',
+        {
+          'p': patch.id,
+          'h': key,
+          'sz': value,
+          't': newToken(),
+          'st': 'pending',
+          'k': assetBlobKey(patch.appId, patch.id, key),
+        },
+      );
+    }
+    // A failed session starts over under its token, and so does an `uploading`
+    // one that nothing has touched for [assetInflightWindow] (a crash
+    // mid-commit); a commit still inside the window is never reset.
+    final now = DateTime.now().toUtc();
+    await s.query(
+      "UPDATE patch_asset_blobs SET status = 'pending', updated_at = @now "
+      "WHERE patch_id = @p AND (status = 'failed' OR "
+      "(status = 'uploading' AND updated_at < @stale))",
+      {'p': patch.id, 'now': now, 'stale': now.subtract(assetInflightWindow)},
+    );
+    // Declaring a blob again is a sign of life: the janitor's clock restarts.
+    final hashes = {for (final b in blobs) b.hash}.toList();
+    for (var i = 0; i < hashes.length; i += 200) {
+      final chunk = hashes.sublist(
+        i,
+        i + 200 > hashes.length ? hashes.length : i + 200,
+      );
+      await s.query(
+        'UPDATE patch_asset_blobs SET created_at = @now WHERE patch_id = @p '
+        'AND hash IN (${[for (var k = 0; k < chunk.length; k++) '@h$k'].join(',')})',
+        {
+          'p': patch.id,
+          'now': now,
+          for (var k = 0; k < chunk.length; k++) 'h$k': chunk[k],
+        },
+      );
+    }
+    final rows = {
+      for (final m in await s.query(
+        'SELECT * FROM patch_asset_blobs WHERE patch_id = @p',
+        {'p': patch.id},
+      ))
+        m['hash']! as String: _blobFrom(m),
+    };
+    return [for (final b in blobs) rows[b.hash]!];
+  });
+
+  Future<AssetBlobRow?> assetBlobByToken(String token) async {
+    final r = await _q('SELECT * FROM patch_asset_blobs WHERE token = @t', {
+      't': token,
+    });
+    return r.isEmpty ? null : _blobFrom(r.first);
+  }
+
+  /// Takes the commit of a `pending` blob (`pending -> uploading`) with a
+  /// compare-and-set; false when another request holds it.
+  Future<bool> claimAssetBlob(int blobId) async {
+    final r = await _q(
+      "UPDATE patch_asset_blobs SET status = 'uploading', "
+      "updated_at = @now WHERE id = @id AND status = 'pending' RETURNING id",
+      {'id': blobId, 'now': DateTime.now().toUtc()},
+    );
+    return r.isNotEmpty;
+  }
+
+  /// Ends the commit of [blobId], moving it from `uploading` to [to]
+  /// (`pending`, `verified` or `failed`).
+  Future<bool> settleAssetBlob(int blobId, String to) async {
+    final r = await _q(
+      'UPDATE patch_asset_blobs SET status = @to '
+      "WHERE id = @id AND status = 'uploading' RETURNING id",
+      {'id': blobId, 'to': to},
+    );
+    return r.isNotEmpty;
+  }
+
+  /// Whether [patchId] has a declared asset plan.
+  Future<bool> patchHasAssetPlan(int patchId) async => (await _q(
+    'SELECT 1 FROM patch_asset_plans WHERE patch_id = @p LIMIT 1',
+    {'p': patchId},
+  )).isNotEmpty;
+
+  Future<AssetManifestRow?> assetManifest(int patchId, String platform) async {
+    final r = await _q(
+      'SELECT * FROM patch_asset_manifests '
+      'WHERE patch_id = @p AND platform = @pl',
+      {'p': patchId, 'pl': platform},
+    );
+    return r.isEmpty ? null : _manifestFrom(r.first);
+  }
+
+  /// Whether [hash] is an entry of the committed manifest of
+  /// ([patchId], [platform]); returns the blob's storage key when it is.
+  Future<String?> manifestBlobKey(
+    int patchId,
+    String platform,
+    String hash,
+  ) async {
+    final r = await _q(
+      'SELECT b.storage_key AS storage_key FROM patch_asset_manifest_entries e '
+      'JOIN patch_asset_blobs b ON b.patch_id = e.patch_id AND b.hash = e.hash '
+      "WHERE e.patch_id = @p AND e.platform = @pl AND e.hash = @h "
+      "AND b.status = 'verified' LIMIT 1",
+      {'p': patchId, 'pl': platform, 'h': hash},
+    );
+    return r.isEmpty ? null : r.first['storage_key'] as String?;
+  }
+
+  /// Whether the deployment a device was offered still holds: an active,
+  /// not-rolled-back `channel_patches` row of [channelId] serves [platform] of
+  /// [patchId], and no row of that channel has it rolled back for [platform].
+  Future<bool> channelServesPatchPlatform(
+    int channelId,
+    int patchId,
+    String platform,
+  ) async {
+    final rows = await _q(
+      'SELECT status, rolled_back, platforms FROM channel_patches '
+      'WHERE channel_id = @c AND patch_id = @p',
+      {'c': channelId, 'p': patchId},
+    );
+    if (rows.isEmpty) return false;
+    final full = await patchPlatforms(patchId);
+    var served = false;
+    for (final m in rows) {
+      final eff = _platformSet(m['platforms']) ?? full;
+      if (!eff.contains(platform)) continue;
+      if (asDbBool(m['rolled_back'])) return false;
+      if (m['status'] == ChannelPatchStatus.active.name) served = true;
+    }
+    return served;
+  }
+
+  /// Commits the manifest [manifest] of ([patchId], [platform]) under the
+  /// patch lock, writing its object with [putObject] first. Returns the stored
+  /// row; an identical earlier commit is returned as is.
+  ///
+  /// Throws `patch_asset_blob_missing` (409) for a referenced blob that is
+  /// absent or not verified, `patch_asset_blob_size_mismatch` (400),
+  /// `patch_asset_commit_already_committed` (409) for a different earlier
+  /// manifest, and `patch_asset_commit_platform_live` (409) when the platform
+  /// is already promoted.
+  Future<AssetManifestRow> commitAssetManifest(
+    PatchRow patch,
+    String platform,
+    Map<String, AssetEntry> entries,
+    CanonicalManifest manifest, {
+    required String? hashSignature,
+    required Future<void> Function(String key, List<int> bytes) putObject,
+    required Future<void> Function(String key) deleteObject,
+    required Future<int?> Function(String key) objectSize,
+  }) => _db.tx((s) async {
+    await _lockPatch(s, patch.id);
+    final blobs = {
+      for (final m in await s.query(
+        'SELECT * FROM patch_asset_blobs WHERE patch_id = @p',
+        {'p': patch.id},
+      ))
+        m['hash']! as String: _blobFrom(m),
+    };
+    for (final e in entries.values) {
+      final blob = blobs[e.hash];
+      if (blob == null || !blob.verified) {
+        throw DomainException(
+          409,
+          'patch_asset_blob_missing',
+          'Blob ${e.hash} has not been uploaded and verified.',
+        );
+      }
+      // The row says verified; the object must still say so (a janitor or an
+      // operator may have removed it).
+      if (await objectSize(blob.storageKey) != blob.size) {
+        throw DomainException(
+          409,
+          'patch_asset_blob_missing',
+          'Blob ${e.hash} is no longer in storage; upload it again.',
+        );
+      }
+      if (blob.size != e.size) {
+        throw DomainException(
+          400,
+          'patch_asset_blob_size_mismatch',
+          'Blob ${e.hash} is ${blob.size} bytes, not ${e.size}.',
+        );
+      }
+    }
+    final prior = await s.query(
+      'SELECT * FROM patch_asset_manifests '
+      'WHERE patch_id = @p AND platform = @pl',
+      {'p': patch.id, 'pl': platform},
+    );
+    if (prior.isNotEmpty) {
+      final row = _manifestFrom(prior.first);
+      if (row.hash == manifest.hash) return row;
+      throw DomainException(
+        409,
+        'patch_asset_commit_already_committed',
+        'Patch ${patch.id} already has a different asset manifest for '
+            '$platform.',
+      );
+    }
+    final full = await _patchPlatformsIn(s, patch.id);
+    if (await _platformPromotedIn(s, patch.id, platform, full)) {
+      throw DomainException(
+        409,
+        'patch_asset_commit_platform_live',
+        'Patch ${patch.id} is already live for $platform, so its asset '
+            'manifest can no longer change. Publish a new patch.',
+      );
+    }
+    final key = assetManifestKey(patch.appId, patch.id, platform);
+    // No manifest row exists for this key (checked above, under the lock), so
+    // the object is ours to remove if the rows do not follow.
+    await putObject(key, utf8.encode(manifest.json));
+    try {
+      await s.query(
+        'INSERT INTO patch_asset_manifests(patch_id, platform, manifest_hash, '
+        'hash_signature, asset_bytes, device_bytes, entry_count, storage_key) '
+        'VALUES (@p, @pl, @h, @sig, @ab, @db, @n, @k)',
+        {
+          'p': patch.id,
+          'pl': platform,
+          'h': manifest.hash,
+          'sig': hashSignature,
+          'ab': manifest.assetBytes,
+          'db': manifest.deviceBytes,
+          'n': entries.length,
+          'k': key,
+        },
+      );
+      for (final MapEntry(:key, :value) in entries.entries) {
+        await s.query(
+          'INSERT INTO patch_asset_manifest_entries(patch_id, platform, key, '
+          'hash) VALUES (@p, @pl, @k, @h)',
+          {'p': patch.id, 'pl': platform, 'k': key, 'h': value.hash},
+        );
+      }
+    } on Object {
+      await deleteObject(key).catchError((Object _) {});
+      rethrow;
+    }
+    return AssetManifestRow(
+      patchId: patch.id,
+      platform: platform,
+      hash: manifest.hash,
+      hashSignature: hashSignature,
+      assetBytes: manifest.assetBytes,
+      deviceBytes: manifest.deviceBytes,
+      entryCount: entries.length,
+      storageKey: key,
+    );
+  });
+
+  /// The storage keys of every asset blob and manifest of [releaseId]'s
+  /// patches, read inside [s]; the rows go with their patches.
+  Future<List<String>> _assetKeysOfRelease(DbSession s, int releaseId) async {
+    const sub = '(SELECT id FROM patches WHERE release_id = @r)';
+    final p = {'r': releaseId};
+    return [
+      for (final m in await s.query(
+        'SELECT storage_key FROM patch_asset_blobs WHERE patch_id IN $sub '
+        'AND storage_key IS NOT NULL',
+        p,
+      ))
+        m['storage_key']! as String,
+      for (final m in await s.query(
+        'SELECT storage_key FROM patch_asset_manifests WHERE patch_id IN $sub',
+        p,
+      ))
+        m['storage_key']! as String,
+    ];
+  }
+
+  /// Removes the blobs no manifest references that were last declared more than
+  /// [ttl] ago, and not those mid-commit within the window; returns how many.
+  /// Each goes under its patch's lock, re-checked there, with the object
+  /// deleted by [deleteObject] before its row, so a declare that races the
+  /// janitor either refreshes the row first (kept) or finds it gone and
+  /// re-creates it after the object is.
+  Future<int> purgeStaleAssetBlobs(
+    Duration ttl, {
+    required Future<void> Function(String key) deleteObject,
+  }) async {
+    final cut = DateTime.now().toUtc().subtract(ttl);
+    const stale =
+        'b.created_at < @cut AND (b.status <> \'uploading\' OR '
+        'b.updated_at < @cut) AND NOT EXISTS ('
+        '  SELECT 1 FROM patch_asset_manifest_entries e '
+        '  WHERE e.patch_id = b.patch_id AND e.hash = b.hash)';
+    final candidates = await _q(
+      'SELECT b.id AS id, b.patch_id AS patch_id FROM patch_asset_blobs b '
+      'WHERE $stale',
+      {'cut': cut},
+    );
+    var removed = 0;
+    for (final c in candidates) {
+      removed += await _db.tx((s) async {
+        await _lockPatch(s, _int(c['patch_id']));
+        final r = await s.query(
+          'SELECT b.storage_key AS storage_key FROM patch_asset_blobs b '
+          'WHERE b.id = @id AND $stale',
+          {'id': _int(c['id']), 'cut': cut},
+        );
+        if (r.isEmpty) return 0;
+        final key = r.first['storage_key'] as String?;
+        if (key != null) await deleteObject(key);
+        await s.query('DELETE FROM patch_asset_blobs WHERE id = @id', {
+          'id': _int(c['id']),
+        });
+        return 1;
+      });
+    }
+    return removed;
+  }
+
   // ---- Patches ----
 
   Future<PatchRow> createPatch(
@@ -1891,6 +2435,7 @@ class Repository {
     int releaseId, {
     String? notes,
     Map<String, Object?>? metadata,
+    Set<String> assetPlatforms = const {},
   }) async {
     // The number is computed inside the INSERT, so there is no window between
     // reading MAX(number) and writing. SQLite serializes every statement, which
@@ -1900,22 +2445,40 @@ class Repository {
     //
     // Must not be called inside `tx`: on Postgres a 23505 aborts the whole
     // transaction, so every retry would fail with 25P02 instead.
+    const insert =
+        'INSERT INTO patches(app_id, release_id, number, status, notes, metadata) '
+        'VALUES (@a, @r, (SELECT COALESCE(MAX(number),0)+1 FROM patches '
+        'WHERE release_id = @r), @s, @no, @md) RETURNING id';
+    final params = {
+      'a': appId,
+      'r': releaseId,
+      's': PatchStatus.draft.name,
+      'no': notes,
+      'md': metadata == null ? null : jsonEncode(metadata),
+    };
     const maxAttempts = 8;
     for (var attempt = 1; ; attempt++) {
       try {
-        final r = await _q(
-          'INSERT INTO patches(app_id, release_id, number, status, notes, metadata) '
-          'VALUES (@a, @r, (SELECT COALESCE(MAX(number),0)+1 FROM patches '
-          'WHERE release_id = @r), @s, @no, @md) RETURNING id',
-          {
-            'a': appId,
-            'r': releaseId,
-            's': PatchStatus.draft.name,
-            'no': notes,
-            'md': metadata == null ? null : jsonEncode(metadata),
-          },
-        );
-        return (await patch(_int(r.first['id'])))!;
+        final int id;
+        if (assetPlatforms.isEmpty) {
+          id = _int((await _q(insert, params)).first['id']);
+        } else {
+          // The declared asset plan is written with the patch, so the patch is
+          // never visible without it (the promote guard's input).
+          id = await _db.tx((s) async {
+            final r = await s.query(insert, params);
+            final patchId = _int(r.first['id']);
+            for (final platform in assetPlatforms) {
+              await s.query(
+                'INSERT INTO patch_asset_plans(patch_id, platform) '
+                'VALUES (@p, @pl)',
+                {'p': patchId, 'pl': platform},
+              );
+            }
+            return patchId;
+          });
+        }
+        return (await patch(id))!;
       } on Object catch (e) {
         if (!isUniqueViolation(e) || attempt >= maxAttempts) rethrow;
         // Jitter, so a burst of publishers does not collide in lockstep.
@@ -2247,6 +2810,26 @@ class Repository {
     await _lockPatch(s, patchId);
     final full = await _patchPlatformsIn(s, patchId);
     final incoming = platforms ?? full;
+    // A declared asset plan with no committed manifest for a platform this
+    // promote targets would ship that platform's code without its assets.
+    // Evaluated under the patch lock, which `assets/commit` takes too, so a
+    // commit is either seen here or finds the platform live. No expiry: see
+    // selfhost/ASSET_PATCHING.md, "Promote-before-commit guard".
+    final pending = (await _pendingAssetPlatformsIn(
+      s,
+      patchId,
+    )).intersection(incoming);
+    if (pending.isNotEmpty) {
+      final names = (pending.toList()..sort()).join(', ');
+      throw DomainException(
+        409,
+        'patch_asset_commit_pending',
+        'Patch $patchId declared asset changes for $names but has not '
+            'committed them, so it cannot be promoted for '
+            '${pending.length == 1 ? 'that platform' : 'those platforms'}. '
+            'Its CLI run did not finish; publish a new patch.',
+      );
+    }
     // `/patches/assets` names no channel and withholds a patch's assets
     // wherever any channel has it rolled back, so promoting it here while
     // another channel has it rolled back would offer a device the patch with

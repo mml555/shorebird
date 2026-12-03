@@ -121,8 +121,7 @@ with no whitespace and the entry key order `hash`, `size`, `encoding`. The manif
 of those bytes. The CLI computes it and, on a signed release, signs it; the device hashes the file it
 downloads and compares to `asset_manifest.hash`, then verifies the signature over that same hash. So the
 server **builds the file itself from the request** with the same canonicalisation, computes the hash,
-and (on a customer-signed release) checks it equals what the signature covers by verifying the
-signature. It never stores the request body verbatim and never trusts a client-supplied hash.
+so the hash it stores and returns is the one the signature must cover. It never stores the request body verbatim and never trusts a client-supplied hash.
 
 **Signing.** On a **managed** release the server signs the manifest hash itself with the managed key
 (the `_patchHashSignature` / `PatchSigner.signHash` path artifacts use), stores the signature and returns
@@ -130,10 +129,11 @@ it in the commit response and in the check's `asset_manifest.hash_signature`; a 
 is refused (`patch_asset_commit_signature_on_managed_release`). A failed signing is 424
 `patch_asset_commit_signing_error`; no managed key configured is 503
 `patch_asset_commit_signing_unavailable`. On a **customer-signed** release the request must carry
-`hash_signature`, which the server verifies against the release's public key over the hash it computed
-(a mismatch is `patch_asset_manifest_invalid`) and stores; missing is `patch_signature_missing`, and
-enterprise policy requiring a signature gives `patch_signing_required`. A release with no signing at all
-stores no signature, and the updater then has nothing to verify, exactly as for code (`SIGNING.md`). A golden
+`hash_signature`, which the server stores as sent (at most 4096 characters) and does not verify: the
+customer's private key never reaches the server, and the server holds no public key to check it against,
+so the updater is the verifier. Missing is `patch_signature_missing`. (This fork has no enterprise policy,
+so there is no `patch_signing_required`.) A release with no signing at all stores no signature, even if
+the request carries one, and the updater then has nothing to verify, exactly as for code (`SIGNING.md`). A golden
 test pins the bytes (see [Test plan](#test-plan)).
 
 ### Error codes
@@ -423,7 +423,9 @@ re-extracts, hashes and talks to the network in that gap). So the plan is **decl
    (omitted otherwise). The server writes one `patch_asset_plans` row per platform in the same transaction
    that creates the patch, so the patch is never `ready` and undeclared. For a client that does not send
    it (an upstream-style single-platform CLI), the first `uploads` call declares **every platform of the
-   patch**, conservatively; each commit clears nothing but satisfies its row. (This field is one more
+   patch** that has artifact rows at that moment, conservatively (a platform whose artifact is registered
+   later is not declared; the CLI uploads code before assets, so this window is closed in practice); each
+   commit clears nothing but satisfies its row. (This field is one more
    optional protocol field, added with the server PR as a small commit on top of #378's shapes.)
 2. **Guard.** A platform is *pending* when it has a `patch_asset_plans` row and no
    `patch_asset_manifests` row. Promote is refused (409 `patch_asset_commit_pending`, naming the
@@ -605,7 +607,7 @@ and wrong size; `supports_assets` false -> uploads, commit and check all refuse 
 `uploads`; unblocks after commit; a promote of one platform ignores another's pending plan; the
 `FOR UPDATE` race between promote and commit; no expiry); a 0-byte blob uploads and commits on both
 backends (the total-0 query completes); managed-release signing (the stored and returned signature
-verifies; `signing_error` 424 and `signing_unavailable` 503), customer-signed verification; commit after
+verifies; `signing_error` 424 and `signing_unavailable` 503), customer-signed storage (not verification); commit after
 live per platform; `{hash}` and `{platform}` validation, domain separation (a `/download` signature
 is refused on `/patch-assets`), the platform binding of the manifest signature, `Cache-Control: no-store`
 on the 302, the platform+channel binding and the per-request deployment re-check (a rolled-back channel or platform stops serving while another keeps serving; support turned off withholds a committed-manifest patch), the signature masked in audit and access logs; the patch-total cap across several `uploads`

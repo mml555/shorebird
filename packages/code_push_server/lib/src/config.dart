@@ -49,7 +49,19 @@ class Config {
     required this.dbSslMode,
     required this.loginEmail,
     this.patchSigningKeySecret,
-  });
+    this.patchAssetPatching = true,
+    this.patchAssetFlutterRevisions = const {},
+    this.patchAssetMaxBytes = defaultPatchAssetMaxBytes,
+    this.patchAssetMaxEntries = 5000,
+    int? patchAssetDeviceMaxBytes,
+    this.patchAssetPendingTtl = const Duration(seconds: 3600),
+    this.patchAssetUrlTtl = const Duration(seconds: 3600),
+    this.s3PublicEndpoint,
+  }) : patchAssetDeviceMaxBytes =
+           patchAssetDeviceMaxBytes ?? 4 * patchAssetMaxBytes;
+
+  /// Upstream's per-patch asset limit: 5 MiB.
+  static const defaultPatchAssetMaxBytes = 5242880;
 
   /// Environment variables from the MinIO era, mapped to what replaced them.
   /// MinIO is no longer maintained, so the object store is now any S3-compatible
@@ -153,6 +165,29 @@ class Config {
         null || '' => null,
         final v => v,
       },
+      patchAssetPatching: env['PATCH_ASSET_PATCHING']?.toLowerCase() != 'off',
+      patchAssetFlutterRevisions: {
+        for (final r in (env['PATCH_ASSET_FLUTTER_REVISIONS'] ?? '').split(','))
+          if (r.trim().isNotEmpty) r.trim(),
+      },
+      patchAssetMaxBytes: int.parse(
+        env['PATCH_ASSET_MAX_BYTES'] ?? '$defaultPatchAssetMaxBytes',
+      ),
+      patchAssetMaxEntries: int.parse(env['PATCH_ASSET_MAX_ENTRIES'] ?? '5000'),
+      patchAssetDeviceMaxBytes: switch (env['PATCH_ASSET_DEVICE_MAX_BYTES']) {
+        null || '' => null,
+        final v => int.parse(v),
+      },
+      patchAssetPendingTtl: Duration(
+        seconds: int.parse(env['PATCH_ASSET_PENDING_TTL'] ?? '3600'),
+      ),
+      patchAssetUrlTtl: Duration(
+        seconds: int.parse(env['PATCH_ASSET_URL_TTL'] ?? '3600'),
+      ),
+      s3PublicEndpoint: switch (env['S3_PUBLIC_ENDPOINT']) {
+        null || '' => null,
+        final v => v,
+      },
       jwtIssuer:
           env['SHOREBIRD_JWT_ISSUER'] ??
           env['JWT_ISSUER'] ??
@@ -220,6 +255,7 @@ class Config {
   /// [publicBaseUrl] with `PRODUCTION` off means published defaults and weak
   /// settings are reachable from the network and nothing validated them.
   List<String> get productionWarnings => [
+    ..._publicEndpointWarnings,
     if (!production && !isLocalUrl(publicBaseUrl))
       'PUBLIC_BASE_URL ($publicBaseUrl) is not localhost but PRODUCTION is '
           'not true: the server listens on all interfaces and skips the '
@@ -322,6 +358,29 @@ class Config {
         );
       }
     }
+    // Presigned blob URLs are signed for the host a device calls, which the
+    // server cannot learn from S3_ENDPOINT (usually an internal name), so it
+    // is never guessed: with the feature on it must be said, and it must look
+    // like something a device can reach.
+    if (storageBackend == 's3' && patchAssetPatchingEnabled) {
+      final problem = _publicEndpointProblem(s3PublicEndpoint);
+      if (problem != null) problems.add(problem);
+    }
+    if (patchAssetPatchingEnabled) {
+      void positive(String name, int value) {
+        if (value <= 0) problems.add('$name must be greater than 0');
+      }
+
+      positive('PATCH_ASSET_MAX_BYTES', patchAssetMaxBytes);
+      positive('PATCH_ASSET_MAX_ENTRIES', patchAssetMaxEntries);
+      positive('PATCH_ASSET_DEVICE_MAX_BYTES', patchAssetDeviceMaxBytes);
+      positive('PATCH_ASSET_PENDING_TTL', patchAssetPendingTtl.inSeconds);
+      // S3 accepts a presigned URL for at most a week.
+      final ttl = patchAssetUrlTtl.inSeconds;
+      if (ttl < 1 || ttl > 604800) {
+        problems.add('PATCH_ASSET_URL_TTL must be 1 to 604800 seconds');
+      }
+    }
     // An empty secret means the store was started without credentials (or
     // with a different secret than the server signs with), in any mode.
     if (storageBackend == 's3' && s3SecretKey.isEmpty) {
@@ -350,6 +409,75 @@ class Config {
       problems.add('PUBLIC_BASE_URL should be https in production');
     }
     return problems;
+  }
+
+  /// Notes (not refusals) on `S3_PUBLIC_ENDPOINT`: plain http, which lets
+  /// anything on the path swap a blob for another (the manifest's hash check
+  /// catches it, but the download is wasted), and a private address, which only
+  /// devices on that network reach.
+  List<String> get _publicEndpointWarnings {
+    final raw = s3PublicEndpoint;
+    if (storageBackend != 's3' || !patchAssetPatchingEnabled || raw == null) {
+      return const [];
+    }
+    final uri = Uri.tryParse(raw);
+    if (uri == null || uri.host.isEmpty) return const [];
+    return [
+      if (uri.scheme == 'http')
+        'S3_PUBLIC_ENDPOINT ($raw) is plain http: blob downloads are not '
+            'encrypted in transit',
+      if (_isPrivateHost(uri.host))
+        'S3_PUBLIC_ENDPOINT ($raw) is a private address: only devices on that '
+            'network can download patch assets',
+    ];
+  }
+
+  static bool _isPrivateHost(String host) {
+    final a = InternetAddress.tryParse(host);
+    if (a == null) return false;
+    if (a.isLinkLocal) return true;
+    final b = a.rawAddress;
+    if (a.type == InternetAddressType.IPv4) {
+      return b[0] == 10 ||
+          (b[0] == 172 && b[1] >= 16 && b[1] <= 31) ||
+          (b[0] == 192 && b[1] == 168);
+    }
+    return (b[0] & 0xfe) == 0xfc;
+  }
+
+  static String? _publicEndpointProblem(String? raw) {
+    const why =
+        'S3_PUBLIC_ENDPOINT is required on the s3 backend while '
+        'PATCH_ASSET_FLUTTER_REVISIONS is set (the URL of the object store a '
+        'device can reach; the same as S3_ENDPOINT when that is already '
+        'public)';
+    if (raw == null) return why;
+    final uri = Uri.tryParse(raw);
+    if (uri == null ||
+        !(uri.scheme == 'http' || uri.scheme == 'https') ||
+        uri.host.isEmpty) {
+      return 'S3_PUBLIC_ENDPOINT must be an http(s) URL with a host';
+    }
+    if (uri.hasQuery ||
+        uri.hasFragment ||
+        uri.userInfo.isNotEmpty ||
+        (uri.path.isNotEmpty && uri.path != '/')) {
+      return 'S3_PUBLIC_ENDPOINT must be a bare origin (scheme, host and '
+          'optional port): a path, query or credentials are not supported';
+    }
+    final host = uri.host.toLowerCase();
+    final address = InternetAddress.tryParse(host);
+    final loopback =
+        host == 'localhost' ||
+        host.endsWith('.localhost') ||
+        (address != null &&
+            (address.isLoopback || address.rawAddress.every((x) => x == 0)));
+    final singleLabel = address == null && !host.contains('.');
+    if (loopback || singleLabel) {
+      return 'S3_PUBLIC_ENDPOINT host "${uri.host}" is a loopback or '
+          'single-label name that a device cannot reach';
+    }
+    return null;
   }
 
   static bool _parseBool(String name, String? raw, bool fallback) {
@@ -405,6 +533,50 @@ class Config {
   final String jwtIssuer;
 
   final Duration downloadUrlTtl;
+
+  /// `PATCH_ASSET_PATCHING`: false (`off`) is the global kill switch for asset
+  /// patching (selfhost/ASSET_PATCHING.md).
+  final bool patchAssetPatching;
+
+  /// `PATCH_ASSET_FLUTTER_REVISIONS`: exact `flutter_revision` values whose
+  /// engine and updater speak the manifest format. Empty (the default) means
+  /// no release supports it.
+  final Set<String> patchAssetFlutterRevisions;
+
+  /// `PATCH_ASSET_MAX_BYTES`: unique blob bytes per platform manifest.
+  final int patchAssetMaxBytes;
+
+  /// `PATCH_ASSET_MAX_ENTRIES`: keys per manifest.
+  final int patchAssetMaxEntries;
+
+  /// `PATCH_ASSET_DEVICE_MAX_BYTES`: the sum over a manifest's entries.
+  /// Defaults to 4 x [patchAssetMaxBytes].
+  final int patchAssetDeviceMaxBytes;
+
+  /// `PATCH_ASSET_PENDING_TTL`: how old an unreferenced blob must be before
+  /// the janitor deletes it.
+  final Duration patchAssetPendingTtl;
+
+  /// `PATCH_ASSET_URL_TTL`: how long a path-signed `blob_base_url` is valid.
+  final Duration patchAssetUrlTtl;
+
+  /// `S3_PUBLIC_ENDPOINT`: the object store's URL as a device reaches it, the
+  /// host presigned blob URLs are signed for. Null when unset.
+  final String? s3PublicEndpoint;
+
+  /// The kill switch is on and at least one revision is listed: the feature
+  /// is meant to be live somewhere.
+  bool get patchAssetPatchingEnabled =>
+      patchAssetPatching && patchAssetFlutterRevisions.isNotEmpty;
+
+  /// Whether a release built on [flutterRevision] speaks the asset manifest
+  /// format. Computed at read time and never stored, so listing a new cell is
+  /// a config change with no migration. Advisory: the revision is whatever the
+  /// release's creator reported.
+  bool supportsAssets(String? flutterRevision) =>
+      patchAssetPatching &&
+      flutterRevision != null &&
+      patchAssetFlutterRevisions.contains(flutterRevision);
 
   /// Per-principal request cap: one window per bearer token.
   final int rateLimitPerMinute;

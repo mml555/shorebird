@@ -371,6 +371,17 @@ AuditRoute? classifyMutation(String method, List<String> segments) {
         patchId: id(rest[1]),
       );
     }
+    if (rest.length == 4 &&
+        rest[2] == 'assets' &&
+        (rest[3] == 'uploads' || rest[3] == 'commit') &&
+        method == 'POST') {
+      return AuditRoute(
+        'patch_asset.${rest[3]}',
+        'POST /api/v1/apps/{app}/patches/{patch}/assets/${rest[3]}',
+        appId: appId,
+        patchId: id(rest[1]),
+      );
+    }
     if (rest.length == 3 && rest[2] == 'artifacts' && method == 'POST') {
       return AuditRoute(
         'patch.artifact.create',

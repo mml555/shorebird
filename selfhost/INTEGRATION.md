@@ -119,6 +119,9 @@ Read by `lib/src/config.dart`. Everything has a default; set only what you need.
 |---|---|
 | `DATABASE_URL` | set → Postgres backend (else embedded SQLite) |
 | `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET` | set → S3-compatible artifacts (else local files). Also `S3_REGION`, `S3_PATH_STYLE`; the old `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD` are deprecated aliases of `S3_ACCESS_KEY`/`S3_SECRET_KEY` |
+| `PATCH_ASSET_FLUTTER_REVISIONS` | comma-separated Flutter engine revisions whose releases carry `supports_assets` (default empty: asset patching off). A release on another revision is refused the asset routes, and **while a revision is not listed its patches that have an asset manifest are withheld from devices** (they get the newest earlier patch without one, or none). `PATCH_ASSET_PATCHING=off` is the kill switch |
+| `S3_PUBLIC_ENDPOINT` | the object store's URL as a device reaches it; blob downloads are presigned for it. Required on the s3 backend while `PATCH_ASSET_FLUTTER_REVISIONS` is set, and must not be loopback or a single-label host |
+| `PATCH_ASSET_MAX_BYTES` / `PATCH_ASSET_MAX_ENTRIES` / `PATCH_ASSET_DEVICE_MAX_BYTES` / `PATCH_ASSET_PENDING_TTL` / `PATCH_ASSET_URL_TTL` | asset limits per platform manifest (default 5 MiB, 5000 entries, 4 x the byte cap), seconds an unreferenced blob lives before the janitor removes it, and seconds a blob URL stays valid |
 | `DB_BACKEND` / `STORAGE_BACKEND` | force `sqlite`/`postgres` and `file`/`s3` explicitly |
 
 **Identity / login**

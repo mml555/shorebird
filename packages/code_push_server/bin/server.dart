@@ -155,6 +155,14 @@ Future<void> main(List<String> args) async {
         'audit log': () => repo.purgeOldAuditLog(config.auditRetentionDays),
         'build history': () =>
             repo.purgeOldBuildRuns(config.buildRunRetentionDays),
+        // Blobs of a patch asset upload that no manifest references, such as
+        // those of a CLI run that died before its commit.
+        'asset blobs': () async {
+          await repo.purgeStaleAssetBlobs(
+            config.patchAssetPendingTtl,
+            deleteObject: store.delete,
+          );
+        },
       };
       for (final MapEntry(:key, :value) in purges.entries) {
         try {
