@@ -1,0 +1,11 @@
+bootstrap closure guard
+  ok      candidate flutter_revision (R12_FLUTTER_REVISION): 654a8fe252ccc1e40fc99487d304c752175649bd
+  ok      owned mirror contains the pinned revision
+  ok      engine.version resolves: 70f295fa4a87e61d40876bceb5a69e8bf96c1bd0
+  ok      owned cell exists for the supported engine
+  ok      dart-sdk-linux-x64.zip  227535394 bytes  sha256 d46cdfcced7a65fb…
+  ok      engine_stamp.json  246 bytes  sha256 e50eee5b07e3fe1b…
+  ok      closure manifest rows for this engine: 2
+  ok      proxy mapping pinned: manifest 8d41c661a384ee5f… -> flutter_engine_revision 4d35714800b9266b…
+
+  CLOSURE OK  654a8fe252ccc1e40fc99487d304c752175649bd -> 70f295fa4a87e61d40876bceb5a69e8bf96c1bd0  (2 artifacts, size + sha256 verified)
