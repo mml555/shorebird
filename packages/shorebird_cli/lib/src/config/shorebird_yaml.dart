@@ -27,7 +27,6 @@ class ShorebirdYaml {
     this.patchVerification,
     this.channel,
     this.keepSdkCollectionMethods,
-
     this.crashReporting,
   });
 
