@@ -631,14 +631,20 @@ class CodePushClient {
   }
 
   /// Create a new patch for the given [releaseId].
+  ///
+  /// Self-hosted extension: [assetPlatforms] declares the platforms that will
+  /// commit an asset manifest for this patch, so the server can hold back its
+  /// promotion until they have. Leave it null for a patch with no manifest.
   Future<CreatePatchResponse> createPatch({
     required String appId,
     required int releaseId,
     required Json metadata,
+    List<ReleasePlatform>? assetPlatforms,
   }) async {
     final request = CreatePatchRequest(
       releaseId: releaseId,
       metadata: metadata,
+      assetPlatforms: assetPlatforms,
     );
     final response = await _httpClient.post(
       Uri.parse('$_v1/apps/$appId/patches'),

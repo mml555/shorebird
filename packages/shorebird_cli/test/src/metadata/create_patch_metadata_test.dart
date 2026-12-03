@@ -31,6 +31,25 @@ void main() {
       );
     });
 
+    test('serializes attemptedAssetBytes only when set', () {
+      const none = CreatePatchPlatformMetadata(
+        hasAssetChanges: true,
+        hasNativeChanges: false,
+      );
+      expect(none.toJson(), isNot(contains('attempted_asset_bytes')));
+      const some = CreatePatchPlatformMetadata(
+        hasAssetChanges: true,
+        hasNativeChanges: false,
+        attemptedAssetBytes: 42,
+      );
+      expect(some.toJson()['attempted_asset_bytes'], 42);
+      expect(
+        CreatePatchPlatformMetadata.fromJson(some.toJson()).attemptedAssetBytes,
+        42,
+      );
+      expect(some.copyWith().attemptedAssetBytes, 42);
+    });
+
     group('copyWith', () {
       test('creates a copy with the same fields', () {
         const metadata = CreatePatchPlatformMetadata(

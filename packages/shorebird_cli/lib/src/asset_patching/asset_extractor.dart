@@ -10,6 +10,15 @@ import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
 import 'package:shorebird_cli/src/release_type.dart';
 
+/// Default ceiling on `flutter_assets` entries read from one archive: eight
+/// times the per-platform manifest cap, since the archive holds the whole
+/// bundle and the manifest only what changed.
+const int defaultMaxExtractedEntries = defaultMaxAssetEntries * 8;
+
+/// Default ceiling on the decompressed `flutter_assets` bytes read from one
+/// archive: 64 times the default per-patch cap (320 MiB).
+const int defaultMaxExtractedBytes = defaultMaxAssetBytes * 64;
+
 /// A reference to an [AssetExtractor] instance.
 final assetExtractorRef = create(AssetExtractor.new);
 
@@ -48,9 +57,23 @@ class AssetExtractor {
 
   /// Reads regular `flutter_assets` files from [archive] for [releaseType],
   /// keyed by canonical `flutter_assets`-relative POSIX path.
+  ///
+  /// Fails when the entries the central directory declares exceed [maxEntries]
+  /// or [maxBytes] decompressed (checked before anything is inflated), when an
+  /// entry inflates to a size other than its declared one (a lying header), or
+  /// when the running decompressed total passes [maxBytes]. Case-fold
+  /// collisions are the planner's check.
+  ///
+  /// By default a non-canonical key or a repeated entry name is an error. With
+  /// [skipInvalid], such entries are left out instead, for an archive (the
+  /// release's) whose oddities must not block patching: a key left out reads as
+  /// absent, so the patch's copy of it ships.
   Future<Map<String, Uint8List>> extractFlutterAssets({
     required File archive,
     required ReleaseType releaseType,
+    int maxEntries = defaultMaxExtractedEntries,
+    int maxBytes = defaultMaxExtractedBytes,
+    bool skipInvalid = false,
   }) {
     final pattern = _pathPattern(releaseType);
     if (pattern == null) {
@@ -59,17 +82,76 @@ class AssetExtractor {
     final archivePath = archive.path;
     return Isolate.run(() {
       final assets = SplayTreeMap<String, Uint8List>();
+      var entryCount = 0;
+      var totalBytes = 0;
       final input = InputFileStream(archivePath);
       try {
-        for (final entry in ZipDecoder().decodeStream(input, verify: true)) {
+        final decoder = ZipDecoder();
+        final decoded = decoder.decodeStream(input, verify: true);
+        // Archive keeps only the last of several same-named entries, so
+        // repeats are looked for in the central directory, along with the
+        // declared totals, before any entry is inflated.
+        final names = <String>{};
+        final repeated = <String>{};
+        var declaredCount = 0;
+        var declaredBytes = 0;
+        for (final header in decoder.directory.fileHeaders) {
+          final name = header.filename;
+          final key = pattern.firstMatch(name)?.group(1);
+          if (key == null || name.endsWith('/')) continue;
+          if (!names.add(name) && repeated.add(name) && !skipInvalid) {
+            throw FormatException('Duplicate flutter_assets entry', key);
+          }
+          declaredCount++;
+          declaredBytes += header.uncompressedSize;
+          if (declaredCount > maxEntries) {
+            throw FormatException(
+              'More than $maxEntries flutter_assets entries in the archive',
+              key,
+            );
+          }
+          if (declaredBytes > maxBytes) {
+            throw FormatException(
+              'The flutter_assets in the archive exceed $maxBytes bytes '
+              'decompressed',
+              key,
+            );
+          }
+        }
+        for (final entry in decoded) {
           if (!entry.isFile || entry.isSymbolicLink) continue;
           final key = pattern.firstMatch(entry.name)?.group(1);
-          if (key == null) continue;
+          if (key == null || repeated.contains(entry.name)) continue;
           if (!isCanonicalAssetKey(key)) {
+            if (skipInvalid) continue;
             throw FormatException('Non-canonical flutter_assets path', key);
           }
+          if (++entryCount > maxEntries) {
+            throw FormatException(
+              'More than $maxEntries flutter_assets entries in the archive',
+              key,
+            );
+          }
           final bytes = Uint8List.fromList(entry.content).asUnmodifiableView();
-          if (!_isSidecar(key, bytes)) assets[key] = bytes;
+          // A header that understates its entry would let it inflate past the
+          // declared totals checked above.
+          if (bytes.length != entry.size) {
+            throw FormatException(
+              'A flutter_assets entry inflates to ${bytes.length} bytes, not '
+              'the ${entry.size} its header declares',
+              key,
+            );
+          }
+          totalBytes += bytes.length;
+          if (totalBytes > maxBytes) {
+            throw FormatException(
+              'The flutter_assets in the archive exceed $maxBytes bytes '
+              'decompressed',
+              key,
+            );
+          }
+          if (_isSidecar(key, bytes)) continue;
+          assets[key] = bytes;
         }
       } finally {
         input.closeSync();
