@@ -10,6 +10,10 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `shorebird releases production` (upstream #4573): `GET` and `PUT
+  /apps/{id}/releases/{id}/production[/{platform}]` read and set whether a
+  release platform is production. Migration 27 adds `release_platform_production`.
+  The source is always `user`; there is no store integration.
 - Asset patching, server side (`selfhost/ASSET_PATCHING.md`): blob uploads,
   manifest commit, a promote guard, `asset_manifest` in the patch check and
   signed blob downloads (a 302 to a presigned URL on S3). Migration 26 adds four

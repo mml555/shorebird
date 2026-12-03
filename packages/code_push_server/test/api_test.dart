@@ -7877,6 +7877,127 @@ void main() {
       expect(await offered('d', platform: 'windows', arch: 'aarch64'), isTrue);
     });
   });
+
+  group('releases production', () {
+    String base(String appId, int releaseId) =>
+        '/api/v1/apps/$appId/releases/$releaseId/production';
+
+    Future<Response> put(String path, Object? json) =>
+        send('PUT', path, bearer: _bootstrapKey, json: json);
+
+    test('reads automatic for each platform the release has', () async {
+      final a = await seedApp();
+      await repo.setReleasePlatformStatus(a.releaseId, 'android', 'active');
+      await repo.setReleasePlatformStatus(a.releaseId, 'ios', 'active');
+      await repo.setReleasePlatformStatus(a.releaseId, 'linux', 'active');
+      final r = await send(
+        'GET',
+        base(a.appId, a.releaseId),
+        bearer: _bootstrapKey,
+      );
+      expect(r.statusCode, HttpStatus.ok);
+      expect(await jsonOf(r), {
+        'ios': {'setting': 'automatic'},
+        'android': {'setting': 'automatic'},
+      });
+    });
+
+    test('sets, reads back and clears a platform', () async {
+      final a = await seedApp();
+      await repo.setReleasePlatformStatus(a.releaseId, 'android', 'active');
+      await repo.setReleasePlatformStatus(a.releaseId, 'ios', 'active');
+      final url = base(a.appId, a.releaseId);
+
+      var r = await put('$url/android', {'setting': 'production'});
+      expect(r.statusCode, HttpStatus.ok);
+      expect(await jsonOf(r), {'setting': 'production', 'source': 'user'});
+
+      r = await put('$url/ios', {'setting': 'not_production'});
+      expect(await jsonOf(r), {'setting': 'not_production'});
+
+      r = await send('GET', url, bearer: _bootstrapKey);
+      expect(await jsonOf(r), {
+        'ios': {'setting': 'not_production'},
+        'android': {'setting': 'production', 'source': 'user'},
+      });
+
+      r = await put('$url/android', {'setting': 'automatic'});
+      expect(await jsonOf(r), {'setting': 'automatic'});
+      expect(await repo.releaseProductionSettings(a.releaseId), {
+        'ios': 'not_production',
+      });
+    });
+
+    test(
+      'refuses a bad platform, a bad setting and a missing platform',
+      () async {
+        final a = await seedApp();
+        await repo.setReleasePlatformStatus(a.releaseId, 'android', 'active');
+        final url = base(a.appId, a.releaseId);
+
+        var r = await put('$url/web', {'setting': 'production'});
+        expect(r.statusCode, HttpStatus.badRequest);
+        expect((await jsonOf(r))['code'], 'release_production_bad_platform');
+
+        r = await put('$url/android', {'setting': 'yes'});
+        expect(r.statusCode, HttpStatus.badRequest);
+        expect((await jsonOf(r))['code'], 'release_production_bad_request');
+
+        r = await put('$url/ios', {'setting': 'production'});
+        expect(r.statusCode, HttpStatus.notFound);
+        expect(
+          (await jsonOf(r))['code'],
+          'release_production_platform_not_found',
+        );
+      },
+    );
+
+    test('is not reachable through another app, or without a key', () async {
+      final a = await seedApp('one');
+      final b = await seedApp('two');
+      await repo.setReleasePlatformStatus(a.releaseId, 'android', 'active');
+      final foreign = base(b.appId, a.releaseId);
+      expect(
+        (await send('GET', foreign, bearer: _bootstrapKey)).statusCode,
+        HttpStatus.notFound,
+      );
+      expect(
+        (await put('$foreign/android', {'setting': 'production'})).statusCode,
+        HttpStatus.notFound,
+      );
+      expect(
+        (await send('GET', base(a.appId, a.releaseId))).statusCode,
+        HttpStatus.forbidden,
+      );
+    });
+
+    test('deleting the platform or the release removes the setting', () async {
+      final a = await seedApp();
+      await repo.setReleasePlatformStatus(a.releaseId, 'android', 'active');
+      await repo.setReleasePlatformStatus(a.releaseId, 'ios', 'active');
+      final url = base(a.appId, a.releaseId);
+      await put('$url/android', {'setting': 'production'});
+      await put('$url/ios', {'setting': 'production'});
+
+      await send(
+        'DELETE',
+        '/api/v1/apps/${a.appId}/releases/${a.releaseId}/artifacts'
+            '?platform=android',
+        bearer: _bootstrapKey,
+      );
+      expect(await repo.releaseProductionSettings(a.releaseId), {
+        'ios': 'production',
+      });
+
+      final r = await send(
+        'DELETE',
+        '/api/v1/apps/${a.appId}/releases/${a.releaseId}?force=true',
+        bearer: _bootstrapKey,
+      );
+      expect(r.statusCode, HttpStatus.noContent);
+      expect(await repo.releaseProductionSettings(a.releaseId), isEmpty);
+    });
+  });
 }
 
 /// Stands in for the socket peer that `shelf_io` would supply.

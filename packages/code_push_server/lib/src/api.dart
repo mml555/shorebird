@@ -1065,6 +1065,18 @@ class Api {
         if (m == 'POST') return _createReleaseArtifact(req, appId, releaseId);
         if (m == 'GET') return _getReleaseArtifacts(req, appId, releaseId);
       }
+      if (rest.length >= 3 &&
+          rest.length <= 4 &&
+          rest[0] == 'releases' &&
+          rest[2] == 'production') {
+        final releaseId = _pathId(rest[1], 'release id');
+        if (rest.length == 3 && m == 'GET') {
+          return _getReleaseProduction(appId, releaseId);
+        }
+        if (rest.length == 4 && m == 'PUT') {
+          return _setReleaseProduction(req, appId, releaseId, rest[3]);
+        }
+      }
       if (rest.length == 3 &&
           rest[0] == 'releases' &&
           rest[2] == 'patches' &&
@@ -2653,6 +2665,67 @@ class Api {
     _audit(req)?.note(detail: {'version': release.version, 'force': force});
     await _deleteObjects(await repo.deleteRelease(releaseId));
     return Response(HttpStatus.noContent);
+  }
+
+  static const _productionSettings = {
+    'automatic',
+    'production',
+    'not_production',
+  };
+
+  Map<String, dynamic> _productionJson(String? setting) => {
+    'setting': setting ?? 'automatic',
+    // This server has no App Store or Google Play integration, so the only
+    // way a platform is production is that someone marked it so.
+    if (setting == 'production') 'source': 'user',
+  };
+
+  /// Upstream `GET /apps/{app}/releases/{release}/production`: an entry for
+  /// each of the release's iOS and Android platforms.
+  Future<Response> _getReleaseProduction(String appId, int releaseId) async {
+    final release = await _ownedRelease(appId, releaseId);
+    final settings = await repo.releaseProductionSettings(releaseId);
+    return _json({
+      for (final p in const ['ios', 'android'])
+        if (release.platformStatuses.containsKey(p))
+          p: _productionJson(settings[p]),
+    });
+  }
+
+  /// Upstream `PUT /apps/{app}/releases/{release}/production/{platform}`.
+  Future<Response> _setReleaseProduction(
+    Request req,
+    String appId,
+    int releaseId,
+    String platform,
+  ) async {
+    final release = await _ownedRelease(appId, releaseId);
+    if (platform != 'ios' && platform != 'android') {
+      throw DomainException(
+        HttpStatus.badRequest,
+        'release_production_bad_platform',
+        'The platform must be ios or android, not $platform',
+      );
+    }
+    final body = await _jsonBody(req);
+    final setting = _optStringField(body, 'setting');
+    if (setting == null || !_productionSettings.contains(setting)) {
+      throw DomainException(
+        HttpStatus.badRequest,
+        'release_production_bad_request',
+        'setting must be one of ${_productionSettings.join(', ')}',
+      );
+    }
+    if (!release.platformStatuses.containsKey(platform)) {
+      throw DomainException(
+        HttpStatus.notFound,
+        'release_production_platform_not_found',
+        'Release ${release.version} has no $platform platform',
+      );
+    }
+    _audit(req)?.note(detail: {'platform': platform, 'setting': setting});
+    await repo.setReleaseProductionSetting(releaseId, platform, setting);
+    return _json(_productionJson(setting));
   }
 
   /// Upstream `DELETE /apps/{app}/releases/{release}/artifacts?platform=`:
