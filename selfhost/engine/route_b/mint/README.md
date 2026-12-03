@@ -88,8 +88,10 @@ Set `MINT_ENV=<your env file>` in your shell first. Every script prints a plan w
    (read-only), rsyncs the half to `$LINUX_HALF`, and checks the sums again.
 5. **Extras.** `bash prepare_inputs.sh --run`. It carries the three patch zips from the previous cell
    (`PATCH_SOURCE_TAR`, checked against the previous descriptor), copies the analyze snapshots, and writes
-   `artifacts_manifest.yaml` with `generate_manifest.sh`. Diff the manifest with the previous engine's. Only the hash should differ.
-6. **Compiler.** `bash build_compiler.sh --run`. It needs `out/host_release_arm64_ddm` in the Mac tree.
+   `artifacts_manifest.yaml` with `generate_manifest.sh`. Diff the manifest with the previous engine's. Only the hash should differ, and the `dart_sdk_revision` comment when `DART` moved.
+6. **Compiler.** First rebuild the ddm out dir at E: `bash selfhost/flutter_fork/bin/build $MAC_TREE host_release_arm64_ddm`.
+   `build_engine_mac.sh` does not build it, and `build_compiler.sh` refuses one whose Dart or engine revision is another mint's.
+   Then `bash build_compiler.sh --run`.
    It holds the shared heavy lock. It builds the five Route B tools and packages the compiler zip.
 7. **Merge.** `bash publish_engine.sh` (plan), then `bash publish_engine.sh --build`. This writes
    `$OUT/engine` (overlay tar, file list, map line, engine stamp, `SHA256SUMS`). Then audit it:
