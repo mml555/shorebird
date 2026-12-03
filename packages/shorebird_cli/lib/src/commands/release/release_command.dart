@@ -219,7 +219,16 @@ Flutter, it must equal the version of the app that embeds the module.''',
     // the one whose platform statuses are complete.
     final releases = <int, Release>{};
     for (final releaseType in releaseTypes) {
-      final release = await _recordReleaseRun(_resolveReleaser(releaseType));
+      final releaser = _resolveReleaser(releaseType);
+      final Release release;
+      try {
+        release = await _recordReleaseRun(releaser);
+      } finally {
+        // Whatever ended this platform's release (a failed build, a refusal,
+        // a failed publish or upload, an exception), the temporary symbols
+        // directory goes with it.
+        releaser.disposeTemporarySymbols();
+      }
       releases[release.id] = release;
     }
 

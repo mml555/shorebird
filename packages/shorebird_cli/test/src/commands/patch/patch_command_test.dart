@@ -53,6 +53,7 @@ import 'package:shorebird_cli/src/shorebird_documentation.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 import 'package:shorebird_cli/src/shorebird_flutter.dart';
 import 'package:shorebird_cli/src/shorebird_validator.dart';
+import 'package:shorebird_cli/src/split_debug_info.dart';
 import 'package:shorebird_cli/src/third_party/flutter_tools/lib/flutter_tools.dart';
 import 'package:shorebird_cli/src/toolchain_coherence.dart';
 import 'package:shorebird_code_push_client/shorebird_code_push_client.dart';
@@ -586,6 +587,24 @@ void main() {
             expect(exitCode, equals(ExitCode.success.code));
           });
         }
+      });
+
+      test('deletes the temporary symbols when the build fails', () async {
+        when(
+          () => patcher.buildPatchArtifact(
+            releaseVersion: any(named: 'releaseVersion'),
+          ),
+        ).thenThrow(Exception('build failed'));
+
+        await expectLater(runWithOverrides(command.run), throwsA(anything));
+
+        verify(patcher.disposeTemporarySymbols).called(1);
+      });
+
+      test('deletes the temporary symbols when the run succeeds', () async {
+        await runWithOverrides(command.run);
+
+        verify(patcher.disposeTemporarySymbols).called(1);
       });
 
       group('when --staging is passed', () {
@@ -3633,6 +3652,72 @@ A patch cannot change the Flutter version a release was built with. To fix this,
             ).called(1);
           });
 
+          group('split debug info recorded by the release', () {
+            void supplementRecording({required bool? builtWithSplitDebugInfo}) {
+              when(
+                () => artifactManager.extractZip(
+                  zipFile: any(named: 'zipFile'),
+                  outputDirectory: any(named: 'outputDirectory'),
+                ),
+              ).thenAnswer((invocation) async {
+                final outputDirectory =
+                    invocation.namedArguments[#outputDirectory] as Directory;
+                if (builtWithSplitDebugInfo == null) return;
+                File(
+                  p.join(outputDirectory.path, splitDebugInfoRecordFileName),
+                ).writeAsStringSync(
+                  encodeSplitDebugInfoRecord(
+                    builtWithSplitDebugInfo: builtWithSplitDebugInfo,
+                  ),
+                );
+              });
+            }
+
+            test(
+              'an old release with no record gets a patch built without it',
+              () async {
+                supplementRecording(builtWithSplitDebugInfo: null);
+
+                await runWithOverrides(() => command.createPatch([patcher]));
+
+                verify(
+                  () => patcher.releaseBuiltWithSplitDebugInfo = false,
+                ).called(1);
+                verifyNever(
+                  () => patcher.releaseBuiltWithSplitDebugInfo = true,
+                );
+              },
+            );
+
+            test(
+              'a release recorded without it gets a patch without it',
+              () async {
+                supplementRecording(builtWithSplitDebugInfo: false);
+
+                await runWithOverrides(() => command.createPatch([patcher]));
+
+                verify(
+                  () => patcher.releaseBuiltWithSplitDebugInfo = false,
+                ).called(1);
+              },
+            );
+
+            test('a release recorded with it gets a patch with it, prepared '
+                'before the build', () async {
+              supplementRecording(builtWithSplitDebugInfo: true);
+
+              await runWithOverrides(() => command.createPatch([patcher]));
+
+              verifyInOrder([
+                () => patcher.releaseBuiltWithSplitDebugInfo = true,
+                patcher.prepareTemporarySymbols,
+                () => patcher.buildPatchArtifact(
+                  releaseVersion: any(named: 'releaseVersion'),
+                ),
+              ]);
+            });
+          });
+
           group('when the supplement is damaged', () {
             setUp(() {
               when(
@@ -3929,6 +4014,33 @@ A patch cannot change the Flutter version a release was built with. To fix this,
                 ).thenAnswer((_) async => false);
                 stubReleaseFlutterVersion('3.41.2');
               });
+
+              test(
+                'an obfuscated release with no split debug info record still '
+                'gets the obfuscation default --split-debug-info',
+                () async {
+                  when(
+                    () => argResults.wasParsed(
+                      CommonArguments.splitDebugInfoArg.name,
+                    ),
+                  ).thenReturn(false);
+
+                  await runWithOverrides(() => command.createPatch([patcher]));
+
+                  final captured =
+                      verify(
+                            () => patcher.extraBuildArgs = captureAny(),
+                          ).captured.last
+                          as List<String>;
+                  expect(
+                    captured,
+                    contains('--split-debug-info=$defaultSplitDebugInfoPath'),
+                  );
+                  verify(
+                    () => patcher.releaseBuiltWithSplitDebugInfo = false,
+                  ).called(1);
+                },
+              );
 
               test('loads the release obfuscation map', () async {
                 await runWithOverrides(() => command.createPatch([patcher]));

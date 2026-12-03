@@ -15,6 +15,7 @@ import 'package:shorebird_cli/src/common_arguments.dart';
 import 'package:shorebird_cli/src/config/config.dart';
 import 'package:shorebird_cli/src/dd_support.dart';
 import 'package:shorebird_cli/src/extensions/arg_results.dart';
+import 'package:shorebird_cli/src/extensions/directory.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/metadata/metadata.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
@@ -242,10 +243,15 @@ abstract class Releaser {
     final base64PublicKey = await resolvePatchSigningKey();
     final buildArgs = [...argResults.forwardedArgs];
     addSplitDebugInfoDefault(buildArgs);
-    await addObfuscationMapArgs(buildArgs);
-    final result = await build(buildArgs, base64PublicKey);
-    verifyObfuscationMap();
-    return result;
+    try {
+      await addObfuscationMapArgs(buildArgs);
+      final result = await build(buildArgs, base64PublicKey);
+      verifyObfuscationMap();
+      return result;
+    } on Object {
+      disposeTemporarySymbols();
+      rethrow;
+    }
   }
 
   /// Uploads the release artifacts to the CodePush server.
@@ -434,15 +440,28 @@ abstract class Releaser {
     return path;
   }
 
-  /// Auto-adds --split-debug-info when --obfuscate is used without it.
+  /// Auto-adds --split-debug-info when --obfuscate is used without it, or
+  /// into a temporary directory when crash reporting is enabled without it.
   void addSplitDebugInfoDefault(List<String> buildArgs) {
+    final hasSplitDebugInfo = buildArgs.any(
+      (a) => a.startsWith('--split-debug-info'),
+    );
     final splitDebugInfo = splitDebugInfoDefault(
       obfuscate: useObfuscation,
-      hasSplitDebugInfo: buildArgs.any(
-        (a) => a.startsWith('--split-debug-info'),
-      ),
+      hasSplitDebugInfo: hasSplitDebugInfo,
     );
-    if (splitDebugInfo != null) buildArgs.add(splitDebugInfo);
+    if (splitDebugInfo != null) {
+      buildArgs.add(splitDebugInfo);
+      return;
+    }
+    if (!hasSplitDebugInfo &&
+        crashReportingEnabled &&
+        debugInfoFileNames.isNotEmpty) {
+      _tempSplitDebugInfoDirectory ??= Directory.systemTemp.createTempSync(
+        'shorebird_symbols_',
+      );
+      buildArgs.add('--split-debug-info=${_tempSplitDebugInfoDirectory!.path}');
+    }
   }
 
   /// Adds obfuscation-related gen_snapshot options to [buildArgs].
@@ -502,18 +521,42 @@ abstract class Releaser {
   /// upload both sit behind this gate.
   bool crashReportingEnabled = false;
 
+  /// Temporary `--split-debug-info` directory created when
+  /// [crashReportingEnabled] is true on a build that did not pass one.
+  /// Deleted once [uploadSymbolArtifacts] finishes or [runReleaseBuild] fails.
+  Directory? _tempSplitDebugInfoDirectory;
+
+  /// Deletes the temporary `--split-debug-info` directory, if one was created.
+  /// Safe to call any number of times, and never touches a directory the user
+  /// passed. The release command calls it on every exit from a platform's
+  /// release; [uploadSymbolArtifacts] and a failed [runReleaseBuild] also do.
+  void disposeTemporarySymbols() {
+    final directory = _tempSplitDebugInfoDirectory;
+    if (directory == null) return;
+    _tempSplitDebugInfoDirectory = null;
+    _symbolIndexes = const {};
+    directory.deleteTemporarySync();
+  }
+
   /// Where this release's build writes its Dart symbols: the
-  /// `--split-debug-info` directory the user passed, or the default
-  /// Shorebird adds for an obfuscated release. Null when the build writes
-  /// none.
+  /// `--split-debug-info` directory the user passed, the default Shorebird
+  /// adds for an obfuscated release, or the temporary directory created for
+  /// crash reporting symbol extraction. Null when the build writes none.
   ///
   /// Read back off the arguments [runReleaseBuild] builds rather than from
   /// the user's argument alone, so it answers with the directory the build
   /// was actually given.
   String? get splitDebugInfoPath {
     final buildArgs = [...argResults.forwardedArgs];
-    addSplitDebugInfoDefault(buildArgs);
-    return splitDebugInfoDirectory(buildArgs);
+    final splitDebugInfo = splitDebugInfoDefault(
+      obfuscate: useObfuscation,
+      hasSplitDebugInfo: buildArgs.any(
+        (a) => a.startsWith('--split-debug-info'),
+      ),
+    );
+    if (splitDebugInfo != null) buildArgs.add(splitDebugInfo);
+    return splitDebugInfoDirectory(buildArgs) ??
+        _tempSplitDebugInfoDirectory?.path;
   }
 
   /// The name the build gives each architecture's debug info in
@@ -687,6 +730,17 @@ abstract class Releaser {
       json.encode(BuildFlags.fromArgs(argResults, target: target).toJson()),
     );
 
+    // Whether this release was built with --split-debug-info, for the patch's
+    // sake (see splitDebugInfoRecordFileName). Read before the temporary
+    // directory is deleted.
+    File(
+      p.join(supplementDir.path, splitDebugInfoRecordFileName),
+    ).writeAsStringSync(
+      encodeSplitDebugInfoRecord(
+        builtWithSplitDebugInfo: splitDebugInfoPath != null,
+      ),
+    );
+
     extractSymbolIndexes();
 
     return supplementDir;
@@ -761,16 +815,20 @@ abstract class Releaser {
     required String appId,
     required int releaseId,
   }) async {
-    if (!crashReportingEnabled) return;
-    for (final MapEntry(key: arch, value: index) in _symbolIndexes.entries) {
-      await codePushClientWrapper.createReleaseSymbols(
-        appId: appId,
-        releaseId: releaseId,
-        platform: releaseType.releasePlatform,
-        arch: arch.arch,
-        format: SymbolsFormat.sbsymbols,
-        symbols: index,
-      );
+    try {
+      if (!crashReportingEnabled) return;
+      for (final MapEntry(key: arch, value: index) in _symbolIndexes.entries) {
+        await codePushClientWrapper.createReleaseSymbols(
+          appId: appId,
+          releaseId: releaseId,
+          platform: releaseType.releasePlatform,
+          arch: arch.arch,
+          format: SymbolsFormat.sbsymbols,
+          symbols: index,
+        );
+      }
+    } finally {
+      disposeTemporarySymbols();
     }
   }
 

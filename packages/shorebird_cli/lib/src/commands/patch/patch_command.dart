@@ -514,7 +514,16 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
       for (final releaseType in releaseTypes) _resolvePatcher(releaseType),
     ];
     // One invocation publishes one patch spanning every platform.
-    final published = await _recordPatchRun(patchers);
+    final List<PublishedPatch> published;
+    try {
+      published = await _recordPatchRun(patchers);
+    } finally {
+      // Whatever ended the run (a refusal, a failed build, a dry run, a failed
+      // publish, an exception), the temporary symbols directory goes with it.
+      for (final patcher in patchers) {
+        patcher.disposeTemporarySymbols();
+      }
+    }
 
     final schedule = rolloutSchedule;
     if (isJsonMode) {
@@ -1805,7 +1814,14 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
     logger.info('''
 Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
 ''');
-    patcher.releaseSupplementDirectory = supplementDirectory;
+    patcher
+      ..releaseSupplementDirectory = supplementDirectory
+      ..releaseBuiltWithSplitDebugInfo = releaseRecordedSplitDebugInfo(
+        supplementDirectory,
+      )
+      // After the flag above and the user's own arguments are known, and
+      // before the build reads them.
+      ..prepareTemporarySymbols();
     final patchArtifactFile = await _tryBuildingArtifact<File>(
       () => patcher.buildPatchArtifact(releaseVersion: release.version),
       onBuildFailed: () => _failRuns(BuildRunFailureReason.buildFailed),

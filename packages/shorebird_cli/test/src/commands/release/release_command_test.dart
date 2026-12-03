@@ -764,6 +764,35 @@ void main() {
         expect(run.reason, equals(BuildRunFailureReason.buildFailed));
       });
 
+      test('deletes the temporary symbols when the build fails', () async {
+        when(
+          () => releaser.buildReleaseArtifacts(),
+        ).thenThrow(Exception('xcode'));
+
+        await expectLater(
+          runWithOverrides(command.run),
+          exitsWithCode(ExitCode.software),
+        );
+
+        verify(releaser.disposeTemporarySymbols).called(1);
+      });
+
+      test('deletes the temporary symbols when an upload fails', () async {
+        when(
+          () => releaser.uploadReleaseArtifacts(
+            release: any(named: 'release'),
+            appId: any(named: 'appId'),
+          ),
+        ).thenThrow(ProcessExit(ExitCode.software.code));
+
+        await expectLater(
+          runWithOverrides(command.run),
+          exitsWithCode(ExitCode.software),
+        );
+
+        verify(releaser.disposeTemporarySymbols).called(1);
+      });
+
       test('records a failed upload', () async {
         when(
           () => releaser.uploadReleaseArtifacts(

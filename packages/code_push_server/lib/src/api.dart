@@ -159,10 +159,13 @@ const _requiredArchs = <String, Set<String>>{
   // biased sample — every Android release this server had seen at the time was
   // both obfuscated and single-ABI:
   //
-  //   * `android_supplement` exists only when `--obfuscate` is passed. It is the
-  //     obfuscation map's home (see `assembleSupplementDirectory`), and the CLI
-  //     does not even create the directory otherwise. Requiring it made a
-  //     non-obfuscated Android release impossible to activate.
+  //   * `android_supplement` is not tied to `--obfuscate`, but only an
+  //     obfuscated release needs it: it is the obfuscation map's home (see
+  //     `assembleSupplementDirectory`). The CLI
+  //     does create the directory for a non-obfuscated build too (it writes
+  //     `build_flags.json` and `split_debug_info.json` there), but the
+  //     supplement's presence says nothing about obfuscation, so requiring it
+  //     made a non-obfuscated Android release impossible to activate.
   //   * `arm` / `x86_64` exist only for a multi-ABI release. A
   //     `--target-platform android-arm64` build produces `aarch64` alone.
   //
