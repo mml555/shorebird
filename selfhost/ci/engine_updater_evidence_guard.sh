@@ -131,8 +131,8 @@ if mode == "sig":
         for c in calls:
             stmt = body[c:body.find(";", c)]
             need(stmt.rstrip().endswith("?"), "a verify_sig call in download_and_install_patch does not return on failure (no `?`)")
-        stmts = [body[c:body.find(";", c)] for c in calls]
-        need(any("patch.hash_signature" in x for x in stmts), "no verify_sig call checks the patch hash signature")
+        statements = [body[c:body.find(";", c)] for c in calls]
+        need(any("patch.hash_signature" in x for x in statements), "no verify_sig call checks the patch hash signature")
         p = body.find("if let Some(m) = patch.asset_manifest")
         need(p >= 0 and p < calls[-1], "download_and_install_patch no longer checks the asset manifest before downloading")
         need(re.search(r"(?<![A-Za-z0-9_])verify_sig\(config, patch\.number, &m\.hash, m\.hash_signature", block(body, p)) is not None,
