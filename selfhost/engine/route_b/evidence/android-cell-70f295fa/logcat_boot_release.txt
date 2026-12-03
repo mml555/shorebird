@@ -1,0 +1,53 @@
+12-03 16:00:50.148 30567 30592 D nativeloader: Load /data/app/~~eQEHwS5ZnzX1y8_rWOYjvA==/dev.selfhost.untab.android-s-XsCV_nFaQPTyNeEzqLjQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~eQEHwS5ZnzX1y8_rWOYjvA==/dev.selfhost.untab.android-s-XsCV_nFaQPTyNeEzqLjQ==/base.apk): ok
+12-03 16:00:50.153 30567 30567 I flutter : updater::cache::updater_state: [shorebird] No usable state file (Failed to read file '/data/user/0/dev.selfhost.untab.android/files/shorebird_updater/state.json': File /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/state.json does not exist
+12-03 16:00:50.153 30567 30567 I flutter : Possible cause: The file or directory does not exist.: File /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/state.json does not exist), creating new state.
+12-03 16:00:50.156 30567 30567 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-03 16:00:50.156 30567 30567 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-03 16:00:50.161 30567 30567 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-03 16:00:50.182 30567 30594 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-03 16:00:50.217 30567 30567 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-03 16:00:50.218 30567 30606 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: aarch64, current_patch_number: None
+12-03 16:00:50.243 30567 30567 I flutter : shape:init=I1
+12-03 16:00:50.243 30567 30567 I flutter : shape:home-build=H1 0
+12-03 16:00:50.243 30567 30567 I flutter : shape:future-builder=FB1 null
+12-03 16:00:50.243 30567 30567 I flutter : shape:label=L1
+12-03 16:00:50.243 30567 30606 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]), crash_reporting_enabled: false }
+12-03 16:00:50.243 30567 30606 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-03 16:00:50.448 30567 30567 I flutter : shape:future-builder=FB1 G1
+12-03 16:00:50.544 30567 30567 I flutter : shape:count=1
+12-03 16:00:50.548 30567 30567 I flutter : shape:home-build=H1 1
+12-03 16:00:50.548 30567 30567 I flutter : shape:future-builder=FB1 G1
+12-03 16:00:50.764 30567 30567 I flutter : shape:future-builder=FB1 G1
+12-03 16:00:50.846 30567 30567 I flutter : shape:count=2
+12-03 16:00:50.864 30567 30567 I flutter : shape:home-build=H1 2
+12-03 16:00:50.864 30567 30567 I flutter : shape:future-builder=FB1 G1
+12-03 16:00:51.078 30567 30567 I flutter : shape:future-builder=FB1 G1
+12-03 16:00:51.148 30567 30567 I flutter : shape:count=3
+12-03 16:00:51.162 30567 30567 I flutter : shape:home-build=H1 3
+12-03 16:00:51.163 30567 30567 I flutter : shape:future-builder=FB1 G1
+12-03 16:00:51.350 30567 30567 I flutter : shape:greeting=G1
+12-03 16:00:51.361 30567 30567 I flutter : shape:home-build=H1 3
+12-03 16:00:51.361 30567 30567 I flutter : shape:future-builder=FB1 G1
+12-03 16:00:51.403 30567 30567 I flutter : shape:stream=T0
+12-03 16:00:51.455 30567 30567 I flutter : shape:stream=T1
+12-03 16:00:51.507 30567 30567 I flutter : shape:stream=T2
+12-03 16:00:51.507 30567 30567 I flutter : shape:poly=circle1
+12-03 16:00:51.507 30567 30567 I flutter : shape:poly=square1
+12-03 16:00:51.507 30567 30567 I flutter : shape:mood=M1
+12-03 16:00:51.507 30567 30567 I flutter : shape:const=KT1
+12-03 16:00:51.507 30567 30567 I flutter : shape:level=hi1
+12-03 16:00:51.507 30567 30567 I flutter : shape:result=ok 7
+12-03 16:00:51.507 30567 30567 I flutter : shape:stars=***
+12-03 16:00:51.507 30567 30567 I flutter : shape:static=S1
+12-03 16:00:51.507 30567 30567 I flutter : shape:decorate=[P1:3]
+12-03 16:00:51.507 30567 30567 I flutter : shape:arith=2:false
+12-03 16:00:51.507 30567 30567 I flutter : shape:half=1.5
+12-03 16:00:51.507 30567 30567 I flutter : shape:box=T1
+12-03 16:00:51.507 30567 30567 I flutter : shape:generic=F1
+12-03 16:00:51.508 30567 30567 I flutter : shape:stamp=2026-11-15
+12-03 16:00:51.508 30567 30567 I flutter : shape:tally=K1 3 |||
+12-03 16:00:51.508 30567 30567 I flutter : shape:events=0
+12-03 16:00:51.508 30567 30567 I flutter : shape:done=START-DONE
+12-03 16:00:51.577 30567 30567 I flutter : shape:future-builder=FB1 G1
+12-03 16:00:51.577 30567 30567 I flutter : shape:route=R1 /detail
+12-03 16:00:51.597 30567 30567 I flutter : shape:detail=D1

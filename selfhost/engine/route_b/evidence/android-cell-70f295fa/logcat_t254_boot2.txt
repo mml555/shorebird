@@ -1,0 +1,50 @@
+12-03 16:03:13.730 31652 31678 D nativeloader: Load /data/app/~~eQEHwS5ZnzX1y8_rWOYjvA==/dev.selfhost.untab.android-s-XsCV_nFaQPTyNeEzqLjQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~eQEHwS5ZnzX1y8_rWOYjvA==/dev.selfhost.untab.android-s-XsCV_nFaQPTyNeEzqLjQ==/base.apk): ok
+12-03 16:03:13.733 31652 31652 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-03 16:03:13.733 31652 31652 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-03 16:03:13.739 31652 31652 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-03 16:03:13.742 31652 31652 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-03 16:03:13.745 31652 31652 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-03 16:03:13.752 31652 31652 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-03 16:03:13.753 31652 31652 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-03 16:03:13.753 31652 31685 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: aarch64, current_patch_number: Some(1)
+12-03 16:03:13.761 31652 31685 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]), crash_reporting_enabled: false }
+12-03 16:03:13.761 31652 31685 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-03 16:03:13.764 31652 31680 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-03 16:03:13.780 31652 31652 I flutter : shape:init=I1
+12-03 16:03:13.780 31652 31652 I flutter : shape:home-build=H1 0
+12-03 16:03:13.780 31652 31652 I flutter : shape:future-builder=FB1 null
+12-03 16:03:13.780 31652 31652 I flutter : shape:label=L1
+12-03 16:03:13.780 31652 31652 I flutter : shape:future-builder=FB1 G4
+12-03 16:03:14.081 31652 31652 I flutter : shape:count=1
+12-03 16:03:14.086 31652 31652 I flutter : shape:home-build=H1 1
+12-03 16:03:14.086 31652 31652 I flutter : shape:future-builder=FB1 G4
+12-03 16:03:14.104 31652 31652 I flutter : shape:future-builder=FB1 G4
+12-03 16:03:14.383 31652 31652 I flutter : shape:count=2
+12-03 16:03:14.397 31652 31652 I flutter : shape:home-build=H1 2
+12-03 16:03:14.397 31652 31652 I flutter : shape:future-builder=FB1 G4
+12-03 16:03:14.414 31652 31652 I flutter : shape:future-builder=FB1 G4
+12-03 16:03:14.685 31652 31652 I flutter : shape:count=3
+12-03 16:03:14.685 31652 31652 I flutter : shape:greeting=G4
+12-03 16:03:14.697 31652 31652 I flutter : shape:home-build=H1 3
+12-03 16:03:14.697 31652 31652 I flutter : shape:future-builder=FB1 G4
+12-03 16:03:14.714 31652 31652 I flutter : shape:future-builder=FB1 G4
+12-03 16:03:14.738 31652 31652 I flutter : shape:stream=T0
+12-03 16:03:14.790 31652 31652 I flutter : shape:stream=T1
+12-03 16:03:14.842 31652 31652 I flutter : shape:stream=T2
+12-03 16:03:14.842 31652 31652 I flutter : shape:poly=circle1
+12-03 16:03:14.842 31652 31652 I flutter : shape:poly=square1
+12-03 16:03:14.842 31652 31652 I flutter : shape:mood=M1
+12-03 16:03:14.842 31652 31652 I flutter : shape:const=KT1
+12-03 16:03:14.842 31652 31652 I flutter : shape:level=hi1
+12-03 16:03:14.842 31652 31652 I flutter : shape:result=ok 7
+12-03 16:03:14.842 31652 31652 I flutter : shape:stars=***
+12-03 16:03:14.842 31652 31652 I flutter : shape:static=S1
+12-03 16:03:14.842 31652 31652 I flutter : shape:decorate=[P1:3]
+12-03 16:03:14.842 31652 31652 I flutter : shape:arith=2:false
+12-03 16:03:14.842 31652 31652 I flutter : shape:half=1.5
+12-03 16:03:14.842 31652 31652 I flutter : shape:box=T1
+12-03 16:03:14.842 31652 31652 I flutter : shape:generic=F1
+12-03 16:03:14.843 31652 31652 I flutter : shape:stamp=2026-11-15
+12-03 16:03:14.843 31652 31652 I flutter : shape:tally=K1 3 |||
+12-03 16:03:14.843 31652 31652 I flutter : shape:events=0
+12-03 16:03:14.843 31652 31652 I flutter : shape:done=START-DONE

@@ -1,0 +1,58 @@
+12-03 16:04:07.350 31948 31973 D nativeloader: Load /data/app/~~eQEHwS5ZnzX1y8_rWOYjvA==/dev.selfhost.untab.android-s-XsCV_nFaQPTyNeEzqLjQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~eQEHwS5ZnzX1y8_rWOYjvA==/dev.selfhost.untab.android-s-XsCV_nFaQPTyNeEzqLjQ==/base.apk): ok
+12-03 16:04:07.354 31948 31948 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-03 16:04:07.354 31948 31948 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-03 16:04:07.360 31948 31948 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-03 16:04:07.363 31948 31948 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-03 16:04:07.366 31948 31948 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-03 16:04:07.370 31948 31948 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-03 16:04:07.371 31948 31948 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-03 16:04:07.371 31948 31981 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: aarch64, current_patch_number: Some(1)
+12-03 16:04:07.382 31948 31981 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 2, hash: Some("506a6031844253031d58780fc9747a47b9f65eb55594fdbc00363ac3d6013e6f"), download_url: Some("http://localhost:18290/download/766538deba3760dd480f7756507cd037?exp=1796332147&sig=79d84f82296f23690d484acb06ff4ba5d54ce5f3865f815c8b9c6e5b16e051cd"), hash_signature: Some("YRavhXxk2+3ustMnL9kfQ3A8Ps2PlSUOwi8t6KXKjuouJTo6BG3Vi3AkvloQhZd21cDXL6iSZ4zjJgaoVXcQCRedHQfvdmGb/orYuiw3B6NqRbyo9ozdgNpOZZ5RdS5M5VgSwZaEj0HIzmsj2cBSz/zFLJVG
+12-03 16:04:07.382 31948 31981 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-03 16:04:07.382 31948 31981 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+12-03 16:04:07.382 31948 31981 I flutter : updater::updater: [shorebird] Downloading patch 2 for app 9c0f3d14-6c4b-f8be-19cf-ad1cdd5e82c4 (version 1.0.0+1)
+12-03 16:04:07.385 31948 31981 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/download/766538deba3760dd480f7756507cd037?exp=1796332147&sig=79d84f82296f23690d484acb06ff4ba5d54ce5f3865f815c8b9c6e5b16e051cd
+12-03 16:04:07.391 31948 31975 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-03 16:04:07.392 31948 31981 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.untab.android/code_cache/shorebird_updater/downloads/2" (93964 bytes)
+12-03 16:04:07.394 31948 31981 I flutter : updater::updater: [shorebird] Inflating patch from "/data/user/0/dev.selfhost.untab.android/code_cache/shorebird_updater/downloads/2" (93964 bytes)
+12-03 16:04:07.396 31948 31948 I flutter : shape:init=I1
+12-03 16:04:07.396 31948 31948 I flutter : shape:home-build=H1 0
+12-03 16:04:07.396 31948 31948 I flutter : shape:future-builder=FB1 null
+12-03 16:04:07.396 31948 31948 I flutter : shape:label=L1
+12-03 16:04:07.397 31948 31948 I flutter : shape:future-builder=FB1 G4
+12-03 16:04:07.413 31948 31981 I flutter : updater::updater: [shorebird] Patch successfully applied to "/data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/2/dlc.vmcode". patch_file=93964b base_size=2556888b decompressed=2558957b base_read=2536815b base_last_seek_pos=2556888 base_seeks=526 output_written=2556888b
+12-03 16:04:07.424 31948 31981 I flutter : updater::updater: [shorebird] Patch 2 successfully downloaded. It will be launched when the app next restarts.
+12-03 16:04:07.424 31948 31981 I flutter : updater::updater: [shorebird] Update thread finished with status: Update installed
+12-03 16:04:07.697 31948 31948 I flutter : shape:count=1
+12-03 16:04:07.704 31948 31948 I flutter : shape:home-build=H1 1
+12-03 16:04:07.704 31948 31948 I flutter : shape:future-builder=FB1 G4
+12-03 16:04:07.721 31948 31948 I flutter : shape:future-builder=FB1 G4
+12-03 16:04:07.998 31948 31948 I flutter : shape:count=2
+12-03 16:04:08.008 31948 31948 I flutter : shape:home-build=H1 2
+12-03 16:04:08.008 31948 31948 I flutter : shape:future-builder=FB1 G4
+12-03 16:04:08.024 31948 31948 I flutter : shape:future-builder=FB1 G4
+12-03 16:04:08.300 31948 31948 I flutter : shape:count=3
+12-03 16:04:08.300 31948 31948 I flutter : shape:greeting=G4
+12-03 16:04:08.306 31948 31948 I flutter : shape:home-build=H1 3
+12-03 16:04:08.306 31948 31948 I flutter : shape:future-builder=FB1 G4
+12-03 16:04:08.323 31948 31948 I flutter : shape:future-builder=FB1 G4
+12-03 16:04:08.351 31948 31948 I flutter : shape:stream=T0
+12-03 16:04:08.402 31948 31948 I flutter : shape:stream=T1
+12-03 16:04:08.453 31948 31948 I flutter : shape:stream=T2
+12-03 16:04:08.453 31948 31948 I flutter : shape:poly=circle1
+12-03 16:04:08.453 31948 31948 I flutter : shape:poly=square1
+12-03 16:04:08.453 31948 31948 I flutter : shape:mood=M1
+12-03 16:04:08.453 31948 31948 I flutter : shape:const=KT1
+12-03 16:04:08.453 31948 31948 I flutter : shape:level=hi1
+12-03 16:04:08.453 31948 31948 I flutter : shape:result=ok 7
+12-03 16:04:08.453 31948 31948 I flutter : shape:stars=***
+12-03 16:04:08.453 31948 31948 I flutter : shape:static=S1
+12-03 16:04:08.453 31948 31948 I flutter : shape:decorate=[P1:3]
+12-03 16:04:08.453 31948 31948 I flutter : shape:arith=2:false
+12-03 16:04:08.453 31948 31948 I flutter : shape:half=1.5
+12-03 16:04:08.453 31948 31948 I flutter : shape:box=T1
+12-03 16:04:08.453 31948 31948 I flutter : shape:generic=F1
+12-03 16:04:08.454 31948 31948 I flutter : shape:stamp=2026-11-15
+12-03 16:04:08.454 31948 31948 I flutter : shape:tally=K1 3 |||
+12-03 16:04:08.454 31948 31948 I flutter : shape:events=0
+12-03 16:04:08.454 31948 31948 I flutter : shape:done=START-DONE

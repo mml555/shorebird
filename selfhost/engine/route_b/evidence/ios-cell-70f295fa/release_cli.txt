@@ -1,0 +1,80 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa
+Done Fetching app
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+Starting Running flutter precache...
+[Process.run] ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/flutter precache --ios --verbose (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+
+stdout:
+[   +1 ms] executing: [~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/] git -c log.showSignature=false log -n 1 --pretty=format:%H
+[  +10 ms] Exit code 0 from: git -c log.showSignature=false log -n 1 --pretty=format:%H
+[        ] 654a8fe252ccc1e40fc99487d304c752175649bd
+[        ] executing: [~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/] git tag --points-at 654a8fe252ccc1e40fc99487d304c752175649bd
+[  +10 ms] Exit code 0 from: git tag --points-at 654a8fe252ccc1e40fc99487d304c752175649bd
+[        ] selfhost-flutter-cell-70f295fa
+[        ] executing: [~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/*
+[  +10 ms] Exit code 0 from: git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/*
+[        ] executing: [~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/] git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/analyze_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/arti
+[ +101 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/analyze_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cac
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/gen_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifact
+[  +78 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/gen_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/a
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts/
+[  +65 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/art
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/without_entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+[  +41 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/without_entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/c
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/unsigned_binaries.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artif
+[  +50 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/unsigned_binaries.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cach
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/Flutter.xcframework ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifac
+[ +994 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.H9cvJp/Flutter.xcframework ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/analyze_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/arti
+[ +190 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/analyze_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cac
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/gen_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifact
+[ +143 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/gen_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/a
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts/
+[  +45 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/art
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/without_entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/ar
+[  +50 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/without_entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/c
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/unsigned_binaries.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artif
+[ +111 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/unsigned_binaries.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cach
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/Flutter.xcframework ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifac
+[ +448 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.jYL18D/Flutter.xcframework ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.kg052H/analyze_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/arti
+[  +93 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.kg052H/analyze_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cac
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.kg052H/gen_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifact
+[ +176 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.kg052H/gen_snapshot_arm64 ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/a
+[        ] executing: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.kg052H/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/artifacts/
+[  +45 ms] Exit code 0 from: rsync -8 -av --delete /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.zkKXJH/flutter_artifacts.zip.kg052H/entitlements.txt ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/cache/art
+Your next step is to submit the archive at build/ios/archive/Runner.xcarchive to the App Store using Xcode.
+
+You can open the archive in Xcode by running:
+    open build/ios/archive/Runner.xcarchive
+
+Make sure to uncheck "Manage Version and Build Number" in the Distribute App dialog.
+If left checked, Xcode will rewrite the build number in the uploaded IPA, so the version that ships will not match the one Shorebird recorded for this release, and patches will fail to apply.
+
+To create a patch for this release, run shorebird patch --platforms=ios --release-version=1.0.0+83
+[HTTP] POST http://10.0.0.242:18290/api/v1/apps/fdab46b1-6d9b-61e2-fbda-1089634345fa/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
