@@ -307,10 +307,7 @@ pub extern "C" fn shorebird_validate_next_boot_patch() {
 #[no_mangle]
 pub extern "C" fn shorebird_next_boot_patch_path() -> *mut c_char {
     log_on_error(
-        || {
-            let maybe_path = updater::next_boot_patch()?.map(|p| p.path);
-            path_to_c_string(maybe_path)
-        },
+        || path_to_c_string(updater::next_boot_patch_path()?),
         "fetching next_boot_patch_path",
         std::ptr::null_mut(),
     )
@@ -335,6 +332,10 @@ pub extern "C" fn shorebird_next_boot_patch_path() -> *mut c_char {
 /// is success, not failure. Returning NULL on an internal error is fail-closed:
 /// the engine boots the base release rather than an artifact the updater could
 /// not vouch for.
+///
+/// Also NULL when the prepared patch is an upstream-style asset-only patch (no
+/// code artifact): the engine boots the base release's code, and
+/// `shorebird_next_boot_patch_assets_dir` serves that patch's assets.
 #[no_mangle]
 pub extern "C" fn shorebird_prepare_next_boot_patch() -> *mut c_char {
     log_on_error(
@@ -343,6 +344,26 @@ pub extern "C" fn shorebird_prepare_next_boot_patch() -> *mut c_char {
             path_to_c_string(maybe_path)
         },
         "preparing next boot patch",
+        std::ptr::null_mut(),
+    )
+}
+
+/// The path to the patched assets directory for the patch that will boot on
+/// the next run of the app, or NULL if there is no next patch or it carries
+/// no patched assets. The caller must free the returned string with
+/// `shorebird_free_string`.
+///
+/// Two asset mechanisms coexist. This is upstream's manifest one
+/// (`patches/N/assets/files`). The fork's own `dlc.assets` payload unpacks to
+/// `patches/N/flutter_assets`, which the engine derives from the path
+/// `shorebird_prepare_next_boot_patch` returns; for it this returns NULL.
+/// After `shorebird_prepare_next_boot_patch` ran, the answer is the prepared
+/// patch's, not whatever `next_boot_patch` points at now.
+#[no_mangle]
+pub extern "C" fn shorebird_next_boot_patch_assets_dir() -> *mut c_char {
+    log_on_error(
+        || path_to_c_string(updater::next_boot_patch_assets_dir()?),
+        "fetching next_boot_patch_assets_dir",
         std::ptr::null_mut(),
     )
 }
@@ -490,5 +511,60 @@ pub extern "C" fn shorebird_report_launch_failure_for_patch(patch_number: usize)
         || updater::report_launch_failure_for_patch(loaded_patch(patch_number)),
         "reporting launch failure",
         (),
+    );
+}
+
+/// Frame image kind for `shorebird_report_crash`: the release snapshot.
+pub const SHOREBIRD_CRASH_IMAGE_RELEASE: u8 = 1;
+/// Frame image kind for `shorebird_report_crash`: a patch's `dlc.vmcode`.
+pub const SHOREBIRD_CRASH_IMAGE_VMCODE: u8 = 2;
+/// Frame image kind for `shorebird_report_crash`: the Flutter engine.
+pub const SHOREBIRD_CRASH_IMAGE_ENGINE: u8 = 3;
+
+/// Returns whether crash reporting is currently armed for this process.
+/// Armed during `shorebird_init` or after a patch check only when the app has
+/// opted in (`crash_reporting_enabled` defaults to false).
+#[no_mangle]
+pub extern "C" fn shorebird_is_crash_reporting_enabled() -> bool {
+    crate::crash_reporting::is_armed()
+}
+
+/// Records an unhandled Dart exception or engine crash as an `SBCR` v1 record
+/// to the pre-opened crash file descriptor for upload on the next boot.
+///
+/// Does nothing when crash reporting is not armed.
+///
+/// # Safety
+///
+/// `image_kinds` and `pc_offsets` must be valid for `frame_count` elements
+/// when `frame_count > 0`.
+#[no_mangle]
+pub unsafe extern "C" fn shorebird_report_crash(
+    exception_class_id: i32,
+    signal: u8,
+    frame_count: u8,
+    image_kinds: *const u8,
+    pc_offsets: *const u64,
+) {
+    if !crate::crash_reporting::is_armed() {
+        return;
+    }
+    let count = usize::from(frame_count).min(crate::crash_reporting::MAX_CRASH_FRAMES);
+    let (kinds_slice, pcs_slice) = if count > 0 && !image_kinds.is_null() && !pc_offsets.is_null() {
+        unsafe {
+            (
+                std::slice::from_raw_parts(image_kinds, count),
+                std::slice::from_raw_parts(pc_offsets, count),
+            )
+        }
+    } else {
+        (&[][..], &[][..])
+    };
+    crate::crash_reporting::report_crash_from_c_api(
+        exception_class_id,
+        signal,
+        count as u8,
+        kinds_slice,
+        pcs_slice,
     );
 }

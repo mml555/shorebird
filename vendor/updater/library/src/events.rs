@@ -22,6 +22,11 @@ pub enum EventType {
     /// it under a failure type would assert exactly what the state machine
     /// refuses to assert — as well as corrupting existing failure metrics.
     PatchBootLifecycle,
+    /// Something the updater reports about itself that is not a patch
+    /// failure (its state file was unreadable, it had to mint a new
+    /// client_id). Carries a `kind`. The server keeps these out of patch
+    /// failure counts and everything customers see.
+    UpdaterDiagnostic,
 }
 
 /// What a [`EventType::PatchBootLifecycle`] event observed.
@@ -50,6 +55,7 @@ impl Serialize for EventType {
             EventType::PatchDownload => "__patch_download__",
             EventType::PatchUpdateFailure => "__patch_update_failure__",
             EventType::PatchBootLifecycle => "__patch_boot_lifecycle__",
+            EventType::UpdaterDiagnostic => "__updater_diagnostic__",
         })
     }
 }
@@ -66,13 +72,14 @@ impl<'de> Deserialize<'de> for EventType {
             "__patch_download__" => Ok(EventType::PatchDownload),
             "__patch_update_failure__" => Ok(EventType::PatchUpdateFailure),
             "__patch_boot_lifecycle__" => Ok(EventType::PatchBootLifecycle),
+            "__updater_diagnostic__" => Ok(EventType::UpdaterDiagnostic),
             _ => Err(serde::de::Error::custom(format!("Unknown event type: {s}"))),
         }
     }
 }
 
-/// An event sent to the server about a patch: a download, an install, or an
-/// install or update failure.
+/// An event sent to the server about a patch (a download, an install, or an
+/// install or update failure) or about the updater itself (a diagnostic).
 ///
 /// Any edits to this struct should be made carefully and in accordance
 /// with our privacy policy, <https://shorebird.dev/privacy/>, and should
@@ -182,6 +189,12 @@ pub struct PatchEvent {
     /// before any age rule is introduced.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub boot_started_at: Option<u64>,
+
+    /// For `UpdaterDiagnostic` events, what is being reported: a short code
+    /// such as `state_unreadable` or `client_id_regenerated`. The server
+    /// requires it on that type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 fn unknown_updater_revision() -> String {
@@ -216,6 +229,7 @@ impl PatchEvent {
             ambiguous_attempt_count: None,
             boot_failure_threshold: None,
             boot_started_at: None,
+            kind: None,
         }
     }
 
@@ -243,6 +257,26 @@ impl PatchEvent {
             )
         }
     }
+
+    /// Creates an `UpdaterDiagnostic` event of `kind` for reporting to the
+    /// server.
+    pub fn diagnostic(
+        config: &UpdateConfig,
+        kind: &str,
+        patch_number: usize,
+        client_id: String,
+        message: &str,
+    ) -> PatchEvent {
+        let mut event = PatchEvent::new(
+            config,
+            EventType::UpdaterDiagnostic,
+            patch_number,
+            client_id,
+            Some(message),
+        );
+        event.kind = Some(kind.to_string());
+        event
+    }
 }
 
 #[cfg(test)]
@@ -256,6 +290,7 @@ mod tests {
             (EventType::PatchInstallFailure, "__patch_install_failure__"),
             (EventType::PatchDownload, "__patch_download__"),
             (EventType::PatchUpdateFailure, "__patch_update_failure__"),
+            (EventType::UpdaterDiagnostic, "__updater_diagnostic__"),
         ];
         for (event_type, expected_str) in &types {
             let json = serde_json::to_string(event_type).unwrap();
@@ -293,6 +328,22 @@ mod tests {
         let value = serde_json::to_value(&event).unwrap();
         assert_eq!(value["host_bundle_id"], "com.example.host");
         assert_eq!(value["host_version"], "2.0.0+5");
+    }
+
+    #[test]
+    fn kind_is_sent_only_when_set() {
+        let json = r#"{"app_id":"a","arch":"aarch64","client_id":"c",
+            "type":"__updater_diagnostic__","patch_number":0,
+            "platform":"ios","release_version":"1.0.0","timestamp":1,
+            "message":"m","kind":"state_unreadable"}"#;
+        let mut event: PatchEvent = serde_json::from_str(json).unwrap();
+        assert_eq!(event.identifier, EventType::UpdaterDiagnostic);
+        assert_eq!(
+            serde_json::to_value(&event).unwrap()["kind"],
+            "state_unreadable"
+        );
+        event.kind = None;
+        assert!(serde_json::to_value(&event).unwrap().get("kind").is_none());
     }
 
     #[test]

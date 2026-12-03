@@ -46,6 +46,21 @@
 #define SHOREBIRD_HTTP_INVALID_REQUEST 5
 
 /**
+ * Frame image kind for `shorebird_report_crash`: the release snapshot.
+ */
+#define SHOREBIRD_CRASH_IMAGE_RELEASE 1
+
+/**
+ * Frame image kind for `shorebird_report_crash`: a patch's `dlc.vmcode`.
+ */
+#define SHOREBIRD_CRASH_IMAGE_VMCODE 2
+
+/**
+ * Frame image kind for `shorebird_report_crash`: the Flutter engine.
+ */
+#define SHOREBIRD_CRASH_IMAGE_ENGINE 3
+
+/**
  * One HTTP header: a NUL-terminated name and value.
  */
 typedef struct ShorebirdHttpHeader {
@@ -298,8 +313,27 @@ SHOREBIRD_EXPORT char *shorebird_next_boot_patch_path(void);
  * is success, not failure. Returning NULL on an internal error is fail-closed:
  * the engine boots the base release rather than an artifact the updater could
  * not vouch for.
+ *
+ * Also NULL when the prepared patch is an upstream-style asset-only patch (no
+ * code artifact): the engine boots the base release's code, and
+ * `shorebird_next_boot_patch_assets_dir` serves that patch's assets.
  */
 SHOREBIRD_EXPORT char *shorebird_prepare_next_boot_patch(void);
+
+/**
+ * The path to the patched assets directory for the patch that will boot on
+ * the next run of the app, or NULL if there is no next patch or it carries
+ * no patched assets. The caller must free the returned string with
+ * `shorebird_free_string`.
+ *
+ * Two asset mechanisms coexist. This is upstream's manifest one
+ * (`patches/N/assets/files`). The fork's own `dlc.assets` payload unpacks to
+ * `patches/N/flutter_assets`, which the engine derives from the path
+ * `shorebird_prepare_next_boot_patch` returns; for it this returns NULL.
+ * After `shorebird_prepare_next_boot_patch` ran, the answer is the prepared
+ * patch's, not whatever `next_boot_patch` points at now.
+ */
+SHOREBIRD_EXPORT char *shorebird_next_boot_patch_assets_dir(void);
 
 /**
  * Start a thread to download an update if one is available.
@@ -394,6 +428,31 @@ void shorebird_report_launch_success_for_patch(uintptr_t patch_number);
  */
 SHOREBIRD_EXPORT
 void shorebird_report_launch_failure_for_patch(uintptr_t patch_number);
+
+/**
+ * Returns whether crash reporting is currently armed for this process.
+ * Armed during `shorebird_init` or after a patch check only when the app has
+ * opted in (`crash_reporting_enabled` defaults to false).
+ */
+SHOREBIRD_EXPORT bool shorebird_is_crash_reporting_enabled(void);
+
+/**
+ * Records an unhandled Dart exception or engine crash as an `SBCR` v1 record
+ * to the pre-opened crash file descriptor for upload on the next boot.
+ *
+ * Does nothing when crash reporting is not armed.
+ *
+ * # Safety
+ *
+ * `image_kinds` and `pc_offsets` must be valid for `frame_count` elements
+ * when `frame_count > 0`.
+ */
+SHOREBIRD_EXPORT
+void shorebird_report_crash(int32_t exception_class_id,
+                            uint8_t signal,
+                            uint8_t frame_count,
+                            const uint8_t *image_kinds,
+                            const uint64_t *pc_offsets);
 
 #ifdef __cplusplus
 }  // extern "C"
