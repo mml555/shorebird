@@ -202,7 +202,7 @@ most 6 a run (36 an hour) and stops early when the headroom runs low. With a tok
 most 40 a run. Thresholds and repos can also be set in the env file (see the script's header).
 
 ```sh
-bash selfhost/ci-host/install-watch.sh      # as oem; copies the script, cron line, login snippet
+bash selfhost/ci-host/install-watch.sh      # on ci-build as oem; copies the script, cron line, login snippet; refuses off Linux
 ```
 
 ## A runner will not start
