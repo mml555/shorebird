@@ -21,9 +21,11 @@ say "ddm out dir $DDM; patched SDK $PSDK_ZIP; compiler zip $COMPILER_ZIP"
 [[ -d $T/.git && "$(git -C "$T" rev-parse HEAD)" == "$E" ]] || die "$T is not a checkout at $E"
 [[ -d $DDM ]] || die "no $DDM: build the host_release_arm64_ddm out dir first (dart_dynamic_modules = true)"
 # The compiler runs on, and is compiled by, this out dir's Dart. An out dir last built for an earlier engine
-# still holds that engine's Dart, and the build would succeed with it (engine bbe9ed8e: Dart f4d110d2 for
-# 07733a14). Its dart-sdk/revision and the engine_version gn recorded must both name this mint.
-REBUILD="rebuild it: selfhost/flutter_fork/bin/build $T ${DDM_OUT_DIR:-host_release_arm64_ddm}"
+# still holds that engine's Dart, and the build would succeed with it (the mint of engine bbe9ed8e, DART
+# 07733a14, found the previous mint's Dart f4d110d2 there). Its dart-sdk/revision must be DART, and the
+# engine_version gn recorded must be E (a gn run alone moves that one; the revision is what proves the build).
+if [[ -z ${DDM_OUT_DIR:-} ]]; then REBUILD="rebuild it: selfhost/flutter_fork/bin/build $T host_release_arm64_ddm"
+else REBUILD="rebuild it at E and DART (bin/build writes only out/host_release_arm64_ddm, not DDM_OUT_DIR)"; fi
 got=$(cat "$DDM/dart-sdk/revision" 2>/dev/null || true)
 [[ $got == "$DART" ]] || die "$DDM/dart-sdk/revision is '${got:-missing}', not DART=$DART; $REBUILD"
 got=$(sed -n 's/^engine_version = "\([0-9a-f]*\)"$/\1/p' "$DDM/args.gn" 2>/dev/null || true)
