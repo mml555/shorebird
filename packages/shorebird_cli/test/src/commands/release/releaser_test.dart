@@ -776,6 +776,39 @@ void main() {
         });
       });
 
+      group('split debug info record', () {
+        File record() =>
+            File(p.join(supplementDir.path, splitDebugInfoRecordFileName));
+
+        test('says a release without --split-debug-info had none', () {
+          runWithOverrides(releaser.assembleSupplementDirectory);
+          expect(releaseRecordedSplitDebugInfo(supplementDir), isFalse);
+          expect(record().existsSync(), isTrue);
+        });
+
+        test('says a release with a user --split-debug-info had one', () {
+          when(
+            () => argResults.rest,
+          ).thenReturn(['--split-debug-info=my/symbols']);
+          runWithOverrides(releaser.assembleSupplementDirectory);
+          expect(releaseRecordedSplitDebugInfo(supplementDir), isTrue);
+        });
+
+        test(
+          'says a crash reporting release with the temporary one had one',
+          () {
+            releaser.crashReportingEnabled = true;
+            final buildArgs = <String>[];
+            releaser.addSplitDebugInfoDefault(buildArgs);
+            addTearDown(releaser.disposeTemporarySymbols);
+
+            runWithOverrides(releaser.assembleSupplementDirectory);
+
+            expect(releaseRecordedSplitDebugInfo(supplementDir), isTrue);
+          },
+        );
+      });
+
       test('copies the obfuscation map into the supplement directory', () {
         setObfuscate(enabled: true);
         File(obfuscationMapPath())

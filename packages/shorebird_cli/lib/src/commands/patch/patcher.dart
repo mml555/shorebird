@@ -145,18 +145,45 @@ More info: ${linkPercentageUrl.toLink()}.
   /// obfuscation flags when the release was built with obfuscation, and a
   /// temporary `--split-debug-info` directory when [crashReportingEnabled] is
   /// true on a build that did not pass one.
+  ///
+  /// The temporary directory's argument is appended here while that directory
+  /// exists (see [prepareTemporarySymbols]) but is not state the setter keeps:
+  /// a caller that reads this list and writes it back (as the patch command
+  /// does) does not turn the temporary directory into a user-supplied one.
   List<String> get extraBuildArgs {
-    final tempDir = _ensureTempSplitDebugInfoDirectory();
+    final tempDir = _tempSplitDebugInfoDirectory;
     if (tempDir == null) return _extraBuildArgs;
-    return [..._extraBuildArgs, '--split-debug-info=${tempDir.path}'];
+    return [..._extraBuildArgs, _tempSplitDebugInfoArg(tempDir)];
   }
 
   set extraBuildArgs(List<String> value) {
-    _extraBuildArgs = value;
-    if (splitDebugInfoDirectory(value) != null) {
-      _deleteTempSplitDebugInfoDirectory();
+    final tempDir = _tempSplitDebugInfoDirectory;
+    final tempArg = tempDir == null ? null : _tempSplitDebugInfoArg(tempDir);
+    _extraBuildArgs = [
+      for (final arg in value)
+        if (arg != tempArg) arg,
+    ];
+    // A directory the patch command itself now passes replaces the temporary
+    // one.
+    if (splitDebugInfoDirectory(_extraBuildArgs) != null) {
+      disposeTemporarySymbols();
     }
   }
+
+  static String _tempSplitDebugInfoArg(Directory directory) =>
+      '--split-debug-info=${directory.path}';
+
+  /// Whether the release this patch is for was built with `--split-debug-info`
+  /// (one the user passed, Shorebird's obfuscation default, or the temporary
+  /// directory a crash reporting release uses). Set by the patch command from
+  /// what the release recorded; false for a release that recorded nothing, which
+  /// is every release cut before it was recorded.
+  ///
+  /// `--split-debug-info` makes Flutter pass `--dwarf-stack-traces` and
+  /// `--save-debugging-info` to gen_snapshot, which changes the AOT snapshot, and
+  /// a patch must be compiled like its release. So the temporary directory is
+  /// only used when this is true.
+  bool releaseBuiltWithSplitDebugInfo = false;
 
   /// The release's extracted supplement, if it has one. Set by the patch
   /// command before building; Android patch builds read the release's object
@@ -486,8 +513,9 @@ More info: ${linkPercentageUrl.toLink()}.
   bool crashReportingEnabled = false;
 
   /// Temporary `--split-debug-info` directory created when
-  /// [crashReportingEnabled] is true on a build that did not pass one.
-  /// Deleted once [uploadSymbolArtifacts] finishes.
+  /// [crashReportingEnabled] is true on a build that did not pass one. Deleted
+  /// by [disposeTemporarySymbols], which the patch command calls on every exit
+  /// and [uploadSymbolArtifacts] also calls once it finishes.
   Directory? _tempSplitDebugInfoDirectory;
 
   String? get _configuredSplitDebugInfoPath =>
@@ -497,15 +525,32 @@ More info: ${linkPercentageUrl.toLink()}.
       ) ??
       splitDebugInfoDirectory(_extraBuildArgs);
 
-  Directory? _ensureTempSplitDebugInfoDirectory() {
-    if (!crashReportingEnabled || debugInfoFileNames.isEmpty) return null;
-    if (_configuredSplitDebugInfoPath != null) return null;
-    return _tempSplitDebugInfoDirectory ??= Directory.systemTemp.createTempSync(
+  /// Creates the temporary `--split-debug-info` directory crash reporting
+  /// extracts symbols from, when this patch needs one. The patch command calls
+  /// this once, right before building, so reading [extraBuildArgs] or
+  /// [splitDebugInfoPath] never creates anything.
+  ///
+  /// Needs [crashReportingEnabled], a [debugInfoFileNames] to extract, a
+  /// release that was itself built with `--split-debug-info`
+  /// ([releaseBuiltWithSplitDebugInfo]), and no directory already configured:
+  /// a user's own `--split-debug-info` is used as is and never deleted.
+  void prepareTemporarySymbols() {
+    if (_tempSplitDebugInfoDirectory != null) return;
+    if (!crashReportingEnabled ||
+        !releaseBuiltWithSplitDebugInfo ||
+        debugInfoFileNames.isEmpty) {
+      return;
+    }
+    if (_configuredSplitDebugInfoPath != null) return;
+    _tempSplitDebugInfoDirectory = Directory.systemTemp.createTempSync(
       'shorebird_symbols_',
     );
   }
 
-  void _deleteTempSplitDebugInfoDirectory() {
+  /// Deletes the temporary `--split-debug-info` directory if one was created.
+  /// Safe to call any number of times; never touches a directory the user
+  /// passed.
+  void disposeTemporarySymbols() {
     final directory = _tempSplitDebugInfoDirectory;
     if (directory == null) return;
     _tempSplitDebugInfoDirectory = null;
@@ -517,8 +562,7 @@ More info: ${linkPercentageUrl.toLink()}.
   /// patch, or the temporary directory created for crash reporting symbol
   /// extraction.
   String? get splitDebugInfoPath =>
-      _configuredSplitDebugInfoPath ??
-      _ensureTempSplitDebugInfoDirectory()?.path;
+      _configuredSplitDebugInfoPath ?? _tempSplitDebugInfoDirectory?.path;
 
   /// Where this build writes debug symbols because the user, or the patch
   /// command for an obfuscated patch, asked for them: the `--split-debug-info`
@@ -624,7 +668,7 @@ More info: ${linkPercentageUrl.toLink()}.
     } on Object catch (error) {
       logger.detail('Could not upload symbols for patch $patchId: $error');
     } finally {
-      _deleteTempSplitDebugInfoDirectory();
+      disposeTemporarySymbols();
     }
   }
 

@@ -19,12 +19,12 @@ import 'package:shorebird_cli/src/extensions/directory.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/metadata/metadata.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
+import 'package:shorebird_cli/src/split_debug_info.dart';
 import 'package:shorebird_cli/src/release_type.dart';
 import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/shorebird_artifacts.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 import 'package:shorebird_cli/src/shorebird_flutter.dart';
-import 'package:shorebird_cli/src/split_debug_info.dart';
 import 'package:shorebird_cli/src/symbols/sbsymbols.dart';
 import 'package:shorebird_cli/src/symbols/symbol_extractor.dart';
 import 'package:shorebird_cli/src/third_party/flutter_tools/lib/flutter_tools.dart';
@@ -249,7 +249,7 @@ abstract class Releaser {
       verifyObfuscationMap();
       return result;
     } on Object {
-      _deleteTempSplitDebugInfoDirectory();
+      disposeTemporarySymbols();
       rethrow;
     }
   }
@@ -526,7 +526,11 @@ abstract class Releaser {
   /// Deleted once [uploadSymbolArtifacts] finishes or [runReleaseBuild] fails.
   Directory? _tempSplitDebugInfoDirectory;
 
-  void _deleteTempSplitDebugInfoDirectory() {
+  /// Deletes the temporary `--split-debug-info` directory, if one was created.
+  /// Safe to call any number of times, and never touches a directory the user
+  /// passed. The release command calls it on every exit from a platform's
+  /// release; [uploadSymbolArtifacts] and a failed [runReleaseBuild] also do.
+  void disposeTemporarySymbols() {
     final directory = _tempSplitDebugInfoDirectory;
     if (directory == null) return;
     _tempSplitDebugInfoDirectory = null;
@@ -726,6 +730,17 @@ abstract class Releaser {
       json.encode(BuildFlags.fromArgs(argResults, target: target).toJson()),
     );
 
+    // Whether this release was built with --split-debug-info, for the patch's
+    // sake (see splitDebugInfoRecordFileName). Read before the temporary
+    // directory is deleted.
+    File(
+      p.join(supplementDir.path, splitDebugInfoRecordFileName),
+    ).writeAsStringSync(
+      encodeSplitDebugInfoRecord(
+        builtWithSplitDebugInfo: splitDebugInfoPath != null,
+      ),
+    );
+
     extractSymbolIndexes();
 
     return supplementDir;
@@ -813,7 +828,7 @@ abstract class Releaser {
         );
       }
     } finally {
-      _deleteTempSplitDebugInfoDirectory();
+      disposeTemporarySymbols();
     }
   }
 

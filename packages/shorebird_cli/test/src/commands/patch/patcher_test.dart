@@ -728,12 +728,14 @@ void main() {
             () => argResults.wasParsed(CommonArguments.splitDebugInfoArg.name),
           ).thenReturn(false);
           when(() => argResults.rest).thenReturn([]);
+          patcher.releaseBuiltWithSplitDebugInfo = true;
         });
 
         test(
           'generates, uploads, and cleans up temporary debug info on default '
           'builds',
           () async {
+            patcher.prepareTemporarySymbols();
             final tempPath = splitDebugInfoDirectory(patcher.extraBuildArgs);
             expect(tempPath, isNotNull);
             expect(patcher.splitDebugInfoPath, equals(tempPath));
@@ -795,6 +797,7 @@ void main() {
         );
 
         test('cleans up temporary debug info when upload fails', () async {
+          patcher.prepareTemporarySymbols();
           final tempDir = Directory(
             splitDebugInfoDirectory(patcher.extraBuildArgs)!,
           );
@@ -828,6 +831,7 @@ void main() {
           'cleans up temporary debug info when extraBuildArgs later sets '
           '--split-debug-info',
           () {
+            patcher.prepareTemporarySymbols();
             final tempDir = Directory(
               splitDebugInfoDirectory(patcher.extraBuildArgs)!,
             );
@@ -844,17 +848,77 @@ void main() {
           'does not create a temporary directory when crash reporting is off '
           'or debugInfoFileNames is empty',
           () {
-            patcher.crashReportingEnabled = false;
+            patcher
+              ..crashReportingEnabled = false
+              ..prepareTemporarySymbols();
             expect(patcher.extraBuildArgs, isEmpty);
             expect(patcher.splitDebugInfoPath, isNull);
 
             patcher
               ..crashReportingEnabled = true
-              ..testDebugInfoFileNames = null;
+              ..testDebugInfoFileNames = null
+              ..prepareTemporarySymbols();
             expect(patcher.extraBuildArgs, isEmpty);
             expect(patcher.splitDebugInfoPath, isNull);
           },
         );
+
+        test(
+          'reading extraBuildArgs or splitDebugInfoPath creates nothing',
+          () {
+            expect(patcher.extraBuildArgs, isEmpty);
+            expect(patcher.splitDebugInfoPath, isNull);
+          },
+        );
+
+        test(
+          'does not create a temporary directory when the release was not '
+          'built with --split-debug-info',
+          () {
+            patcher
+              ..releaseBuiltWithSplitDebugInfo = false
+              ..prepareTemporarySymbols();
+            expect(patcher.extraBuildArgs, isEmpty);
+            expect(patcher.splitDebugInfoPath, isNull);
+          },
+        );
+
+        test(
+          'writing extraBuildArgs back keeps the temporary directory and does '
+          'not treat it as user-supplied',
+          () {
+            patcher.prepareTemporarySymbols();
+            final tempPath = splitDebugInfoDirectory(patcher.extraBuildArgs)!;
+
+            patcher.extraBuildArgs = [
+              ...patcher.extraBuildArgs,
+              '--extra-front-end-options=--dynamic-interface=x',
+            ];
+
+            expect(Directory(tempPath).existsSync(), isTrue);
+            expect(patcher.splitDebugInfoPath, equals(tempPath));
+            expect(
+              patcher.extraBuildArgs.where(
+                (a) => a.startsWith('--split-debug'),
+              ),
+              equals(['--split-debug-info=$tempPath']),
+            );
+            // Not user-supplied, so no retained symbols zip.
+            expect(patcher.debugSymbolsDirectory(), completion(isNull));
+
+            patcher.disposeTemporarySymbols();
+            expect(Directory(tempPath).existsSync(), isFalse);
+            expect(patcher.splitDebugInfoPath, isNull);
+          },
+        );
+
+        test('disposeTemporarySymbols is safe to repeat', () {
+          patcher
+            ..prepareTemporarySymbols()
+            ..disposeTemporarySymbols()
+            ..disposeTemporarySymbols();
+          expect(patcher.splitDebugInfoPath, isNull);
+        });
       });
 
       test(

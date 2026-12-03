@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 
 /// Where Shorebird puts Dart program symbols when it adds `--split-debug-info`
@@ -33,4 +36,38 @@ String? splitDebugInfoDirectory(List<String> args) {
     }
   }
   return directory;
+}
+
+/// The file in a release's supplement that says whether the release was built
+/// with `--split-debug-info`.
+///
+/// `--split-debug-info` makes Flutter pass `--dwarf-stack-traces` and
+/// `--save-debugging-info` to gen_snapshot, which changes the AOT snapshot, and
+/// a patch must be compiled like its release. A patch therefore only adds a
+/// temporary `--split-debug-info` of its own when this says the release had
+/// one. A release without the file (every release cut before it existed) was
+/// built without it as far as a patch is concerned.
+const splitDebugInfoRecordFileName = 'split_debug_info.json';
+
+/// The contents of the [splitDebugInfoRecordFileName] record for a release
+/// that was ([builtWithSplitDebugInfo]) or was not built with
+/// `--split-debug-info`.
+String encodeSplitDebugInfoRecord({required bool builtWithSplitDebugInfo}) =>
+    jsonEncode({'splitDebugInfo': builtWithSplitDebugInfo});
+
+/// Whether the release whose supplement is [supplementDirectory] recorded that
+/// it was built with `--split-debug-info`. False when there is no supplement,
+/// no record, or one this CLI cannot read.
+bool releaseRecordedSplitDebugInfo(Directory? supplementDirectory) {
+  if (supplementDirectory == null) return false;
+  final file = File(
+    p.join(supplementDirectory.path, splitDebugInfoRecordFileName),
+  );
+  if (!file.existsSync()) return false;
+  try {
+    final decoded = jsonDecode(file.readAsStringSync());
+    return decoded is Map && decoded['splitDebugInfo'] == true;
+  } on Object {
+    return false;
+  }
 }
