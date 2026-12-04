@@ -339,7 +339,9 @@ lineage:
   # files (route_b_producer.dart, route_b_release_kernels.dart, the route_b_scope
   # fixture pair and route_b_producer_test.dart), the iOS release and patch path,
   # which the Linux chain's steps do not run.
-  cli_revision: 677f318f06e5132ab97ef0c6a909738cf2ab6f75   # the merge of PR #396, which selects 70f295fa (flutter.version 654a8fe2). Its packages/shorebird_cli (71179a1a), bin/internal (636e87b1) and packages/code_push_server (22689d75) trees equal those of #396's head 4a4079f3, the CLI the promotion chain ran (git rev-parse on both). The iPhone 7 and OnePlus runs of 2026-12-03 used it (evidence/ios-cell-70f295fa, evidence/android-cell-70f295fa).
+  cli_revision: 193bb83c51ec3f063b759264f0ee2f71eefdd797   # the merge of PR #402, after the 70f295fa records. Its bin/internal (636e87b1) equals 677f318f's, so flutter.version still selects 654a8fe2. Its packages/shorebird_cli (cd2a75ca) differs from 677f318f's (71179a1a) by #400 (the withdrawn-engine refusal names 70f295fa), #401 (a crash_reporting key in shorebird.yaml, which nothing reads yet) and #402 (shorebird releases production); through its dependencies it also takes #399 (packages/macho: chained-fixup parsing and a fixup-aware constant comparison, upstream #4577, #4591 and #4592) and #402's client and protocol additions. packages/code_push_server (5a59ea38) adds #402's release production routes and migration 27. Neither the chain nor a device ran this CLI. Of the paths they ran, only the Mach-O diff in shorebird patch ios changed: on the 70f295fa iPhone run's release archive and its last patch archive, 677f318f's and this pin's packages/macho report the same (Runner and Flutter: 0 differences, 150 and 42971 chained fixups parsed; App, the Dart code, differs as a patch does). cli_version 1.6.144+selfhost.1.
+  # 70f295fa's first pin line, kept as written:
+  # cli_revision: 677f318f06e5132ab97ef0c6a909738cf2ab6f75   # the merge of PR #396, which selects 70f295fa (flutter.version 654a8fe2). Its packages/shorebird_cli (71179a1a), bin/internal (636e87b1) and packages/code_push_server (22689d75) trees equal those of #396's head 4a4079f3, the CLI the promotion chain ran (git rev-parse on both). The iPhone 7 and OnePlus runs of 2026-12-03 used it (evidence/ios-cell-70f295fa, evidence/android-cell-70f295fa).
   # e6e7c334's pin line, kept as written:
   # cli_revision: 4a1ee69a3885492915b22af98ea4be8edb3fd50d   # the merge of PR #354, which selects e6e7c334 (flutter.version a80b03bc). Its packages/shorebird_cli (af8f15ce), bin/internal (e364f285) and packages/code_push_server (1865a189) trees equal those of #354's head 3617271d, the CLI the promotion chain ran (git rev-parse on both). The iPhone, OnePlus and x86_64 emulator runs on e6e7c334 (2026-12-01) built with a checkout at it.
   # e987fc45's fourth pin, kept as written:
@@ -625,7 +627,9 @@ lineage:
   # is a change to what "qualified" was established against. Re-qualifying is a
   # matter of re-running the verifier and updating two lines here.
   cli_product_tree:
-    packages_shorebird_cli: 71179a1a992e3649f6584b0c9a52df6751f7daac   # at 677f318f and #396's head 4a4079f3 (the chain's CLI); was af8f15ce at 4a1ee69a
+    packages_shorebird_cli: cd2a75cac72b3c5fbb4eb0d0c0c0a66f3775e682   # at 193bb83c (#402's merge); differs from 71179a1a by #400, #401 and #402 (see lineage.cli_revision)
+    # 70f295fa's first line, kept as written:
+    # packages_shorebird_cli: 71179a1a992e3649f6584b0c9a52df6751f7daac   # at 677f318f and #396's head 4a4079f3 (the chain's CLI); was af8f15ce at 4a1ee69a
     # e6e7c334's line, kept as written:
     # packages_shorebird_cli: af8f15ce96b0908dd24db70ad1a1883c4d2b4c81   # at 4a1ee69a and #354's head 3617271d (the chain's CLI); was b4db409c at 20187589
     # e987fc45's third line, kept as written:
@@ -638,7 +642,7 @@ lineage:
     # packages_shorebird_cli: 9b4f836e6c70a2be909659d73d021ce42dc7e311   # at 4a7b75ee and #313's head 4a3adb1d (the chain's and both device runs' CLI); was dea83097 at 910ff250
   # 83198f59's line, kept as written:
     # packages_shorebird_cli: dea8309747d62f29737890d11ad339ad60ab8aaa   # at 910ff250 and #307's head 6885b3fc (the chain's and the iPhone run's CLI); was d3f8639e at bd050aea (and #295's final head 9e1653f7; its first head a4f84392, the iPhone run's CLI, is 9b1d42c5, two comments apart); was f01bbc54 at 668ce3f0 (and #291's head 037e2975); was 2ac28976 at 2f0b38a6 and a120bf7f, the chain's CLI; was 368f4a2e at c212f715 and dfdc86cc, e8cc324c at 64a64473 and 3001a355, 26b63664 at 37a0434b, ae8bb363 at e7384444, 1c278a2c at 1ab7f5d3, 24de761d at 3f10d18e, was 01cf7cb6 at f9c56698, 2b6455b6 at dd93e875, d25369bc at 22f14441
-    bin_internal: 636e87b1902b0411f983da995543a60f2df905e3             # at 677f318f and 4a4079f3 (equal); was e364f285 at 4a1ee69a and 3617271d
+    bin_internal: 636e87b1902b0411f983da995543a60f2df905e3             # at 193bb83c, 677f318f and 4a4079f3 (equal); was e364f285 at 4a1ee69a and 3617271d
     # e6e7c334's line, kept as written:
     # bin_internal: e364f2853fc400a023a2bd78f43fc7c0e9ba1266             # at 4a1ee69a and 3617271d (equal); was ddf55108 at 20187589, c794c10a and 312e26d2
     # e987fc45's line, kept as written:
