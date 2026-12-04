@@ -98,6 +98,7 @@ scripted iPhone run and the full Android run on the pinned cell `82fc78a8`. The 
 | `--target` | **partial** | AUG-OLD row 4 | Carried forward |
 | `--obfuscate` / `--split-debug-info` | **partial** | AUG-OLD row 5, [`p6-obfuscation`](evidence/p6-obfuscation/VERDICT.md): iOS device | Aug, 3.44 stack, iOS only; no Android device run cited |
 | `releases list/info/delete`, `get-apks` | **untested** | Routes served (`GET`/`DELETE` releases, artifacts) | `releases list` is called in R12 but its output is not asserted |
+| `releases production` | **untested** | `GET`/`PUT /apps/{id}/releases/{id}/production[/{platform}]` served and covered by `api_test.dart`; ported from upstream #4573 | No CLI run against the server. The setting is stored per release platform and `source` is `user` only: there is no App Store or Google Play integration, so `app_store`/`google_play` never appear and `automatic` reads as not production. The server has no permission split, so any caller with access to the app can set it. |
 | `patches list/info` | **untested** | `GET /apps/{id}/releases/{id}/patches` served | No run |
 | `channels create/list/delete` | **untested** | Routes served | Exercised only inside the Aug track runs |
 | `preview` | **untested** | None | |

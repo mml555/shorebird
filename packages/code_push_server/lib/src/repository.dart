@@ -960,6 +960,19 @@ class Repository {
                 REFERENCES patch_asset_blobs(patch_id, hash))''',
       ],
     ),
+    (
+      27,
+      [
+        // `shorebird releases production`: a platform's production setting,
+        // set by a person or an API key. A row exists only for `production`
+        // and `not_production`; `automatic` (the default) has none. Forward
+        // only; undo by restoring a backup.
+        '''CREATE TABLE IF NOT EXISTS release_platform_production(
+              release_id INTEGER NOT NULL REFERENCES releases(id),
+              platform TEXT NOT NULL, setting TEXT NOT NULL,
+              PRIMARY KEY(release_id, platform))''',
+      ],
+    ),
   ];
 
   /// Indexes for the access paths that would otherwise scan. `events` is the
@@ -1798,6 +1811,45 @@ class Repository {
         {'l': lifecycle.name, 'id': releaseId},
       );
 
+  /// The explicit production settings of [releaseId], platform to `production`
+  /// or `not_production`. A platform on `automatic` is absent.
+  Future<Map<String, String>> releaseProductionSettings(int releaseId) async {
+    final rows = await _q(
+      'SELECT platform, setting FROM release_platform_production '
+      'WHERE release_id = @r',
+      {'r': releaseId},
+    );
+    return {
+      for (final r in rows) r['platform'] as String: r['setting'] as String,
+    };
+  }
+
+  /// Sets [platform]'s production setting: `production` or `not_production`
+  /// stores a row, `automatic` removes it.
+  Future<void> setReleaseProductionSetting(
+    int releaseId,
+    String platform,
+    String setting,
+  ) async {
+    if (setting == 'automatic') {
+      await _q(
+        'DELETE FROM release_platform_production '
+        'WHERE release_id = @r AND platform = @p',
+        {'r': releaseId, 'p': platform},
+      );
+    } else {
+      await _q(
+        'INSERT INTO release_platform_production(release_id, platform, setting) '
+        'VALUES (@r,@p,@s) '
+        'ON CONFLICT(release_id, platform) DO UPDATE SET setting = EXCLUDED.setting',
+        {'r': releaseId, 'p': platform, 's': setting},
+      );
+    }
+    await _q('UPDATE releases SET updated_at = now() WHERE id = @id', {
+      'id': releaseId,
+    });
+  }
+
   Future<void> setReleasePlatformStatus(
     int releaseId,
     String platform,
@@ -1845,6 +1897,10 @@ class Repository {
       'DELETE FROM release_platform_status WHERE release_id = @r',
       p,
     );
+    await s.query(
+      'DELETE FROM release_platform_production WHERE release_id = @r',
+      p,
+    );
     await s.query('DELETE FROM releases WHERE id = @r', p);
     return keys;
   });
@@ -1866,6 +1922,11 @@ class Repository {
     keys.addAll(await _deleteSymbolsWhere(s, where, p));
     await s.query(
       'DELETE FROM release_platform_status WHERE release_id = @r AND platform = @p',
+      p,
+    );
+    await s.query(
+      'DELETE FROM release_platform_production '
+      'WHERE release_id = @r AND platform = @p',
       p,
     );
     await s.query('UPDATE releases SET updated_at = now() WHERE id = @r', {
