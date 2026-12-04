@@ -4774,13 +4774,23 @@ class Api {
   /// Most frames accepted in one updater crash report (the updater sends 16).
   static const int _maxCrashFrames = 64;
 
+  /// Most updater crash rows kept per app, release version and patch number.
+  /// Past it a report answers 200 `stored: false` and nothing is inserted, so
+  /// an unauthenticated caller who knows an `app_id` cannot grow the table
+  /// without bound (retention is off by default).
+  static const int _maxCrashRowsPerPatch = 1000;
+
+  /// What the updater's `dedup_hash` is: lowercase hex SHA-256.
+  static final RegExp _crashHashPattern = RegExp(r'^[0-9a-f]{64}$');
+
   static const Set<String> _crashImageKinds = {'release', 'vmcode', 'engine'};
 
   /// `POST /api/v1/patches/crashes` — the on-device updater's crash report.
   ///
-  /// Unauthenticated, like `patches/check`, and bounded the same way the rest
-  /// of the device surface is (the global per-IP rate limits, plus a
-  /// [_maxCrashBodyBytes] body cap). Unlike [_crashesReport] it answers
+  /// Unauthenticated, like `patches/check`, and bounded three ways: the global
+  /// per-IP rate limits, a [_maxCrashBodyBytes] body cap with no raw body kept,
+  /// and at most [_maxCrashRowsPerPatch] stored rows per app, release version
+  /// and patch number. Unlike [_crashesReport] it answers
   /// honestly, because the updater tells the two kinds of failure apart: a
   /// 400, 413 or 422 makes it drop the report, anything else keeps it and
   /// retries. So a body that can never be stored (malformed, or for an app this
@@ -4828,7 +4838,7 @@ class Api {
     final releaseVersion = text('release_version');
     final platform = text('platform', max: 32);
     final arch = text('arch', max: 32);
-    final dedupHash = text('dedup_hash', max: 128);
+    final dedupHash = text('dedup_hash', max: 64);
     final patchNumber = integer('patch_number');
     if (appId == null ||
         releaseVersion == null ||
@@ -4840,6 +4850,10 @@ class Api {
         'app_id, release_version, patch_number, platform, arch and '
         'dedup_hash are required',
       );
+    }
+
+    if (!_crashHashPattern.hasMatch(dedupHash)) {
+      return refuse('dedup_hash must be 64 lowercase hex characters');
     }
 
     // Optional fields: absent or null is fine, present and wrong is not.
@@ -4870,17 +4884,22 @@ class Api {
     // An archived app keeps nothing new; the report is not an error.
     if (await repo.appArchived(appId)) return _json({'stored': false});
 
+    if (await repo.updaterCrashCount(appId, releaseVersion, patchNumber) >=
+        _maxCrashRowsPerPatch) {
+      return _json({'stored': false});
+    }
+
     final stored = await repo.insertCrashReport(
-      raw: raw,
-      // The updater's hash already identifies the crash within a release; the
-      // patch number is in the key so one patch's crash never hides another's.
+      // The structured columns hold everything; the body is not kept.
+      raw: '',
+      // Length-prefixed, so free text in one part cannot run into the next.
       dedupeKey: [
         'updater',
         appId,
         releaseVersion,
-        patchNumber,
+        '$patchNumber',
         dedupHash,
-      ].join('|'),
+      ].map((part) => '${part.length}:$part').join(),
       appId: appId,
       releaseVersion: releaseVersion,
       patchNumber: patchNumber,

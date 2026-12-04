@@ -14,8 +14,8 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `POST /api/v1/patches/crashes` (frames as image and offset, a dedup hash, signal,
   exception class id), which this server did not route, so every report got a 404
   and the updater kept retrying. The route is public, capped at 32 KiB, answers 422
-  for an unknown app or a malformed body (the updater drops those), and dedupes on
-  app, release, patch and hash. Migration 28 adds `frames`, `dedup_hash`, `signal`
+  for an unknown app or a malformed body (the updater drops those), requires a SHA-256 hex `dedup_hash`, keeps no raw body, stops at 1000 stored reports
+  per app, release and patch, and dedupes on app, release, patch and hash. Migration 28 adds `frames`, `dedup_hash`, `signal`
   and `exception_class_id` to `crash_reports`; `GET /apps/{id}/crashes` returns them
   (null on reports from `POST /crashes`, which still works unchanged).
 

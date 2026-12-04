@@ -16,12 +16,16 @@ import 'package:code_push_server/src/domain.dart';
 import 'package:code_push_server/src/repository.dart';
 import 'package:code_push_server/src/rollout.dart';
 import 'package:code_push_server/src/signing.dart';
+import 'package:crypto/crypto.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
 import 'support.dart';
 
 const _bootstrapKey = 'sb_api_selfhost_dev';
+
+/// A well-formed updater `dedup_hash`: 64 lowercase hex characters.
+String _hash(String seed) => sha256.convert(utf8.encode(seed)).toString();
 
 void main() {
   late Directory tmp;
@@ -3484,7 +3488,7 @@ void main() {
       // image + offset, optional fields omitted when unset.
       Map<String, Object?> updaterBody({
         String? app,
-        String hash = 'abc123',
+        String? hash,
         Object? frames,
       }) => {
         'app_id': app ?? appId,
@@ -3492,7 +3496,7 @@ void main() {
         'patch_number': 2,
         'platform': 'android',
         'arch': 'aarch64',
-        'dedup_hash': hash,
+        'dedup_hash': hash ?? _hash('a'),
         'frames':
             frames ??
             [
@@ -3514,7 +3518,7 @@ void main() {
         expect(c['patch_number'], 2);
         expect(c['platform'], 'android');
         expect(c['arch'], 'aarch64');
-        expect(c['dedup_hash'], 'abc123');
+        expect(c['dedup_hash'], _hash('a'));
         expect(c['signal'], 11);
         expect(c['exception_class_id'], -3);
         expect(c['ts'], 1700000000);
@@ -3542,7 +3546,7 @@ void main() {
           (await jsonOf(await updaterReport(updaterBody())))['stored'],
           isFalse,
         );
-        await updaterReport(updaterBody(hash: 'other'));
+        await updaterReport(updaterBody(hash: _hash('b')));
         expect(await listCrashes(), hasLength(2));
       });
 
@@ -3603,10 +3607,89 @@ void main() {
           await updaterReport(updaterBody()..['patch_number'] = '2'),
           await updaterReport(updaterBody()..['signal'] = 300),
           await updaterReport(updaterBody()..['dedup_hash'] = ''),
+          await updaterReport(updaterBody()..['dedup_hash'] = 'abc123'),
+          await updaterReport(
+            updaterBody()..['dedup_hash'] = _hash('A').toUpperCase(),
+          ),
         ]) {
           expect(r.statusCode, HttpStatus.unprocessableEntity);
         }
         expect(await listCrashes(), isEmpty);
+      });
+
+      test('a signal-only report with no frames is stored', () async {
+        final body = updaterBody(frames: <Object?>[])
+          ..remove('exception_class_id');
+        expect((await jsonOf(await updaterReport(body)))['stored'], isTrue);
+        final c = (await listCrashes()).single as Map<String, dynamic>;
+        expect(c['frames'], isEmpty);
+        expect(c['signal'], 11);
+      });
+
+      test('accepts the body the updater struct serializes', () async {
+        // CreateCrashReportRequest in the updater (library/src/network.rs):
+        // CrashImageKind is serde snake_case, so Release/Vmcode/Engine go out
+        // as release/vmcode/engine; None options are skipped; patch_number 0
+        // means no patch.
+        final body = {
+          'app_id': appId,
+          'release_version': '1.0.0+1',
+          'patch_number': 0,
+          'platform': 'ios',
+          'arch': 'aarch64',
+          'dedup_hash': _hash('c'),
+          'frames': [
+            {'image_kind': 'release', 'pc_offset': 4294967295},
+            {'image_kind': 'vmcode', 'pc_offset': 0},
+            {'image_kind': 'engine', 'pc_offset': 1},
+          ],
+        };
+        expect((await jsonOf(await updaterReport(body)))['stored'], isTrue);
+        final c = (await listCrashes()).single as Map<String, dynamic>;
+        expect(c['patch_number'], 0);
+        expect((c['frames'] as List).map((f) => f['image_kind']), [
+          'release',
+          'vmcode',
+          'engine',
+        ]);
+      });
+
+      test('does not keep the raw body', () async {
+        await updaterReport(updaterBody());
+        final rows = await repo.db.query('SELECT raw FROM crash_reports');
+        expect(rows.single['raw'], '');
+      });
+
+      test('free text cannot collide dedupe keys', () async {
+        // Joined with a separator these two would be the same key.
+        final a = updaterBody()
+          ..['release_version'] = 'x|1'
+          ..['patch_number'] = 2;
+        final b = updaterBody()
+          ..['release_version'] = 'x'
+          ..['patch_number'] = 1;
+        expect((await jsonOf(await updaterReport(a)))['stored'], isTrue);
+        expect((await jsonOf(await updaterReport(b)))['stored'], isTrue);
+      });
+
+      test('stops storing past the per-patch cap', () async {
+        for (var i = 0; i < 1000; i++) {
+          await repo.insertCrashReport(
+            raw: '',
+            dedupeKey: 'seed$i',
+            appId: appId,
+            releaseVersion: '1.0.0+1',
+            patchNumber: 2,
+            dedupHash: _hash('$i'),
+          );
+        }
+        final r = await updaterReport(updaterBody());
+        expect(r.statusCode, HttpStatus.ok);
+        expect((await jsonOf(r))['stored'], isFalse);
+        expect(await listCrashes(query: '?limit=5000'), hasLength(1000));
+        // Another patch of the same release is unaffected.
+        final other = updaterBody()..['patch_number'] = 3;
+        expect((await jsonOf(await updaterReport(other)))['stored'], isTrue);
       });
 
       test('the old /crashes route still works', () async {
