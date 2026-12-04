@@ -1,4 +1,4 @@
-# shared by steps.sh. cspell:words logcat pidof
+# shared by steps.sh. cspell:words logcat pidof NUMS keyguard keyevent dumpsys verif unlaunchable
 set -uo pipefail
 . "$(dirname "$0")/../env.sh"
 export PATH="$CLI/bin:$PATH"

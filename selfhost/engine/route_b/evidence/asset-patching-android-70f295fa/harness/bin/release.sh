@@ -1,3 +1,4 @@
+# cspell:words pubadd
 # The asset app as an ordinary Android app (applicationId dev.selfhost.assets.android): flutter create, two assets,
 # `shorebird doctor --fix`, then `shorebird release android --artifact apk` against a server with asset patching on.
 set -uo pipefail

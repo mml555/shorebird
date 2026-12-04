@@ -1,3 +1,4 @@
+# cspell:words NUMS
 # Cell 70f295fa Android, asset patching on, filesystem backend:
 # a1 changes code + the text asset; a2 changes code + the binary asset; rolling back a2 must bring back a1's state.
 . "$(dirname "$0")/lib.sh"

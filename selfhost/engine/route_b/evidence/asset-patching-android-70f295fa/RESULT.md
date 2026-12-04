@@ -54,4 +54,4 @@ Patch 1 changed the text asset to `hello from patch a1` (20 B). Patch 2 kept tha
 
 - One arm64 device, one app, the filesystem backend only. The S3 backend's presigned redirect, Range requests, a truncated blob and a failed boot were not run.
 - No iOS run: it would show the same thing, since the iOS engine takes the directory from the same updater call.
-- **How the logs were trimmed:** home paths are redacted to `~`; `logcat_*.txt` keep only the `flutter` and `shorebird` tags; `patch_*.log` lines are cut at 600 columns; `release_log_excerpt.txt` holds the head, the identity lines and the tail of `release.log`. The private key and `secrets.sh` are not copied; `harness/env.sh` sources them.
+- **How the logs were trimmed:** home paths are redacted to `~`; `steps.out` drops the device's own logcat lines other than the `flutter` tag (the step summaries and shape lines stay); `logcat_*.txt` keep only the `flutter` and `shorebird` tags; `patch_*.log` lines are cut at 600 columns; `release_log_excerpt.txt` holds the head, the identity lines and the tail of `release.log`. The private key and `secrets.sh` are not copied; `harness/env.sh` sources them.

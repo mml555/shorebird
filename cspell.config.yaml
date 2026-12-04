@@ -602,6 +602,7 @@ words:
   - untable # to keep a selector out of the dispatch table (see untabled)
   - untables
   - untab # the Route B device test app's project name (dev.selfhost.untab), in its evidence and scripts
+  - assetsdemo # the asset patching device test app's project name (dev.selfhost.assetsdemo), in its evidence and scripts
   - oneshot # Route B SDK-member device probes: a one-shot (non-periodic) Timer receiver
   - eqop # Route B SDK-member device probes: probes of the == operator
   - callform # Route B SDK-member device results: the verdict of a tear-off's call form
