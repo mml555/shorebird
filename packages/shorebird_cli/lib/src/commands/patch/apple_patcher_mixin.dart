@@ -339,6 +339,7 @@ mixin ApplePodfileLockPatcherMixin on Patcher, ApplePatcherMixin {
           archiveDiffer: const AppleArchiveDiffer(),
           allowAssetChanges: allowAssetDiffs,
           allowNativeChanges: allowNativeDiffs,
+          bundleAssets: bundleAssets,
           warnOnlyOnLayoutNoise: !podfileLockChanged,
         );
 

@@ -284,6 +284,7 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
             showDexDiff: any(named: 'showDexDiff'),
           ),
         ).thenAnswer((_) async => diffStatus);
@@ -307,7 +308,34 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
             showDexDiff: true,
+          ),
+        ).called(1);
+      });
+
+      test('passes bundleAssets through to the checker', () async {
+        // Changed assets ship in the asset manifest, so the checker must not
+        // warn that they "will not be included in the patch".
+        patcher.bundleAssets = true;
+
+        await runWithOverrides(
+          () => patcher.assertUnpatchableDiffs(
+            releaseArtifact: FakeReleaseArtifact(),
+            releaseArchive: File(''),
+            patchArchive: File(''),
+          ),
+        );
+
+        verify(
+          () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
+            localArchive: any(named: 'localArchive'),
+            releaseArchive: any(named: 'releaseArchive'),
+            archiveDiffer: any(named: 'archiveDiffer'),
+            allowAssetChanges: true,
+            allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: true,
+            showDexDiff: any(named: 'showDexDiff'),
           ),
         ).called(1);
       });
@@ -328,6 +356,7 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
             showDexDiff: any(named: 'showDexDiff'),
           ),
         ).called(1);

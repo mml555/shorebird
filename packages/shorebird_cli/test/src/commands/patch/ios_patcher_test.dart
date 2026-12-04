@@ -538,6 +538,7 @@ $body
               archiveDiffer: any(named: 'archiveDiffer'),
               allowAssetChanges: any(named: 'allowAssetChanges'),
               allowNativeChanges: any(named: 'allowNativeChanges'),
+              bundleAssets: any(named: 'bundleAssets'),
               warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
             ),
           ).thenAnswer((_) async => noChangeDiffStatus);
@@ -570,6 +571,43 @@ $body
             verifyNever(() => logger.info(any()));
           },
         );
+
+        test('passes bundleAssets through to the checker', () async {
+          // Changed assets ship in the asset manifest, so the checker must not
+          // warn that they "will not be included in the patch".
+          patcher.bundleAssets = true;
+          const releaseArtifact = ReleaseArtifact(
+            id: 0,
+            releaseId: 0,
+            arch: 'aarch64',
+            platform: ReleasePlatform.ios,
+            hash: '#',
+            size: 42,
+            url: 'https://example.com',
+            podfileLockHash: podfileLockHash,
+            canSideload: true,
+          );
+
+          await runWithOverrides(
+            () => patcher.assertUnpatchableDiffs(
+              releaseArtifact: releaseArtifact,
+              releaseArchive: File(''),
+              patchArchive: File(''),
+            ),
+          );
+
+          verify(
+            () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
+              localArchive: any(named: 'localArchive'),
+              releaseArchive: any(named: 'releaseArchive'),
+              archiveDiffer: any(named: 'archiveDiffer'),
+              allowAssetChanges: true,
+              allowNativeChanges: any(named: 'allowNativeChanges'),
+              bundleAssets: true,
+              warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
+            ),
+          ).called(1);
+        });
 
         test(
           'logs informational note and does not fail when Podfile.lock changed '
@@ -620,6 +658,7 @@ $body
               archiveDiffer: any(named: 'archiveDiffer'),
               allowAssetChanges: any(named: 'allowAssetChanges'),
               allowNativeChanges: any(named: 'allowNativeChanges'),
+              bundleAssets: any(named: 'bundleAssets'),
               warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
             ),
           ).thenAnswer((_) async => nativeChangeDiffStatus);
