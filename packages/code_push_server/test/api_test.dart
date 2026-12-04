@@ -3556,6 +3556,18 @@ void main() {
         expect(await listCrashes(), hasLength(2));
       });
 
+      test(
+        'the same dedup_hash on another platform or arch is stored',
+        () async {
+          await updaterReport(updaterBody());
+          final ios = updaterBody()..['platform'] = 'ios';
+          expect((await jsonOf(await updaterReport(ios)))['stored'], isTrue);
+          final x64 = updaterBody()..['arch'] = 'x86_64';
+          expect((await jsonOf(await updaterReport(x64)))['stored'], isTrue);
+          expect(await listCrashes(), hasLength(3));
+        },
+      );
+
       test('an unknown app is refused with 422 and stores nothing', () async {
         final r = await updaterReport(updaterBody(app: 'no-such-app'));
         expect(r.statusCode, HttpStatus.unprocessableEntity);

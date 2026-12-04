@@ -4918,6 +4918,10 @@ class Api {
         appId,
         releaseVersion,
         '$patchNumber',
+        // The updater's hash covers neither, so the same stack on another
+        // platform or arch is a different crash.
+        platform,
+        arch,
         dedupHash,
       ].map((part) => '${part.length}:$part').join(),
       appId: appId,
