@@ -1,0 +1,138 @@
+--- boot_release: pid=22557; current_patch_number: None;no active patch;
+I flutter : updater::cache::updater_state: [shorebird] No usable state file (Failed to read file '/data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json': File /data/user/0/dev.selfhost.assets.android/files/shorebird_up
+I flutter : Possible cause: The file or directory does not exist.: File /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json does not exist), creating new state.
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C1
+--- boot_release2: pid=23787; current_patch_number: None;no active patch;
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C1
+wrote code=C2 greeting='hello from patch a1' blob=262144 20d3effbc34432ed
+patch a1 exit=0
+1382:           /base/assets/flutter_assets/fonts/
+1383:           /base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf
+1384:           /base/assets/flutter_assets/assets/
+1385:           /base/assets/flutter_assets/assets/greeting.txt
+1386:           /base/assets/flutter_assets/assets/blob.bin
+1387:           /base/assets/flutter_assets/NativeAssetsManifest.json
+1388:           /base/assets/flutter_assets/NOTICES.Z
+1389:           /base/assets/flutter_assets/FontManifest.json
+1390:           /base/assets/flutter_assets/AssetManifest.bin
+1391:           /base/assets.pb
+1425:[WARN] Your app contains asset changes, which will not be included in the patch.
+1427:        base/assets/flutter_assets/assets/greeting.txt
+1429:If you don't know why you're seeing this, visit our troubleshooting page at https://docs.shorebird.dev/code-push/troubleshooting#your-app-contains-asset-changes-warning-when-creating-a-patch
+1431:6 file(s) changed that are neither assets, Dart, nor recognized native code.
+1438:        META-INF/MANIFEST.MF
+1474:Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+1478:📱 App: assets-android-70f295fa (584a5dee-74e6-9ded-53ef-58bdc3106830)
+1481:🖼️  Assets: 1 changed (20 B)
+1495:Starting Uploading patch assets...
+1496:[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/patches/1/assets/uploads
+1498:[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/patches/1/assets/commit
+1499:Done Uploading patch assets
+1510:✅ Published Patch 1!
+1523:Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+a1 PUBLISHED
+--- a1_download: pid=24185; current_patch_number: None;no active patch;
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-04 13:22:12.717 24185 24262 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("7ea74df1e94639e3e6224d976183c34f99118a
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C1
+--- a1_boot: pid=24672; current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+--- a1_boot2: pid=24995; current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+wrote code=C3 greeting='hello from patch a1' blob=393216 55390ba669f6594a
+patch a2 exit=0
+1378:           /base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf
+1379:           /base/assets/flutter_assets/assets/
+1380:           /base/assets/flutter_assets/assets/greeting.txt
+1381:           /base/assets/flutter_assets/assets/blob.bin
+1382:           /base/assets/flutter_assets/NativeAssetsManifest.json
+1383:           /base/assets/flutter_assets/NOTICES.Z
+1384:           /base/assets/flutter_assets/FontManifest.json
+1385:           /base/assets/flutter_assets/AssetManifest.bin
+1386:           /base/assets.pb
+1420:[WARN] Your app contains asset changes, which will not be included in the patch.
+1422:        base/assets/flutter_assets/assets/blob.bin
+1423:        base/assets/flutter_assets/assets/greeting.txt
+1425:If you don't know why you're seeing this, visit our troubleshooting page at https://docs.shorebird.dev/code-push/troubleshooting#your-app-contains-asset-changes-warning-when-creating-a-patch
+1427:6 file(s) changed that are neither assets, Dart, nor recognized native code.
+1434:        META-INF/MANIFEST.MF
+1464:Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+1468:📱 App: assets-android-70f295fa (584a5dee-74e6-9ded-53ef-58bdc3106830)
+1471:🖼️  Assets: 2 changed (384.02 KB)
+1485:Starting Uploading patch assets...
+1486:[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/patches/2/assets/uploads
+1489:[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/patches/2/assets/commit
+1490:Done Uploading patch assets
+1498:✅ Published Patch 2!
+1511:Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+a2 PUBLISHED
+--- a2_download: pid=25288; current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-04 13:23:59.386 25288 25318 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 2, hash: Some("f83ef1508c89e4516e54b369ae4cb7e924cdc4
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+--- a2_boot: pid=25603; current_patch_number: Some(2);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C3
+--- a2_boot2: pid=25919; current_patch_number: Some(2);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C3
+--- patches on server:
+Starting Fetching releases...
+Done Fetching releases
+Starting Fetching patches...
+Done Fetching patches
+#1  android  [no track]
+#2  android  track: stable
+a1 1
+a2 2
+rollback_a2 (patch 2) exit=0
+  android  arm          1.77 KB
+  android  aarch64      1.73 KB
+  android  x86_64       1.81 KB
+--- rb_learn: pid=26307; current_patch_number: Some(2);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode
+12-04 13:25:27.779 26307 26398 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("7ea74df1e94639e3e6224d976183c34f99118a
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C3
+--- rb_boot: pid=26585; current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+--- rb_boot2: pid=26942; current_patch_number: Some(1);
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+STEPS_DONE
+steps exit=0
