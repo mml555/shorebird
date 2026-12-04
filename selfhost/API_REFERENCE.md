@@ -426,9 +426,10 @@ against, and the wrong one resolves every frame to a wrong address. Read back vi
 `dedup_hash` must be 64 lowercase hex characters (the updater's SHA-256). The request body is not kept, only the parsed fields. `image_kind` is `release`, `vmcode` or `engine`; `pc_offset` is a byte offset into
 that image. `exception_class_id`, `signal` and `timestamp` are optional. There is no
 `client_id`. Unlike `POST /crashes` it answers honestly, because the updater drops a
-report on 400, 413 or 422 and retries on anything else: `200 {"stored": <bool>}`
-(`false` is a duplicate of the same `app_id`, `release_version`, `patch_number` and
-`dedup_hash`, an archived app, or a patch that already has 1000 stored updater reports), `422` for an unknown app, a malformed body or bad
+report on 400, 413 or 422 and retries on anything else: `200 {"stored": true}` or
+`200 {"stored": false, "reason": "duplicate"|"capped"|"archived"}` (`duplicate` is the same
+`app_id`, `release_version`, `patch_number` and `dedup_hash` seen before; `capped` is a patch
+with 1000 stored updater reports or an app with 20000; `archived` is an archived app), `422` for an unknown app, an unknown `release_version`, a non-zero `patch_number` that is not a patch of that release (0 is the unpatched release), a malformed body or bad
 frames (at most 64), `413` over 32 KiB. The frames are stored as received and are not
 symbolicated (`stack_symbolicated` is `null` for them); the existing `/crashes` route
 is unchanged.

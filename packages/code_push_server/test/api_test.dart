@@ -3484,6 +3484,13 @@ void main() {
         body: rawBody,
       );
 
+      setUp(() async {
+        // Patches 1 to 3 of release 1.0.0 (updaterBody reports patch 2).
+        for (var i = 0; i < 3; i++) {
+          await repo.createPatch(appId, (await repo.releases(appId)).first.id);
+        }
+      });
+
       // The body `CreateCrashReportRequest` serializes: no client_id, frames as
       // image + offset, optional fields omitted when unset.
       Map<String, Object?> updaterBody({
@@ -3492,7 +3499,7 @@ void main() {
         Object? frames,
       }) => {
         'app_id': app ?? appId,
-        'release_version': '1.0.0+1',
+        'release_version': '1.0.0',
         'patch_number': 2,
         'platform': 'android',
         'arch': 'aarch64',
@@ -3514,7 +3521,7 @@ void main() {
         expect((await jsonOf(r))['stored'], isTrue);
 
         final c = (await listCrashes()).single as Map<String, dynamic>;
-        expect(c['release_version'], '1.0.0+1');
+        expect(c['release_version'], '1.0.0');
         expect(c['patch_number'], 2);
         expect(c['platform'], 'android');
         expect(c['arch'], 'aarch64');
@@ -3542,10 +3549,9 @@ void main() {
 
       test('a retry of the same dedup_hash is stored once', () async {
         await updaterReport(updaterBody());
-        expect(
-          (await jsonOf(await updaterReport(updaterBody())))['stored'],
-          isFalse,
-        );
+        final dup = await jsonOf(await updaterReport(updaterBody()));
+        expect(dup['stored'], isFalse);
+        expect(dup['reason'], 'duplicate');
         await updaterReport(updaterBody(hash: _hash('b')));
         expect(await listCrashes(), hasLength(2));
       });
@@ -3633,7 +3639,7 @@ void main() {
         // means no patch.
         final body = {
           'app_id': appId,
-          'release_version': '1.0.0+1',
+          'release_version': '1.0.0',
           'patch_number': 0,
           'platform': 'ios',
           'arch': 'aarch64',
@@ -3660,36 +3666,72 @@ void main() {
         expect(rows.single['raw'], '');
       });
 
-      test('free text cannot collide dedupe keys', () async {
-        // Joined with a separator these two would be the same key.
-        final a = updaterBody()
-          ..['release_version'] = 'x|1'
-          ..['patch_number'] = 2;
-        final b = updaterBody()
-          ..['release_version'] = 'x'
-          ..['patch_number'] = 1;
-        expect((await jsonOf(await updaterReport(a)))['stored'], isTrue);
-        expect((await jsonOf(await updaterReport(b)))['stored'], isTrue);
-      });
-
       test('stops storing past the per-patch cap', () async {
         for (var i = 0; i < 1000; i++) {
           await repo.insertCrashReport(
             raw: '',
             dedupeKey: 'seed$i',
             appId: appId,
-            releaseVersion: '1.0.0+1',
+            releaseVersion: '1.0.0',
             patchNumber: 2,
             dedupHash: _hash('$i'),
           );
         }
         final r = await updaterReport(updaterBody());
         expect(r.statusCode, HttpStatus.ok);
-        expect((await jsonOf(r))['stored'], isFalse);
+        final body = await jsonOf(r);
+        expect(body['stored'], isFalse);
+        expect(body['reason'], 'capped');
         expect(await listCrashes(query: '?limit=5000'), hasLength(1000));
         // Another patch of the same release is unaffected.
         final other = updaterBody()..['patch_number'] = 3;
         expect((await jsonOf(await updaterReport(other)))['stored'], isTrue);
+      });
+
+      test('an unknown release is refused with 422', () async {
+        final r = await updaterReport(
+          updaterBody()..['release_version'] = '9.9.9',
+        );
+        expect(r.statusCode, HttpStatus.unprocessableEntity);
+        expect(await listCrashes(), isEmpty);
+      });
+
+      test(
+        'an unknown patch is refused with 422, patch 0 is allowed',
+        () async {
+          final r = await updaterReport(updaterBody()..['patch_number'] = 77);
+          expect(r.statusCode, HttpStatus.unprocessableEntity);
+          final zero = await updaterReport(updaterBody()..['patch_number'] = 0);
+          expect((await jsonOf(zero))['stored'], isTrue);
+        },
+      );
+
+      test('stops storing past the per-app cap', () async {
+        // Rows the route itself would not take (invented versions), seeded
+        // directly: the cap must hold whatever got in.
+        for (var i = 0; i < 20000; i++) {
+          await repo.insertCrashReport(
+            raw: '',
+            dedupeKey: 'seed$i',
+            appId: appId,
+            releaseVersion: 'r${i % 50}',
+            patchNumber: i,
+            dedupHash: _hash('$i'),
+          );
+        }
+        final r = await jsonOf(await updaterReport(updaterBody()));
+        expect(r['stored'], isFalse);
+        expect(r['reason'], 'capped');
+      });
+
+      test('an archived app answers stored false, reason archived', () async {
+        await repo.db.query(
+          'UPDATE apps SET archived_at = now() WHERE app_id = @a',
+          {'a': appId},
+        );
+        final r = await jsonOf(await updaterReport(updaterBody()));
+        expect(r['stored'], isFalse);
+        expect(r['reason'], 'archived');
       });
 
       test('the old /crashes route still works', () async {

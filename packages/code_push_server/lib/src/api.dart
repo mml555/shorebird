@@ -4780,6 +4780,12 @@ class Api {
   /// without bound (retention is off by default).
   static const int _maxCrashRowsPerPatch = 1000;
 
+  /// Backstop on updater crash rows per app, over all releases and patches.
+  /// The per-patch cap is only as tight as the releases and patches that
+  /// exist, so this bounds the whole app. Past it a report answers 200
+  /// `stored: false, reason: capped`.
+  static const int _maxCrashRowsPerApp = 20000;
+
   /// What the updater's `dedup_hash` is: lowercase hex SHA-256.
   static final RegExp _crashHashPattern = RegExp(r'^[0-9a-f]{64}$');
 
@@ -4789,8 +4795,8 @@ class Api {
   ///
   /// Unauthenticated, like `patches/check`, and bounded three ways: the global
   /// per-IP rate limits, a [_maxCrashBodyBytes] body cap with no raw body kept,
-  /// and at most [_maxCrashRowsPerPatch] stored rows per app, release version
-  /// and patch number. Unlike [_crashesReport] it answers
+  /// at most [_maxCrashRowsPerPatch] stored rows per app, release version
+  /// and patch number, and [_maxCrashRowsPerApp] per app. Unlike [_crashesReport] it answers
   /// honestly, because the updater tells the two kinds of failure apart: a
   /// 400, 413 or 422 makes it drop the report, anything else keeps it and
   /// retries. So a body that can never be stored (malformed, or for an app this
@@ -4882,11 +4888,25 @@ class Api {
 
     if (await repo.appOrgId(appId) == null) return refuse('unknown app');
     // An archived app keeps nothing new; the report is not an error.
-    if (await repo.appArchived(appId)) return _json({'stored': false});
+    if (await repo.appArchived(appId)) {
+      return _json({'stored': false, 'reason': 'archived'});
+    }
+    // The release, and a non-zero patch on it, must exist: otherwise a caller
+    // could multiply the caps below by inventing versions and patch numbers.
+    // Patch number 0 is the unpatched release.
+    final release = await repo.releaseByVersion(appId, releaseVersion);
+    if (release == null) return refuse('unknown release');
+    if (patchNumber != 0 &&
+        !(await repo.patchesForRelease(
+          release.id,
+        )).any((p) => p.number == patchNumber)) {
+      return refuse('unknown patch');
+    }
 
     if (await repo.updaterCrashCount(appId, releaseVersion, patchNumber) >=
-        _maxCrashRowsPerPatch) {
-      return _json({'stored': false});
+            _maxCrashRowsPerPatch ||
+        await repo.updaterCrashCountForApp(appId) >= _maxCrashRowsPerApp) {
+      return _json({'stored': false, 'reason': 'capped'});
     }
 
     final stored = await repo.insertCrashReport(
@@ -4914,7 +4934,7 @@ class Api {
       signal: signal,
       exceptionClassId: exceptionClassId,
     );
-    return _json({'stored': stored});
+    return _json({'stored': stored, if (!stored) 'reason': 'duplicate'});
   }
 
   /// `GET /api/v1/apps/{appId}/crashes` — authenticated read for the console.

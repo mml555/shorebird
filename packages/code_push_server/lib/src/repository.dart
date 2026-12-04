@@ -4316,6 +4316,16 @@ class Repository {
     return _int(r.first['n']);
   }
 
+  /// How many updater crash reports are stored for [appId] in all.
+  Future<int> updaterCrashCountForApp(String appId) async {
+    final r = await _q(
+      'SELECT count(*) AS n FROM crash_reports WHERE app_id = @a '
+      'AND dedup_hash IS NOT NULL',
+      {'a': appId},
+    );
+    return _int(r.first['n']);
+  }
+
   /// Crash reports for an app, newest first. [releaseVersion] and [patchNumber]
   /// narrow to the tuple a symbol set would be retained against.
   Future<List<Map<String, Object?>>> crashReports(
