@@ -1,0 +1,325 @@
+--- boot_release: pid=22557; current_patch_number: None;no active patch;
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+D PreCache: [IPreCacheRus]loadRUSConfigs#102 failed to transact: -22 prc:dev.selfhost.assets.android
+I flutter : updater::cache::updater_state: [shorebird] No usable state file (Failed to read file '/data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json': File /data/user/0/dev.selfhost.assets.android/files/shorebird_up
+I flutter : Possible cause: The file or directory does not exist.: File /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json does not exist), creating new state.
+12-04 13:20:54.231 22557 22557 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:20:54.239 22557 22575 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:20:54.281 22557 22557 E OplusPredictiveBackController:  NoSuchMethodException 
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C1
+--- boot_release2: pid=23787; current_patch_number: None;no active patch;
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+D PreCache: [IPreCacheRus]loadRUSConfigs#102 failed to transact: -22 prc:dev.selfhost.assets.android
+12-04 13:21:24.088 23787 23787 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:21:24.097 23787 23803 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:21:24.124 23787 23787 E OplusPredictiveBackController:  NoSuchMethodException 
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C1
+wrote code=C2 greeting='hello from patch a1' blob=262144 20d3effbc34432ed
+patch a1 exit=0
+1382:           /base/assets/flutter_assets/fonts/
+1383:           /base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf
+1384:           /base/assets/flutter_assets/assets/
+1385:           /base/assets/flutter_assets/assets/greeting.txt
+1386:           /base/assets/flutter_assets/assets/blob.bin
+1387:           /base/assets/flutter_assets/NativeAssetsManifest.json
+1388:           /base/assets/flutter_assets/NOTICES.Z
+1389:           /base/assets/flutter_assets/FontManifest.json
+1390:           /base/assets/flutter_assets/AssetManifest.bin
+1391:           /base/assets.pb
+1425:[WARN] Your app contains asset changes, which will not be included in the patch.
+1427:        base/assets/flutter_assets/assets/greeting.txt
+1429:If you don't know why you're seeing this, visit our troubleshooting page at https://docs.shorebird.dev/code-push/troubleshooting#your-app-contains-asset-changes-warning-when-creating-a-patch
+1431:6 file(s) changed that are neither assets, Dart, nor recognized native code.
+1438:        META-INF/MANIFEST.MF
+1474:Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+1478:📱 App: assets-android-70f295fa (584a5dee-74e6-9ded-53ef-58bdc3106830)
+1481:🖼️  Assets: 1 changed (20 B)
+1495:Starting Uploading patch assets...
+1496:[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/patches/1/assets/uploads
+1498:[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/patches/1/assets/commit
+1499:Done Uploading patch assets
+1510:✅ Published Patch 1!
+1523:Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+a1 PUBLISHED
+--- a1_download: pid=24185; current_patch_number: None;no active patch;
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+D PreCache: [IPreCacheRus]loadRUSConfigs#102 failed to transact: -22 prc:dev.selfhost.assets.android
+12-04 13:22:12.644 24185 24185 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:22:12.652 24185 24224 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:22:12.683 24185 24185 E OplusPredictiveBackController:  NoSuchMethodException 
+12-04 13:22:12.717 24185 24262 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("7ea74df1e94639e3e6224d976183c34f99118a
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C1
+--- a1_boot: pid=24672; current_patch_number: Some(1);
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+W .assets.android: type=1400 audit(0.0:14282): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=629880 scontext=u:r:untrusted_app:s0:c113,c257,c512,c7
+12-04 13:22:41.763 24672 24672 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:22:41.777 24672 24697 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:22:41.803 24672 24672 E OplusPredictiveBackController:  NoSuchMethodException 
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+--- a1_boot2: pid=24995; current_patch_number: Some(1);
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+W .assets.android: type=1400 audit(0.0:14284): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=629880 scontext=u:r:untrusted_app:s0:c113,c257,c512,c7
+12-04 13:23:11.307 24995 24995 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:23:11.321 24995 25009 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:23:11.346 24995 24995 E OplusPredictiveBackController:  NoSuchMethodException 
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+wrote code=C3 greeting='hello from patch a1' blob=393216 55390ba669f6594a
+patch a2 exit=0
+1378:           /base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf
+1379:           /base/assets/flutter_assets/assets/
+1380:           /base/assets/flutter_assets/assets/greeting.txt
+1381:           /base/assets/flutter_assets/assets/blob.bin
+1382:           /base/assets/flutter_assets/NativeAssetsManifest.json
+1383:           /base/assets/flutter_assets/NOTICES.Z
+1384:           /base/assets/flutter_assets/FontManifest.json
+1385:           /base/assets/flutter_assets/AssetManifest.bin
+1386:           /base/assets.pb
+1420:[WARN] Your app contains asset changes, which will not be included in the patch.
+1422:        base/assets/flutter_assets/assets/blob.bin
+1423:        base/assets/flutter_assets/assets/greeting.txt
+1425:If you don't know why you're seeing this, visit our troubleshooting page at https://docs.shorebird.dev/code-push/troubleshooting#your-app-contains-asset-changes-warning-when-creating-a-patch
+1427:6 file(s) changed that are neither assets, Dart, nor recognized native code.
+1434:        META-INF/MANIFEST.MF
+1464:Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+1468:📱 App: assets-android-70f295fa (584a5dee-74e6-9ded-53ef-58bdc3106830)
+1471:🖼️  Assets: 2 changed (384.02 KB)
+1485:Starting Uploading patch assets...
+1486:[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/patches/2/assets/uploads
+1489:[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/patches/2/assets/commit
+1490:Done Uploading patch assets
+1498:✅ Published Patch 2!
+1511:Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+a2 PUBLISHED
+--- a2_download: pid=25288; current_patch_number: Some(1);
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+W .assets.android: type=1400 audit(0.0:14286): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=629880 scontext=u:r:untrusted_app:s0:c113,c257,c512,c7
+12-04 13:23:59.316 25288 25288 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:23:59.325 25288 25299 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:23:59.351 25288 25288 E OplusPredictiveBackController:  NoSuchMethodException 
+12-04 13:23:59.386 25288 25318 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 2, hash: Some("f83ef1508c89e4516e54b369ae4cb7e924cdc4
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+--- a2_boot: pid=25603; current_patch_number: Some(2);
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode
+W .assets.android: type=1400 audit(0.0:14288): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-75" ino=583565 scontext=u:r:untrusted_app:s0:c113,c257,c512,c7
+12-04 13:24:28.428 25603 25603 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:24:28.438 25603 25616 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:24:28.468 25603 25603 E OplusPredictiveBackController:  NoSuchMethodException 
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C3
+--- a2_boot2: pid=25919; current_patch_number: Some(2);
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode
+W .assets.android: type=1400 audit(0.0:14290): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-75" ino=583565 scontext=u:r:untrusted_app:s0:c113,c257,c512,c7
+12-04 13:24:58.139 25919 25919 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:24:58.165 25919 25933 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:24:58.189 25919 25919 E OplusPredictiveBackController:  NoSuchMethodException 
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C3
+--- patches on server:
+Starting Fetching releases...
+Done Fetching releases
+Starting Fetching patches...
+Done Fetching patches
+#1  android  [no track]
+#2  android  track: stable
+a1 1
+a2 2
+rollback_a2 (patch 2) exit=0
+  android  arm          1.77 KB
+  android  aarch64      1.73 KB
+  android  x86_64       1.81 KB
+--- rb_learn: pid=26307; current_patch_number: Some(2);
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode
+W .assets.android: type=1400 audit(0.0:14292): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/2/dlc.vmcode" dev="dm-75" ino=583565 scontext=u:r:untrusted_app:s0:c113,c257,c512,c7
+12-04 13:25:27.693 26307 26307 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:25:27.703 26307 26327 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:25:27.736 26307 26307 E OplusPredictiveBackController:  NoSuchMethodException 
+12-04 13:25:27.779 26307 26398 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("7ea74df1e94639e3e6224d976183c34f99118a
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C3
+--- rb_boot: pid=26585; current_patch_number: Some(1);
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+W .assets.android: type=1400 audit(0.0:14294): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=539722 scontext=u:r:untrusted_app:s0:c113,c257,c512,c7
+12-04 13:25:56.657 26585 26585 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:25:56.669 26585 26595 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:25:56.697 26585 26585 E OplusPredictiveBackController:  NoSuchMethodException 
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+--- rb_boot2: pid=26942; current_patch_number: Some(1);
+E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+I .assets.android: Using generational CollectorTypeCMC GC.
+D nativeloader: Configuring clns-9 for other apk /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/d
+I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+D nativeloader: Load /data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.assets.android-LpzpR0ZVpNPnnTWdwfapVQ==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~b0yfOZIga0hmshtzTZKNPg==/dev.selfhost.asse
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+W .assets.android: type=1400 audit(0.0:14296): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=539722 scontext=u:r:untrusted_app:s0:c113,c257,c512,c7
+12-04 13:26:26.342 26942 26942 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-04 13:26:26.348 26942 26954 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-04 13:26:26.378 26942 26942 E OplusPredictiveBackController:  NoSuchMethodException 
+shape:asset=hello from the release
+shape:blob=262144 20d3effbc34432ed
+shape:code=C2
+STEPS_DONE
+steps exit=0

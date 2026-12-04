@@ -1,0 +1,14 @@
+12-04 13:22:41.811 24672 24672 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-04 13:22:41.811 24672 24672 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-04 13:22:41.816 24672 24672 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-04 13:22:41.819 24672 24672 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-04 13:22:41.823 24672 24672 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-04 13:22:41.827 24672 24672 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-04 13:22:41.828 24672 24672 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-04 13:22:41.829 24672 24724 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 584a5dee-74e6-9ded-53ef-58bdc3106830, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.android, platform: android, arch: aarch64, current_patch_number: Some(1)
+12-04 13:22:41.840 24672 24724 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]), crash_reporting_enabled: false }
+12-04 13:22:41.840 24672 24714 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-04 13:22:41.841 24672 24724 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-04 13:22:41.851 24672 24672 I flutter : shape:code=C2
+12-04 13:22:41.851 24672 24672 I flutter : shape:asset=hello from the release
+12-04 13:22:41.854 24672 24672 I flutter : shape:blob=262144 20d3effbc34432ed

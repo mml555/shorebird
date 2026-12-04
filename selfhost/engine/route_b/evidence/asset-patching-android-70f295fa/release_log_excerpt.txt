@@ -1,0 +1,74 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830
+Done Fetching app
+COHERENT platform=android engine=70f295fa4a87e61d40876bceb5a69e8bf96c1bd0 | iOS Route B capability: NOT EVALUATED | iOS engine identity: NOT EVALUATED
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/70f295fa4a87e61d40876bceb5a69e8bf96c1bd0/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+[Process.run] git for-each-ref --contains 654a8fe252ccc1e40fc99487d304c752175649bd --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd)
+Exited with code 0
+Building Android app bundle with Flutter unknown (654a8fe252)
+[WARN] Your patch-signing key is 2048-bit RSA. We recommend RSA keys of at least 3072 bits. A release keeps the key it was built with, so to change keys, make a new release with a new key: https://docs.shorebird.dev/code-push/guides/patch-signing/
+[Process.run] ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache/flutter/654a8fe252ccc1e40fc99487d304c752175649bd/bin/flutter build appbundle -h -v --verbose
+Exited with code 0
+
+stdout:
+Build an Android App Bundle file from your app.
+
+This command can build debug and release versions of an app bundle for your application. 'debug' builds support debugging and a quick development cycle. 'release' builds don't support debugging and are suitable for deploying to app stores. 
+ app bundle improves your app size
+
+Global options:
+...
+COHERENT platform=android engine=70f295fa4a87e61d40876bceb5a69e8bf96c1bd0 | iOS Route B capability: NOT EVALUATED | iOS engine identity: NOT EVALUATED
+🔏 Patch Signing: your key
+...
+[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/releases/1/symbols
+[HTTP] PUT http://localhost:18290/api/v1/symbol-uploads/485f69c7602792079828600b02a5ade6
+Done Uploading x86_64 sbsymbols for release 1
+Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+Starting Updating release status...
+[HTTP] PATCH http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/releases/1
+Done Updating release status
+
+✅ Published Release 1.0.0+1!
+Your next step is to upload the app bundle to the Play Store:
+~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/app/outputs/bundle/release/app-release.aab
+
+Or distribute the apk:
+~/Developer/shorebird-wt/devrun/android-assets-70f295fa/work/assetsdemo/build/app/outputs/flutter-apk/app-release.apk
+
+For information on uploading to the Play Store, see:
+https://support.google.com/googleplay/android-developer/answer/9859152?hl=en
+
+To create a patch for this release, run shorebird patch --platforms=android --release-version=1.0.0+1
+[HTTP] POST http://localhost:18290/api/v1/apps/584a5dee-74e6-9ded-53ef-58bdc3106830/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/run-70f295fa/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
