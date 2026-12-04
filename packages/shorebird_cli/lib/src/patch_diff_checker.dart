@@ -386,6 +386,7 @@ If you don't know why you're seeing this, visit our troubleshooting page at ${na
         localArchive: localArchive,
         archiveDiffer: archiveDiffer,
         contentDiffs: contentDiffs,
+        bundleAssets: bundleAssets,
       );
 
       logger.info(
@@ -432,13 +433,17 @@ If you don't know why you're seeing this, visit our troubleshooting page at ${as
   ///
   /// Only *added* assets are considered. A changed asset still resolves — to
   /// the release's older bytes — while an added one has nothing to resolve to.
+  ///
+  /// With [bundleAssets], added `flutter_assets` ship in the asset manifest,
+  /// so they are not dropped and are left out of the scan.
   Future<void> _warnAboutDroppedAssetsStillReferenced({
     required File localArchive,
     required ArchiveDiffer archiveDiffer,
     required FileSetDiff contentDiffs,
+    required bool bundleAssets,
   }) async {
     final addedKeys = archiveDiffer
-        .assetsFileSetDiff(contentDiffs)
+        .assetsFileSetDiff(contentDiffs, excludeFlutterAssets: bundleAssets)
         .addedPaths
         .map(ArchiveDiffer.assetKeyForArchivePath)
         .nonNulls

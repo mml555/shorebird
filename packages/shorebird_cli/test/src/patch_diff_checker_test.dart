@@ -1220,9 +1220,12 @@ Remove these lines before your next release'''),
             'flutter_assets/assets/logo.png';
         const appleDiffer = AppleArchiveDiffer();
 
-        void stubAppleDiff(Set<String> changedPaths) {
+        void stubAppleDiff(
+          Set<String> changedPaths, {
+          Set<String> addedPaths = const {},
+        }) {
           final diff = FileSetDiff(
-            addedPaths: const {},
+            addedPaths: addedPaths,
             removedPaths: const {},
             changedPaths: changedPaths,
           );
@@ -1317,6 +1320,47 @@ Remove these lines before your next release'''),
             ).called(1);
           },
         );
+        for (final bundleAssets in [true, false]) {
+          test(
+            'with bundleAssets $bundleAssets, '
+            '${bundleAssets ? 'does not warn' : 'warns'} that an added '
+            'flutter asset is still referenced by the patched Dart',
+            () async {
+              stubAppleDiff(
+                const {assetsCar},
+                addedPaths: const {flutterAsset},
+              );
+              when(
+                () => archiveDiffer.assetKeysReferencedByDart(
+                  archivePath: any(named: 'archivePath'),
+                  assetKeys: any(named: 'assetKeys'),
+                ),
+              ).thenAnswer(
+                (i) async => i.namedArguments[#assetKeys] as Set<String>,
+              );
+
+              await runWithOverrides(
+                () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
+                  localArchive: localArtifact,
+                  releaseArchive: releaseArtifact,
+                  archiveDiffer: archiveDiffer,
+                  allowAssetChanges: true,
+                  allowNativeChanges: false,
+                  bundleAssets: bundleAssets,
+                ),
+              );
+
+              void stillReferenced() => logger.warn(
+                any(that: contains('still referenced by the patched Dart')),
+              );
+              if (bundleAssets) {
+                verifyNever(stillReferenced);
+              } else {
+                verify(stillReferenced).called(1);
+              }
+            },
+          );
+        }
       });
 
       group('when confirmAssetChanges is false', () {
