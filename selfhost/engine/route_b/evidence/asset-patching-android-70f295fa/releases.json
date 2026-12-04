@@ -1,0 +1,150 @@
+{
+  "releases": [
+    {
+      "platforms": {
+        "android": {
+          "status": "active",
+          "signing_mode": "customer"
+        }
+      },
+      "id": 1,
+      "app_id": "584a5dee-74e6-9ded-53ef-58bdc3106830",
+      "version": "1.0.0+1",
+      "flutter_revision": "654a8fe252ccc1e40fc99487d304c752175649bd",
+      "flutter_version": null,
+      "display_name": null,
+      "platform_statuses": {
+        "android": "active"
+      },
+      "created_at": "2026-12-04T18:20:43.827Z",
+      "updated_at": "2026-12-04T18:20:45.509Z",
+      "notes": null,
+      "metadata": {
+        "release_platform": "android",
+        "flutter_version_override": "latest",
+        "generated_apks": true,
+        "includes_public_key": true,
+        "environment": {
+          "flutter_revision": "654a8fe252ccc1e40fc99487d304c752175649bd",
+          "shorebird_version": "1.6.144+selfhost.1",
+          "operating_system": "macos",
+          "operating_system_version": "Version 27.2.1 (Build 26B131)",
+          "shorebird_yaml": {
+            "app_id": "584a5dee-74e6-9ded-53ef-58bdc3106830",
+            "flavors": null,
+            "base_url": "http://localhost:18290",
+            "auto_update": null,
+            "patch_verification": null,
+            "channel": null,
+            "keep_sdk_collection_methods": null
+          },
+          "uses_shorebird_code_push_package": false,
+          "xcode_version": null,
+          "engine_revision": "70f295fa4a87e61d40876bceb5a69e8bf96c1bd0"
+        },
+        "build_trace_summary": {
+          "version": 12,
+          "platform": "android",
+          "totalMs": 53104,
+          "flutterBuildMs": 46064,
+          "shorebirdOverheadMs": 7040,
+          "shorebirdLocalMs": 6965,
+          "network": {
+            "ms": 1454,
+            "shorebirdMs": 75,
+            "callCount": 22
+          },
+          "setup": {
+            "totalMs": 2930,
+            "flutterInstallMs": 0,
+            "flutterPrecacheMs": 0,
+            "shorebirdCacheMs": 2930,
+            "downloads": {
+              "count": 0,
+              "cacheHitCount": 0,
+              "failedCount": 0,
+              "retryCount": 0,
+              "bytes": 0,
+              "ms": 0,
+              "redirectMs": 0,
+              "ttfb": {
+                "count": 0,
+                "sumMs": 0,
+                "p50Ms": 0,
+                "p90Ms": 0,
+                "maxMs": 0
+              },
+              "hosts": {},
+              "edges": {}
+            },
+            "cold": false
+          },
+          "dart": {
+            "totalMs": 8990,
+            "kernelSnapshotMs": 5411,
+            "genSnapshotMs": 3579,
+            "buildMs": 0
+          },
+          "flutterAssemble": {
+            "assetsMs": 691,
+            "codegenMs": 76,
+            "otherMs": 47,
+            "targetCount": 28,
+            "skippedCount": 15
+          },
+          "native": {
+            "buildMs": 43865,
+            "compileMs": 34771
+          },
+          "flutterTool": {
+            "ms": 15
+          },
+          "android": {
+            "gradle": {
+              "taskDistribution": {
+                "count": 123,
+                "sumMs": 51331,
+                "p50Ms": 9,
+                "p90Ms": 1116,
+                "maxMs": 9177
+              },
+              "taskFromCacheCount": 0,
+              "taskUpToDateCount": 47,
+              "taskExecutedCount": 76,
+              "kotlinCompileMs": 3669,
+              "javaCompileMs": 2469,
+              "dexMs": 0,
+              "resourcesMs": 7417,
+              "transformMs": 0,
+              "r8MinifyMs": 9025,
+              "lintMs": 4985,
+              "flutterGradlePluginMs": 10846,
+              "bundleMs": 1602,
+              "packagingMs": 990,
+              "aidlMs": 0,
+              "nativeLinkMs": 2067,
+              "gradleScaffoldMs": 3100
+            }
+          },
+          "environment": {
+            "isCi": true,
+            "ciProvider": "other",
+            "gradle": {
+              "buildCacheEnabled": false,
+              "configurationCacheEnabled": false,
+              "parallelEnabled": false,
+              "daemonEnabled": true,
+              "develocityDetected": false,
+              "initScriptCount": 0
+            },
+            "ios": {
+              "ccacheAvailable": false
+            }
+          }
+        }
+      },
+      "supports_assets": true,
+      "asset_max_bytes": 5242880
+    }
+  ]
+}
