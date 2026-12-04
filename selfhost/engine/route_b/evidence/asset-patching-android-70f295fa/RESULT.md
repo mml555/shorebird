@@ -52,7 +52,7 @@ Patch 1 changed the text asset to `hello from patch a1` (20 B). Patch 2 kept tha
 
 ## Limits
 
-- `harness/env.sh` is dated 2026-12-03, when the harness was copied from the cell's Android run; the run itself was on 2026-12-04.
+- `harness/env.sh`'s first line still reads `run (2026-12-03)`: the harness was copied from the cell's 2026-12-03 Android run. This run was on 2026-12-04.
 - One arm64 device, one app, the filesystem backend only. The S3 backend's presigned redirect, Range requests, a truncated blob and a failed boot were not run.
 - No iOS run: it would show the same thing, since the iOS engine takes the directory from the same updater call.
 - **How the logs were trimmed:** home paths are redacted to `~`; `steps.out` drops the device's own logcat lines other than the `flutter` tag (the step summaries and shape lines stay); `logcat_*.txt` keep only the `flutter` and `shorebird` tags; `patch_*.log` lines are cut at 600 columns, with terminal escapes removed; `release_log_excerpt.txt` holds the head, the identity lines and the tail of `release.log`. The private key and `secrets.sh` are not copied; `harness/env.sh` sources them.
