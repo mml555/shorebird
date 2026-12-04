@@ -620,7 +620,10 @@ class Api {
     }
     return tail.length == 2 &&
         tail[0] == 'patches' &&
-        (tail[1] == 'check' || tail[1] == 'events' || tail[1] == 'assets');
+        (tail[1] == 'check' ||
+            tail[1] == 'events' ||
+            tail[1] == 'assets' ||
+            tail[1] == 'crashes');
   }
 
   Middleware _auth() =>
@@ -859,6 +862,7 @@ class Api {
       if (devTail[1] == 'check') return _patchesCheck(req);
       if (devTail[1] == 'events') return _patchesEvents(req);
       if (devTail[1] == 'assets') return _patchesAssets(req);
+      if (devTail[1] == 'crashes') return _patchesCrashesReport(req);
     }
     if (devTail.length == 1 && devTail[0] == 'crashes' && m == 'POST') {
       return _crashesReport(req);
@@ -4762,6 +4766,181 @@ class Api {
     }
   }
 
+  /// Largest `POST /patches/crashes` body. The updater sends at most 16 frames
+  /// (a few hundred bytes), so this is generous, and far under the 1 MiB that
+  /// every other text endpoint allows an unauthenticated caller.
+  static const int _maxCrashBodyBytes = 32 * 1024;
+
+  /// Most frames accepted in one updater crash report (the updater sends 16).
+  static const int _maxCrashFrames = 64;
+
+  /// Most updater crash rows kept per app, release version and patch number.
+  /// Past it a report answers 200 `stored: false` and nothing is inserted, so
+  /// an unauthenticated caller who knows an `app_id` cannot grow the table
+  /// without bound (retention is off by default).
+  static const int _maxCrashRowsPerPatch = 1000;
+
+  /// Backstop on updater crash rows per app, over all releases and patches.
+  /// The per-patch cap is only as tight as the releases and patches that
+  /// exist, so this bounds the whole app. Past it a report answers 200
+  /// `stored: false, reason: capped`.
+  static const int _maxCrashRowsPerApp = 20000;
+
+  /// What the updater's `dedup_hash` is: lowercase hex SHA-256.
+  static final RegExp _crashHashPattern = RegExp(r'^[0-9a-f]{64}$');
+
+  static const Set<String> _crashImageKinds = {'release', 'vmcode', 'engine'};
+
+  /// `POST /api/v1/patches/crashes` — the on-device updater's crash report.
+  ///
+  /// Unauthenticated, like `patches/check`, and bounded three ways: the global
+  /// per-IP rate limits, a [_maxCrashBodyBytes] body cap with no raw body kept,
+  /// at most [_maxCrashRowsPerPatch] stored rows per app, release version
+  /// and patch number, and [_maxCrashRowsPerApp] per app. Unlike [_crashesReport] it answers
+  /// honestly, because the updater tells the two kinds of failure apart: a
+  /// 400, 413 or 422 makes it drop the report, anything else keeps it and
+  /// retries. So a body that can never be stored (malformed, or for an app this
+  /// server does not know) gets 422, and a stored or duplicate report gets 200
+  /// `{stored: bool}`; `false` means it deduped.
+  ///
+  /// Body: `app_id`, `release_version`, `platform`, `arch`, `dedup_hash`
+  /// (strings), `patch_number` (int), `frames` (`[{image_kind, pc_offset}]`,
+  /// `image_kind` one of `release`, `vmcode`, `engine`), and optionally
+  /// `exception_class_id`, `signal`, `timestamp` (ints). There is no
+  /// `client_id`: the updater sends none, on purpose.
+  Future<Response> _patchesCrashesReport(Request req) async {
+    final raw = utf8.decode(
+      await _collect(req.read(), max: _maxCrashBodyBytes),
+      allowMalformed: true,
+    );
+    obs.info('patches/crashes', {'bytes': raw.length});
+
+    Response refuse(String why) => _err(
+      HttpStatus.unprocessableEntity,
+      'unprocessable',
+      'Crash report refused: $why',
+    );
+
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      return refuse('body is not JSON');
+    }
+    if (decoded is! Map) return refuse('body is not a JSON object');
+    final Map<Object?, Object?> body = decoded;
+
+    String? text(String k, {int max = 256}) {
+      final v = body[k];
+      return v is String && v.isNotEmpty && v.length <= max ? v : null;
+    }
+
+    int? integer(String k, {int min = 0, int max = 0x7fffffff}) {
+      final v = body[k];
+      return v is int && v >= min && v <= max ? v : null;
+    }
+
+    final appId = text('app_id');
+    final releaseVersion = text('release_version');
+    final platform = text('platform', max: 32);
+    final arch = text('arch', max: 32);
+    final dedupHash = text('dedup_hash', max: 64);
+    final patchNumber = integer('patch_number');
+    if (appId == null ||
+        releaseVersion == null ||
+        platform == null ||
+        arch == null ||
+        dedupHash == null ||
+        patchNumber == null) {
+      return refuse(
+        'app_id, release_version, patch_number, platform, arch and '
+        'dedup_hash are required',
+      );
+    }
+
+    if (!_crashHashPattern.hasMatch(dedupHash)) {
+      return refuse('dedup_hash must be 64 lowercase hex characters');
+    }
+
+    // Optional fields: absent or null is fine, present and wrong is not.
+    bool bad(String k, int? parsed) => body[k] != null && parsed == null;
+    final signal = integer('signal', max: 255);
+    final exceptionClassId = integer('exception_class_id', min: -0x80000000);
+    final timestamp = integer('timestamp', max: 0x7fffffffffffffff);
+    if (bad('signal', signal) ||
+        bad('exception_class_id', exceptionClassId) ||
+        bad('timestamp', timestamp)) {
+      return refuse('signal, exception_class_id or timestamp is out of range');
+    }
+
+    final frames = body['frames'];
+    if (frames is! List || frames.length > _maxCrashFrames) {
+      return refuse('frames must be a list of at most $_maxCrashFrames');
+    }
+    for (final f in frames) {
+      if (f is! Map ||
+          !_crashImageKinds.contains(f['image_kind']) ||
+          f['pc_offset'] is! int ||
+          (f['pc_offset'] as int) < 0) {
+        return refuse('a frame needs image_kind and a non-negative pc_offset');
+      }
+    }
+
+    if (await repo.appOrgId(appId) == null) return refuse('unknown app');
+    // An archived app keeps nothing new; the report is not an error.
+    if (await repo.appArchived(appId)) {
+      return _json({'stored': false, 'reason': 'archived'});
+    }
+    // The release, and a non-zero patch on it, must exist: otherwise a caller
+    // could multiply the caps below by inventing versions and patch numbers.
+    // Patch number 0 is the unpatched release.
+    final release = await repo.releaseByVersion(appId, releaseVersion);
+    if (release == null) return refuse('unknown release');
+    if (patchNumber != 0 &&
+        !(await repo.patchesForRelease(
+          release.id,
+        )).any((p) => p.number == patchNumber)) {
+      return refuse('unknown patch');
+    }
+
+    if (await repo.updaterCrashCount(appId, releaseVersion, patchNumber) >=
+            _maxCrashRowsPerPatch ||
+        await repo.updaterCrashCountForApp(appId) >= _maxCrashRowsPerApp) {
+      return _json({'stored': false, 'reason': 'capped'});
+    }
+
+    final stored = await repo.insertCrashReport(
+      // The structured columns hold everything; the body is not kept.
+      raw: '',
+      // Length-prefixed, so free text in one part cannot run into the next.
+      dedupeKey: [
+        'updater',
+        appId,
+        releaseVersion,
+        '$patchNumber',
+        // The updater's hash covers neither, so the same stack on another
+        // platform or arch is a different crash.
+        platform,
+        arch,
+        dedupHash,
+      ].map((part) => '${part.length}:$part').join(),
+      appId: appId,
+      releaseVersion: releaseVersion,
+      patchNumber: patchNumber,
+      platform: platform,
+      arch: arch,
+      ts: timestamp,
+      frames: jsonEncode([
+        for (final f in frames.cast<Map>())
+          {'image_kind': f['image_kind'], 'pc_offset': f['pc_offset']},
+      ]),
+      dedupHash: dedupHash,
+      signal: signal,
+      exceptionClassId: exceptionClassId,
+    );
+    return _json({'stored': stored, if (!stored) 'reason': 'duplicate'});
+  }
+
   /// `GET /api/v1/apps/{appId}/crashes` — authenticated read for the console.
   ///
   /// `release_version` and `patch_number` narrow to the tuple a retained symbol
@@ -4795,6 +4974,12 @@ class Api {
             'kind': r['kind'],
             'message': r['message'],
             'stack': r['stack'],
+            // Set only on a report from the on-device updater
+            // (`POST /patches/crashes`); null on one from `POST /crashes`.
+            'frames': _crashFrames(r['frames']),
+            'dedup_hash': r['dedup_hash'],
+            'signal': r['signal'],
+            'exception_class_id': r['exception_class_id'],
             if (wantSymbols)
               'stack_symbolicated': await _symbolicatedStack(appId, r),
             'ts': r['ts'],
@@ -4806,6 +4991,16 @@ class Api {
           },
       ],
     });
+  }
+
+  /// A stored `frames` column as a list, or null when the report has none.
+  static Object? _crashFrames(Object? stored) {
+    if (stored is! String) return null;
+    try {
+      return jsonDecode(stored);
+    } on FormatException {
+      return null;
+    }
   }
 
   /// The symbolicated form of one crash report's stack, or `null` when it

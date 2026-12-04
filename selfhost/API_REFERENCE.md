@@ -21,7 +21,7 @@ where `<token>` is either an **API key** (`sb_api_…`, bootstrap or per-user) o
 **session JWT** from `shorebird login`. Public endpoints (no auth): `/healthz`,
 `/readyz`, `/console`, `/admin/ui`, `/download/*` (signed), `/login`, `/token`,
 `/oauth/callback`, `/api/logout`, `/.well-known/jwks.json`, `/patches/check`,
-`/patches/assets`, `/crashes`, `/patches/events`, `/metrics`, `GET /`, and
+`/patches/assets`, `/crashes`, `/patches/crashes`, `/patches/events`, `/metrics`, `GET /`, and
 `/diagnostics/speedtest`.
 
 > `/diagnostics/speedtest`, `/metrics` and `GET /` added to this list 2026-08-13.
@@ -242,7 +242,10 @@ Optional: `release_version`, `patch_number`, `limit` (default 100),
 `symbolicate=true`.
 
 Returns `{ "crashes": [ { id, client_id, release_version, patch_number, platform,
-arch, kind, message, stack, ts, received_at } ] }`.
+arch, kind, message, stack, frames, dedup_hash, signal, exception_class_id, ts,
+received_at } ] }`. `frames`, `dedup_hash`, `signal` and `exception_class_id` are
+set only on reports from the on-device updater (`POST /patches/crashes` below) and
+are `null` on the others; `kind`, `message`, `stack` and `client_id` are the reverse.
 
 With `symbolicate=true`, each entry gains **`stack_symbolicated`** — the trace
 resolved against the debug symbols retained for that patch (`arch: symbols`,
@@ -411,6 +414,25 @@ fight 4xx/5xx is a second failure on top of the first. A test named
 `arch` matters — it selects which retained symbol file the trace is resolved
 against, and the wrong one resolves every frame to a wrong address. Read back via
 `GET /api/v1/apps/{appId}/crashes` below.
+
+`POST /api/v1/patches/crashes` — the report the on-device updater sends
+(`crash_reporting: true` in the checked-in shorebird.yaml). Public, with no bearer.
+```json
+{ "app_id":"<uuid>", "release_version":"1.0.0+1", "patch_number": 2,
+  "platform":"android", "arch":"aarch64", "dedup_hash":"<hex>",
+  "frames":[{"image_kind":"vmcode","pc_offset":4660}],
+  "exception_class_id": -3, "signal": 11, "timestamp": 1785000000 }
+```
+`dedup_hash` must be 64 lowercase hex characters (the updater's SHA-256). The request body is not kept, only the parsed fields. `image_kind` is `release`, `vmcode` or `engine`; `pc_offset` is a byte offset into
+that image. `exception_class_id`, `signal` and `timestamp` are optional. There is no
+`client_id`. Unlike `POST /crashes` it answers honestly, because the updater drops a
+report on 400, 413 or 422 and retries on anything else: `200 {"stored": true}` or
+`200 {"stored": false, "reason": "duplicate"|"capped"|"archived"}` (`duplicate` is the same
+`app_id`, `release_version`, `patch_number` and `dedup_hash` seen before; `capped` is a patch
+with 1000 stored updater reports or an app with 20000; `archived` is an archived app), `422` for an unknown app, an unknown `release_version`, a non-zero `patch_number` that is not a patch of that release (0 is the unpatched release), a malformed body or bad
+frames (at most 64), `413` over 32 KiB. The frames are stored as received and are not
+symbolicated (`stack_symbolicated` is `null` for them); the existing `/crashes` route
+is unchanged.
 
 ### Download
 

@@ -92,6 +92,15 @@ void main() {
       );
       // Migration 25 is replayed too, since the rewind goes below it.
       await repo.db.query('ALTER TABLE channel_patches DROP COLUMN platforms');
+      // Migration 28 is replayed too, and its columns are already there.
+      for (final c in [
+        'frames',
+        'dedup_hash',
+        'signal',
+        'exception_class_id',
+      ]) {
+        await repo.db.query('ALTER TABLE crash_reports DROP COLUMN $c');
+      }
       await repo.close();
 
       repo = await Repository.open(sqliteConfig(tmp.path));
@@ -132,6 +141,15 @@ void main() {
         await repo.db.query(
           'ALTER TABLE channel_patches DROP COLUMN platforms',
         );
+        // Migration 28 is replayed too, and its columns are already there.
+        for (final c in [
+          'frames',
+          'dedup_hash',
+          'signal',
+          'exception_class_id',
+        ]) {
+          await repo.db.query('ALTER TABLE crash_reports DROP COLUMN $c');
+        }
         await repo.db.query(
           'DELETE FROM schema_migrations WHERE version >= 22',
         );
@@ -196,6 +214,15 @@ void main() {
       );
       // Migration 26 unrecorded with its tables still there (a crash between
       // the statements and the version row): the replay keeps the data.
+      // Migration 28 replays too, and its columns are already there.
+      for (final c in [
+        'frames',
+        'dedup_hash',
+        'signal',
+        'exception_class_id',
+      ]) {
+        await repo.db.query('ALTER TABLE crash_reports DROP COLUMN $c');
+      }
       await repo.db.query('DELETE FROM schema_migrations WHERE version >= 26');
       await repo.close();
       repo = await Repository.open(sqliteConfig(tmp.path));
@@ -209,6 +236,15 @@ void main() {
       // And from a database that never had them.
       for (final t in tables) {
         await repo.db.query('DROP TABLE $t');
+      }
+      // Migration 28 replays too, and its columns are already there.
+      for (final c in [
+        'frames',
+        'dedup_hash',
+        'signal',
+        'exception_class_id',
+      ]) {
+        await repo.db.query('ALTER TABLE crash_reports DROP COLUMN $c');
       }
       await repo.db.query('DELETE FROM schema_migrations WHERE version >= 26');
       await repo.close();

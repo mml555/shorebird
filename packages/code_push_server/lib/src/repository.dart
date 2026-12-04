@@ -973,6 +973,20 @@ class Repository {
               PRIMARY KEY(release_id, platform))''',
       ],
     ),
+    (
+      28,
+      [
+        // The on-device updater's own crash report (`POST /patches/crashes`):
+        // native frames as image + offset rather than a text stack, plus the
+        // updater's dedup hash, signal and exception class. Additive; rows
+        // from `POST /crashes` leave all four NULL. `frames` is the JSON array
+        // as received (validated at ingest).
+        'ALTER TABLE crash_reports ADD COLUMN frames TEXT',
+        'ALTER TABLE crash_reports ADD COLUMN dedup_hash TEXT',
+        'ALTER TABLE crash_reports ADD COLUMN signal INTEGER',
+        'ALTER TABLE crash_reports ADD COLUMN exception_class_id INTEGER',
+      ],
+    ),
   ];
 
   /// Indexes for the access paths that would otherwise scan. `events` is the
@@ -4253,11 +4267,16 @@ class Repository {
     String? message,
     String? stack,
     int? ts,
+    String? frames,
+    String? dedupHash,
+    int? signal,
+    int? exceptionClassId,
   }) async {
     final r = await _q(
       'INSERT INTO crash_reports(dedupe_key, raw, app_id, client_id, '
-      'release_version, patch_number, platform, arch, kind, message, stack, ts) '
-      'VALUES (@dk,@raw,@a,@c,@rv,@pn,@pl,@ar,@k,@m,@st,@ts) '
+      'release_version, patch_number, platform, arch, kind, message, stack, ts, '
+      'frames, dedup_hash, signal, exception_class_id) '
+      'VALUES (@dk,@raw,@a,@c,@rv,@pn,@pl,@ar,@k,@m,@st,@ts,@fr,@dh,@sg,@ec) '
       'ON CONFLICT(dedupe_key) DO NOTHING RETURNING id',
       {
         'dk': dedupeKey,
@@ -4272,9 +4291,39 @@ class Repository {
         'm': message,
         'st': stack,
         'ts': ts,
+        'fr': frames,
+        'dh': dedupHash,
+        'sg': signal,
+        'ec': exceptionClassId,
       },
     );
     return r.isNotEmpty;
+  }
+
+  /// How many updater crash reports (`POST /patches/crashes`) are stored for
+  /// one app, release version and patch number.
+  Future<int> updaterCrashCount(
+    String appId,
+    String releaseVersion,
+    int patchNumber,
+  ) async {
+    final r = await _q(
+      'SELECT count(*) AS n FROM crash_reports WHERE app_id = @a '
+      'AND release_version = @rv AND patch_number = @pn '
+      'AND dedup_hash IS NOT NULL',
+      {'a': appId, 'rv': releaseVersion, 'pn': patchNumber},
+    );
+    return _int(r.first['n']);
+  }
+
+  /// How many updater crash reports are stored for [appId] in all.
+  Future<int> updaterCrashCountForApp(String appId) async {
+    final r = await _q(
+      'SELECT count(*) AS n FROM crash_reports WHERE app_id = @a '
+      'AND dedup_hash IS NOT NULL',
+      {'a': appId},
+    );
+    return _int(r.first['n']);
   }
 
   /// Crash reports for an app, newest first. [releaseVersion] and [patchNumber]
