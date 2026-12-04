@@ -973,6 +973,20 @@ class Repository {
               PRIMARY KEY(release_id, platform))''',
       ],
     ),
+    (
+      28,
+      [
+        // The on-device updater's own crash report (`POST /patches/crashes`):
+        // native frames as image + offset rather than a text stack, plus the
+        // updater's dedup hash, signal and exception class. Additive; rows
+        // from `POST /crashes` leave all four NULL. `frames` is the JSON array
+        // as received (validated at ingest).
+        'ALTER TABLE crash_reports ADD COLUMN frames TEXT',
+        'ALTER TABLE crash_reports ADD COLUMN dedup_hash TEXT',
+        'ALTER TABLE crash_reports ADD COLUMN signal INTEGER',
+        'ALTER TABLE crash_reports ADD COLUMN exception_class_id INTEGER',
+      ],
+    ),
   ];
 
   /// Indexes for the access paths that would otherwise scan. `events` is the
@@ -4253,11 +4267,16 @@ class Repository {
     String? message,
     String? stack,
     int? ts,
+    String? frames,
+    String? dedupHash,
+    int? signal,
+    int? exceptionClassId,
   }) async {
     final r = await _q(
       'INSERT INTO crash_reports(dedupe_key, raw, app_id, client_id, '
-      'release_version, patch_number, platform, arch, kind, message, stack, ts) '
-      'VALUES (@dk,@raw,@a,@c,@rv,@pn,@pl,@ar,@k,@m,@st,@ts) '
+      'release_version, patch_number, platform, arch, kind, message, stack, ts, '
+      'frames, dedup_hash, signal, exception_class_id) '
+      'VALUES (@dk,@raw,@a,@c,@rv,@pn,@pl,@ar,@k,@m,@st,@ts,@fr,@dh,@sg,@ec) '
       'ON CONFLICT(dedupe_key) DO NOTHING RETURNING id',
       {
         'dk': dedupeKey,
@@ -4272,6 +4291,10 @@ class Repository {
         'm': message,
         'st': stack,
         'ts': ts,
+        'fr': frames,
+        'dh': dedupHash,
+        'sg': signal,
+        'ec': exceptionClassId,
       },
     );
     return r.isNotEmpty;

@@ -3472,6 +3472,151 @@ void main() {
       expect(r.statusCode, HttpStatus.ok);
     });
 
+    group('POST /api/v1/patches/crashes (the on-device updater)', () {
+      Future<Response> updaterReport(Object? body, {String? rawBody}) => send(
+        'POST',
+        '/api/v1/patches/crashes',
+        json: rawBody == null ? body : null,
+        body: rawBody,
+      );
+
+      // The body `CreateCrashReportRequest` serializes: no client_id, frames as
+      // image + offset, optional fields omitted when unset.
+      Map<String, Object?> updaterBody({
+        String? app,
+        String hash = 'abc123',
+        Object? frames,
+      }) => {
+        'app_id': app ?? appId,
+        'release_version': '1.0.0+1',
+        'patch_number': 2,
+        'platform': 'android',
+        'arch': 'aarch64',
+        'dedup_hash': hash,
+        'frames':
+            frames ??
+            [
+              {'image_kind': 'vmcode', 'pc_offset': 4660},
+              {'image_kind': 'engine', 'pc_offset': 99},
+            ],
+        'exception_class_id': -3,
+        'signal': 11,
+        'timestamp': 1700000000,
+      };
+
+      test('is public, stores the report and reads it back', () async {
+        final r = await updaterReport(updaterBody());
+        expect(r.statusCode, HttpStatus.ok);
+        expect((await jsonOf(r))['stored'], isTrue);
+
+        final c = (await listCrashes()).single as Map<String, dynamic>;
+        expect(c['release_version'], '1.0.0+1');
+        expect(c['patch_number'], 2);
+        expect(c['platform'], 'android');
+        expect(c['arch'], 'aarch64');
+        expect(c['dedup_hash'], 'abc123');
+        expect(c['signal'], 11);
+        expect(c['exception_class_id'], -3);
+        expect(c['ts'], 1700000000);
+        expect(c['client_id'], isNull);
+        expect(c['frames'], [
+          {'image_kind': 'vmcode', 'pc_offset': 4660},
+          {'image_kind': 'engine', 'pc_offset': 99},
+        ]);
+      });
+
+      test('accepts a report with no optional fields', () async {
+        final body = updaterBody()
+          ..remove('signal')
+          ..remove('exception_class_id')
+          ..remove('timestamp');
+        expect((await jsonOf(await updaterReport(body)))['stored'], isTrue);
+        final c = (await listCrashes()).single as Map<String, dynamic>;
+        expect(c['signal'], isNull);
+        expect(c['exception_class_id'], isNull);
+      });
+
+      test('a retry of the same dedup_hash is stored once', () async {
+        await updaterReport(updaterBody());
+        expect(
+          (await jsonOf(await updaterReport(updaterBody())))['stored'],
+          isFalse,
+        );
+        await updaterReport(updaterBody(hash: 'other'));
+        expect(await listCrashes(), hasLength(2));
+      });
+
+      test('an unknown app is refused with 422 and stores nothing', () async {
+        final r = await updaterReport(updaterBody(app: 'no-such-app'));
+        expect(r.statusCode, HttpStatus.unprocessableEntity);
+        expect(await listCrashes(), isEmpty);
+      });
+
+      test('an oversize body is refused with 413', () async {
+        final frames = [
+          for (var i = 0; i < 4000; i++)
+            {'image_kind': 'vmcode', 'pc_offset': i},
+        ];
+        final r = await updaterReport(updaterBody(frames: frames));
+        expect(r.statusCode, HttpStatus.requestEntityTooLarge);
+        expect(await listCrashes(), isEmpty);
+      });
+
+      test('malformed frames are refused with 422', () async {
+        for (final frames in <Object?>[
+          'not a list',
+          null,
+          [1],
+          [
+            {'image_kind': 'bogus', 'pc_offset': 1},
+          ],
+          [
+            {'image_kind': 'vmcode', 'pc_offset': -1},
+          ],
+          [
+            {'image_kind': 'vmcode', 'pc_offset': '1'},
+          ],
+          [
+            {'image_kind': 'vmcode'},
+          ],
+          [
+            for (var i = 0; i < 65; i++)
+              {'image_kind': 'vmcode', 'pc_offset': i},
+          ],
+        ]) {
+          final body = updaterBody()..['frames'] = frames;
+          final r = await updaterReport(body);
+          expect(
+            r.statusCode,
+            HttpStatus.unprocessableEntity,
+            reason: '$frames',
+          );
+        }
+        expect(await listCrashes(), isEmpty);
+      });
+
+      test('a malformed body or field is refused with 422', () async {
+        for (final r in [
+          await updaterReport(null, rawBody: 'not json'),
+          await updaterReport(null, rawBody: '[]'),
+          await updaterReport(<String, Object?>{}),
+          await updaterReport(updaterBody()..['patch_number'] = '2'),
+          await updaterReport(updaterBody()..['signal'] = 300),
+          await updaterReport(updaterBody()..['dedup_hash'] = ''),
+        ]) {
+          expect(r.statusCode, HttpStatus.unprocessableEntity);
+        }
+        expect(await listCrashes(), isEmpty);
+      });
+
+      test('the old /crashes route still works', () async {
+        expect((await jsonOf(await report(crash())))['stored'], isTrue);
+        final c = (await listCrashes()).single as Map<String, dynamic>;
+        expect(c['frames'], isNull);
+        expect(c['dedup_hash'], isNull);
+      });
+    });
+
     test('another tenant cannot read this app\'s crashes', () async {
       await report(crash());
       final other = await otherTenant();

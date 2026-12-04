@@ -8,6 +8,17 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Fixed
+
+- Crash reports from the on-device updater are now accepted. The updater posts to
+  `POST /api/v1/patches/crashes` (frames as image and offset, a dedup hash, signal,
+  exception class id), which this server did not route, so every report got a 404
+  and the updater kept retrying. The route is public, capped at 32 KiB, answers 422
+  for an unknown app or a malformed body (the updater drops those), and dedupes on
+  app, release, patch and hash. Migration 28 adds `frames`, `dedup_hash`, `signal`
+  and `exception_class_id` to `crash_reports`; `GET /apps/{id}/crashes` returns them
+  (null on reports from `POST /crashes`, which still works unchanged).
+
 ### Added
 
 - `shorebird releases production` (upstream #4573): `GET` and `PUT
