@@ -118,6 +118,20 @@ app_id: <written by init>
 base_url: <the server URL>
 ```
 
+To build releases with one Flutter, add `flutter_version` to the same checked-in `shorebird.yaml`
+(`--flutter-version` overrides it, and `--flutter-version=latest` ignores it):
+
+```yaml
+flutter_version: 3.50.1   # a version, a commit, or a prefix such as 3.50
+```
+
+A prefix means the newest X.Y.Z the mirror serves. A prefix that covers the Flutter this
+CLI is pinned to (`bin/internal/flutter.version`, a suffixed `selfhost/...-cell-...` branch
+that `shorebird flutter versions list` does not show) means that Flutter. A prefix for any
+other minor resolves to the plain `flutter_release/X.Y.Z` revisions; for a specific
+revision, give an exact version or a commit. Either way the release goes through the same
+toolchain coherence check as an unpinned one.
+
 If your server URL is plain `http://`, Android blocks it in release builds. Add
 `android:usesCleartextTraffic="true"` to the `<application>` element of
 `android/app/src/main/AndroidManifest.xml`, or put the server behind HTTPS.
