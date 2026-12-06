@@ -1439,7 +1439,7 @@ selector_chain:
   links:
     - "CLI bin/internal/flutter.version        -> 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3"
     - "F15 bin/internal/engine.version         -> 314f80c580a9029cbe0c558eaad58602eca926c1"
-    - "cell 314f80c5 route-b-compiler-darwin-arm64.zip -> c1fc8f43…adda"
+    - "cell 314f80c5 route-b-compiler-darwin-arm64.zip -> c1fc8f43…"
   # The engine and the compiler archive CHANGED on 2026-12-06 (ba91fd35…, 19954993 B -> c1fc8f43…, 19954987 B): a new engine, 8aaf1a53, Dart 07733a14 unchanged.
   #   superseded: CLI flutter.version -> 654a8fe252ccc1e40fc99487d304c752175649bd
   #   superseded: F15 engine.version -> 70f295fa4a87e61d40876bceb5a69e8bf96c1bd0
