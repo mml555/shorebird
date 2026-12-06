@@ -1,0 +1,111 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/314f80c580a9029cbe0c558eaad58602eca926c1/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://localhost:18290/api/v1/apps/a6d12ea3-2f73-f707-c06b-98731b52cdb6
+Done Fetching app
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+Using Flutter 928dcecd11 (default, no project pin)
+COHERENT platform=android engine=314f80c580a9029cbe0c558eaad58602eca926c1 | iOS Route B capability: NOT EVALUATED | iOS engine identity: NOT EVALUATED
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/314f80c580a9029cbe0c558eaad58602eca926c1/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+Building Android app bundle with Flutter unknown (928dcecd11)
+[WARN] Your patch-signing key is 2048-bit RSA. We recommend RSA keys of at least 3072 bits. A release keeps the key it was built with, so to change keys, make a new release with a new key: https://docs.shorebird.dev/code-push/guides/patch-signing/
+[Process.run] ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/flutter build appbundle -h -v --verbose
+Exited with code 0
+
+stdout:
+Build an Android App Bundle file from your app.
+
+This command can build debug and release versions of an app bundle for your application. 'debug' builds support debugging and a quick development cycle. 'release' builds don't support debugging and are suitable for deploying to app stores. 
+...
+COHERENT platform=android engine=314f80c580a9029cbe0c558eaad58602eca926c1 | iOS Route B capability: NOT EVALUATED | iOS engine identity: NOT EVALUATED
+    --local-engine-src-path     Path to your engine src directory, if you are building Flutter locally.
+                                Defaults to $FLUTTER_ENGINE if set, otherwise defaults to the path given in your pubspec.yaml dependency_overrides for sky_engine, if any.
+    --local-engine              Name of a build output within the engine out directory, if you are building Flutter locally.
+                                Use this to select a specific version of the engine if you have built multiple engine targets.
+                                This path is relative to "--local-engine-src-path" (see above).
+    --local-engine-host         The host operating system for which engine artifacts should be selected, if you are building Flutter locally.
+                                This is only used when "--local-engine" is also specified.
+    --local-web-sdk             Name of a build output within the engine out directory, if you are building Flutter locally.
+                                Use this to select a specific version of the web sdk if you have built multiple engine targets.
+                                This path is relative to "--local-engine-src-path" (see above).
+[        ] [   +5 ms] ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/dart-sdk/bin/dartaotruntime ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot --sdk-root ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/common/flutter_patched_sdk_product/ --target=flutter --no-print-incremental-dependencies -DFLUTTER_BUILD_NAME=1
+[        ] [   +1 ms] executing: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/android-arm-release/darwin-x64/gen_snapshot --deterministic --snapshot_kind=app-aot-elf --elf=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/.dart_tool/flutter_build/e45d3a709d1665c99bc3d9ddf82313d9/armeabi-v7a/app.so --no-use-integer-division --dwarf-stack-traces --resolve-dwarf-paths --save-debugging-info=/var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_symbols_E4tUxN/app.android-arm.symbols 
+[        ] [        ] executing: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/android-arm64-release/darwin-x64/gen_snapshot --deterministic --snapshot_kind=app-aot-elf --elf=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/.dart_tool/flutter_build/e45d3a709d1665c99bc3d9ddf82313d9/arm64-v8a/app.so --dwarf-stack-traces --resolve-dwarf-paths --save-debugging-info=/var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_symbols_E4tUxN/app.android-arm64.symbols ~/Developer/shorebird-wt
+[        ] [        ] executing: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/android-x64-release/darwin-x64/gen_snapshot --deterministic --snapshot_kind=app-aot-elf --elf=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/.dart_tool/flutter_build/e45d3a709d1665c99bc3d9ddf82313d9/x86_64/app.so --dwarf-stack-traces --resolve-dwarf-paths --save-debugging-info=/var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_symbols_E4tUxN/app.android-x64.symbols ~/Developer/shorebird-wt/devrun
+[  +98 ms] [  +55 ms] impellerc command: [~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/impellerc, --sksl, --runtime-stage-gles, --runtime-stage-gles3, --runtime-stage-vulkan, --iplr, --sl=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag, --spirv=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutter_assets/pa
+[        ] [   +5 ms] impellerc command: [~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/impellerc, --sksl, --runtime-stage-gles, --runtime-stage-gles3, --runtime-stage-vulkan, --iplr, --sl=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutter_assets/shaders/ink_sparkle.frag, --spirv=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutter_assets/shaders/ink_sparkle.fra
+[        ] [   +2 ms] impellerc command: [~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/impellerc, --sksl, --runtime-stage-gles, --runtime-stage-gles3, --runtime-stage-vulkan, --iplr, --sl=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutter_assets/shaders/stretch_effect.frag, --spirv=~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutter_assets/shaders/stretch_effe
+[        ] [        ] Running font-subset: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/font-subset ~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf ~/.pub-cache/hosted/pub.dev/cupertino_icons-1.0.9/assets/CupertinoIcons.ttf, using codepoints 62418
+[        ] [        ] Running font-subset: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/font-subset ~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutter_assets/fonts/MaterialIcons-Regular.otf ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf, using codepoints 57501 57502 57706
+[        ] 17         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin.
+    --local-engine-src-path     Path to your engine src directory, if you are building Flutter locally.
+                                Defaults to $FLUTTER_ENGINE if set, otherwise defaults to the path given in your pubspec.yaml dependency_overrides for sky_engine, if any.
+    --local-engine              Name of a build output within the engine out directory, if you are building Flutter locally.
+                                Use this to select a specific version of the engine if you have built multiple engine targets.
+                                This path is relative to "--local-engine-src-path" (see above).
+    --local-engine-host         The host operating system for which engine artifacts should be selected, if you are building Flutter locally.
+                                This is only used when "--local-engine" is also specified.
+    --local-web-sdk             Name of a build output within the engine out directory, if you are building Flutter locally.
+                                Use this to select a specific version of the web sdk if you have built multiple engine targets.
+...
+Starting Uploading arm sbsymbols for release 1...
+[HTTP] POST http://localhost:18290/api/v1/apps/a6d12ea3-2f73-f707-c06b-98731b52cdb6/releases/1/symbols
+[HTTP] PUT http://localhost:18290/api/v1/symbol-uploads/c31220249f3d8dd31a9ca009acdcf782
+Done Uploading arm sbsymbols for release 1
+Starting Uploading aarch64 sbsymbols for release 1...
+[HTTP] POST http://localhost:18290/api/v1/apps/a6d12ea3-2f73-f707-c06b-98731b52cdb6/releases/1/symbols
+[HTTP] PUT http://localhost:18290/api/v1/symbol-uploads/f1dbb34449fbabe3c6b6fe7f7624282b
+Done Uploading aarch64 sbsymbols for release 1
+Starting Uploading x86_64 sbsymbols for release 1...
+[HTTP] POST http://localhost:18290/api/v1/apps/a6d12ea3-2f73-f707-c06b-98731b52cdb6/releases/1/symbols
+[HTTP] PUT http://localhost:18290/api/v1/symbol-uploads/7c923f47083d7c100e0825eb80c76319
+Done Uploading x86_64 sbsymbols for release 1
+Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+Starting Updating release status...
+[HTTP] PATCH http://localhost:18290/api/v1/apps/a6d12ea3-2f73-f707-c06b-98731b52cdb6/releases/1
+Done Updating release status
+
+✅ Published Release 1.0.0+1!
+Your next step is to upload the app bundle to the Play Store:
+~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/outputs/bundle/release/app-release.aab
+
+Or distribute the apk:
+~/Developer/shorebird-wt/devrun/android-assets-314f80c5/work/assetsdemo/build/app/outputs/flutter-apk/app-release.apk
+
+For information on uploading to the Play Store, see:
+https://support.google.com/googleplay/android-developer/answer/9859152?hl=en
+
+To create a patch for this release, run shorebird patch --platforms=android --release-version=1.0.0+1
+[HTTP] POST http://localhost:18290/api/v1/apps/a6d12ea3-2f73-f707-c06b-98731b52cdb6/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

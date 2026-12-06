@@ -1,0 +1,11 @@
+Resolving dependencies...
+Downloading packages...
+  cupertino_icons 1.0.9 (2.0.0 available)
+  intl 0.20.3 (from transitive dependency to direct dependency)
+  material_color_utilities 0.13.0 (0.13.1 available)
++ tally 0.0.0 from path packages/tally
+  test_api 0.7.14 (0.7.15 available)
+  vector_math 2.4.3 (2.4.4 available)
+Changed 2 dependencies!
+4 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.

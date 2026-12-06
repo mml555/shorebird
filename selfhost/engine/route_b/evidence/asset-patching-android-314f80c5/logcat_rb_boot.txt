@@ -1,0 +1,17 @@
+12-06 17:34:49.155  1285  1307 D nativeloader: Load /data/app/~~9LKU2tBthEA8D2MDvhoV2w==/dev.selfhost.assets.android-wsXnLPz3G-AXxMSAVtqi6g==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~9LKU2tBthEA8D2MDvhoV2w==/dev.selfhost.assets.android-wsXnLPz3G-AXxMSAVtqi6g==/base.apk): ok
+12-06 17:34:49.158  1285  1285 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-06 17:34:49.158  1285  1285 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-06 17:34:49.155  1285  1285 W .assets.android: type=1400 audit(0.0:14464): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=625518 scontext=u:r:untrusted_app:s0:c118,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c118,c257,c512,c768 tclass=file app=dev.selfhost.assets.android
+12-06 17:34:49.163  1285  1285 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-06 17:34:49.159  1285  1285 W .assets.android: type=1400 audit(0.0:14465): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=625518 scontext=u:r:untrusted_app:s0:c118,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c118,c257,c512,c768 tclass=file app=dev.selfhost.assets.android
+12-06 17:34:49.167  1285  1285 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-06 17:34:49.170  1285  1285 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-06 17:34:49.177  1285  1285 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-06 17:34:49.178  1285  1285 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-06 17:34:49.179  1285  1315 I flutter : updater::network: [shorebird] Sending patch check request: app_id: a6d12ea3-2f73-f707-c06b-98731b52cdb6, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.android, platform: android, arch: aarch64, current_patch_number: Some(1)
+12-06 17:34:49.185  1285  1309 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-06 17:34:49.189  1285  1315 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([2]) }
+12-06 17:34:49.190  1285  1315 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-06 17:34:49.201  1285  1285 I flutter : shape:code=C2
+12-06 17:34:49.201  1285  1285 I flutter : shape:asset=hello from patch a1
+12-06 17:34:49.204  1285  1285 I flutter : shape:blob=262144 20d3effbc34432ed

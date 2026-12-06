@@ -1,0 +1,19 @@
+19:        applicationId = "dev.selfhost.untab"
+cleartext attrs: 1
+  added shorebird.yaml to flutter assets
+INTERNET manifest entries: 1
+release exit=0
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
+APK=build/app/outputs/apk/release/app-release.apk
+-rw-------@ 1 mendel  staff  43899363 Dec  6 17:22 ~/Developer/shorebird-wt/devrun/android-314f80c5/release.apk
+51599629164dd2dd3ed5db013f472c39e47918181806dc7141c9e2351cfa80a0  ~/Developer/shorebird-wt/devrun/android-314f80c5/release.apk
+Success
+Performing Streamed Install
+Success
+RELEASE_DONE
+release exit=0

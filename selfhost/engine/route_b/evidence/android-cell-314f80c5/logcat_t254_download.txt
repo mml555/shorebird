@@ -1,0 +1,59 @@
+12-06 17:23:49.813 25299 25443 D nativeloader: Load /data/app/~~OkVnd3PZx8NMGjHf3U_HCg==/dev.selfhost.untab.android-6TIdb9ZZRNUp3b6UnfAm2A==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~OkVnd3PZx8NMGjHf3U_HCg==/dev.selfhost.untab.android-6TIdb9ZZRNUp3b6UnfAm2A==/base.apk): ok
+12-06 17:23:49.816 25299 25299 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-06 17:23:49.816 25299 25299 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-06 17:23:49.820 25299 25299 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-06 17:23:49.831 25299 25299 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-06 17:23:49.831 25299 25459 I flutter : updater::network: [shorebird] Sending patch check request: app_id: a447720f-98be-924c-0663-3ebbf605eb1b, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.untab.android, platform: android, arch: aarch64, current_patch_number: None
+12-06 17:23:49.840 25299 25459 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("5f54ef73520e695a556249a24c3a0a6f7a1454915020ba508adf247f944acda6"), download_url: Some("http://localhost:18290/download/d1706709d609d599e93abee5344394da?exp=1796596129&sig=497fe400b0ac3a802ca34ba64f958962f7e46fd50c96c077d44a009795c7b1e9"), hash_signature: Some("u9wP1Dr7yGHL3E+/KCs7kf1KeKnkDy/8+QrizchPBFLIEu/zZA/foyJGI1mY6bjaHWmWxPYyhaljoKA03x6QkWDFFr/hBL9mdjbjWAcNleHNIwbg5tpIqU8FMMMHaw5E9g5uAn6UxTfthKXiNtp8nnuz6g3z
+12-06 17:23:49.841 25299 25459 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-06 17:23:49.841 25299 25459 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+12-06 17:23:49.841 25299 25459 I flutter : updater::updater: [shorebird] Downloading patch 1 for app a447720f-98be-924c-0663-3ebbf605eb1b (version 1.0.0+1)
+12-06 17:23:49.845 25299 25459 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/download/d1706709d609d599e93abee5344394da?exp=1796596129&sig=497fe400b0ac3a802ca34ba64f958962f7e46fd50c96c077d44a009795c7b1e9
+12-06 17:23:49.847 25299 25445 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-06 17:23:49.855 25299 25299 I flutter : shape:init=I1
+12-06 17:23:49.855 25299 25299 I flutter : shape:home-build=H1 0
+12-06 17:23:49.855 25299 25299 I flutter : shape:future-builder=FB1 null
+12-06 17:23:49.855 25299 25299 I flutter : shape:label=L1
+12-06 17:23:49.855 25299 25459 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.untab.android/code_cache/shorebird_updater/downloads/1" (220466 bytes)
+12-06 17:23:49.858 25299 25459 I flutter : updater::updater: [shorebird] Inflating patch from "/data/user/0/dev.selfhost.untab.android/code_cache/shorebird_updater/downloads/1" (220466 bytes)
+12-06 17:23:49.869 25299 25459 I flutter : updater::updater: [shorebird] Patch successfully applied to "/data/user/0/dev.selfhost.untab.android/files/shorebird_updater/patches/1/dlc.vmcode". patch_file=220466b base_size=2556888b decompressed=2575305b base_read=2426635b base_last_seek_pos=2556888 base_seeks=4240 output_written=2556888b
+12-06 17:23:49.872 25299 25459 I flutter : updater::updater: [shorebird] Patch 1 successfully downloaded. It will be launched when the app next restarts.
+12-06 17:23:49.873 25299 25459 I flutter : updater::updater: [shorebird] Update thread finished with status: Update installed
+12-06 17:23:50.057 25299 25299 I flutter : shape:future-builder=FB1 G1
+12-06 17:23:50.157 25299 25299 I flutter : shape:count=1
+12-06 17:23:50.174 25299 25299 I flutter : shape:home-build=H1 1
+12-06 17:23:50.175 25299 25299 I flutter : shape:future-builder=FB1 G1
+12-06 17:23:50.390 25299 25299 I flutter : shape:future-builder=FB1 G1
+12-06 17:23:50.459 25299 25299 I flutter : shape:count=2
+12-06 17:23:50.473 25299 25299 I flutter : shape:home-build=H1 2
+12-06 17:23:50.474 25299 25299 I flutter : shape:future-builder=FB1 G1
+12-06 17:23:50.691 25299 25299 I flutter : shape:future-builder=FB1 G1
+12-06 17:23:50.763 25299 25299 I flutter : shape:count=3
+12-06 17:23:50.773 25299 25299 I flutter : shape:home-build=H1 3
+12-06 17:23:50.774 25299 25299 I flutter : shape:future-builder=FB1 G1
+12-06 17:23:50.966 25299 25299 I flutter : shape:greeting=G1
+12-06 17:23:50.974 25299 25299 I flutter : shape:home-build=H1 3
+12-06 17:23:50.975 25299 25299 I flutter : shape:future-builder=FB1 G1
+12-06 17:23:51.017 25299 25299 I flutter : shape:stream=T0
+12-06 17:23:51.069 25299 25299 I flutter : shape:stream=T1
+12-06 17:23:51.121 25299 25299 I flutter : shape:stream=T2
+12-06 17:23:51.122 25299 25299 I flutter : shape:poly=circle1
+12-06 17:23:51.122 25299 25299 I flutter : shape:poly=square1
+12-06 17:23:51.122 25299 25299 I flutter : shape:mood=M1
+12-06 17:23:51.122 25299 25299 I flutter : shape:const=KT1
+12-06 17:23:51.122 25299 25299 I flutter : shape:level=hi1
+12-06 17:23:51.122 25299 25299 I flutter : shape:result=ok 7
+12-06 17:23:51.122 25299 25299 I flutter : shape:stars=***
+12-06 17:23:51.122 25299 25299 I flutter : shape:static=S1
+12-06 17:23:51.122 25299 25299 I flutter : shape:decorate=[P1:3]
+12-06 17:23:51.122 25299 25299 I flutter : shape:arith=2:false
+12-06 17:23:51.122 25299 25299 I flutter : shape:half=1.5
+12-06 17:23:51.122 25299 25299 I flutter : shape:box=T1
+12-06 17:23:51.122 25299 25299 I flutter : shape:generic=F1
+12-06 17:23:51.123 25299 25299 I flutter : shape:stamp=2026-11-15
+12-06 17:23:51.123 25299 25299 I flutter : shape:tally=K1 3 |||
+12-06 17:23:51.123 25299 25299 I flutter : shape:events=0
+12-06 17:23:51.123 25299 25299 I flutter : shape:done=START-DONE
+12-06 17:23:51.189 25299 25299 I flutter : shape:future-builder=FB1 G1
+12-06 17:23:51.189 25299 25299 I flutter : shape:route=R1 /detail
+12-06 17:23:51.208 25299 25299 I flutter : shape:detail=D1
