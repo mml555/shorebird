@@ -20,6 +20,7 @@ import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/metadata/metadata.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/release_artifact_source.dart';
+import 'package:shorebird_cli/src/release_manifest.dart';
 import 'package:shorebird_cli/src/release_type.dart';
 import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/shorebird_artifacts.dart';
@@ -84,6 +85,14 @@ abstract class Releaser {
   /// run, so a second release of the same version is refused; Windows builds
   /// one architecture per machine and adds the other to the same release.
   Future<bool> addsToActiveRelease(Release release) async => false;
+
+  /// What sets this run's release manifest apart from another of the same
+  /// platform, added to its file name (see [ReleaseManifest.fileFor]). Null
+  /// on platforms that build every architecture in one run; Windows names
+  /// the architecture, so the manifest says which it is. Builds still share
+  /// files (the supplement, symbol indexes), so only the latest
+  /// `--no-upload` build can be published.
+  String? get manifestNameSuffix => null;
 
   /// The root directory of the current project.
   Directory get projectRoot => shorebirdEnv.getShorebirdProjectRoot()!;
@@ -264,24 +273,6 @@ abstract class Releaser {
   /// The supplement artifact is described separately, by
   /// [supplementArtifactSource].
   Future<List<ReleaseArtifactSource>> releaseArtifactSources();
-
-  /// Uploads the release artifacts to the CodePush server: each of
-  /// [releaseArtifactSources], packaged as it is uploaded (see
-  /// [ReleaseArtifactPackaging]).
-  ///
-  /// The supplement artifact is uploaded separately, by
-  /// [uploadSupplementArtifact].
-  Future<void> uploadReleaseArtifacts({
-    required Release release,
-    required String appId,
-  }) async {
-    await codePushClientWrapper.uploadReleaseArtifacts(
-      appId: appId,
-      releaseId: release.id,
-      sources: await releaseArtifactSources(),
-      signing: signing,
-    );
-  }
 
   /// Creates a copy of [metadata] with releaser-specific fields updated.
   Future<UpdateReleaseMetadata> updatedReleaseMetadata(
@@ -478,6 +469,10 @@ abstract class Releaser {
     if (!hasSplitDebugInfo &&
         crashReportingEnabled &&
         debugInfoFileNames.isNotEmpty) {
+      if (keepsSymbolIndexes) {
+        buildArgs.add('--split-debug-info=$defaultSplitDebugInfoPath');
+        return;
+      }
       _tempSplitDebugInfoDirectory ??= Directory.systemTemp.createTempSync(
         'shorebird_symbols_',
       );
@@ -542,15 +537,25 @@ abstract class Releaser {
   /// upload both sit behind this gate.
   bool crashReportingEnabled = false;
 
+  /// Whether the symbol indexes this build extracts must outlive the run,
+  /// for a release published later (`shorebird release --no-upload`). Then
+  /// a build given no `--split-debug-info` writes its debug info, and the
+  /// indexes beside it, into `build/shorebird/symbols/` (where `--obfuscate`
+  /// puts them) instead of a temporary directory.
+  bool keepsSymbolIndexes = false;
+
   /// Temporary `--split-debug-info` directory created when
   /// [crashReportingEnabled] is true on a build that did not pass one.
-  /// Deleted once [uploadSymbolArtifacts] finishes or [runReleaseBuild] fails.
+  /// Deleted once the release is published or [runReleaseBuild] fails.
   Directory? _tempSplitDebugInfoDirectory;
 
-  /// Deletes the temporary `--split-debug-info` directory, if one was created.
-  /// Safe to call any number of times, and never touches a directory the user
-  /// passed. The release command calls it on every exit from a platform's
-  /// release; [uploadSymbolArtifacts] and a failed [runReleaseBuild] also do.
+  /// Deletes the temporary `--split-debug-info` directory, if this run made
+  /// one, and forgets the symbol indexes written into it. Safe to call any
+  /// number of times, and never touches a directory the user passed. The
+  /// release command calls it on every exit from a platform's release (after
+  /// the publish, which reads the indexes from it); a failed [runReleaseBuild]
+  /// also does. With `--no-upload` the indexes are not temporary
+  /// ([keepsSymbolIndexes]): the manifest records them.
   void disposeTemporarySymbols() {
     final directory = _tempSplitDebugInfoDirectory;
     if (directory == null) return;
@@ -561,8 +566,9 @@ abstract class Releaser {
 
   /// Where this release's build writes its Dart symbols: the
   /// `--split-debug-info` directory the user passed, the default Shorebird
-  /// adds for an obfuscated release, or the temporary directory created for
-  /// crash reporting symbol extraction. Null when the build writes none.
+  /// adds for an obfuscated release, or the directory added for crash
+  /// reporting symbol extraction (temporary unless [keepsSymbolIndexes]).
+  /// Null when the build writes none.
   ///
   /// Read back off the arguments [runReleaseBuild] builds rather than from
   /// the user's argument alone, so it answers with the directory the build
@@ -576,8 +582,13 @@ abstract class Releaser {
       ),
     );
     if (splitDebugInfo != null) buildArgs.add(splitDebugInfo);
+    final keptForCrashReporting =
+        keepsSymbolIndexes &&
+        crashReportingEnabled &&
+        debugInfoFileNames.isNotEmpty;
     return splitDebugInfoDirectory(buildArgs) ??
-        _tempSplitDebugInfoDirectory?.path;
+        _tempSplitDebugInfoDirectory?.path ??
+        (keptForCrashReporting ? defaultSplitDebugInfoPath : null);
   }
 
   /// The name the build gives each architecture's debug info in
@@ -625,6 +636,10 @@ abstract class Releaser {
   /// own would otherwise upload a patch's index as its own and name every
   /// frame after the patch's code.
   Map<Arch, File> _symbolIndexes = const {};
+
+  /// The SBSY v1 indexes [extractSymbolIndexes] wrote, by architecture:
+  /// what `shorebird release` uploads, or lists in a release manifest.
+  Map<Arch, File> get symbolIndexes => _symbolIndexes;
 
   /// Platform subdirectory for the supplement directory (e.g. 'android',
   /// 'ios'). Used to construct `build/<platformSubdir>/shorebird/`.
@@ -820,57 +835,6 @@ abstract class Releaser {
       logger.detail('Could not extract symbol indexes: $error');
     }
     _symbolIndexes = indexes;
-  }
-
-  /// Uploads the supplement artifact (e.g. obfuscation map) if one was
-  /// assembled. `shorebird release` calls this right after
-  /// [uploadReleaseArtifacts].
-  ///
-  /// Both uploads run while the release is a draft on this platform, and
-  /// `shorebird patch` refuses a release that is not active on its platform.
-  /// A run stopped between them leaves a release nothing can patch until it
-  /// is released again.
-  Future<void> uploadSupplementArtifact({
-    required String appId,
-    required int releaseId,
-  }) async {
-    final supplement = supplementArtifactSource();
-    if (supplement == null) return;
-    await codePushClientWrapper.uploadReleaseArtifacts(
-      appId: appId,
-      releaseId: releaseId,
-      sources: [supplement],
-      signing: signing,
-      message: 'Uploading supplement artifacts',
-    );
-  }
-
-  /// Uploads each architecture's SBSY v1 symbol index when
-  /// [crashReportingEnabled] is true, which crash symbolication reads to name
-  /// a crash report's frames.
-  ///
-  /// Only the indexes [extractSymbolIndexes] wrote go up, so this runs after
-  /// [uploadSupplementArtifact], which is what assembles the supplement and
-  /// extracts them.
-  Future<void> uploadSymbolArtifacts({
-    required String appId,
-    required int releaseId,
-  }) async {
-    try {
-      if (!crashReportingEnabled) return;
-      for (final MapEntry(key: arch, value: index) in _symbolIndexes.entries) {
-        await codePushClientWrapper.createReleaseSymbols(
-          appId: appId,
-          releaseId: releaseId,
-          platform: releaseType.releasePlatform,
-          arch: arch.arch,
-          format: SymbolsFormat.sbsymbols,
-          symbols: index,
-        );
-      }
-    } finally {
-      disposeTemporarySymbols();
-    }
   }
 
   /// Verifies the obfuscation map was generated after build.
