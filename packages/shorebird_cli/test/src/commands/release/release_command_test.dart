@@ -300,6 +300,11 @@ void main() {
         () => shorebirdFlutter.shortRevisionString(any()),
       ).thenReturn('abcdef0');
       when(
+        () => shorebirdFlutter.getCellVersionForRevision(
+          flutterRevision: any(named: 'flutterRevision'),
+        ),
+      ).thenAnswer((_) async => null);
+      when(
         () => shorebirdEnv.shorebirdEngineRevision,
       ).thenReturn('test-engine-revision');
       when(() => shorebirdEnv.usesShorebirdCodePushPackage).thenReturn(true);
@@ -1379,6 +1384,40 @@ void main() {
           ).called(1);
         },
       );
+
+      for (final value in ['3.50', '3.50.1']) {
+        test('a $value pin names a cell on no flutter_release branch by its '
+            'cell branch', () async {
+          // The own revision is on no flutter_release branch.
+          when(
+            () => shorebirdFlutter.getVersionForRevision(
+              flutterRevision: flutterRevision,
+            ),
+          ).thenAnswer((_) async => null);
+          when(
+            () => shorebirdFlutter.getCellVersionForRevision(
+              flutterRevision: flutterRevision,
+            ),
+          ).thenAnswer((_) async => '3.50.1');
+          when(
+            () => shorebirdFlutter.getVersions(),
+          ).thenAnswer((_) async => ['3.50.1']);
+          when(
+            () => shorebirdFlutter.resolveFlutterRevision(flutterRevision),
+          ).thenAnswer((_) async => flutterRevision);
+          pin(value);
+          await runWithOverrides(command.run);
+
+          verifyNever(() => shorebirdFlutter.resolveFlutterRevision(value));
+          verifyNever(() => shorebirdFlutter.resolveFlutterRevision('3.50.1'));
+          verify(
+            () => shorebirdFlutter.installRevision(
+              revision: flutterRevision,
+              releasePlatform: any(named: 'releasePlatform'),
+            ),
+          ).called(1);
+        });
+      }
 
       test('a different exact version goes through flutter_release', () async {
         pin('3.16.3');

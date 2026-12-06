@@ -813,6 +813,32 @@ class ShorebirdFlutter {
         .firstOrNull;
   }
 
+  /// The version of a self-hosted cell [flutterRevision], from the
+  /// `selfhost/X.Y.Z-cell-*` branch that contains it, e.g. 3.50.1.
+  ///
+  /// A cell is a flutter_release commit plus one more, so no
+  /// `flutter_release/*` branch contains it and [getVersionForRevision]
+  /// names nothing for it. Null when no such branch contains it.
+  Future<String?> getCellVersionForRevision({
+    required String flutterRevision,
+  }) async {
+    final result = await git.forEachRef(
+      contains: flutterRevision,
+      format: '%(refname:short)',
+      pattern: 'refs/remotes/origin/selfhost/*',
+      directory: _workingDirectory(),
+    );
+    for (final line in LineSplitter.split(result)) {
+      final match = _cellBranchPattern.firstMatch(line);
+      if (match != null) return match.group(1);
+    }
+    return null;
+  }
+
+  static final _cellBranchPattern = RegExp(
+    r'^origin/selfhost/(\d+\.\d+\.\d+)-cell-',
+  );
+
   /// Pattern for a valid git hash (4-40 hex characters).
   /// Git allows short hashes as long as they're unambiguous.
   static final _gitHashPattern = RegExp(r'^[0-9a-fA-F]{4,40}$');

@@ -497,13 +497,26 @@ Flutter, it must equal the version of the app that embeds the module.''',
         flutterRevision: ownRevision,
       );
     } on Exception catch (error) {
+      logger.detail('Unable to name the version of $ownRevision: $error');
+    }
+    try {
+      // A cell sits on no flutter_release branch, so the lookup above names
+      // nothing for it; its selfhost/X.Y.Z-cell-* branch does.
+      ownVersion ??= await shorebirdFlutter.getCellVersionForRevision(
+        flutterRevision: ownRevision,
+      );
+    } on Exception catch (error) {
+      logger.detail('Unable to find the cell branch of $ownRevision: $error');
+    }
+    if (ownVersion == null) {
       logger.warn(
         'Unable to name the version of the Flutter this Shorebird is pinned '
-        'to ($ownRevision): $error. ${pin.value} (${pin.sourceDescription}) '
+        'to ($ownRevision). ${pin.value} (${pin.sourceDescription}) '
         'resolves to the plain flutter_release revision, not that Flutter.',
       );
+      return null;
     }
-    if (ownVersion == null || !covers(ownVersion)) return null;
+    if (!covers(ownVersion)) return null;
     logger.info(
       'Flutter ${pin.value} (${pin.sourceDescription}) is the Flutter this '
       'Shorebird is pinned to: using revision '
