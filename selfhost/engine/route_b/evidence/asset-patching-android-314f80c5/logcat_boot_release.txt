@@ -1,0 +1,14 @@
+12-06 17:29:48.019 29228 29278 D nativeloader: Load /data/app/~~9LKU2tBthEA8D2MDvhoV2w==/dev.selfhost.assets.android-wsXnLPz3G-AXxMSAVtqi6g==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~9LKU2tBthEA8D2MDvhoV2w==/dev.selfhost.assets.android-wsXnLPz3G-AXxMSAVtqi6g==/base.apk): ok
+12-06 17:29:48.023 29228 29228 I flutter : updater::cache::updater_state: [shorebird] No usable state file (Failed to read file '/data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json': File /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json does not exist
+12-06 17:29:48.023 29228 29228 I flutter : Possible cause: The file or directory does not exist.: File /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json does not exist), creating new state.
+12-06 17:29:48.027 29228 29228 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-06 17:29:48.027 29228 29228 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-06 17:29:48.035 29228 29228 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-06 17:29:48.043 29228 29228 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-06 17:29:48.043 29228 29288 I flutter : updater::network: [shorebird] Sending patch check request: app_id: a6d12ea3-2f73-f707-c06b-98731b52cdb6, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.android, platform: android, arch: aarch64, current_patch_number: None
+12-06 17:29:48.053 29228 29288 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+12-06 17:29:48.053 29228 29288 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-06 17:29:48.063 29228 29282 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-06 17:29:48.071 29228 29228 I flutter : shape:code=C1
+12-06 17:29:48.071 29228 29228 I flutter : shape:asset=hello from the release
+12-06 17:29:48.074 29228 29228 I flutter : shape:blob=262144 20d3effbc34432ed

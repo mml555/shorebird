@@ -1,0 +1,12 @@
+12-06 17:30:17.692 29547 29572 D nativeloader: Load /data/app/~~9LKU2tBthEA8D2MDvhoV2w==/dev.selfhost.assets.android-wsXnLPz3G-AXxMSAVtqi6g==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~9LKU2tBthEA8D2MDvhoV2w==/dev.selfhost.assets.android-wsXnLPz3G-AXxMSAVtqi6g==/base.apk): ok
+12-06 17:30:17.695 29547 29547 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-06 17:30:17.695 29547 29547 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-06 17:30:17.704 29547 29547 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-06 17:30:17.713 29547 29547 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-06 17:30:17.714 29547 29579 I flutter : updater::network: [shorebird] Sending patch check request: app_id: a6d12ea3-2f73-f707-c06b-98731b52cdb6, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.android, platform: android, arch: aarch64, current_patch_number: None
+12-06 17:30:17.726 29547 29574 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-06 17:30:17.729 29547 29579 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+12-06 17:30:17.729 29547 29579 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-06 17:30:17.735 29547 29547 I flutter : shape:code=C1
+12-06 17:30:17.735 29547 29547 I flutter : shape:asset=hello from the release
+12-06 17:30:17.738 29547 29547 I flutter : shape:blob=262144 20d3effbc34432ed

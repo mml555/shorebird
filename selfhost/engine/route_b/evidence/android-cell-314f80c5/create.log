@@ -1,0 +1,32 @@
+Flutter assets will be downloaded from http://127.0.0.1:18185. Make sure you trust this source!
+[1/10] Material Fonts                                              277ms
+[2/10] Gradle Wrapper                                              175ms
+[3/10] Flutter SDK
+  ├─ [1/5] sky_engine                                              190ms
+  ├─ [2/5] flutter_gpu                                              49ms
+  ├─ [3/5] flutter_patched_sdk                                     121ms
+  ├─ [4/5] flutter_patched_sdk_product                              90ms
+  └─ [5/5] darwin-arm64                                          2,257ms
+[4/10] iOS USB Artifact: libimobiledevice                           50ms
+[5/10] iOS USB Artifact: libusbmuxd                                 87ms
+[6/10] iOS USB Artifact: libplist                                   44ms
+[7/10] iOS USB Artifact: openssl                                   200ms
+[8/10] iOS USB Artifact: libimobiledeviceglue                       38ms
+[9/10] iOS USB Artifact: ios-deploy                                 51ms
+[10/10] darwin-arm64/font-subset                                    66ms
+Creating project untab...
+Got dependencies in `untab`.
+Wrote 35 files.
+
+All done!
+You can find general documentation for Flutter at: https://docs.flutter.dev/
+Detailed API documentation is available at: https://api.flutter.dev/
+If you prefer video documentation, consider: https://www.youtube.com/c/flutterdev
+
+In order to run your application, type:
+
+  $ cd untab
+  $ flutter run
+
+Your application code is in untab/lib/main.dart.
+
