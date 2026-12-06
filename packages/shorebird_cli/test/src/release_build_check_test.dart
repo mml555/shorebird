@@ -958,6 +958,43 @@ void main() {
         );
       });
 
+      test(
+        'refuses a supplement or symbols with no checksum recorded',
+        () async {
+          final supplement = Directory(
+            p.join(projectRoot.path, 'build', 'android', 'shorebird'),
+          )..createSync(recursive: true);
+          File(p.join(supplement.path, 'map.json')).writeAsStringSync('{}');
+          final source = ReleaseArtifactSource(
+            path: supplement.path,
+            packaging: ReleaseArtifactPackaging.zip,
+            name: 'supplement',
+            arch: 'android_supplement',
+            platform: ReleasePlatform.android,
+            canSideload: false,
+          );
+          await expectLater(
+            releaseBuildCheck.check(androidManifest(supplement: source)),
+            refusedWith(
+              ReleaseBuildCheckKind.files,
+              contains('has no checksum'),
+            ),
+          );
+          final index = writeFile('symbols/a.sbsymbols', utf8.encode('index'));
+          await expectLater(
+            releaseBuildCheck.check(
+              androidManifest(
+                symbols: [(arch: 'aarch64', path: index.path, sha256: null)],
+              ),
+            ),
+            refusedWith(
+              ReleaseBuildCheckKind.files,
+              contains('has no checksum'),
+            ),
+          );
+        },
+      );
+
       test('refuses missing or changed symbols', () async {
         final index = writeFile('symbols/a.sbsymbols', utf8.encode('index'));
         final symbols = [

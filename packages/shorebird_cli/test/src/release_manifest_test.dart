@@ -662,6 +662,38 @@ void main() {
         });
       }
 
+      test('refuses root ../.. beside a manifest that is not under '
+          'build/shorebird/, which could point anywhere', () {
+        final elsewhere = File(p.join(projectRoot.path, 'x', 'm.json'));
+        final json = writtenJson(manifest())..['root'] = '../..';
+        elsewhere
+          ..createSync(recursive: true)
+          ..writeAsStringSync(jsonEncode(json));
+        expect(
+          () => ReleaseManifest.read(elsewhere),
+          refusedWith(contains('has root ../..')),
+        );
+      });
+
+      test('refuses to write a manifest listing a file outside its base '
+          'directory', () {
+        final outside = manifest(
+          artifacts: [
+            ReleaseArtifactSource(
+              path: p.join(projectRoot.parent.path, 'other', 'app.aab'),
+              name: 'aab',
+              arch: 'aab',
+              platform: ReleasePlatform.android,
+              canSideload: true,
+            ),
+          ],
+        );
+        expect(
+          outside.write,
+          throwsA(isA<ReleaseManifestException>()),
+        );
+      });
+
       test('refuses a manifest with no artifacts', () {
         writeJson(writtenJson(manifest(artifacts: [])));
         expect(

@@ -29,6 +29,22 @@ class ReleaseManifestException implements Exception {
 /// publishing it can tell the index was rewritten since.
 typedef ReleaseManifestSymbols = ({String arch, String path, String? sha256});
 
+/// Where a build's app talks to, and the server it was built to be published
+/// to, recorded when the release is built so that publishing it later (from
+/// anywhere) can refuse a release that would not reach its own control plane.
+///
+/// `controlPlane` is the code push server the build was released against
+/// (`SHOREBIRD_HOSTED_URL`, `--dev`, or the checked-in shorebird.yaml's
+/// `base_url`, without a trailing slash; the shorebird control plane
+/// constant
+/// for Shorebird's own).
+/// `baseUrl` is the checked-in shorebird.yaml's `base_url` the generated
+/// (bundled) shorebird.yaml was made from: the endpoint the shipped app asks
+/// for patches, or null when it carries none and the app would fall back to
+/// upstream Shorebird. Recorded after the runtime endpoint was asserted
+/// shippable.
+typedef ReleaseManifestEndpoint = ({String controlPlane, String? baseUrl});
+
 /// {@template release_manifest}
 /// A release that was built, as `shorebird release` publishes it: the files
 /// the build left, where it left them, with everything known when it was
@@ -79,7 +95,13 @@ class ReleaseManifest {
     this.symbols = const [],
     this.buildRunId,
     this.postReleaseInstructions,
+    this.runtimeEndpoint,
   });
+
+  /// What a manifest's `controlPlane` says when the
+  /// build was released against Shorebird's own server (no hosted URL set),
+  /// so a manifest never records a URL it would not use.
+  static const shorebirdControlPlane = 'shorebird';
 
   /// The version of the manifest format this CLI writes and reads. Bump it
   /// when a change would make an older CLI misread a manifest.
@@ -186,6 +208,10 @@ class ReleaseManifest {
   /// to the Play Store), as the platform said when it was built.
   final String? postReleaseInstructions;
 
+  /// The endpoint the build was shipped against. Null in a manifest that
+  /// recorded none, which publishing refuses.
+  final ReleaseManifestEndpoint? runtimeEndpoint;
+
   /// The platform of the release.
   ReleasePlatform get platform => releaseType.releasePlatform;
 
@@ -210,6 +236,7 @@ class ReleaseManifest {
     dartCode: dartCode,
     buildRunId: id,
     postReleaseInstructions: postReleaseInstructions,
+    runtimeEndpoint: runtimeEndpoint,
   );
 
   /// [path], relative to [baseDirectory] and `/`-separated.
@@ -314,6 +341,7 @@ class ReleaseManifest {
       dartCode: dartCode,
       buildRunId: buildRunId,
       postReleaseInstructions: postReleaseInstructions,
+      runtimeEndpoint: runtimeEndpoint,
     )..write();
     return exported;
   }
@@ -396,6 +424,13 @@ class ReleaseManifest {
       'shorebird_version': shorebirdVersion,
       'build_run_id': buildRunId,
       'patch_signing': signing.toJson(),
+      'runtime_endpoint': switch (runtimeEndpoint) {
+        null => null,
+        final endpoint => {
+          'control_plane': endpoint.controlPlane,
+          'base_url': endpoint.baseUrl,
+        },
+      },
       'dart_code': dartCode,
       'artifacts': [
         for (final artifact in artifacts)
@@ -424,6 +459,15 @@ class ReleaseManifest {
 
   /// Writes this manifest to [file], replacing any manifest there.
   void write() {
+    // What read() accepts: every listed path inside the base directory.
+    for (final relative in relativeFilesToExport) {
+      if (!_isSafeRelativePath(relative)) {
+        throw ReleaseManifestException(
+          '$relative is not inside ${baseDirectory.path}, so a manifest '
+          'listing it could not be read.',
+        );
+      }
+    }
     file.parent.createSync(recursive: true);
     file.writeAsStringSync(
       '${const JsonEncoder.withIndent('  ').convert(toJson())}\n',
@@ -527,11 +571,17 @@ class ReleaseManifest {
       );
       final platform = releaseType.releasePlatform;
       final root = manifest['root'] as String;
-      if (root.isEmpty ||
-          !root.split('/').every((part) => part == '.' || part == '..')) {
+      // Only the two layouts this CLI writes: beside its files (an export),
+      // or under a project's build/shorebird/, two directories below it. Any
+      // other root could point the listed paths anywhere readable.
+      final parent = file.absolute.parent;
+      final inProjectBuild =
+          p.basename(parent.path) == 'shorebird' &&
+          p.basename(parent.parent.path) == 'build';
+      if (root != '.' && !(root == defaultRoot && inProjectBuild)) {
         throw ReleaseManifestException(
-          '${file.path} has root $root, which is not `.` or a directory '
-          'above the manifest (such as `../..`).',
+          '${file.path} has root $root, which is not `.` (beside its files) '
+          'or `$defaultRoot` (in the build/shorebird/ of a project).',
         );
       }
       final base = Directory(_resolve(file.absolute.parent, root));
@@ -614,6 +664,7 @@ class ReleaseManifest {
         ));
       }
       final supplementJson = manifest['supplement'] as Json?;
+      final endpointJson = manifest['runtime_endpoint'] as Json?;
       return ReleaseManifest(
         file: file,
         root: root,
@@ -639,6 +690,12 @@ class ReleaseManifest {
         postReleaseInstructions:
             manifest['post_release_instructions'] as String?,
         metadata: manifest['metadata'] as Json?,
+        runtimeEndpoint: endpointJson == null
+            ? null
+            : (
+                controlPlane: endpointJson['control_plane'] as String,
+                baseUrl: endpointJson['base_url'] as String?,
+              ),
       );
     } on ReleaseManifestException {
       rethrow;

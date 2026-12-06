@@ -290,7 +290,15 @@ class ReleaseBuildCheck {
           hint: rebuildHint,
         );
       }
-      if (expected == null) return;
+      // A manifest `--no-upload` wrote always carries the hash.
+      if (expected == null) {
+        throw ReleaseBuildCheckException(
+          ReleaseBuildCheckKind.files,
+          '$manifestPath has no checksum for ${_display(path)}, so it cannot '
+          'be checked unchanged.',
+          hint: rebuildHint,
+        );
+      }
       final actual = directory
           ? await ReleaseManifest.sha256OfDirectory(Directory(path))
           : await ReleaseManifest.sha256OfFile(File(path));

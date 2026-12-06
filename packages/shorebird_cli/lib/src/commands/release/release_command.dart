@@ -331,7 +331,21 @@ Flutter, it must equal the version of the app that embeds the module.''',
         'published yet, so it can be published elsewhere.',
       );
     }
-    switch (FileSystemEntity.typeSync(dir)) {
+    // Before anything is built: the export copies the build's files, so it
+    // can't be inside the project's build/ directory, where it would be
+    // copied into itself.
+    final projectRoot = shorebirdEnv.getShorebirdProjectRoot();
+    if (projectRoot != null) {
+      final build = p.join(projectRoot.path, 'build');
+      final target = p.absolute(dir);
+      if (p.equals(build, target) || p.isWithin(build, target)) {
+        usageException(
+          "--export-dir $dir is inside the project's build/ directory, "
+          'which the build writes to. Pass a directory outside it.',
+        );
+      }
+    }
+    switch (FileSystemEntity.typeSync(dir, followLinks: false)) {
       case FileSystemEntityType.notFound:
         return;
       case FileSystemEntityType.directory:
@@ -366,14 +380,6 @@ Flutter, it must equal the version of the app that embeds the module.''',
       );
     }
 
-    // BEFORE anything is read or sent, as `shorebird release` asserts it
-    // before building. A manifest published from an export has no project
-    // around it, so there is no checked-in shorebird.yaml to examine: the
-    // build asserted it against the project it was built in.
-    if (shorebirdEnv.getShorebirdYaml() != null) {
-      runtimeEndpoint.assertShippable();
-    }
-
     try {
       await shorebirdValidator.validatePreconditions(
         checkUserIsAuthenticated: true,
@@ -399,6 +405,8 @@ Flutter, it must equal the version of the app that embeds the module.''',
         'arguments (got ${rest.join(' ')}).',
       );
     }
+
+    _assertEndpointMatches(manifest);
 
     // A self-hosted server has no Shorebird-managed signing key, and
     // `shorebird release` refuses to build against it without a key of the
@@ -462,6 +470,92 @@ Flutter, it must equal the version of the app that embeds the module.''',
       });
     }
     return ExitCode.success.code;
+  }
+
+  /// The code push server this command would publish to, without a trailing
+  /// slash: what `SHOREBIRD_HOSTED_URL`, `--dev` or the checked-in
+  /// shorebird.yaml name, else Shorebird's own.
+  String _controlPlane() {
+    final url = shorebirdEnv.hostedUri?.toString();
+    if (url == null) return ReleaseManifest.shorebirdControlPlane;
+    return url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+  }
+
+  /// The endpoint the shipped app asks for patches and the server it is
+  /// published to, as `shorebird release` records them in a manifest.
+  ReleaseManifestEndpoint _recordedEndpoint() => (
+    controlPlane: _controlPlane(),
+    baseUrl: shorebirdEnv.getShorebirdYaml()?.baseUrl,
+  );
+
+  /// Refuses to publish [manifest] unless the endpoint it recorded when it
+  /// was built is the one this publish reaches. The build's own endpoint
+  /// decides, never the working directory's shorebird.yaml: a self-hosted
+  /// release whose app asks upstream Shorebird for patches is offered
+  /// nothing, and reports no error.
+  void _assertEndpointMatches(ReleaseManifest manifest) {
+    final recorded = manifest.runtimeEndpoint;
+    if (recorded == null) {
+      throw CommandError(
+        message:
+            '${manifest.file.path} does not record the endpoint its app '
+            'was built to reach, so it cannot be checked.',
+        hint:
+            'Build it again with `${manifest.rebuildCommand}` and the same '
+            'options you used.',
+        exitCode: ExitCode.data,
+      );
+    }
+    final target = _controlPlane();
+    if (recorded.controlPlane != target) {
+      final builtFor =
+          recorded.controlPlane == ReleaseManifest.shorebirdControlPlane
+          ? 'unset $hostedUrlEnvVar, and run where no shorebird.yaml '
+                'base_url names another server'
+          : 'set $hostedUrlEnvVar to ${recorded.controlPlane}';
+      throw CommandError(
+        message:
+            '${manifest.file.path} was built for ${recorded.controlPlane}, '
+            'but this would publish it to $target.',
+        hint:
+            'Publish it to the server it was built for ($builtFor), or '
+            'build it again for $target.',
+        exitCode: ExitCode.data,
+      );
+    }
+    final selfHosted = shorebirdEnv.hostedEnvironment == null;
+    final baseUrl = recorded.baseUrl;
+    if (selfHosted &&
+        (baseUrl == null ||
+            Uri.tryParse(baseUrl)?.host == upstreamRuntimeHost)) {
+      throw CommandError(
+        message:
+            'This release would not reach its own control plane: '
+            '${manifest.file.path} was built with a base_url of '
+            '${baseUrl ?? '(none)'}, so its app would ask '
+            'https://$upstreamRuntimeHost for patches, not $target.',
+        hint:
+            'Set base_url in shorebird.yaml to the endpoint the device can '
+            'reach, and build it again with `${manifest.rebuildCommand}`.',
+        exitCode: ExitCode.config,
+      );
+    }
+    final expected = platform.environment[runtimeBaseUrlEnvVar];
+    String trim(String url) =>
+        url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+    if (expected != null &&
+        baseUrl != null &&
+        trim(expected) != trim(baseUrl)) {
+      throw CommandError(
+        message:
+            '$runtimeBaseUrlEnvVar is $expected, but ${manifest.file.path} '
+            'was built with a base_url of $baseUrl.',
+        hint:
+            'Unset $runtimeBaseUrlEnvVar, or build it again with '
+            '`${manifest.rebuildCommand}`.',
+        exitCode: ExitCode.config,
+      );
+    }
   }
 
   /// Tells the user the release [manifest] describes was built but, with
@@ -617,15 +711,29 @@ Flutter, it must equal the version of the app that embeds the module.''',
     }
     final dir = exportDir;
     if (dir == null) return recorded;
+    // The build may have taken a while: the directory was new or empty
+    // when this run started, and must still be, so what a failed export
+    // removes is only what it wrote.
+    final directory = Directory(dir);
+    if (directory.existsSync() && directory.listSync().isNotEmpty) {
+      throw CommandError(
+        message:
+            '--export-dir $dir is no longer empty, so the build was not '
+            'exported to it. It is built, and its manifest is at '
+            '${p.relative(recorded.file.path)}.',
+        hint: 'Build again with a new or empty --export-dir.',
+        exitCode: ExitCode.ioError,
+      );
+    }
     final progress = logger.progress('Exporting the build to $dir');
     try {
-      final exported = recorded.exportTo(Directory(dir));
+      final exported = recorded.exportTo(directory);
       progress.complete();
       return exported;
     } on FileSystemException catch (error) {
       progress.fail();
-      // It was new or empty: leave it so, so the export can be retried.
-      final directory = Directory(dir);
+      // It was new or empty a moment ago: leave it so, so the export can be
+      // retried. Everything in it is what this export wrote.
       if (directory.existsSync()) {
         for (final entity in directory.listSync(followLinks: false)) {
           entity.deleteSync(recursive: true);
@@ -1189,6 +1297,7 @@ Flutter, it must equal the version of the app that embeds the module.''',
         signing: signing,
         dartCode: const {},
         postReleaseInstructions: releaser.postReleaseInstructions,
+        runtimeEndpoint: _recordedEndpoint(),
       );
     }
 
@@ -1229,6 +1338,7 @@ Flutter, it must equal the version of the app that embeds the module.''',
       signing: signing,
       dartCode: probe.dartCode,
       postReleaseInstructions: releaser.postReleaseInstructions,
+      runtimeEndpoint: _recordedEndpoint(),
     );
   }
 

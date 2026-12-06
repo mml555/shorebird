@@ -885,6 +885,70 @@ void main() {
         ]);
       });
 
+      test('uploads each SBSY v1 index without the raw debug info beside '
+          'it', () async {
+        final dir = Directory.systemTemp.createTempSync();
+        final raw = File(p.join(dir.path, 'app.android-arm64.symbols'))
+          ..writeAsStringSync('raw DWARF');
+        final index = File(p.join(dir.path, 'app.android-arm64.sbsymbols'))
+          ..writeAsStringSync('index');
+        when(() => releaser.symbolIndexes).thenReturn({Arch.arm64: index});
+
+        await runWithOverrides(command.run);
+
+        verify(
+          () => codePushClientWrapper.createReleaseSymbols(
+            appId: appId,
+            releaseId: release.id,
+            platform: ReleasePlatform.android,
+            arch: 'aarch64',
+            format: SymbolsFormat.sbsymbols,
+            symbols: any(
+              named: 'symbols',
+              that: isA<File>().having((f) => f.path, 'path', index.path),
+            ),
+          ),
+        ).called(1);
+        verifyNever(
+          () => codePushClientWrapper.createReleaseSymbols(
+            appId: any(named: 'appId'),
+            releaseId: any(named: 'releaseId'),
+            platform: any(named: 'platform'),
+            arch: any(named: 'arch'),
+            format: any(named: 'format'),
+            symbols: any(
+              named: 'symbols',
+              that: isA<File>().having((f) => f.path, 'path', raw.path),
+            ),
+          ),
+        );
+      });
+
+      test('disposes of the temporary symbols when the symbol upload fails, '
+          'and fails the release', () async {
+        final index = File(
+          p.join(Directory.systemTemp.createTempSync().path, 'a.sbsymbols'),
+        )..createSync(recursive: true);
+        when(() => releaser.symbolIndexes).thenReturn({Arch.arm64: index});
+        when(
+          () => codePushClientWrapper.createReleaseSymbols(
+            appId: any(named: 'appId'),
+            releaseId: any(named: 'releaseId'),
+            platform: any(named: 'platform'),
+            arch: any(named: 'arch'),
+            format: any(named: 'format'),
+            symbols: any(named: 'symbols'),
+          ),
+        ).thenThrow(Exception('upload failed'));
+
+        await expectLater(
+          runWithOverrides(command.run),
+          throwsException,
+        );
+
+        verify(releaser.disposeTemporarySymbols).called(1);
+      });
+
       test('uploads the supplement after the artifacts', () async {
         final supplement = Directory(
           p.join(projectRoot.path, 'build', 'shorebird', 'supplement'),
@@ -1602,6 +1666,52 @@ void main() {
           );
         });
 
+        test("refuses a directory inside the project's build/ directory, "
+            'before building', () async {
+          when(
+            () => shorebirdEnv.getShorebirdProjectRoot(),
+          ).thenReturn(projectRoot);
+          when(() => argResults.option('export-dir')).thenReturn(
+            p.join(projectRoot.path, 'build', 'shorebird', 'export'),
+          );
+          await expectLater(
+            runWithOverrides(command.run),
+            throwsA(
+              isA<UsageException>().having(
+                (e) => e.message,
+                'message',
+                contains("inside the project's build/ directory"),
+              ),
+            ),
+          );
+          verifyNever(() => releaser.buildReleaseArtifacts());
+        });
+
+        test('leaves what was put in the directory during the build, and '
+            'does not export over it', () async {
+          when(() => releaser.buildReleaseArtifacts()).thenAnswer((_) async {
+            File(p.join(export.path, 'mine.txt'))
+              ..createSync(recursive: true)
+              ..writeAsStringSync('keep');
+            return aab;
+          });
+          await expectLater(
+            runWithOverrides(command.run),
+            throwsA(
+              isA<CommandError>().having(
+                (e) => e.message,
+                'message',
+                contains('is no longer empty'),
+              ),
+            ),
+          );
+          expect(
+            File(p.join(export.path, 'mine.txt')).readAsStringSync(),
+            equals('keep'),
+          );
+          expect(export.listSync(), hasLength(1));
+        });
+
         test('refuses a directory that is not empty', () async {
           File(p.join(export.path, 'old.txt')).createSync(recursive: true);
           await expectLater(
@@ -1724,6 +1834,21 @@ void main() {
           final spaced = Directory(p.join(projectRoot.path, "Bob's App"))
             ..createSync();
           when(() => releaser.projectRoot).thenReturn(spaced);
+          // A manifest lists only files inside its project.
+          final spacedAab = File(
+            p.join(spaced.path, 'build', 'app', 'app-release.aab'),
+          )..createSync(recursive: true);
+          when(() => releaser.releaseArtifactSources()).thenAnswer(
+            (_) async => [
+              ReleaseArtifactSource(
+                path: spacedAab.path,
+                name: 'aab',
+                arch: 'aab',
+                platform: ReleasePlatform.android,
+                canSideload: true,
+              ),
+            ],
+          );
           path = p.relative(
             p.join(spaced.path, 'build', 'shorebird', 'release-android.json'),
           );
@@ -1949,6 +2074,29 @@ void main() {
             manifestAt('release-android.json'),
           ).postReleaseInstructions,
           equals(postReleaseInstructions),
+        );
+      });
+
+      test('records the endpoint the build was shipped against', () async {
+        when(
+          () => shorebirdEnv.hostedUri,
+        ).thenReturn(Uri.parse('http://shorebird.internal:18080/'));
+        when(() => shorebirdEnv.getShorebirdYaml()).thenReturn(
+          const ShorebirdYaml(
+            appId: appId,
+            baseUrl: 'https://shorebird.example.com',
+          ),
+        );
+        await runWithOverrides(command.run);
+        final manifest = ReleaseManifest.read(
+          manifestAt('release-android.json'),
+        );
+        expect(
+          manifest.runtimeEndpoint,
+          equals((
+            controlPlane: 'http://shorebird.internal:18080',
+            baseUrl: 'https://shorebird.example.com',
+          )),
         );
       });
 
@@ -2184,8 +2332,14 @@ void main() {
     group('with --upload-from', () {
       late File manifestFile;
       late ReleaseManifest manifest;
+      // Built for Shorebird's own server, with no base_url (the default).
+      const ReleaseManifestEndpoint endpoint = (
+        controlPlane: ReleaseManifest.shorebirdControlPlane,
+        baseUrl: null,
+      );
 
       setUp(() {
+        when(() => shorebirdEnv.hostedUri).thenReturn(null);
         manifestFile = File(
           p.join(
             projectRoot.path,
@@ -2196,6 +2350,7 @@ void main() {
         );
         manifest = ReleaseManifest(
           file: manifestFile,
+          runtimeEndpoint: endpoint,
           appId: appId,
           releaseType: ReleaseType.android,
           releaseVersion: releaseVersion,
@@ -2237,8 +2392,16 @@ void main() {
       });
 
       group('on a self-hosted server', () {
+        const selfHosted = (
+          controlPlane: 'http://shorebird.internal:18080',
+          baseUrl: 'https://shorebird.example.com',
+        );
+
         setUp(() {
           when(() => shorebirdEnv.hostedEnvironment).thenReturn(null);
+          when(
+            () => shorebirdEnv.hostedUri,
+          ).thenReturn(Uri.parse(selfHosted.controlPlane));
         });
 
         void verifyNothingPublished() {
@@ -2273,6 +2436,7 @@ void main() {
               artifacts: manifest.artifacts,
               signing: signing,
               dartCode: const {},
+              runtimeEndpoint: selfHosted,
             )..write();
 
         test('refuses a manifest signed with a Shorebird-managed key, as '
@@ -2281,6 +2445,12 @@ void main() {
           // customer's own and no --no-patch-signing, so no manifest built
           // here names a managed key: this one came from Shorebird's service
           // or was edited.
+          manifestSignedAs(
+            const ArtifactSigningRequest(
+              mode: ReleaseSigningMode.managed,
+              keyId: 7,
+            ),
+          );
           await expectLater(
             runWithOverrides(command.run),
             throwsA(
@@ -2319,17 +2489,60 @@ void main() {
         }
       });
 
-      group('runtime endpoint gate', () {
-        test('refuses before anything is read or published', () async {
-          when(runtimeEndpoint.assertShippable).thenThrow(
-            ProcessExit(ExitCode.config.code),
-          );
+      group('runtime endpoint', () {
+        const selfHostedPlane = 'http://shorebird.internal:18080';
+        const deviceUrl = 'https://shorebird.example.com';
+
+        void writeManifest(ReleaseManifestEndpoint? recorded) {
+          ReleaseManifest(
+            file: manifestFile,
+            appId: appId,
+            releaseType: ReleaseType.android,
+            releaseVersion: releaseVersion,
+            flutterRevision: flutterRevision,
+            shorebirdVersion: '1.0.0',
+            metadata: const {},
+            artifacts: manifest.artifacts,
+            signing: const ArtifactSigningRequest(
+              mode: ReleaseSigningMode.customer,
+            ),
+            dartCode: const {},
+            runtimeEndpoint: recorded,
+          ).write();
+        }
+
+        void serverIsSelfHosted() {
+          when(() => shorebirdEnv.hostedEnvironment).thenReturn(null);
+          when(
+            () => shorebirdEnv.hostedUri,
+          ).thenReturn(Uri.parse(selfHostedPlane));
+        }
+
+        Future<void> expectRefused(
+          String messagePart, {
+          Map<String, String> environment = const {},
+        }) async {
           await expectLater(
-            runWithOverrides(command.run),
-            exitsWithCode(ExitCode.config),
+            runScoped(
+              () => runWithOverrides(command.run),
+              values: {
+                platformRef.overrideWith(
+                  () => TestNativePlatform(
+                    operatingSystem: NativePlatform.macOS,
+                    operatingSystemVersion: 'test',
+                    environment: environment,
+                  ),
+                ),
+              },
+            ),
+            throwsA(
+              isA<CommandError>().having(
+                (e) => e.message,
+                'message',
+                contains(messagePart),
+              ),
+            ),
           );
-          verify(runtimeEndpoint.assertShippable).called(1);
-          verifyNever(() => codePushClientWrapper.getApp(appId: appId));
           verifyNever(() => releaseBuildCheck.check(any()));
           verifyNever(
             () => codePushClientWrapper.uploadReleaseArtifacts(
@@ -2339,16 +2552,87 @@ void main() {
               signing: any(named: 'signing'),
             ),
           );
+        }
+
+        test('refuses a manifest that records none', () async {
+          writeManifest(null);
+          await expectRefused('does not record the endpoint');
         });
 
-        test('is skipped for an export published outside a project, which '
-            'has no checked-in shorebird.yaml to examine', () async {
+        test('refuses a manifest built for another server', () async {
+          serverIsSelfHosted();
+          writeManifest((controlPlane: 'http://other:1', baseUrl: deviceUrl));
+          await expectRefused('was built for http://other:1');
+        });
+
+        test("refuses a working directory's yaml redirecting a manifest built "
+            "for Shorebird's server", () async {
+          // No SHOREBIRD_HOSTED_URL, so an unrelated project's base_url
+          // names the server this would publish to.
+          serverIsSelfHosted();
+          writeManifest((
+            controlPlane: ReleaseManifest.shorebirdControlPlane,
+            baseUrl: null,
+          ));
+          await expectRefused('would publish it to $selfHostedPlane');
+        });
+
+        test('refuses a self-hosted publish of a build whose app asks '
+            'upstream: no base_url', () async {
+          serverIsSelfHosted();
+          writeManifest((controlPlane: selfHostedPlane, baseUrl: null));
+          await expectRefused('would not reach its own control plane');
+        });
+
+        test('refuses a self-hosted publish of a build whose app asks '
+            'upstream: an upstream base_url', () async {
+          serverIsSelfHosted();
+          writeManifest((
+            controlPlane: selfHostedPlane,
+            baseUrl: 'https://api.shorebird.dev',
+          ));
+          await expectRefused('would not reach its own control plane');
+        });
+
+        test('refuses a runtime endpoint override that disagrees', () async {
+          serverIsSelfHosted();
+          writeManifest((controlPlane: selfHostedPlane, baseUrl: deviceUrl));
+          await expectRefused(
+            '$runtimeBaseUrlEnvVar is https://elsewhere.example.com',
+            environment: {
+              runtimeBaseUrlEnvVar: 'https://elsewhere.example.com',
+            },
+          );
+        });
+
+        test('publishes a self-hosted build from a directory with no '
+            'shorebird.yaml', () async {
+          serverIsSelfHosted();
           when(() => shorebirdEnv.getShorebirdYaml()).thenReturn(null);
+          writeManifest((controlPlane: selfHostedPlane, baseUrl: deviceUrl));
           expect(
-            await runWithOverrides(command.run),
+            await runScoped(
+              () => runWithOverrides(command.run),
+              values: {
+                platformRef.overrideWith(
+                  () => TestNativePlatform(
+                    operatingSystem: NativePlatform.macOS,
+                    operatingSystemVersion: 'test',
+                    environment: {runtimeBaseUrlEnvVar: '$deviceUrl/'},
+                  ),
+                ),
+              },
+            ),
             equals(ExitCode.success.code),
           );
-          verifyNever(runtimeEndpoint.assertShippable);
+          verify(
+            () => codePushClientWrapper.uploadReleaseArtifacts(
+              appId: appId,
+              releaseId: release.id,
+              sources: any(named: 'sources'),
+              signing: any(named: 'signing'),
+            ),
+          ).called(1);
         });
       });
 
@@ -2503,6 +2787,7 @@ void main() {
         () async {
           ReleaseManifest(
             file: manifestFile,
+            runtimeEndpoint: endpoint,
             appId: appId,
             releaseType: ReleaseType.android,
             releaseVersion: releaseVersion,
@@ -2612,6 +2897,7 @@ void main() {
         () async {
           ReleaseManifest(
             file: manifestFile,
+            runtimeEndpoint: endpoint,
             appId: appId,
             releaseType: ReleaseType.android,
             releaseVersion: releaseVersion,
@@ -2728,6 +3014,7 @@ void main() {
         setUp(() {
           ReleaseManifest(
             file: manifestFile,
+            runtimeEndpoint: endpoint,
             appId: appId,
             releaseType: ReleaseType.windows,
             releaseVersion: releaseVersion,
@@ -2823,6 +3110,7 @@ void main() {
         )..createSync(recursive: true);
         ReleaseManifest(
           file: manifestFile,
+          runtimeEndpoint: endpoint,
           appId: appId,
           releaseType: ReleaseType.android,
           releaseVersion: releaseVersion,

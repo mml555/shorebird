@@ -1147,6 +1147,42 @@ void main() {
         expect(releaser.symbolIndexes, isEmpty);
       });
 
+      test('lists only each extracted SBSY v1 index, never the raw debug '
+          'info, and cleans up temporary debug info when the upload that '
+          'reads them fails', () async {
+        releaser.crashReportingEnabled = true;
+        setObfuscate(enabled: false);
+        late Directory tempDir;
+        late File raw;
+
+        await runWithOverrides(
+          () => releaser.runReleaseBuild((buildArgs, _) async {
+            tempDir = Directory(splitDebugInfoDirectory(buildArgs)!);
+            raw = File(p.join(tempDir.path, 'app.test-arm64.symbols'))
+              ..createSync(recursive: true)
+              ..writeAsStringSync('debug info');
+          }),
+        );
+        runWithOverrides(releaser.extractSymbolIndexes);
+
+        final indexes = releaser.symbolIndexes.values.toList();
+        expect(indexes, isNotEmpty);
+        expect(
+          indexes.map((f) => p.extension(f.path)),
+          everyElement('.sbsymbols'),
+        );
+        expect(indexes.map((f) => f.path), isNot(contains(raw.path)));
+
+        // The release command disposes of them whatever ends the publish.
+        try {
+          throw Exception('upload failed');
+        } on Exception {
+          releaser.disposeTemporarySymbols();
+        }
+        expect(tempDir.existsSync(), isFalse);
+        expect(releaser.symbolIndexes, isEmpty);
+      });
+
       test('cleans up temporary debug info when release build fails', () async {
         releaser.crashReportingEnabled = true;
         setObfuscate(enabled: false);
