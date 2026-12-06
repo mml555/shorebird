@@ -1106,6 +1106,10 @@ class Api {
         if (m == 'POST') return _createBuildRun(req, appId);
         if (m == 'GET') return _getBuildRuns(req, appId);
       }
+      // Upstream #4582: link a recorded release run to the release it made.
+      if (rest.length == 2 && rest[0] == 'runs' && m == 'PATCH') {
+        return _updateBuildRun(req, appId, _pathId(rest[1], 'build run id'));
+      }
       // Upstream 1.6.123 `shorebird patches rollback` / `rollforward`.
       if (rest.length == 5 &&
           rest[0] == 'releases' &&
@@ -3474,6 +3478,67 @@ class Api {
       body: jsonEncode({'id': id}),
       headers: {HttpHeaders.contentTypeHeader: 'application/json'},
     );
+  }
+
+  /// Upstream #4582 `PATCH /apps/{app}/runs/{id}`: a `shorebird release` run
+  /// records itself when its build ends, before the release exists; publishing
+  /// then links the record to the release it made. 204 on success, and on
+  /// linking the release the record already names.
+  Future<Response> _updateBuildRun(
+    Request req,
+    String appId,
+    int buildRunId,
+  ) async {
+    final int releaseId;
+    try {
+      releaseId = _intField(await _jsonBody(req), 'release_id');
+    } on DomainException {
+      throw DomainException(
+        HttpStatus.badRequest,
+        'build_run_malformed_request_body',
+        'The body must be {"release_id": <integer>}',
+      );
+    }
+    final run = await repo.buildRun(appId, buildRunId);
+    if (run == null) {
+      throw DomainException(
+        HttpStatus.notFound,
+        'build_run_not_found',
+        'This app has no such build run',
+      );
+    }
+    final release = await repo.release(releaseId);
+    if (release == null || release.appId != appId) {
+      throw DomainException(
+        HttpStatus.notFound,
+        'build_run_release_not_found',
+        'release_id is not a release of this app',
+      );
+    }
+    if (run['command'] != 'release' ||
+        run['outcome'] != 'succeeded' ||
+        asDbBool(run['dry_run'])) {
+      throw DomainException(
+        HttpStatus.conflict,
+        'build_run_not_linkable',
+        'Only a release run that succeeded outside a dry run can be linked',
+      );
+    }
+    if (!release.platformStatuses.containsKey(run['platform'])) {
+      throw DomainException(
+        HttpStatus.conflict,
+        'build_run_platform_mismatch',
+        'The release does not have the build run\'s platform',
+      );
+    }
+    if (!await repo.linkBuildRun(appId, buildRunId, releaseId)) {
+      throw DomainException(
+        HttpStatus.conflict,
+        'build_run_already_linked',
+        'The build run already names another release',
+      );
+    }
+    return Response(HttpStatus.noContent);
   }
 
   /// `GET /apps/{app}/runs?limit=`: the build history, newest first. Not an
