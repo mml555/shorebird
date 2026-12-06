@@ -248,6 +248,7 @@ void main() {
           'patch.rollout',
         ),
         ('POST', '/api/v1/apps/a1/runs', 'build_run.record'),
+        ('PATCH', '/api/v1/apps/a1/runs/12', 'build_run.link'),
         (
           'POST',
           '/api/v1/apps/a1/releases/7/patches/3/rollback',

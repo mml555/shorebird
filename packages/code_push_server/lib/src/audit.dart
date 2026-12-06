@@ -235,6 +235,14 @@ AuditRoute? classifyMutation(String method, List<String> segments) {
     );
   }
 
+  if (rest[0] == 'runs' && rest.length == 2 && method == 'PATCH') {
+    return AuditRoute(
+      'build_run.link',
+      'PATCH /api/v1/apps/{app}/runs/{id}',
+      appId: appId,
+    );
+  }
+
   if (rest.length == 1 &&
       method == 'POST' &&
       (rest[0] == 'archive' || rest[0] == 'unarchive')) {
