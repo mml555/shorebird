@@ -1,11 +1,11 @@
 # Asset patching on Android through cell 314f80c5 (2026-12-06)
 
-**Result: patched assets now reach the app on this cell.** On a physical OnePlus CPH2551 (Android 16, arm64), through cell `314f80c580a9029cbe0c558eaad58602eca926c1` (Flutter `928dcecd`, engine `8aaf1a53`, updater `bbe9111c`), a release and two patches that each changed code and an asset were published. The code changes ran, and so did the asset changes:
+**Result: patched assets now reach the app on this cell.** On a physical OnePlus CPH2551 (Android 16, arm64), through cell `314f80c580a9029cbe0c558eaad58602eca926c1` (Flutter `928dcecd`, engine `8aaf1a53`, updater `bbe1111c`), a release and two patches that each changed code and an asset were published. The code changes ran, and so did the asset changes:
 - Patch 1 changed the text asset: the app logged `shape:code=C2` and `shape:asset=hello from patch a1`; the binary asset stayed the release's (`262144 20d3effbc34432ed`).
 - Patch 2 kept that text and changed the binary asset to 384 KiB: `shape:code=C3`, `shape:asset=hello from patch a1`, `shape:blob=393216 55390ba669f6594a`.
 - Rolling patch 2 back put the next two launches on patch 1: `C2`, the patch text, and the release's binary asset again.
 
-This differs from [`asset-patching-android-70f295fa`](../asset-patching-android-70f295fa/RESULT.md), where every launch read the release's asset bytes. That record traced it to updater `ae2b78b3` returning `patches/N/assets/files` where the engine expects `patches/N/assets`. This cell's updater `bbe9111c` has the next-boot assets root, which is the fix that record asked for, and the device now shows the expected effect. This run does not show the engine-side change by itself: neither the engine nor the updater logs the directory it resolves.
+This differs from [`asset-patching-android-70f295fa`](../asset-patching-android-70f295fa/RESULT.md), where every launch read the release's asset bytes. That record traced it to updater `ae2b78b3` returning `patches/N/assets/files` where the engine expects `patches/N/assets`. This cell's updater `bbe1111c` has the next-boot assets root, which is the fix that record asked for, and the device now shows the expected effect. This run does not show the engine-side change by itself: neither the engine nor the updater logs the directory it resolves.
 
 **Not decided here:** whether `928dcecd` goes into `PATCH_ASSET_FLUTTER_REVISIONS` (this run set it for the local server only). The run covers the filesystem backend on one arm64 device. See Limits.
 

@@ -1,6 +1,6 @@
 # Android device run through cell 314f80c5 (2026-12-06)
 
-**Result, for SIGNED patches:** on a physical OnePlus CPH2551 (Android 16, arm64 only), through cell `314f80c580a9029cbe0c558eaad58602eca926c1` (engine `8aaf1a53f15eabf8736e02f895f55122b57a472d`, Flutter 3.50.1, Dart `07733a14`, updater `bbe9111c`), a release, two patches and a rollback ran as on `70f295fa`:
+**Result, for SIGNED patches:** on a physical OnePlus CPH2551 (Android 16, arm64 only), through cell `314f80c580a9029cbe0c558eaad58602eca926c1` (engine `8aaf1a53f15eabf8736e02f895f55122b57a472d`, Flutter 3.50.1, Dart `07733a14`, updater `bbe1111c`), a release, two patches and a rollback ran as on `70f295fa`:
 - Patch 1 is `t254`: `loadGreeting` awaits a `TickerFuture`.
 - Patch 2 is the `awaits` set: p06, p07, p08, p03, p16b and p29.
 - Each patch was published, verified on the device (`Patch signature is valid`) and launched (`Launch success for patch N`).
