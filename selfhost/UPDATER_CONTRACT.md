@@ -88,10 +88,10 @@ Citations are `library/src/<file>.rs` plus the function or type, against the ven
 
 ## Provenance / version pinning
 
-- **Updater source pinned to:** `ae2b78b30f1d98ce28bca9099cc15076e147c9f9`
-  (mml555/shorebird-updater-mirror after mirror PR #16, upstream `21e13093`
-  merged), vendored at `vendor/updater`. `vendor/updater/VENDOR.md` is the
-  record, and `selfhost/compatibility.yaml` `updater_revision: ae2b78b30f1d`
+- **Updater source pinned to:** `bbe1111c9febfb7cf2724089da30f4402d0ba0bc`
+  (mml555/shorebird-updater-mirror, branch `route-b-21e1309` after mirror
+  PRs #19 to #22 on `ae2b78b3`), vendored at `vendor/updater`. `vendor/updater/VENDOR.md` is the
+  record, and `selfhost/compatibility.yaml` `updater_revision: bbe1111c9feb`
   must equal its first 12 characters; `tool/check_updater_pin.sh` fails CI when
   they differ. Most of this file's body was read against earlier pins:
   `87c198d30f875a3da317d70935e1025dc13064dd` (branch `route-b-ca91f4b3`, upstream

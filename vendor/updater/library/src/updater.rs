@@ -621,7 +621,7 @@ pub fn handle_prior_boot_failure_if_necessary() -> Result<(), InitError> {
         }
         state.lifecycle().cleanup_unreferenced_patch_dirs();
 
-        if state.crash_reporting_enabled() {
+        if config.crash_reporting {
             if let Some(record) = crate::crash_reporting::take_pending_crash(&config.storage_dir) {
                 if let Some(report) =
                     crate::network::CreateCrashReportRequest::from_record(config, &record)
@@ -659,8 +659,9 @@ pub fn should_auto_update() -> anyhow::Result<bool> {
 ///   2. The channel specified in shorebird.yaml
 ///   3. The default "stable" channel
 ///
-/// Returns true if an update is available for download. Will return false if the update is already
-/// downloaded and ready to install.
+/// Returns true if `update` would change the next-boot patch: a patch is
+/// available for download, or an offered patch is already installed but
+/// isn't next boot. Returns false if the offered patch is already next boot.
 pub fn check_for_downloadable_update(channel: Option<&str>) -> anyhow::Result<bool> {
     let (client_id, current_patch_number) = with_state(|state| {
         Ok((
@@ -686,8 +687,6 @@ pub fn check_for_downloadable_update(channel: Option<&str>) -> anyhow::Result<bo
     let response = request_fn(&url, request)?;
     shorebird_debug!("Patch check response: {:?}", response);
 
-    apply_crash_reporting_setting(response.crash_reporting_enabled);
-
     if let Some(rolled_back_patches) = response.rolled_back_patch_numbers {
         roll_back_patches_if_needed(rolled_back_patches)?;
     }
@@ -696,9 +695,17 @@ pub fn check_for_downloadable_update(channel: Option<&str>) -> anyhow::Result<bo
         let Some(action) = with_state(|s| Ok(decide_patch_start(s.lifecycle(), &patch)))? else {
             return Ok(false);
         };
+        // True means `update` would change what boots next, not only that
+        // bytes are pending download. `Reselect` fetches nothing, but the
+        // patch only becomes next boot once `update` runs, and callers that
+        // see `false` here (the Dart package's `checkForUpdate`) don't run
+        // it.
         Ok(matches!(
             action,
-            DownloadAction::Fresh | DownloadAction::Resume { .. } | DownloadAction::Complete
+            DownloadAction::Fresh
+                | DownloadAction::Resume { .. }
+                | DownloadAction::Complete
+                | DownloadAction::Reselect
         ))
     } else {
         Ok(false)
@@ -864,8 +871,6 @@ fn update_internal(_: &UpdaterLockState, channel: Option<&str>) -> anyhow::Resul
     let response = patch_check_request_fn(&patches_check_url(&config.base_url), request)?;
     shorebird_info!("Patch check response: {:?}", response);
 
-    apply_crash_reporting_setting(response.crash_reporting_enabled);
-
     if let Some(rolled_back_patches) = response.rolled_back_patch_numbers {
         roll_back_patches_if_needed(rolled_back_patches)?;
     }
@@ -890,7 +895,11 @@ fn update_internal(_: &UpdaterLockState, channel: Option<&str>) -> anyhow::Resul
     }
 
     let patch_number = patch.number;
-    let result = download_and_install_patch(&config, &patch, action);
+    let result = if action == DownloadAction::Reselect {
+        reselect_installed_patch(&config, &patch)
+    } else {
+        download_and_install_patch(&config, &patch, action)
+    };
 
     if let Err(ref err) = result {
         // Queue a diagnostic event for the failed update attempt.
@@ -943,23 +952,6 @@ fn flush_queued_events() {
     send_queued_events(&flush);
 }
 
-/// Persists `crash_reporting_enabled` from a `PatchCheckResponse` and arms or
-/// disarms pre-opened fd crash capture accordingly.
-fn apply_crash_reporting_setting(enabled: bool) {
-    let storage_dir = match with_config(|config| Ok(config.storage_dir.clone())) {
-        Ok(dir) => dir,
-        Err(_) => return,
-    };
-    if let Err(err) = with_mut_state(|state| state.set_crash_reporting_enabled(enabled)) {
-        shorebird_warn!("Failed to persist crash_reporting_enabled: {:?}", err);
-    }
-    if enabled {
-        crate::crash_reporting::arm(&storage_dir);
-    } else {
-        crate::crash_reporting::disarm(&storage_dir);
-    }
-}
-
 /// The body of [`flush_queued_events`], for a caller already holding
 /// [`EVENT_FLUSH_LOCK`].
 fn send_queued_events(_flush: &std::sync::MutexGuard<'_, ()>) {
@@ -996,12 +988,10 @@ fn send_queued_events(_flush: &std::sync::MutexGuard<'_, ()>) {
 /// enabled, recording its dedup hash on 2xx or dropping it if the server
 /// refuses the payload (400/413/422). Transient failures leave it for retry.
 fn flush_pending_crash_report(config: &UpdateConfig) {
-    let pending = match with_state(|state| {
-        if !state.crash_reporting_enabled() {
-            return Ok(None);
-        }
-        Ok(state.pending_crash_report().cloned())
-    }) {
+    if !config.crash_reporting {
+        return;
+    }
+    let pending = match with_state(|state| Ok(state.pending_crash_report().cloned())) {
         Ok(Some(report)) => report,
         Ok(None) => return,
         Err(err) => {
@@ -1350,6 +1340,118 @@ fn download_and_install_patch(
     }
 
     install_downloaded_patch(config, patch, hash, &download_path)
+}
+
+/// Makes an already-installed patch the next-boot patch again, without
+/// fetching it. This is the path for a device that moved to a different
+/// patch (say, by switching to a track whose latest patch is lower) and is
+/// now offered this one again.
+///
+/// The offer gets the same checks a download does, against the bytes
+/// already on disk: its signature must verify, and the installed artifact
+/// must hash to the offered hash.
+///
+/// A refused signature returns an error and changes no state: unlike the
+/// download path, nothing is tombstoned, because the installed bytes were
+/// accepted under an earlier offer and may be the patch the app is running.
+///
+/// Installed bytes that don't hash to the offer or can't be read (corrupted
+/// or missing on disk, or a patch number re-uploaded with different
+/// contents) are replaced by a fresh download, unless they are the running
+/// patch, whose file is in use; then this returns an error and changes
+/// nothing.
+///
+/// Bad patches never get here: `decide_start` skips them. No
+/// `PatchDownload` event is sent when nothing is downloaded.
+fn reselect_installed_patch(
+    config: &UpdateConfig,
+    patch: &crate::network::Patch,
+) -> anyhow::Result<UpdateStatus> {
+    // The offer's code hash and asset manifest hash each name bytes we
+    // already hold, so each gets the signature check a download would.
+    let offered: Vec<(&str, Option<&str>)> = patch
+        .hash
+        .as_deref()
+        .map(|h| (h, patch.hash_signature.as_deref()))
+        .into_iter()
+        .chain(
+            patch
+                .asset_manifest
+                .as_ref()
+                .map(|m| (m.hash.as_str(), m.hash_signature.as_deref())),
+        )
+        .collect();
+    for (hash, signature) in &offered {
+        crate::cache::check_patch_signature(hash, *signature, config.patch_public_key.as_deref())
+            .context(UpdateError::InvalidSignature)?;
+    }
+
+    // The installed code artifact must hash to the offered code hash, and
+    // the installed asset manifest (downloaded verified against the offered
+    // manifest hash) to the offered manifest hash; a part the offer lacks
+    // must be absent on disk. An unreadable file is treated like one that
+    // doesn't match. The manifest lists each asset's hash, and boot checks
+    // each asset's size against it, as for any installed patch.
+    let storage_dir = Path::new(&config.storage_dir);
+    let matches_part = |path: PathBuf, offered_hash: Option<&str>| match offered_hash {
+        None => !path.exists(),
+        Some(expected) => match crate::cache::hash_file(&path) {
+            Ok(actual) => actual == expected,
+            Err(e) => {
+                shorebird_error!("Failed to hash installed {}: {:?}", path.display(), e);
+                false
+            }
+        },
+    };
+    // An assets-only patch keeps its downloaded archive as `dlc.assets` (the
+    // offered hash names those bytes), a code patch its inflated `dlc.vmcode`.
+    let kind = match patch.kind {
+        PatchPayloadKind::Code => PatchKind::Code,
+        PatchPayloadKind::Assets => PatchKind::Assets,
+        PatchPayloadKind::Unknown => {
+            anyhow::bail!("Patch {} has an unsupported payload kind", patch.number)
+        }
+    };
+    let matches_offer = matches_part(
+        lifecycle::installed_artifact_path_for(storage_dir, patch.number, kind),
+        patch.hash.as_deref(),
+    ) && matches_part(
+        manifest_path(&lifecycle::installed_assets_dir(storage_dir, patch.number)),
+        patch.asset_manifest.as_ref().map(|m| m.hash.as_str()),
+    );
+    if !matches_offer {
+        // One lock for the check and the uninstall, so no engine can start
+        // running the patch in between.
+        with_mut_state(|state| {
+            if state.running_patch().map(|p| p.number) == Some(patch.number) {
+                anyhow::bail!(
+                    "Installed patch {} does not match the offered patch or could not be \
+                    read, and it is the running patch, so it was left in place.",
+                    patch.number
+                );
+            }
+            shorebird_info!(
+                "Installed patch {} does not match the offered patch; downloading it again.",
+                patch.number
+            );
+            state.uninstall_patch(patch.number)
+        })?;
+        return download_and_install_patch(config, patch, DownloadAction::Fresh);
+    }
+
+    // As after a download, the patch this process loaded stays installed
+    // even while no boot breadcrumb names it.
+    let running_patch = crate::config::running_patch_number();
+    with_mut_state(|state| {
+        state
+            .lifecycle_mut()
+            .promote_to_next_boot(patch.number, running_patch)
+    })?;
+    shorebird_info!(
+        "Patch {} is already installed. It will be launched when the app next restarts.",
+        patch.number
+    );
+    Ok(UpdateStatus::UpdateInstalled)
 }
 
 /// Inflates the compressed bytes at `download_path` into the lifecycle's
@@ -2370,7 +2472,7 @@ fn record_launch_success(record: BootToRecord) -> anyhow::Result<()> {
             }
         }
         Ok(!state.copy_events(1).is_empty()
-            || (state.crash_reporting_enabled() && state.pending_crash_report().is_some()))
+            || (config.crash_reporting && state.pending_crash_report().is_some()))
     })?;
 
     // Every launch sends what's queued, so events reach the server even when
@@ -3741,7 +3843,6 @@ patch_verification: bogus_mode
                 ..Default::default()
             }),
             rolled_back_patch_numbers: Some(vec![2]),
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -3812,7 +3913,6 @@ patch_verification: bogus_mode
                 ..Default::default()
             }),
             rolled_back_patch_numbers: Some(vec![2]),
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4304,7 +4404,6 @@ patch_verification: bogus_mode
             patch_available: true,
             patch: Some(crate::network::Patch::code(1, "download_url", "hash")),
             rolled_back_patch_numbers: None,
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4350,7 +4449,6 @@ patch_verification: bogus_mode
             patch_available: true,
             patch: Some(Patch::code(patch_number, "download_url", "#")),
             rolled_back_patch_numbers: None,
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4383,7 +4481,6 @@ patch_verification: bogus_mode
             patch_available: false,
             patch: None,
             rolled_back_patch_numbers: None,
-            crash_reporting_enabled: false,
         };
         let _ = server
             .mock("POST", "/api/v1/patches/check")
@@ -4460,7 +4557,6 @@ patch_verification: bogus_mode
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             crate::network::UNEXPECTED_DOWNLOAD,
@@ -4562,7 +4658,6 @@ patch_verification: bogus_mode
                 ..Default::default()
             }),
             rolled_back_patch_numbers: None,
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -4627,7 +4722,6 @@ patch_verification: bogus_mode
                     patch_available: true,
                     patch: Some(Patch::code(1, "http://example.com/patch/1", "abc123")),
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| {
@@ -4737,7 +4831,6 @@ patch_verification: bogus_mode
                         asset_manifest: None,
                     }),
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| {
@@ -5010,6 +5103,161 @@ patch_verification: bogus_mode
         assert_installed_and_bootable()
     }
 
+    /// Moves patch 1, installed under a valid signature, out of next boot:
+    /// patch 1 boots, then a stand-in patch 2 is installed and made next
+    /// boot. Patch 1 stays `Installed` as the last booted patch.
+    fn install_patch_1_then_move_to_patch_2(tmp_dir: &TempDir) -> anyhow::Result<()> {
+        assert_eq!(super::update(None)?, crate::UpdateStatus::UpdateInstalled);
+        super::report_launch_start()?;
+        super::report_launch_success()?;
+        let patch_2 = tmp_dir.path().join("patches/2/dlc.vmcode");
+        std::fs::create_dir_all(patch_2.parent().unwrap())?;
+        std::fs::write(&patch_2, b"patch 2")?;
+        super::with_mut_state(|state| {
+            state.lifecycle_mut().write_state(
+                2,
+                &crate::cache::lifecycle::PatchState::Installed {
+                    signature: None,
+                    size: 7,
+                    has_code_artifact: true,
+                },
+            )?;
+            state.lifecycle_mut().promote_to_next_boot(2, None)?;
+            assert_eq!(state.next_boot_patch().map(|p| p.number), Some(2));
+            Ok(())
+        })
+    }
+
+    /// An assets-only patch keeps its archive as `dlc.assets`, and the offered
+    /// hash names those bytes, so reselect verifies that file, not
+    /// `dlc.vmcode`: no re-download, for the running patch or any other.
+    #[serial]
+    #[test]
+    fn reselect_verifies_an_assets_only_patch_by_its_own_artifact() -> anyhow::Result<()> {
+        use std::io::Write;
+        let tmp_dir = TempDir::new().unwrap();
+        init_offering_signature(&tmp_dir, "", None);
+        let zip_path = tmp_dir.path().join("offer.zip");
+        {
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(&zip_path)?);
+            zip.start_file("a.txt", zip::write::SimpleFileOptions::default())?;
+            zip.write_all(b"patched")?;
+            zip.finish()?;
+        }
+        let zip_hash = crate::cache::hash_file(&zip_path)?;
+        let zip_bytes = std::fs::read(&zip_path)?;
+        static ZIP: std::sync::Mutex<(String, Vec<u8>)> =
+            std::sync::Mutex::new((String::new(), Vec::new()));
+        *ZIP.lock().unwrap() = (zip_hash, zip_bytes);
+        testing_set_network_hooks(
+            |_url, _request| {
+                Ok(PatchCheckResponse {
+                    patch_available: true,
+                    patch: Some(Patch {
+                        number: 1,
+                        hash: Some(ZIP.lock().unwrap().0.clone()),
+                        download_url: Some("http://example.com/patch/1".to_string()),
+                        hash_signature: None,
+                        kind: crate::network::PatchPayloadKind::Assets,
+                        asset_manifest: None,
+                    }),
+                    rolled_back_patch_numbers: None,
+                })
+            },
+            |_url, dest: &Path, _resume_from: u64| {
+                DOWNLOADS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let bytes = ZIP.lock().unwrap().1.clone();
+                std::fs::write(dest, &bytes)?;
+                Ok(crate::network::DownloadResult {
+                    total_bytes: bytes.len() as u64,
+                    content_length: Some(bytes.len() as u64),
+                })
+            },
+            |_url, _event| Ok(()),
+        );
+
+        install_patch_1_then_move_to_patch_2(&tmp_dir)?;
+        assert_eq!(DOWNLOADS.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let artifact = tmp_dir.path().join("patches/1/dlc.assets");
+        assert!(artifact.exists());
+
+        // Patch 1 is the running patch: reselected from disk.
+        assert_eq!(super::update(None)?, crate::UpdateStatus::UpdateInstalled);
+        assert_eq!(DOWNLOADS.load(std::sync::atomic::Ordering::SeqCst), 1);
+        super::with_mut_state(|state| {
+            assert_eq!(state.next_boot_patch().map(|p| p.number), Some(1));
+            // Move away again, with nothing running, and reselect once more.
+            state.set_running_patch(None);
+            // Reselecting patch 1 forgot the never-booted stand-in 2.
+            let patch_2 = tmp_dir.path().join("patches/2/dlc.vmcode");
+            std::fs::create_dir_all(patch_2.parent().unwrap())?;
+            std::fs::write(&patch_2, b"patch 2")?;
+            state.lifecycle_mut().write_state(
+                2,
+                &crate::cache::lifecycle::PatchState::Installed {
+                    signature: None,
+                    size: 7,
+                    has_code_artifact: true,
+                },
+            )?;
+            state.lifecycle_mut().promote_to_next_boot(2, None)?;
+            Ok(())
+        })?;
+        assert_eq!(super::update(None)?, crate::UpdateStatus::UpdateInstalled);
+        assert_eq!(DOWNLOADS.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert!(artifact.exists());
+        super::with_mut_state(|state| {
+            assert_eq!(state.next_boot_patch().map(|p| p.number), Some(1));
+            Ok(())
+        })
+    }
+
+    #[serial]
+    #[test]
+    fn reselect_checks_the_offered_signature() -> anyhow::Result<()> {
+        for (offered, cause) in [
+            (Some(WRONG_MESSAGE_SIGNATURE), "Patch signature is invalid"),
+            (None, "Patch signature is missing"),
+        ] {
+            let tmp_dir = TempDir::new().unwrap();
+            init_offering_signature(
+                &tmp_dir,
+                &signing_yaml("install_only"),
+                Some(HELLO_TESTS_SIGNATURE),
+            );
+            install_patch_1_then_move_to_patch_2(&tmp_dir)?;
+
+            // Patch 1 is offered again under an unverifiable signature. It is
+            // refused without tombstoning or removing the installed patch.
+            *OFFERED_SIGNATURE.lock().unwrap() = offered.map(String::from);
+            let err = super::update(None).expect_err("an unverifiable offer must not reselect");
+            assert_eq!(
+                super::classify_failure(&err),
+                super::FailureCategory::InvalidSignature
+            );
+            assert!(
+                format!("{err:#}").contains(cause),
+                "unexpected error: {err:#}"
+            );
+            assert!(tmp_dir.path().join("patches/1/dlc.vmcode").exists());
+            super::with_mut_state(|state| {
+                assert_eq!(state.next_boot_patch().map(|p| p.number), Some(2));
+                assert!(matches!(
+                    state.lifecycle_mut().read_state(1),
+                    Some(crate::cache::lifecycle::PatchState::Installed { .. })
+                ));
+                Ok(())
+            })?;
+
+            // The genuine offer reselects patch 1 without a download.
+            *OFFERED_SIGNATURE.lock().unwrap() = Some(HELLO_TESTS_SIGNATURE.to_string());
+            assert_eq!(super::update(None)?, crate::UpdateStatus::UpdateInstalled);
+            assert_eq!(DOWNLOADS.load(std::sync::atomic::Ordering::SeqCst), 1);
+            assert_installed_and_bootable()?;
+        }
+        Ok(())
+    }
+
     #[test]
     fn root_cause_first_leaves_a_single_error_alone() {
         let err = anyhow::anyhow!("hash mismatch");
@@ -5200,7 +5448,6 @@ patch_verification: bogus_mode
                 ..Default::default()
             }),
             rolled_back_patch_numbers: None,
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5264,7 +5511,6 @@ patch_verification: bogus_mode
                 ..Default::default()
             }),
             rolled_back_patch_numbers: None,
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5349,7 +5595,6 @@ patch_verification: bogus_mode
                 ..Default::default()
             }),
             rolled_back_patch_numbers: None,
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5422,7 +5667,6 @@ patch_verification: bogus_mode
                         patch_available: false,
                         patch: None,
                         rolled_back_patch_numbers: None,
-                        crash_reporting_enabled: false,
                     });
                 }
 
@@ -5503,7 +5747,6 @@ mod rollback_tests {
                 ..Default::default()
             }),
             rolled_back_patch_numbers: Some(vec![3, 2]),
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5570,7 +5813,6 @@ mod rollback_tests {
             patch_available: false,
             patch: None,
             rolled_back_patch_numbers: Some(vec![]),
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5610,7 +5852,6 @@ mod rollback_tests {
             patch_available: false,
             patch: None,
             rolled_back_patch_numbers: Some(vec![1]),
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5659,7 +5900,6 @@ mod rollback_tests {
                 ..Default::default()
             }),
             rolled_back_patch_numbers: Some(vec![2]),
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -5738,7 +5978,6 @@ mod check_for_downloadable_update_tests {
             patch_available: available_patch_number.is_some(),
             patch: available_patch_number.map(|number| Patch::code(number, "download_url", "#")),
             rolled_back_patch_numbers,
-            crash_reporting_enabled: false,
         };
         let check_response_body = serde_json::to_string(&check_response).unwrap();
         let _ = server
@@ -6358,11 +6597,14 @@ mod state_recovery_tests {
     fn crash_reporting_disarms_while_launch_paused_and_rearms_on_resume() -> Result<()> {
         for with_patch in [false, true] {
             let tmp_dir = TempDir::new().unwrap();
-            init_for_testing(&tmp_dir, None);
+            crate::updater::tests::init_for_testing_with_yaml(
+                &tmp_dir,
+                None,
+                "\ncrash_reporting: true",
+            );
             if with_patch {
                 install_fake_patch(1)?;
             }
-            crate::updater::apply_crash_reporting_setting(true);
             assert!(crate::crash_reporting::is_armed());
 
             report_launch_start()?;
@@ -6402,27 +6644,19 @@ mod state_recovery_tests {
         Ok(())
     }
 
-    /// Enabling or disabling crash reporting via patch check while launch is
-    /// paused persists the setting without arming until launch resumes.
+    /// When crash_reporting is omitted (default false), pause/resume leaves
+    /// crash capture disarmed.
     #[serial]
     #[test]
-    fn crash_reporting_patch_check_while_paused_gates_arming_until_resume() -> Result<()> {
+    fn crash_reporting_disabled_stays_disarmed_across_pause_and_resume() -> Result<()> {
         let tmp_dir = TempDir::new().unwrap();
         init_for_testing(&tmp_dir, None);
         assert!(!crate::crash_reporting::is_armed());
 
         report_launch_start()?;
         crate::report_launch_paused()?;
-        crate::updater::apply_crash_reporting_setting(true);
         assert!(!crate::crash_reporting::is_armed());
-        assert!(with_state(|s| Ok(s.crash_reporting_enabled()))?);
 
-        crate::report_launch_resumed()?;
-        assert!(crate::crash_reporting::is_armed());
-
-        crate::report_launch_paused()?;
-        assert!(!crate::crash_reporting::is_armed());
-        crate::updater::apply_crash_reporting_setting(false);
         crate::report_launch_resumed()?;
         assert!(!crate::crash_reporting::is_armed());
         Ok(())
@@ -6533,7 +6767,6 @@ mod download_validation_tests {
                     patch_available: true,
                     patch: Some(Patch::code(1, "http://example.com/patch/1", "abc123")),
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             |_url, _dest: &Path, _resume_from: u64| {
@@ -6576,7 +6809,6 @@ mod download_validation_tests {
                     patch_available: true,
                     patch: Some(Patch::code(1, "http://example.com/patch/1", "abc123")),
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| {
@@ -6620,7 +6852,6 @@ mod download_validation_tests {
                     patch_available: true,
                     patch: Some(Patch::code(1, "http://example.com/patch/1", "abc123")),
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             |_url, dest: &Path, _resume_from: u64| {
@@ -6659,7 +6890,6 @@ mod download_validation_tests {
                     patch_available: true,
                     patch: None, // Server says available but doesn't provide patch.
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             |_url, _dest: &Path, _resume_from: u64| {
@@ -6746,7 +6976,6 @@ mod rollback_unit_tests {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: Some(vec![99]),
-                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -6790,7 +7019,6 @@ mod rollback_unit_tests {
                     patch: None,
                     // Roll back both patches.
                     rolled_back_patch_numbers: Some(vec![1, 2]),
-                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -6844,7 +7072,6 @@ mod resume_edge_case_tests {
                     patch_available: true,
                     patch: Some(Patch::code(1, "http://example.com/patch/1", PATCH_HASH)),
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             download_fn,
@@ -7132,7 +7359,6 @@ mod resume_edge_case_tests {
                         PATCH_HASH,
                     )),
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             crate::network::UNEXPECTED_DOWNLOAD,
@@ -7171,7 +7397,6 @@ mod multi_engine_tests {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             UNEXPECTED_DOWNLOAD,
@@ -7416,7 +7641,6 @@ mod patch_check_current_patch_number_tests {
                     patch_available: false,
                     patch: None,
                     rolled_back_patch_numbers: None,
-                    crash_reporting_enabled: false,
                 })
             },
             // No update is offered, so no download; booting patch 1
@@ -7871,9 +8095,9 @@ mod host_field_tests {
             .unwrap()
             .to_string();
         unsafe { shorebird_free_string(ptr) };
-        assert!(
-            dir.ends_with("patches/1/assets/files") || dir.ends_with(r"patches\1\assets\files")
-        );
+        assert!(dir.ends_with("patches/1/assets") || dir.ends_with(r"patches\1\assets"));
+        assert!(std::path::Path::new(&dir).join("manifest.json").is_file());
+        assert!(std::path::Path::new(&dir).join("files").is_dir());
 
         crate::report_launch_start().unwrap();
         super::roll_back_patches_if_needed(vec![1]).unwrap();
@@ -7940,7 +8164,7 @@ mod host_field_tests {
                 super::next_boot_patch_assets_dir()
                     .unwrap()
                     .unwrap()
-                    .join("a/b.txt"),
+                    .join("files/a/b.txt"),
             )
             .unwrap()
         };
@@ -7962,6 +8186,31 @@ mod host_field_tests {
         assert_eq!(super::update(None).unwrap(), UpdateStatus::UpdateInstalled);
         assert_eq!(*GETS.lock().unwrap(), vec!["http://c/2/m"]);
         assert_eq!(asset(), BLOB);
+
+        // Offered under another manifest hash, patch 1's installed manifest
+        // doesn't match; it is the running patch, so it is left in place
+        // and nothing is fetched.
+        set_offer(1, "", M3H, "");
+        assert!(super::update(None).is_err());
+        assert!(GETS.lock().unwrap().is_empty());
+        assert!(super::next_boot_patch_assets_dir()
+            .unwrap()
+            .unwrap()
+            .ends_with(std::path::Path::new("patches/2/assets")));
+
+        // Patch 1, the booted fallback, offered again over the never-booted 2
+        // is made next boot from disk: its manifest hashes to the offer, so
+        // nothing is fetched.
+        set_offer(1, "", M1H, "");
+        assert!(super::check_for_downloadable_update(None).unwrap());
+        assert_eq!(super::update(None).unwrap(), UpdateStatus::UpdateInstalled);
+        assert!(GETS.lock().unwrap().is_empty());
+        assert!(super::next_boot_patch_assets_dir()
+            .unwrap()
+            .unwrap()
+            .ends_with(std::path::Path::new("patches/1/assets")));
+        assert_eq!(asset(), BLOB);
+        assert_eq!(super::update(None).unwrap(), UpdateStatus::NoUpdate);
 
         set_offer(3, "", M3H, "");
         assert_eq!(err(), UpdateError::CorruptPatch);
