@@ -30,12 +30,13 @@ void main() {
     ReleaseManifest manifest({
       List<ReleaseArtifactSource>? artifacts,
       List<ReleaseManifestSymbols> symbols = const [],
+      ReleaseType releaseType = ReleaseType.android,
     }) => ReleaseManifest(
       file: file,
       appId: 'app-id',
       flavor: 'internal',
       target: 'lib/main_dev.dart',
-      releaseType: ReleaseType.android,
+      releaseType: releaseType,
       releaseVersion: '1.0.0+1',
       flutterRevision: 'deadbeef',
       flutterVersion: '3.35.0',
@@ -406,6 +407,49 @@ void main() {
         );
         expect(exported.file.path, equals(inExport('release-android.json')));
         expect(exported.root, equals('.'));
+      });
+
+      test('copies the engine beside an iOS framework', () {
+        final library = inProject('release');
+        File(p.join(library, 'App.xcframework', 'Info.plist'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync('app');
+        File(p.join(library, 'ShorebirdFlutter.xcframework', 'Info.plist'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync('engine');
+        final framework = manifest(
+          releaseType: ReleaseType.iosFramework,
+          artifacts: [
+            ReleaseArtifactSource(
+              path: p.join(library, 'App.xcframework'),
+              packaging: ReleaseArtifactPackaging.zip,
+              name: 'xcframework',
+              arch: 'xcframework',
+              platform: ReleasePlatform.ios,
+              canSideload: false,
+            ),
+          ],
+        );
+
+        expect(
+          framework.relativeFilesToExport,
+          containsAll([
+            'release/App.xcframework',
+            'release/ShorebirdFlutter.xcframework',
+          ]),
+        );
+        framework.exportTo(export);
+        expect(
+          File(
+            p.join(
+              export.path,
+              'release',
+              'ShorebirdFlutter.xcframework',
+              'Info.plist',
+            ),
+          ).readAsStringSync(),
+          equals('engine'),
+        );
       });
 
       test('writes a manifest that reads back from the export', () {

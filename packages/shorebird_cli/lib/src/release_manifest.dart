@@ -271,10 +271,17 @@ class ReleaseManifest {
   ];
 
   /// What publishing the manifest reads besides the manifest, relative to
-  /// [baseDirectory] and `/`-separated: [filesToSign], the supplement and
-  /// the symbol indexes. [exportTo] copies them.
+  /// [baseDirectory] and `/`-separated: [filesToSign], the supplement, the
+  /// symbol indexes and, for an iOS framework, the
+  /// ShorebirdFlutter.xcframework `shorebird release ios-framework` puts
+  /// beside App.xcframework, whose engine publishing checks. [exportTo]
+  /// copies them.
   List<String> get relativeFilesToExport => [
     ...relativeFilesToSign,
+    if (releaseType == ReleaseType.iosFramework)
+      for (final path in filesToSign)
+        if (p.basename(path) == 'App.xcframework')
+          _relative(p.join(p.dirname(path), 'ShorebirdFlutter.xcframework')),
     if (supplement case final supplement?) _relative(supplement.path),
     for (final entry in symbols) _relative(entry.path),
   ];
