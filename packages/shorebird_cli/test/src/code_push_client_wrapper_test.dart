@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
-import 'package:crypto/crypto.dart';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 import 'package:mason_logger/mason_logger.dart';
 import 'package:mocktail/mocktail.dart';
@@ -4916,7 +4916,7 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
               artifactPath: bundle.path,
               arch: assetsArch,
               platform: releasePlatform,
-              hash: sha256.convert(bundle.readAsBytesSync()).toString(),
+              hash: crypto.sha256.convert(bundle.readAsBytesSync()).toString(),
             ),
           ).called(1);
           verify(() => progress.complete()).called(1);
@@ -4935,7 +4935,9 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
               hashSignature: any(named: 'hashSignature'),
             ),
           ).thenAnswer((_) async {});
-          final hash = sha256.convert(bundle.readAsBytesSync()).toString();
+          final hash = crypto.sha256
+              .convert(bundle.readAsBytesSync())
+              .toString();
 
           await runWithOverrides(
             () => codePushClientWrapper.createPatchAssetArtifact(
@@ -5009,7 +5011,7 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
               artifactPath: symbols.path,
               arch: symbolsArch,
               platform: releasePlatform,
-              hash: sha256.convert(symbols.readAsBytesSync()).toString(),
+              hash: crypto.sha256.convert(symbols.readAsBytesSync()).toString(),
             ),
           ).called(1);
           expect(symbolsArch, isNot(assetsArch));
@@ -5962,7 +5964,10 @@ You can manage this release in the ${link(uri: uri, message: 'Shorebird Console'
               encoding: 'whole',
             ),
           });
-          expect(hash, sha256.convert(utf8.encode(expectedJson)).toString());
+          expect(
+            hash,
+            crypto.sha256.convert(utf8.encode(expectedJson)).toString(),
+          );
         });
       });
     });
