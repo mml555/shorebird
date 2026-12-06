@@ -37,13 +37,13 @@ untested against our server.
 
 | Release type | wire `platform` | arch values registered | can_sideload | podfile_lock_hash | source |
 |---|---|---|---|---|---|
-| **android** | `android` | `arm`, `aarch64`, `x86_64` (per-ABI `libapp.so`, only ABIs the build produced) → `false`; `aab` → `true`; `android_supplement` (obfuscated only) → `false` | mixed | null | `createAndroidReleaseArtifacts` |
-| **ios** | `ios` | `xcarchive` → `false`; `runner` → **`isCodesigned`**; `ios_supplement` (obfuscated only) → `false` | mixed | **set on `xcarchive`+`runner`** | `createIosReleaseArtifacts` |
-| **macos** | `macos` | `app` → `true`; `macos_supplement` (obfuscated only) → `false` | true | **set on `app`** | `createMacosReleaseArtifacts` |
-| **windows** | `windows` | `win_archive` → `true`; `windows_supplement` (obfuscated only) → `false` | true | null | `createWindowsReleaseArtifacts` |
-| **linux** | `linux` | `bundle` → `true`; `linux_supplement` (obfuscated only) → `false` | true | null | `createLinuxReleaseArtifacts` |
-| **aar** (add-to-app) | `android` | `arm`, `aarch64`, `x86_64` (per-ABI `libapp.so`) → `false`; `aar` → `false`; `aar_supplement` (obfuscated only) → `false` | false | null | `createAndroidArchiveReleaseArtifacts` |
-| **ios-framework** (add-to-app) | `ios` | `xcframework` → `false`; `ios_framework_supplement` (obfuscated only) → `false` | false | null | `createIosFrameworkReleaseArtifacts` |
+| **android** | `android` | `arm`, `aarch64`, `x86_64` (per-ABI `libapp.so`, only ABIs the build produced) → `false`; `aab` → `true`; `android_supplement` (obfuscated only) → `false` | mixed | null | `AndroidReleaser.releaseArtifactSources` |
+| **ios** | `ios` | `xcarchive` → `false`; `runner` → **`isCodesigned`**; `ios_supplement` (obfuscated only) → `false` | mixed | **set on `xcarchive`+`runner`** | `IosReleaser.releaseArtifactSources` |
+| **macos** | `macos` | `app` → `true`; `macos_supplement` (obfuscated only) → `false` | true | **set on `app`** | `MacosReleaser.releaseArtifactSources` |
+| **windows** | `windows` | `win_archive` → `true`; `windows_supplement` (obfuscated only) → `false` | true | null | `WindowsReleaser.releaseArtifactSources` |
+| **linux** | `linux` | `bundle` → `true`; `linux_supplement` (obfuscated only) → `false` | true | null | `LinuxReleaser.releaseArtifactSources` |
+| **aar** (add-to-app) | `android` | `arm`, `aarch64`, `x86_64` (per-ABI `libapp.so`) → `false`; `aar` → `false`; `aar_supplement` (obfuscated only) → `false` | false | null | `AarReleaser.releaseArtifactSources` |
+| **ios-framework** (add-to-app) | `ios` | `xcframework` → `false`; `ios_framework_supplement` (obfuscated only) → `false` | false | null | `IosFrameworkReleaser.releaseArtifactSources` |
 
 > **ADD-TO-APP-1 (2026-09-03): neither add-to-app row is usable on the frozen
 > stack, and both were measured.** `shorebird release ios-framework` fails in
