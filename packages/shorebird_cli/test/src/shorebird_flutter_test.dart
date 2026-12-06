@@ -1065,6 +1065,50 @@ $revision
       });
     });
 
+    group('getCellVersionForRevision', () {
+      Future<String?> cellVersion(String output) {
+        when(
+          () => git.forEachRef(
+            directory: any(named: 'directory'),
+            contains: any(named: 'contains'),
+            format: any(named: 'format'),
+            pattern: any(named: 'pattern'),
+          ),
+        ).thenAnswer((_) async => output);
+        return runWithOverrides(
+          () => shorebirdFlutter.getCellVersionForRevision(
+            flutterRevision: flutterRevision,
+          ),
+        );
+      }
+
+      test('names the version from the cell branch containing it', () async {
+        await expectLater(
+          cellVersion('origin/selfhost/3.50.1-cell-70f295fa'),
+          completion(equals('3.50.1')),
+        );
+        verify(
+          () => git.forEachRef(
+            directory: p.join(flutterDirectory.parent.path, flutterRevision),
+            contains: flutterRevision,
+            format: '%(refname:short)',
+            pattern: 'refs/remotes/origin/selfhost/*',
+          ),
+        ).called(1);
+      });
+
+      test('ignores branches that are not cell branches', () async {
+        await expectLater(
+          cellVersion('origin/selfhost/3.50-up\norigin/selfhost/main'),
+          completion(isNull),
+        );
+      });
+
+      test('is null when no branch contains it', () async {
+        await expectLater(cellVersion(''), completion(isNull));
+      });
+    });
+
     group('getVersions', () {
       const format = '%(refname:short)';
       const pattern = 'refs/remotes/origin/flutter_release/*';

@@ -114,9 +114,17 @@ Open the checked-in `shorebird.yaml` that `init` wrote and add your server's URL
 app asks your server, not Shorebird's, for patches:
 
 ```yaml
-app_id: <written by init>
-base_url: <the server URL>
+flutter_version: 3.50   # the CLI's own Flutter version, 3.50.1, or its X.Y, picks the pinned build
 ```
+
+`flutter_version` can be a version, a commit, or an `X.Y` prefix. The version of the Flutter
+this CLI is pinned to (`bin/internal/flutter.version`, a suffixed `selfhost/...-cell-...` branch
+that `shorebird flutter versions list` does not show), or its `X.Y`, picks that pinned build. Any
+other exact `X.Y.Z` resolves to the plain `flutter_release/X.Y.Z` revision, and an `X.Y` that is
+not the CLI's own to the newest such `X.Y.Z` the mirror serves; those need a revision the server
+has an engine for. An explicit `--flutter-version=X.Y.Z` on the command line still resolves
+through `flutter_release/X.Y.Z`. Either way the release goes through the same toolchain
+coherence check as an unpinned one.
 
 If your server URL is plain `http://`, Android blocks it in release builds. Add
 `android:usesCleartextTraffic="true"` to the `<application>` element of

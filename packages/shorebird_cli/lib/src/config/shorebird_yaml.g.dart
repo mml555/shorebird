@@ -23,6 +23,7 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
         'channel',
         'keep_sdk_collection_methods',
         'crash_reporting',
+        'flutter_version',
       ],
     );
     final val = ShorebirdYaml(
@@ -43,6 +44,7 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
         (v) => v as bool?,
       ),
       crashReporting: $checkedConvert('crash_reporting', (v) => v as bool?),
+      flutterVersionValue: $checkedConvert('flutter_version', (v) => v),
     );
     return val;
   },
@@ -53,6 +55,7 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
     'patchVerification': 'patch_verification',
     'keepSdkCollectionMethods': 'keep_sdk_collection_methods',
     'crashReporting': 'crash_reporting',
+    'flutterVersionValue': 'flutter_version',
   },
 );
 
