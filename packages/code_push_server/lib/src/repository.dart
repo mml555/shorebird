@@ -3274,6 +3274,28 @@ class Repository {
     }
   }
 
+  /// One build run of [appId] (`command`, `platform`, `outcome`, `dry_run`,
+  /// `release_id`), or null when the app has none with [id].
+  Future<Map<String, Object?>?> buildRun(String appId, int id) async {
+    final r = await _q(
+      'SELECT * FROM build_runs WHERE app_id = @a AND id = @i',
+      {'a': appId, 'i': id},
+    );
+    return r.isEmpty ? null : r.first;
+  }
+
+  /// Links build run [id] of [appId] to [releaseId]. False when it already
+  /// names another release; linking the same release again is true. One
+  /// conditional write, so two linkers cannot both win.
+  Future<bool> linkBuildRun(String appId, int id, int releaseId) async {
+    final r = await _q(
+      'UPDATE build_runs SET release_id = @rel WHERE app_id = @a AND id = @i '
+      'AND (release_id IS NULL OR release_id = @rel) RETURNING id',
+      {'a': appId, 'i': id, 'rel': releaseId},
+    );
+    return r.isNotEmpty;
+  }
+
   /// [appId]'s build history, newest first.
   Future<List<Map<String, Object?>>> buildRuns(
     String appId, {
