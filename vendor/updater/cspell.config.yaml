@@ -37,6 +37,7 @@ words:
   - Condvar
   - dashmap
   - datadir
+  - debuggerd
   - debuginfo
   - declspec
   - Decompressor
@@ -70,11 +71,14 @@ words:
   - libapp
   - libc
   - libflutter
+  - libsigchain
   - libupdater
   - logcat
+  - longjmp
   - lseek
   - malloc
   - memmap
+  - MLKEM
   - mmap
   - mockall
   - mocktail
@@ -87,6 +91,7 @@ words:
   - repr
   - reqwest
   - RESETHAND
+  - reselects
   - retryability
   - rlib
   - roundtrips
@@ -123,6 +128,7 @@ words:
   - swiftpm
   - symbolication
   - tombstoned
+  - tombstoning
   - ucontext
   - ureq
   - unbootable
@@ -143,3 +149,6 @@ words:
   - zopfli
   - xcodeproj
   - pbxproj
+  - SETMASK
+  - sigismember
+  - sigpending

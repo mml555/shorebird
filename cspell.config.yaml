@@ -502,6 +502,7 @@ overrides:
     words: [stdev]
 
 words:
+  - SPKI # SubjectPublicKeyInfo: the patch_public_key format of cell 314f80c5
   - presign # S3 query-string signing: presignGet, presigned URLs
   - presigns
   - presigned

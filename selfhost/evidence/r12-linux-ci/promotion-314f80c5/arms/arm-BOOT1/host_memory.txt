@@ -1,0 +1,14 @@
+# docker VM and co-tenants at collection time
+MemTotal=43003805696 NCPU=32
+r12-cdn-sealed 35.63MiB / 54.61GiB 0.06%
+r12cold-artifact-proxy-1 3.547MiB / 54.61GiB 0.01%
+r12-flutter-git 263.6MiB / 54.61GiB 0.47%
+r12-discovery-rp 4.781MiB / 54.61GiB 0.01%
+shorebird-cdn-cdn-cache-1 34.95MiB / 8GiB 0.43%
+shorebird-cdn-artifact-proxy-1 2.449MiB / 54.61GiB 0.00%
+signed-in-chrome-chrome-1 138.3MiB / 6GiB 2.25%
+browser-pool-chrome-1 139.6MiB / 6GiB 2.27%
+browser-pool-edge-1 105.4MiB / 3GiB 3.43%
+browser-pool-firefox-1 72.53MiB / 3GiB 2.36%
+browser-pool-hub-1 400.3MiB / 54.61GiB 0.72%
+browser-pool-playwright-1 39.96MiB / 6GiB 0.65%

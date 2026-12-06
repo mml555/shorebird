@@ -348,13 +348,14 @@ pub extern "C" fn shorebird_prepare_next_boot_patch() -> *mut c_char {
     )
 }
 
-/// The path to the patched assets directory for the patch that will boot on
+/// The path to the patched assets root directory (`patches/<N>/assets`,
+/// containing `manifest.json` and `files/`) for the patch that will boot on
 /// the next run of the app, or NULL if there is no next patch or it carries
 /// no patched assets. The caller must free the returned string with
 /// `shorebird_free_string`.
 ///
 /// Two asset mechanisms coexist. This is upstream's manifest one
-/// (`patches/N/assets/files`). The fork's own `dlc.assets` payload unpacks to
+/// (`patches/N/assets`). The fork's own `dlc.assets` payload unpacks to
 /// `patches/N/flutter_assets`, which the engine derives from the path
 /// `shorebird_prepare_next_boot_patch` returns; for it this returns NULL.
 /// After `shorebird_prepare_next_boot_patch` ran, the answer is the prepared
@@ -522,8 +523,8 @@ pub const SHOREBIRD_CRASH_IMAGE_VMCODE: u8 = 2;
 pub const SHOREBIRD_CRASH_IMAGE_ENGINE: u8 = 3;
 
 /// Returns whether crash reporting is currently armed for this process.
-/// Armed during `shorebird_init` or after a patch check only when the app has
-/// opted in (`crash_reporting_enabled` defaults to false).
+/// Armed during `shorebird_init` only when `crash_reporting: true` is set in
+/// `shorebird.yaml` (defaults to false).
 #[no_mangle]
 pub extern "C" fn shorebird_is_crash_reporting_enabled() -> bool {
     crate::crash_reporting::is_armed()

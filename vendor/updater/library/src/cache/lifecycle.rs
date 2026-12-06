@@ -496,13 +496,13 @@ impl PatchLifecycle {
         installed_assets_dir(&self.state_root, n)
     }
 
-    /// Directory containing patched asset files (`{state_root}/patches/{N}/assets/files`)
+    /// Root directory for installed patch assets (`{state_root}/patches/{N}/assets`)
     /// when patch `n` carries an installed asset manifest and files tree.
-    pub fn installed_assets_files_dir(&self, n: usize) -> Option<PathBuf> {
+    pub fn installed_assets_root(&self, n: usize) -> Option<PathBuf> {
         let assets_dir = self.installed_assets_dir(n);
         let files_dir = asset_manifest::asset_files_path(&assets_dir);
         (asset_manifest::manifest_path(&assets_dir).is_file() && files_dir.is_dir())
-            .then_some(files_dir)
+            .then_some(assets_dir)
     }
 
     fn patches_root(&self) -> PathBuf {
@@ -628,14 +628,19 @@ pub enum DownloadAction {
     /// Bytes for this exact url+hash are fully on disk. Skip the network
     /// request entirely and proceed to install.
     Complete,
+    /// The patch is installed on disk but isn't `next_boot_patch` (the
+    /// device moved to another patch since installing it, e.g. by
+    /// switching tracks). Skip the network request and make it the
+    /// next-boot patch again.
+    Reselect,
     /// The patch is in a terminal state and shouldn't be re-fetched.
     Skip(SkipReason),
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum SkipReason {
-    /// Already installed; `should_install_patch` returns NoUpdate to
-    /// avoid downloading the patch we're already running.
+    /// Already installed and already `next_boot_patch`; the update
+    /// returns NoUpdate, since there is nothing left to do.
     AlreadyInstalled,
     /// Tombstoned in this release. Subsequent attempts short-circuit.
     KnownBad,
@@ -692,9 +697,10 @@ impl PatchLifecycle {
                 }
             }
             Some(PatchState::Downloaded { .. }) => DownloadAction::Fresh,
-            Some(PatchState::Installed { .. }) => {
+            Some(PatchState::Installed { .. }) if self.pointers.next_boot_patch == Some(n) => {
                 DownloadAction::Skip(SkipReason::AlreadyInstalled)
             }
+            Some(PatchState::Installed { .. }) => DownloadAction::Reselect,
             // A signature refusal condemns only the exact (hash, signature)
             // pair refused, not the patch number: anyone able to send a bad
             // offer could otherwise block the genuine patch N on this device.
@@ -714,8 +720,9 @@ impl PatchLifecycle {
     /// signature verification: writes a `Bad{InvalidSignature}` tombstone
     /// carrying the refused pair (so `decide_start` skips only that pair)
     /// and removes any partial or complete download left by an earlier
-    /// offer. `n` is never `Installed` here, since `decide_start` skips
-    /// installed patches before the check.
+    /// offer. `n` is never `Installed` here: `decide_start` skips the
+    /// installed next-boot patch, and `reselect_installed_patch` uninstalls
+    /// any other installed patch before downloading it again.
     pub fn record_signature_refused(
         &self,
         n: usize,
@@ -1253,7 +1260,7 @@ impl PatchLifecycle {
     }
 
     /// Walks `state_root/patches/` and runs [`cleanup`] on every patch
-    /// with number < `n`. State-aware per-patch: Bad tombstones
+    /// with number < `n`, except `next_boot_patch`. State-aware per-patch: Bad tombstones
     /// survive, everything else is forgotten. Anything in `patches/`
     /// whose name doesn't parse as a patch number is unrecognized
     /// garbage (we own the directory) and gets removed wholesale.
@@ -1267,12 +1274,16 @@ impl PatchLifecycle {
     /// Best-effort — errors are logged so a single bad entry can't
     /// block the cleanup of others.
     fn cleanup_older_than(&self, n: usize) {
+        // A lower patch made next boot while `n` was booting (a device that
+        // switched to a track whose latest patch is lower) is kept: it is
+        // what the app asked to boot next.
+        let next_boot = self.pointers.next_boot_patch;
         if let Ok(entries) = std::fs::read_dir(self.patches_root()) {
             for entry in entries.flatten() {
                 let path = entry.path();
                 let name_string = entry.file_name().to_string_lossy().into_owned();
                 match name_string.parse::<usize>() {
-                    Ok(num) if num < n => {
+                    Ok(num) if num < n && Some(num) != next_boot => {
                         if let Err(e) = self.cleanup(num) {
                             shorebird_error!("cleanup({}) failed: {:?}", num, e);
                         }
@@ -1966,21 +1977,31 @@ mod tests {
     }
 
     #[test]
-    fn decide_start_skips_installed() {
-        let (_tmp, lifecycle) = fixture();
-        lifecycle
-            .write_state(
-                1,
-                &PatchState::Installed {
-                    signature: None,
-                    size: 1000,
-                    has_code_artifact: true,
-                },
-            )
-            .unwrap();
+    fn decide_start_skips_installed_next_boot_patch() {
+        let (_tmp, mut lifecycle) = fixture();
+        install_state(&lifecycle, 1, 1000);
+        lifecycle.promote_to_next_boot(1, None).unwrap();
         assert_eq!(
             lifecycle.decide_start(1, "u", "h", None),
             DownloadAction::Skip(SkipReason::AlreadyInstalled)
+        );
+    }
+
+    #[test]
+    fn decide_start_reselects_installed_patch_that_is_not_next_boot() {
+        let (_tmp, mut lifecycle) = fixture();
+        install_state(&lifecycle, 1, 1000);
+        install_state(&lifecycle, 2, 1000);
+        lifecycle.promote_to_next_boot(1, None).unwrap();
+        assert_eq!(
+            lifecycle.decide_start(2, "u", "h", None),
+            DownloadAction::Reselect
+        );
+        // With no next-boot patch at all, an installed patch is reselected too.
+        lifecycle.pointers.next_boot_patch = None;
+        assert_eq!(
+            lifecycle.decide_start(1, "u", "h", None),
+            DownloadAction::Reselect
         );
     }
 
@@ -2294,6 +2315,33 @@ mod tests {
         assert!(!dl1.exists(), "stale download for older patch removed");
         // Booted patch survives.
         assert!(lifecycle.patch_dir(3).exists());
+    }
+
+    #[test]
+    fn record_boot_success_keeps_a_lower_next_boot_patch() {
+        // Patch 2 is booting when patch 1 is made next boot again; 2's boot
+        // success must not delete the patch that boots next.
+        let (_tmp, mut lifecycle) = fixture();
+        install_state(&lifecycle, 1, 100);
+        install_state(&lifecycle, 2, 100);
+        std::fs::create_dir_all(lifecycle.installed_artifact_path(1).parent().unwrap()).unwrap();
+        std::fs::write(lifecycle.installed_artifact_path(1), b"x").unwrap();
+        lifecycle.promote_to_next_boot(2, None).unwrap();
+        lifecycle.record_boot_start(2).unwrap();
+        lifecycle.promote_to_next_boot(1, None).unwrap();
+
+        assert_eq!(
+            lifecycle.record_boot_success().unwrap().map(|b| b.patch),
+            Some(2)
+        );
+
+        assert_eq!(lifecycle.pointers().next_boot_patch, Some(1));
+        assert_eq!(lifecycle.pointers().last_booted_patch, Some(2));
+        assert!(matches!(
+            lifecycle.read_state(1),
+            Some(PatchState::Installed { .. })
+        ));
+        assert!(lifecycle.installed_artifact_path(1).exists());
     }
 
     #[test]
@@ -3283,9 +3331,9 @@ mod tests {
 
         // Corrupt asset size fails validation and marks patch Bad.
         let asset = lc
-            .installed_assets_files_dir(1)
+            .installed_assets_root(1)
             .unwrap()
-            .join("assets/logo.png");
+            .join("files/assets/logo.png");
         std::fs::write(&asset, b"12").unwrap();
         assert!(lc
             .validate_next_boot_patch(None, PatchVerificationMode::default())
@@ -3307,7 +3355,7 @@ mod tests {
         assert!(lc.read_state(2).is_none());
         assert_eq!(lc.pointers().next_boot_patch, None);
         assert!(!lc.installed_artifact_path(2).exists());
-        assert!(lc.installed_assets_files_dir(2).is_some());
+        assert!(lc.installed_assets_root(2).is_some());
 
         lc.cleanup_unreferenced_patch_dirs();
         assert!(!lc.patch_dir(2).exists());
