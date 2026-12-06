@@ -7532,6 +7532,185 @@ void main() {
     });
   });
 
+  group('upstream #4582: PATCH /apps/{app}/runs/{id}', () {
+    late ({String appId, int releaseId, int channelId}) s;
+
+    setUp(() async {
+      s = await seedApp();
+      await repo.setReleasePlatformStatus(s.releaseId, 'android', 'active');
+    });
+
+    Future<int> record({
+      String runId = 'run-1',
+      String command = 'release',
+      String platform = 'android',
+      String outcome = 'succeeded',
+      bool dryRun = false,
+      int? releaseId,
+    }) async {
+      final r = await jsonOf(
+        await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/runs',
+          bearer: _bootstrapKey,
+          json: {
+            'run_id': runId,
+            'command': command,
+            'platform': platform,
+            'outcome': outcome,
+            'release_id': ?releaseId,
+            'started_at': '2026-11-16T10:00:00.000Z',
+            'duration_ms': 1,
+            'dry_run': dryRun,
+          },
+        ),
+      );
+      return r['id'] as int;
+    }
+
+    Future<Response> link(Object? id, Object? releaseId, {String? appId}) =>
+        send(
+          'PATCH',
+          '/api/v1/apps/${appId ?? s.appId}/runs/$id',
+          bearer: _bootstrapKey,
+          json: {'release_id': ?releaseId},
+        );
+
+    Future<String> code(Response r, int status) async {
+      expect(r.statusCode, status);
+      return (await jsonOf(r))['code'] as String;
+    }
+
+    test('links the record and is audited as build_run.link', () async {
+      final id = await record();
+      expect((await link(id, s.releaseId)).statusCode, HttpStatus.noContent);
+      final runs = await jsonOf(
+        await send(
+          'GET',
+          '/api/v1/apps/${s.appId}/runs',
+          bearer: _bootstrapKey,
+        ),
+      );
+      expect((runs['runs'] as List).single['release_id'], s.releaseId);
+      final audit = await jsonOf(
+        await send(
+          'GET',
+          '/admin/audit?operation=build_run.link',
+          bearer: _bootstrapKey,
+        ),
+      );
+      final event = (audit['events'] as List).single as Map;
+      expect(event['release_id'], s.releaseId);
+      expect('${event['detail']}', contains('build_run_id'));
+      expect('${event['detail']}', contains('$id'));
+    });
+
+    test('linking the release it already names succeeds', () async {
+      final id = await record(releaseId: s.releaseId);
+      expect((await link(id, s.releaseId)).statusCode, HttpStatus.noContent);
+      expect((await link(id, s.releaseId)).statusCode, HttpStatus.noContent);
+    });
+
+    test('409 build_run_already_linked for another release', () async {
+      final id = await record();
+      final other = await jsonOf(
+        await send(
+          'POST',
+          '/api/v1/apps/${s.appId}/releases',
+          bearer: _bootstrapKey,
+          json: {'version': '1.0.1'},
+        ),
+      );
+      final otherId = (other['release'] as Map)['id'] as int;
+      await repo.setReleasePlatformStatus(otherId, 'android', 'active');
+      expect((await link(id, s.releaseId)).statusCode, HttpStatus.noContent);
+      expect(
+        await code(await link(id, otherId), HttpStatus.conflict),
+        'build_run_already_linked',
+      );
+    });
+
+    test('409 build_run_not_linkable for a patch, failed or dry run', () async {
+      for (final id in [
+        await record(runId: 'a', command: 'patch'),
+        await record(runId: 'b', outcome: 'failed'),
+        await record(runId: 'c', dryRun: true),
+      ]) {
+        expect(
+          await code(await link(id, s.releaseId), HttpStatus.conflict),
+          'build_run_not_linkable',
+        );
+      }
+    });
+
+    test('409 build_run_platform_mismatch', () async {
+      final id = await record(platform: 'ios');
+      expect(
+        await code(await link(id, s.releaseId), HttpStatus.conflict),
+        'build_run_platform_mismatch',
+      );
+    });
+
+    test('404 for an unknown run, or a release of another app', () async {
+      expect(
+        await code(await link(99999, s.releaseId), HttpStatus.notFound),
+        'build_run_not_found',
+      );
+      final id = await record();
+      expect(
+        await code(await link(id, 99999), HttpStatus.notFound),
+        'build_run_release_not_found',
+      );
+      final other = await seedApp('other');
+      expect(
+        await code(await link(id, other.releaseId), HttpStatus.notFound),
+        'build_run_release_not_found',
+      );
+      final theirs = await seedApp('theirs');
+      expect(
+        await code(
+          await link(id, theirs.releaseId, appId: theirs.appId),
+          HttpStatus.notFound,
+        ),
+        'build_run_not_found',
+      );
+    });
+
+    test('400 build_run_malformed_request_body', () async {
+      final id = await record();
+      expect(
+        await code(await link(id, null), HttpStatus.badRequest),
+        'build_run_malformed_request_body',
+      );
+      expect(
+        await code(await link(id, 'x'), HttpStatus.badRequest),
+        'build_run_malformed_request_body',
+      );
+    });
+
+    test('needs a credential and access to the app', () async {
+      final id = await record();
+      expect(
+        (await send(
+          'PATCH',
+          '/api/v1/apps/${s.appId}/runs/$id',
+          json: {'release_id': s.releaseId},
+        )).statusCode,
+        HttpStatus.forbidden,
+      );
+      final outsider = await otherTenant();
+      expect(
+        (await send(
+          'PATCH',
+          '/api/v1/apps/${s.appId}/runs/$id',
+          bearer: outsider.key,
+          json: {'release_id': s.releaseId},
+        )).statusCode,
+        HttpStatus.forbidden,
+      );
+    });
+  });
+
   // Upstream CLI 1.6.144: timed rollout schedules, and Windows x64 + arm64 as
   // one patch (`--add-to-patch`).
   group('upstream 1.6.144', () {

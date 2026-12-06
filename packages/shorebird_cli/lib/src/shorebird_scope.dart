@@ -40,6 +40,7 @@ import 'package:shorebird_cli/src/patch_diff_checker.dart';
 import 'package:shorebird_cli/src/platform.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/pubspec_editor.dart';
+import 'package:shorebird_cli/src/release_build_check.dart';
 import 'package:shorebird_cli/src/route_b_compiler_cache.dart';
 import 'package:shorebird_cli/src/route_b_coverage.dart';
 import 'package:shorebird_cli/src/route_b_producer.dart';
@@ -110,6 +111,7 @@ Set<ScopedRef<dynamic>> shorebirdScope({
   powershellRef,
   processRef,
   pubspecEditorRef,
+  releaseBuildCheckRef,
   retryFailedRequestsRef,
   // Route B (selfhost). Registered here or `read` throws at the moment
   // a Route B release or patch needs them — which unit tests cannot

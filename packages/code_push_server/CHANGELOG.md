@@ -21,6 +21,10 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `PATCH /apps/{id}/runs/{runId}` (upstream #4582, the client's `updateBuildRun`): links a
+  recorded `release` run to the release it made. **409** `build_run_not_linkable`,
+  `build_run_already_linked` or `build_run_platform_mismatch`; **404** for an unknown run
+  or release. Audited as `build_run.link`. No migration.
 - `shorebird releases production` (upstream #4573): `GET` and `PUT
   /apps/{id}/releases/{id}/production[/{platform}]` read and set whether a
   release platform is production. Migration 27 adds `release_platform_production`.
