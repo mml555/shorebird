@@ -84,6 +84,9 @@ class DartSdkCompatibility {
     // Flutter 3.50.1 engine bbe9ed8e and the cell 70f295fa minted over it (Dart 07733a14). selfhost/cdn/experimental_hashes.map.
     'bbe9ed8e': '07733a14',
     '70f295fa': '07733a14',
+    // Flutter 3.50.1 engine 8aaf1a53 and the cell 314f80c5 minted over it (Dart 07733a14). selfhost/cdn/experimental_hashes.map.
+    '8aaf1a53': '07733a14',
+    '314f80c5': '07733a14',
   };
 
   /// Engines and cells that were published and must never be built against,
