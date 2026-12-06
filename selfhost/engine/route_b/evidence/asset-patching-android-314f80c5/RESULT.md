@@ -24,7 +24,7 @@ This differs from [`asset-patching-android-70f295fa`](../asset-patching-android-
 | patch 1, 2nd launch | `logcat_a1_boot2.txt` | **C2** | `hello from patch a1` | release | `Launch success for patch 1` |
 | patch 2 download | `logcat_a2_download.txt` | C2 | patch a1 | release | patch 2 downloaded |
 | patch 2, 2 launches | `logcat_a2_boot*.txt` | **C3** | patch a1 | **393216 `55390ba6...`** | `Launch success for patch 2` |
-| rollback of patch 2, learn launch | `logcat_rb_learn.txt` | C3 | patch a1 | patch 2's | patch 1 downloaded again, its assets fetched again |
+| rollback of patch 2, learn launch | `logcat_rb_learn.txt` | C3 | patch a1 | patch 2's | patch 1 downloaded again and its asset manifest fetched again (no blob GET in `server.log`) |
 | 2 launches after | `logcat_rb_boot*.txt` | **C2** | patch a1 | release (`262144 20d3effb...`) | `Launch success for patch 1` |
 
 `a2_boot.png` is the app on patch 2 (`C3`, `hello from patch a1`). `boot_release.png` is the release. Both are cropped to the app, with the status bar removed.
@@ -32,7 +32,7 @@ This differs from [`asset-patching-android-70f295fa`](../asset-patching-android-
 ## Other observations
 
 - **The false CLI warning is gone.** `[WARN] Your app contains asset changes, which will not be included in the patch.` (in the `70f295fa` patch logs) does not appear in `patch_a1.log` or `patch_a2.log`. The CLI here includes #409.
-- **The rollback re-download remains.** After patch 2 was rolled back, the learn launch downloaded patch 1 again and fetched its assets again, rather than reselecting the installed copy. The end state was right. The `70f295fa` record has the same observation.
+- **The rollback re-download remains.** After patch 2 was rolled back, the learn launch downloaded patch 1 again and fetched its asset manifest again (`server.log` shows no blob GET), rather than reselecting the installed copy. The end state was right. The `70f295fa` record has the same observation.
 - **`Unable to check for updates`** in the release log: the CLI's update check runs `git symbolic-ref HEAD`, which fails in the detached CLI checkout. The release and patches went ahead.
 
 ## Limits

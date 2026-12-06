@@ -41,5 +41,7 @@ None in outcome. The patch sizes equal the `70f295fa` run's. Under patch 1 the s
 - **The app ID is rewritten** by `harness/bin/release.sh` from `dev.selfhost.untab` to `dev.selfhost.untab.android`. That script uninstalls this test package (only it) before the install, so no state of an earlier build survives.
 - **No negative signing cases were run.**
 - **The CLI printed `Unable to check for updates`** (`git symbolic-ref HEAD` fails in the detached CLI checkout). The release and patches went ahead.
+- **`logcat_boot_release.txt` is empty** (the capture of the first release launch got no lines). `logcat_boot_release2.txt` is the complete release launch.
+- **`pubadd.log`** is the output of the harness adding the app's dependencies before the release build.
 - **One device, one app, one fresh key.** No screenshots are kept here.
 - **How the logs were trimmed:** home paths are shown as `~`; text logs are cut at 600 columns (the `.jsonl` files are whole); `release_log_excerpt.txt` holds the head, the identity lines and the tail of `release.log`.
