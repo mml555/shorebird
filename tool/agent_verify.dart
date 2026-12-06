@@ -113,9 +113,16 @@ const _ciWorkflow = '.github/workflows/shorebird_ci.yaml';
 /// through verify_cache: it reads every pubspec and workflow, and takes a
 /// second.
 Future<bool?> _verifyCiCoverage() async {
+  final workflow = File(_ciWorkflow).readAsStringSync();
   final pin = RegExp(
     r'dart pub global activate shorebird_ci ([\w.+-]+)',
-  ).firstMatch(File(_ciWorkflow).readAsStringSync())?.group(1);
+  ).firstMatch(workflow)?.group(1);
+  // This fork's step names, in `--ignore`, the packages covered by other
+  // workflows or not CI's to run. Run what CI runs, or verify reports each of
+  // them as missing.
+  final ignore = RegExp(
+    r'shorebird_ci verify --ignore\s+([\w,.-]+)',
+  ).firstMatch(workflow)?.group(1);
   if (pin == null) {
     stderr.writeln(
       'error: $_ciWorkflow no longer runs '
@@ -148,7 +155,8 @@ Future<bool?> _verifyCiCoverage() async {
   final lock = File('$pubCache.lock').openSync(mode: FileMode.write);
   try {
     try {
-      lock.lockSync(FileLock.exclusive);
+      // FileLock.exclusive: throws, rather than waits, while it is held.
+      lock.lockSync();
     } on FileSystemException {
       stdout.writeln(
         'agent-verify: waiting for another worktree using $pubCache',
@@ -180,10 +188,20 @@ Future<bool?> _verifyCiCoverage() async {
       }
       activated.writeAsStringSync('$pin\n');
     }
-    stdout.writeln('agent-verify: shorebird_ci $pin verify');
+    stdout.writeln(
+      'agent-verify: shorebird_ci $pin verify'
+      '${ignore == null ? '' : ' --ignore $ignore'}',
+    );
     final verify = await Process.start(
       'dart',
-      ['pub', 'global', 'run', 'shorebird_ci', 'verify'],
+      [
+        'pub',
+        'global',
+        'run',
+        'shorebird_ci',
+        'verify',
+        if (ignore != null) ...['--ignore', ignore],
+      ],
       environment: environment,
       mode: ProcessStartMode.inheritStdio,
     );
