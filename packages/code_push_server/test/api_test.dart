@@ -7599,7 +7599,10 @@ void main() {
           bearer: _bootstrapKey,
         ),
       );
-      expect(audit['events'] as List, hasLength(1));
+      final event = (audit['events'] as List).single as Map;
+      expect(event['release_id'], s.releaseId);
+      expect('${event['detail']}', contains('build_run_id'));
+      expect('${event['detail']}', contains('$id'));
     });
 
     test('linking the release it already names succeeds', () async {

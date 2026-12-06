@@ -3499,6 +3499,10 @@ class Api {
         'The body must be {"release_id": <integer>}',
       );
     }
+    // Before the checks, so a refused link is attributed with what it tried.
+    _audit(
+      req,
+    )?.note(releaseId: releaseId, detail: {'build_run_id': buildRunId});
     final run = await repo.buildRun(appId, buildRunId);
     if (run == null) {
       throw DomainException(
