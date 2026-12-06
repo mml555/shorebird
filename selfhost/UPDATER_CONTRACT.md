@@ -483,7 +483,7 @@ diff, streamed to `dlc.vmcode`. On Android the base is read from the split APKs
   1. **Download time, in every mode.** `updater.rs` `download_and_install_patch`
      calls `verify_sig`, which calls `check_patch_signature(hash, hash_signature, patch_public_key)`,
      for the patch hash and for the asset manifest hash (upstream asset patching,
-     updater `ae2b78b3`), each with `?` and before any network fetch; the later `check_hash` on the inflated file ties
+     since updater `ae2b78b3`), each with `?` and before any network fetch; the later `check_hash` on the inflated file ties
      the installed bytes to that hash. A refusal writes a `Bad{InvalidSignature}`
      tombstone for that exact (hash, signature) pair (`lifecycle.rs`
      `record_signature_refused`, `decide_start`), so a forged offer cannot block

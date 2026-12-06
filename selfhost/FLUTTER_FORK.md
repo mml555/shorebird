@@ -28,7 +28,7 @@ move or remove the checkout, or they dangle. On a fresh machine run
 
 `bootstrap.sh` checks out the frozen revision, `d0714887dd95d2990e0185fe1893523f3d600cc5`.
 That was the `engine_revision` in `compatibility.yaml` for the Flutter 3.47 cells; the supported
-cell has since moved to the 3.50.1 engine `bbe9ed8e`, and `bootstrap.sh` has not moved with it. Earlier it pinned `3a565f27`, an older
+cell has since moved to the 3.50.1 engine `8aaf1a53`, and `bootstrap.sh` has not moved with it. Earlier it pinned `3a565f27`, an older
 engine commit; that was stale for the frozen tree and is fixed. `SHOREBIRD_FROZEN_REV=<40 hex>`
 overrides it for a deliberate re-bootstrap. Re-running `bootstrap.sh` on an existing tree is
 not a no-op (it rewrites `.gclient`, runs `gclient sync` and relinks the SDKs); it takes the
@@ -41,7 +41,7 @@ All of it is under `~/shorebird-engine`.
 | Path | What it is |
 |---|---|
 | `flutter/` (alias `347`) | The Flutter 3.47 tree, frozen at `d0714887`. It was the supported cell's engine until the cells moved to Flutter 3.50; the supported cell is now `314f80c5` (Flutter 3.50.1). The Route B measurement and probe scripts no longer default to it (the evidence folders keep the paths they ran with). While it exists, never check out anything else here and never modify it; treat its `engine/src/out` as read-only. |
-| `flutter-350/` (alias `350`) | The Flutter 3.50 port. It began on branch `selfhost/3.50` (Flutter 3.50.0) and has since moved to the 3.50.1 line; on the owner's Mac it is checked out at `bbe9ed8e`, the supported cell's engine. Started as an APFS copy-on-write clone of `flutter/` without `out/`. The Route B measurement and probe scripts default to its `engine/src` (`SRC=` overrides it). |
+| `flutter-350/` (alias `350`) | The Flutter 3.50 port. It began on branch `selfhost/3.50` (Flutter 3.50.0) and has since moved to the 3.50.1 line; on the owner's Mac it is checked out at `8aaf1a53`, the supported cell's engine. Started as an APFS copy-on-write clone of `flutter/` without `out/`. The Route B measurement and probe scripts default to its `engine/src` (`SRC=` overrides it). |
 | `flutter-NAME/` | Further engine trees, made by `bin/new-branch NAME --engine`. |
 | `bin/`, `env.sh` | Symlinks to `selfhost/flutter_fork/` (see above). |
 | `logs/` | Sync and build logs, and `build.pid` while a build runs. |
