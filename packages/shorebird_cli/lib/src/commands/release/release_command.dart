@@ -438,6 +438,19 @@ Flutter, it must equal the version of the app that embeds the module.''',
         if (flutterPin case final pin? when pin.isPrefix) {
           return _resolvedFlutterVersionArg = await _resolvePrefix(pin);
         }
+        // An exact version in shorebird.yaml that is the CLI's own Flutter
+        // means the CLI's pinned build, as its prefix does. An explicit
+        // --flutter-version keeps resolving through flutter_release.
+        if (flutterPin case final pin?
+            when pin.source == FlutterPinSource.shorebirdYaml &&
+                pin.formatError == null &&
+                !pin.isPrefix &&
+                RegExp(r'^\d+\.\d+\.\d+$').hasMatch(pin.value)) {
+          if (await _ownRevisionCovering(pin, (own) => own == pin.value)
+              case final revision?) {
+            return _resolvedFlutterVersionArg = revision;
+          }
+        }
         return _resolvedFlutterVersionArg = flutterVersionArg;
     }
 
@@ -467,6 +480,38 @@ Flutter, it must equal the version of the app that embeds the module.''',
     return _resolvedFlutterVersionArg = version;
   }
 
+  /// The self-hosted Flutter this CLI is pinned to lives on a suffixed cell
+  /// branch (selfhost/3.50.1-cell-...), not under flutter_release/, so
+  /// getVersions never names it and `flutter_release/X.Y.Z` is the plain
+  /// branch it was cut from, which has none of this deployment's engine.
+  /// Returns the CLI's own revision when its version satisfies [covers], and
+  /// says so; null otherwise.
+  Future<String?> _ownRevisionCovering(
+    FlutterPin pin,
+    bool Function(String ownVersion) covers,
+  ) async {
+    final ownRevision = shorebirdEnv.flutterRevision;
+    String? ownVersion;
+    try {
+      ownVersion = await shorebirdFlutter.getVersionForRevision(
+        flutterRevision: ownRevision,
+      );
+    } on Exception catch (error) {
+      logger.warn(
+        'Unable to name the version of the Flutter this Shorebird is pinned '
+        'to ($ownRevision): $error. ${pin.value} (${pin.sourceDescription}) '
+        'resolves to the plain flutter_release revision, not that Flutter.',
+      );
+    }
+    if (ownVersion == null || !covers(ownVersion)) return null;
+    logger.info(
+      'Flutter ${pin.value} (${pin.sourceDescription}) is the Flutter this '
+      'Shorebird is pinned to: using revision '
+      '${shorebirdFlutter.shortRevisionString(ownRevision)}.',
+    );
+    return ownRevision;
+  }
+
   /// The newest Flutter Shorebird serves that [pin], a `major.minor`
   /// prefix, covers.
   Future<String> _resolvePrefix(FlutterPin pin) async {
@@ -481,25 +526,13 @@ Flutter, it must equal the version of the app that embeds the module.''',
         exitCode: ExitCode.software,
       );
     }
-    // The self-hosted Flutter this CLI is pinned to lives on a suffixed cell
-    // branch (selfhost/3.50.1-cell-...), not under flutter_release/, so the
-    // list above never names it. A prefix that covers the CLI's own Flutter
-    // means that Flutter, not the plain flutter_release/X.Y.Z it was cut
-    // from, which has none of this deployment's engine.
-    final ownRevision = shorebirdEnv.flutterRevision;
-    String? ownVersion;
-    try {
-      ownVersion = await shorebirdFlutter.getVersionForRevision(
-        flutterRevision: ownRevision,
-      );
-    } on Exception catch (error) {
-      logger.detail(
-        'Unable to name the version of Flutter $ownRevision: '
-        '$error',
-      );
-    }
-    if (ownVersion != null && ownVersion.startsWith('${pin.value}.')) {
-      return ownRevision;
+    // A prefix that covers the CLI's own Flutter means that Flutter.
+    if (await _ownRevisionCovering(
+          pin,
+          (own) => own.startsWith('${pin.value}.'),
+        )
+        case final revision?) {
+      return revision;
     }
     final matching = versions.where((v) => v.startsWith('${pin.value}.'));
     if (matching.isEmpty) {
@@ -508,8 +541,9 @@ Flutter, it must equal the version of the app that embeds the module.''',
             'Shorebird serves no Flutter ${pin.value}.x '
             '(${pin.sourceDescription}).',
         hint:
-            '$_changeFlutterVersionHint, to an exact version or a commit if '
-            'the one you want is not listed. '
+            '$_changeFlutterVersionHint. The version (or X.Y) of the Flutter '
+            'this Shorebird is pinned to picks the pinned build; any other '
+            'version needs a revision the server has an engine for. '
             'Run: shorebird flutter versions list',
         exitCode: ExitCode.software,
       );

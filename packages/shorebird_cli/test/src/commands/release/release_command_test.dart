@@ -297,6 +297,9 @@ void main() {
         ),
       ).thenAnswer((_) async => flutterVersionString);
       when(
+        () => shorebirdFlutter.shortRevisionString(any()),
+      ).thenReturn('abcdef0');
+      when(
         () => shorebirdEnv.shorebirdEngineRevision,
       ).thenReturn('test-engine-revision');
       when(() => shorebirdEnv.usesShorebirdCodePushPackage).thenReturn(true);
@@ -1347,6 +1350,68 @@ void main() {
         ).thenAnswer((_) async => revision);
       });
 
+      test(
+        "an exact pin of the CLI's own version gives the CLI revision",
+        () async {
+          when(
+            () => shorebirdFlutter.shortRevisionString(any()),
+          ).thenReturn('own');
+          when(
+            () => shorebirdFlutter.resolveFlutterRevision(flutterRevision),
+          ).thenAnswer((_) async => flutterRevision);
+          pin(flutterVersionString);
+          await runWithOverrides(command.run);
+
+          verifyNever(
+            () => shorebirdFlutter.resolveFlutterRevision(flutterVersionString),
+          );
+          verify(
+            () => shorebirdFlutter.resolveFlutterRevision(flutterRevision),
+          ).called(1);
+          verify(
+            () => shorebirdFlutter.installRevision(
+              revision: flutterRevision,
+              releasePlatform: any(named: 'releasePlatform'),
+            ),
+          ).called(1);
+          verify(
+            () => logger.info(any(that: contains('is the Flutter this'))),
+          ).called(1);
+        },
+      );
+
+      test('a different exact version goes through flutter_release', () async {
+        pin('3.16.3');
+        await runWithOverrides(command.run);
+
+        verify(
+          () => shorebirdFlutter.resolveFlutterRevision('3.16.3'),
+        ).called(1);
+        verify(
+          () => shorebirdFlutter.installRevision(
+            revision: revision,
+            releasePlatform: any(named: 'releasePlatform'),
+          ),
+        ).called(1);
+        verifyNever(
+          () => logger.info(any(that: contains('is the Flutter this'))),
+        );
+      });
+
+      test('warns when the own version cannot be read', () async {
+        when(
+          () => shorebirdFlutter.getVersionForRevision(
+            flutterRevision: flutterRevision,
+          ),
+        ).thenThrow(Exception('boom'));
+        pin('3.16.3');
+        await runWithOverrides(command.run);
+
+        verify(
+          () => logger.warn(any(that: contains('Unable to name the version'))),
+        ).called(1);
+      });
+
       test('builds with the pinned version and says where it came '
           'from', () async {
         pin('3.16.3');
@@ -1485,8 +1550,9 @@ void main() {
             flutterRevision: any(named: 'flutterRevision'),
           ),
         ).thenAnswer((_) async {
-          // Only the first call, which names the Flutter in use, fails.
-          if (calls++ == 0) throw Exception('oops');
+          // The first two calls fail: the lookup of the CLI's own version,
+          // then the one that names the Flutter in use.
+          if (calls++ < 2) throw Exception('oops');
           return flutterVersionString;
         });
         when(
@@ -1546,6 +1612,9 @@ void main() {
       setUp(() {
         when(() => argResults['flutter-version']).thenReturn('3.50');
         when(() => shorebirdEnv.flutterRevision).thenReturn(ownRevision);
+        when(
+          () => shorebirdFlutter.shortRevisionString(any()),
+        ).thenReturn('own');
         when(
           () => shorebirdFlutter.getVersions(),
         ).thenAnswer((_) async => ['3.49.0', '3.50.1']);
