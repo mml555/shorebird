@@ -146,12 +146,14 @@ void main() {
     Map<String, List<int>> aabEntries({
       List<int>? engine,
       String appId = 'app-id',
+      String? baseUrl,
       List<int>? libapp,
     }) => {
       'base/lib/arm64-v8a/libapp.so': libapp ?? utf8.encode('dart code'),
       'base/lib/arm64-v8a/libflutter.so': engine ?? shorebirdEngine,
       'base/assets/flutter_assets/shorebird.yaml': utf8.encode(
-        'app_id: $appId\n',
+        'app_id: $appId\n'
+        '${baseUrl == null ? '' : 'base_url: $baseUrl\n'}',
       ),
       'base/manifest/AndroidManifest.xml': manifestBytes,
     };
@@ -164,6 +166,7 @@ void main() {
       ReleaseArtifactSource? supplement,
       String? supplementSha256,
       String releaseVersion = '1.0.0+1',
+      ReleaseManifestEndpoint? runtimeEndpoint,
     }) => ReleaseManifest(
       file: ReleaseManifest.fileFor(
         projectRoot: projectRoot,
@@ -181,6 +184,7 @@ void main() {
       symbols: symbols,
       supplement: supplement,
       supplementSha256: supplementSha256,
+      runtimeEndpoint: runtimeEndpoint,
     );
 
     group('machOCodeHash', () {
@@ -710,6 +714,7 @@ void main() {
         ReleaseArtifactSource? supplement,
         String? supplementSha256,
         String releaseVersion = '1.0.0+1',
+        ReleaseManifestEndpoint? runtimeEndpoint,
       }) => manifestFor(
         ReleaseType.android,
         [
@@ -735,6 +740,7 @@ void main() {
         supplement: supplement,
         supplementSha256: supplementSha256,
         releaseVersion: releaseVersion,
+        runtimeEndpoint: runtimeEndpoint,
       );
 
       const rebuild = 'shorebird release android --no-upload';
@@ -1061,6 +1067,62 @@ void main() {
             ),
             hint: putBack(aab.path),
           ),
+        );
+      });
+
+      group('runtime endpoint', () {
+        const selfHosted = (
+          controlPlane: 'https://cp.example.com',
+          baseUrl: 'https://cp.example.com/',
+        );
+
+        test('passes a build asking the recorded server', () async {
+          writeZip(
+            'build/app.aab',
+            aabEntries(baseUrl: 'https://cp.example.com'),
+          );
+          await expectLater(
+            releaseBuildCheck.check(
+              androidManifest(runtimeEndpoint: selfHosted),
+            ),
+            completes,
+          );
+        });
+
+        test('refuses a build asking another server', () async {
+          writeZip(
+            'build/app.aab',
+            aabEntries(baseUrl: 'https://other.example.com'),
+          );
+          await expectLater(
+            releaseBuildCheck.check(
+              androidManifest(runtimeEndpoint: selfHosted),
+            ),
+            refusedWith(
+              ReleaseBuildCheckKind.endpoint,
+              allOf(
+                contains('asks https://other.example.com for patches, but'),
+                contains('recorded https://cp.example.com/'),
+              ),
+              hint: putBack(aab.path),
+            ),
+          );
+        });
+
+        test(
+          'refuses a build with no base_url when one was recorded',
+          () async {
+            await expectLater(
+              releaseBuildCheck.check(
+                androidManifest(runtimeEndpoint: selfHosted),
+              ),
+              refusedWith(
+                ReleaseBuildCheckKind.endpoint,
+                contains('asks Shorebird (no base_url) for patches'),
+                hint: putBack(aab.path),
+              ),
+            );
+          },
         );
       });
 

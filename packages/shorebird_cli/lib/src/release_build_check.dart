@@ -38,6 +38,10 @@ enum ReleaseBuildCheckKind {
   /// The build's compiled Dart code is not the code the manifest recorded.
   dartCode('dart_code'),
 
+  /// The build's generated (bundled) shorebird.yaml names another patch
+  /// server (`base_url`) than the manifest recorded.
+  endpoint('endpoint'),
+
   /// The build could not be read.
   unreadable('unreadable');
 
@@ -378,6 +382,28 @@ class ReleaseBuildCheck {
         hint: putBack(main),
       );
     }
+
+    // 5. The build's app asks the server the manifest recorded for patches.
+    // The publish checks the recorded one; this ties it to the build.
+    if ((probed.shorebirdYaml, manifest.runtimeEndpoint) case (
+      final yaml?,
+      final recorded?,
+    )) {
+      String? trimmed(String? url) => url != null && url.endsWith('/')
+          ? url.substring(0, url.length - 1)
+          : url;
+      final built = _yamlValue(yaml, 'base_url');
+      if (trimmed(built) != trimmed(recorded.baseUrl)) {
+        String describe(String? url) => url ?? 'Shorebird (no base_url)';
+        throw ReleaseBuildCheckException(
+          ReleaseBuildCheckKind.endpoint,
+          '${_display(main)} asks ${describe(built)} for patches, but '
+          '$manifestPath recorded ${describe(recorded.baseUrl)}: the build '
+          'was replaced with another since.',
+          hint: putBack(main),
+        );
+      }
+    }
   }
 
   /// Checks [probed], read from the build at [path], has the Shorebird
@@ -398,7 +424,7 @@ class ReleaseBuildCheck {
       );
     }
     if (probed.shorebirdYaml case final yaml?) {
-      final builtAppId = _appIdIn(yaml);
+      final builtAppId = _yamlValue(yaml, 'app_id');
       if (builtAppId != appId) {
         throw ReleaseBuildCheckException(
           ReleaseBuildCheckKind.appId,
@@ -424,10 +450,10 @@ class ReleaseBuildCheck {
     }
   }
 
-  static String? _appIdIn(String yaml) {
+  static String? _yamlValue(String yaml, String key) {
     try {
       return switch (loadYaml(yaml)) {
-        final YamlMap map => map['app_id']?.toString(),
+        final YamlMap map => map[key]?.toString(),
         _ => null,
       };
     } on YamlException {
