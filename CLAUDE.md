@@ -47,20 +47,18 @@ It runs a Dart of the version CI runs (current stable, which `setup-dart` instal
 - Dart style: `style_guides/dart.md`.
 - This repo is public: issues, PRs and comments describe internal docs and private-repo changes in words instead of linking them.
 - CI has no PR-title checks, on purpose; don't add one.
-- Before documenting a CLI change, check that a release tag carries it, not just that it merged before the release date: `git merge-base --is-ancestor <merge sha> v<version>`.
+- Before documenting a CLI change, check that a release tag carries it, not just that it merged before the release date: `git merge-base --is-ancestor <merge sha> selfhost-v<version>`.
 
 ## Testing
 
 - A command that runs under `runWithStdoutOnStderr` (`reservesStdout`, such as `auth token` or `flutter path`) gets a fresh, real `ShorebirdLogger`, so `verify(() => logger.err(...))` on the mock never matches. Assert the error through the `--json` envelope (`captureJson`), and stub `logger.level` and `shorebirdEnv.logsDirectory` (`logger.detail` writes the run log).
 - `ArgResults.name` is the name as typed, an alias if one was used. The runner prints the alias notice for every command; commands don't print their own.
-- Test the `bin/` bootstrap (prebuilt CLI install and its fallbacks in `shared.sh` and `shorebird.ps1`) at the script level (`tool/prebuilt_cli_test.sh`, `tool/prebuilt_cli.Tests.ps1`), not with an e2e leg.
 
 ## E2E
 
 - Write new e2e tests as Dart scripts in `scripts/`, not shell. A script that listens to `ProcessSignal` must cancel its subscriptions or the process never exits. On Windows, Dart can't watch SIGTERM, and `Process.start` needs `runInShell` to find `shorebird.bat` or `flutter.bat`.
 - Add an Android or iOS leg only for code that behaves differently on that platform. Shared updater logic (a patch over a patch, rollback, the patch size check) runs on Linux only.
 - To run one `e2e.yaml` job from a branch, push a throwaway branch with `e2e.yaml` trimmed to `check_cli_ref` plus that job, then dispatch it with `cli_ref` set to that branch.
-- Renaming `main.yaml` needs a new dev trust rule for its Android Build E2E job (see the comment above that job).
 - macOS updater logs go only to `os_log`; `OS_ACTIVITY_DT_MODE=1` mirrors them to stderr. A sandboxed macOS app keeps its updater state under `~/Library/Containers/<bundle id>`.
 
 Known flake; rerun the job:
