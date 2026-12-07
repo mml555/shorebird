@@ -759,7 +759,7 @@ void main() {
 
       for (final value in ['0', '1', 'true', '']) {
         test(
-          'leaves the user\'s SHOREBIRD_SNAPSHOT_ORDER=$value alone',
+          "leaves the user's SHOREBIRD_SNAPSHOT_ORDER=$value alone",
           () async {
             when(
               () => shorebirdEnv.shorebirdEngineRevision,
