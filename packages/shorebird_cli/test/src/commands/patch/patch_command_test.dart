@@ -6291,6 +6291,77 @@ A patch cannot change the Flutter version a release was built with. To fix this,
         );
       });
 
+      group('when the release supports assets', () {
+        Release withAssets() => Release(
+          id: windowsRelease.id,
+          appId: windowsRelease.appId,
+          version: windowsRelease.version,
+          flutterRevision: windowsRelease.flutterRevision,
+          flutterVersion: windowsRelease.flutterVersion,
+          displayName: windowsRelease.displayName,
+          platforms: windowsRelease.platforms,
+          createdAt: windowsRelease.createdAt,
+          updatedAt: windowsRelease.updatedAt,
+          supportsAssets: true,
+        );
+
+        setUp(() {
+          when(
+            () => codePushClientWrapper.getRelease(
+              appId: any(named: 'appId'),
+              releaseVersion: any(named: 'releaseVersion'),
+            ),
+          ).thenAnswer((_) async => withAssets());
+        });
+
+        test('refuses asset changes without asking first', () async {
+          when(
+            () => patcher.assertUnpatchableDiffs(
+              releaseArtifact: any(named: 'releaseArtifact'),
+              releaseArchive: any(named: 'releaseArchive'),
+              patchArchive: any(named: 'patchArchive'),
+            ),
+          ).thenAnswer(
+            (_) async => const DiffStatus(
+              hasAssetChanges: true,
+              hasNativeChanges: false,
+            ),
+          );
+          await expectLater(
+            runWithOverrides(command.run),
+            throwsA(
+              isA<CommandError>().having(
+                (e) => e.message,
+                'message',
+                'Cannot add to patch 3 with asset changes.',
+              ),
+            ),
+          );
+          verify(() => patcher.confirmAssetChanges = false).called(1);
+          verifyNever(
+            () => codePushClientWrapper.addPatchArtifacts(
+              appId: any(named: 'appId'),
+              patch: any(named: 'patch'),
+              platform: any(named: 'platform'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+            ),
+          );
+        });
+
+        test('adds the build when no asset changed', () async {
+          final exitCode = await runWithOverrides(command.run);
+          expect(exitCode, equals(ExitCode.success.code));
+          verify(() => patcher.confirmAssetChanges = false).called(1);
+        });
+      });
+
+      test('asks about asset changes when the release does not support '
+          'assets', () async {
+        final exitCode = await runWithOverrides(command.run);
+        expect(exitCode, equals(ExitCode.success.code));
+        verify(() => patcher.confirmAssetChanges = true).called(1);
+      });
+
       test('rejects platforms other than windows', () async {
         when(() => argResults['platforms']).thenReturn(['android']);
         await expectLater(
