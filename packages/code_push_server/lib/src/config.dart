@@ -19,7 +19,7 @@ class Config {
     required this.s3UseSsl,
     this.s3Region = 'us-east-1',
     this.s3PathStyle = true,
-    this.deprecationWarnings = const [],
+    this.startupWarnings = const [],
     required this.urlSigningSecret,
     required this.jwtIssuer,
     required this.downloadUrlTtl,
@@ -115,28 +115,28 @@ class Config {
             for (final r in rawRevisions.split(','))
               if (r.trim().isNotEmpty) r.trim(),
           };
+    final storageBackend =
+        env['STORAGE_BACKEND'] ??
+        (env.containsKey('S3_ENDPOINT') ? 's3' : 'file');
     // An install that upgrades without touching its config must not start
     // failing because of a default it never chose: on the s3 backend the
-    // default needs S3_PUBLIC_ENDPOINT, so without a usable one it stays off
-    // and says so. An explicit list keeps the hard refusal in [validate].
+    // default needs S3_PUBLIC_ENDPOINT, so while that is unset (or empty) it
+    // stays off and says so. A value that is set but unusable is a mistake, not
+    // an unchosen default, so it still refuses to start (see [validate]), as
+    // does an explicit list.
+    final publicEndpoint = env['S3_PUBLIC_ENDPOINT'];
     if (rawRevisions == null &&
         env['PATCH_ASSET_PATCHING']?.toLowerCase() != 'off' &&
-        (env['STORAGE_BACKEND'] ??
-                (env.containsKey('S3_ENDPOINT') ? 's3' : 'file')) ==
-            's3') {
-      final raw = env['S3_PUBLIC_ENDPOINT'];
-      final problem = _publicEndpointProblem(
-        raw == null || raw.isEmpty ? null : raw,
+        storageBackend == 's3' &&
+        (publicEndpoint == null || publicEndpoint.isEmpty)) {
+      assetRevisions = {};
+      warnings.add(
+        'asset patching is off: it is on by default, but on the s3 backend '
+        'it needs S3_PUBLIC_ENDPOINT, which is not set. Until you set it to '
+        'the URL of the object store as a device reaches it, releases do not '
+        'get asset patching and devices receive patches without assets. Set '
+        'PATCH_ASSET_PATCHING=off to silence this',
       );
-      if (problem != null) {
-        assetRevisions = {};
-        warnings.add(
-          'asset patching is off: it is on by default, but on the s3 backend '
-          'it needs S3_PUBLIC_ENDPOINT. Set it to the URL of the object store '
-          'as a device reaches it (not localhost or a single-label name like '
-          'minio), or set PATCH_ASSET_PATCHING=off to silence this',
-        );
-      }
     }
     final port = int.parse(env['PORT'] ?? '8080');
     final dbUri = Uri.parse(
@@ -150,9 +150,6 @@ class Config {
     final dbBackend =
         env['DB_BACKEND'] ??
         (env.containsKey('DATABASE_URL') ? 'postgres' : 'sqlite');
-    final storageBackend =
-        env['STORAGE_BACKEND'] ??
-        (env.containsKey('S3_ENDPOINT') ? 's3' : 'file');
     return Config(
       dbBackend: dbBackend,
       storageBackend: storageBackend,
@@ -190,7 +187,7 @@ class Config {
       // self-hosted store. Set S3_PATH_STYLE=false for virtual-hosted style
       // (`https://bucket.host/key`), which AWS S3 and R2 also accept.
       s3PathStyle: _parseBool('S3_PATH_STYLE', env['S3_PATH_STYLE'], true),
-      deprecationWarnings: warnings,
+      startupWarnings: warnings,
       urlSigningSecret: env['URL_SIGNING_SECRET'] ?? devUrlSigningSecret,
       // TLS to Postgres. `disable` (default, in-network compose) / `require`
       // (encrypt, no cert verification) / `verify-full` (encrypt + verify).
@@ -563,7 +560,7 @@ class Config {
 
   /// Startup warnings from reading the environment (deprecated variables, and
   /// asset patching left off for want of S3_PUBLIC_ENDPOINT), one per entry.
-  final List<String> deprecationWarnings;
+  final List<String> startupWarnings;
 
   /// HMAC secret for short-lived signed download URLs.
   final String urlSigningSecret;

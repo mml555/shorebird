@@ -31,7 +31,7 @@ Future<void> main(List<String> args) async {
   // Set the process-wide log format before anything (migrations included) logs.
   configureLogging(json: config.logFormat == 'json');
 
-  for (final warning in config.deprecationWarnings) {
+  for (final warning in config.startupWarnings) {
     logInfo('WARNING: $warning');
   }
 

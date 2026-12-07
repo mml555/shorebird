@@ -18,7 +18,12 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   it off withholds patches that already have a manifest (`selfhost/ASSET_PATCHING.md`).
   On the s3 backend the default needs `S3_PUBLIC_ENDPOINT`: when the list is unset and
   that variable is missing or unusable, the server still starts, with asset patching off
-  and one startup warning. Setting the list explicitly keeps the startup refusal.
+  and one startup warning; an `S3_PUBLIC_ENDPOINT` that is set but unusable, or an
+  explicit list without one, still refuses to start. The other `PATCH_ASSET_*`
+  limits are now range-checked whenever asset patching is on, so an install with an
+  out-of-range value (zero, or `PATCH_ASSET_URL_TTL` above 604800) that used to
+  start now refuses to start until it is fixed or `PATCH_ASSET_PATCHING=off` is set.
+  `Config.deprecationWarnings` is now `startupWarnings`.
 
 ### Fixed
 

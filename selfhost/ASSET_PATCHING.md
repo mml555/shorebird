@@ -351,9 +351,12 @@ deployment whose `S3_ENDPOINT` is already public sets it to the same value. With
 presigned and nothing is required.
 
 The one exception is the built-in default list (below). When `PATCH_ASSET_FLUTTER_REVISIONS` is **unset**
-and `S3_PUBLIC_ENDPOINT` is missing or unusable, the server still starts, with asset patching off and one
+and `S3_PUBLIC_ENDPOINT` is unset or empty, the server still starts, with asset patching off and one
 startup warning naming `S3_PUBLIC_ENDPOINT`, so an install that upgrades without touching its config does not
-begin failing because of a default it never chose. Setting the list explicitly keeps the refusal.
+begin failing because of a default it never chose. A value that is set but unusable (a path, loopback, a
+single-label host) is refused at startup either way, and so is a missing value when the list is set explicitly.
+Removing the variable from a deployment that is running with asset patching on turns it off and withholds its
+live asset-bearing patches (below), so remove it only on purpose.
 
 ### The filesystem backend (no S3)
 

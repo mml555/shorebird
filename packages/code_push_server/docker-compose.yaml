@@ -54,6 +54,10 @@ services:
       # 314f80c5; selfhost/ASSET_PATCHING.md). Set PATCH_ASSET_PATCHING=off in
       # .env to turn it off. This file stores on disk, so no S3_PUBLIC_ENDPOINT.
       PATCH_ASSET_PATCHING: "${PATCH_ASSET_PATCHING:-}"
+      # PATCH_ASSET_FLUTTER_REVISIONS is deliberately not forwarded: compose
+      # would pass an unset variable as an empty string, and an empty value
+      # means "off" to the server rather than "use the default". Use the
+      # prod compose file (env_file) to set your own list.
       # Set by setup.sh --domain (HTTPS): adds the production-only checks
       # (real DB/S3 credentials, https PUBLIC_BASE_URL) on top of the
       # placeholder-secret checks, which run in every mode.

@@ -1697,7 +1697,7 @@ void main() {
         expect(c.patchAssetFlutterRevisions, {defaultRev});
         expect(c.supportsAssets(defaultRev), isTrue);
         expect(c.supportsAssets('654a8fe2${'a' * 32}'), isFalse);
-        expect(c.deprecationWarnings, isEmpty);
+        expect(c.startupWarnings, isEmpty);
       });
 
       test('an explicit list replaces the default exactly', () {
@@ -1727,7 +1727,7 @@ void main() {
         final c = Config.fromEnv(env(publicEndpoint));
         expect(c.supportsAssets(defaultRev), isTrue);
         expect(c.validate().join(), isNot(contains('S3_PUBLIC_ENDPOINT')));
-        expect(c.deprecationWarnings, isEmpty);
+        expect(c.startupWarnings, isEmpty);
       });
 
       test('s3, default list, no public endpoint: starts, off, warns once', () {
@@ -1735,26 +1735,54 @@ void main() {
         expect(c.patchAssetFlutterRevisions, isEmpty);
         expect(c.supportsAssets(defaultRev), isFalse);
         expect(c.validate().join(), isNot(contains('S3_PUBLIC_ENDPOINT')));
-        expect(c.deprecationWarnings, hasLength(1));
-        expect(c.deprecationWarnings.single, contains('S3_PUBLIC_ENDPOINT'));
+        expect(c.startupWarnings, hasLength(1));
+        expect(c.startupWarnings.single, contains('S3_PUBLIC_ENDPOINT'));
+      });
+
+      test('s3, default list, empty public endpoint: starts, off, warns', () {
+        final c = Config.fromEnv(env({'S3_PUBLIC_ENDPOINT': ''}));
+        expect(c.supportsAssets(defaultRev), isFalse);
+        expect(c.startupWarnings, hasLength(1));
+      });
+
+      test('s3, default list, set but invalid public endpoint: refused', () {
+        for (final bad in [
+          'http://localhost:9000',
+          'http://minio:9000',
+          'https://objects.example.com/bucket',
+          'ftp://objects.example.com',
+        ]) {
+          final c = Config.fromEnv(env({'S3_PUBLIC_ENDPOINT': bad}));
+          expect(c.supportsAssets(defaultRev), isTrue, reason: bad);
+          expect(c.validate().join(), contains('S3_PUBLIC_ENDPOINT'));
+          expect(c.startupWarnings, isEmpty, reason: bad);
+        }
       });
 
       test(
-        's3, default list, loopback public endpoint: starts, off, warns',
+        'S3_ENDPOINT alone infers s3 and also stays off, with a warning',
         () {
-          final c = Config.fromEnv(
-            env({'S3_PUBLIC_ENDPOINT': 'http://localhost:9000'}),
-          );
-          expect(c.supportsAssets(defaultRev), isFalse);
-          expect(c.validate().join(), isNot(contains('S3_PUBLIC_ENDPOINT')));
-          expect(c.deprecationWarnings, hasLength(1));
+          final c = Config.fromEnv({'S3_ENDPOINT': 'http://minio:9000'});
+          expect(c.storageBackend, 's3');
+          expect(c.patchAssetFlutterRevisions, isEmpty);
+          expect(c.startupWarnings, hasLength(1));
         },
       );
 
-      test('s3, S3_ENDPOINT alone infers s3 and also stays off', () {
-        final c = Config.fromEnv({'S3_ENDPOINT': 'http://minio:9000'});
-        expect(c.storageBackend, 's3');
-        expect(c.patchAssetFlutterRevisions, isEmpty);
+      test('STORAGE_BACKEND=file with S3_ENDPOINT set: on, no warning', () {
+        final c = Config.fromEnv({
+          'STORAGE_BACKEND': 'file',
+          'S3_ENDPOINT': 'http://minio:9000',
+        });
+        expect(c.supportsAssets(defaultRev), isTrue);
+        expect(c.startupWarnings, isEmpty);
+        expect(c.validate().join(), isNot(contains('S3_PUBLIC_ENDPOINT')));
+      });
+
+      test('STORAGE_BACKEND=s3 without S3_ENDPOINT: off, warns', () {
+        final c = Config.fromEnv({'STORAGE_BACKEND': 's3'});
+        expect(c.supportsAssets(defaultRev), isFalse);
+        expect(c.startupWarnings, hasLength(1));
       });
 
       test('s3, explicit list, no public endpoint: still refused', () {
@@ -1762,12 +1790,12 @@ void main() {
           env({'PATCH_ASSET_FLUTTER_REVISIONS': defaultRev}),
         );
         expect(c.validate().join(), contains('S3_PUBLIC_ENDPOINT is required'));
-        expect(c.deprecationWarnings, isEmpty);
+        expect(c.startupWarnings, isEmpty);
       });
 
       test('s3, kill switch, no public endpoint: no warning', () {
         final c = Config.fromEnv(env({'PATCH_ASSET_PATCHING': 'off'}));
-        expect(c.deprecationWarnings, isEmpty);
+        expect(c.startupWarnings, isEmpty);
       });
     });
 
