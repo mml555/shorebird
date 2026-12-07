@@ -76,6 +76,10 @@ void main() {
         expect(has('e6e7c3340000000000000000000000000000000a'), isFalse);
       });
 
+      test('is false for a revision that is too short to name an engine', () {
+        expect(has(''), isFalse);
+      });
+
       test('is false for an engine we do not know', () {
         expect(has(stockEngine), isFalse);
       });

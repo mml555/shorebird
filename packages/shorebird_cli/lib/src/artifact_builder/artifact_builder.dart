@@ -478,6 +478,22 @@ ${link(uri: Uri.parse('https://github.com/shorebirdtech/shorebird/issues/new'))}
       ...args,
     ];
 
+    final snapshotOrder = snapshotOrderEnvironment(
+      command: command,
+      userEnvironment: scoped_platform.platform.environment,
+      engineHasOrdering: () => dartSdkCompatibility.hasSnapshotOrdering,
+    );
+    if (snapshotOrder) {
+      // SHOREBIRD_SNAPSHOT_ORDER is not an input Flutter's build system
+      // tracks, so an Android AOT target built before it was set (an older
+      // CLI over an existing build/) would be skipped as up to date and write
+      // no App.ref.link. Clear the stamps, as the Apple build does.
+      final projectRoot = shorebirdEnv.getShorebirdProjectRoot();
+      if (projectRoot != null) {
+        _deleteBuildStamps(projectRoot: projectRoot, platform: 'android');
+      }
+    }
+
     final buildStart = clock.now();
     // The span covers the whole process: flutter_tools' own `flutter build`
     // span starts only after its pub get and artifact downloads, which
@@ -495,11 +511,7 @@ ${link(uri: Uri.parse('https://github.com/shorebirdtech/shorebird/issues/new'))}
           releaseVersion: releaseVersion,
           releaseSupplementDir: releaseSupplementDir,
           appId: appId,
-          snapshotOrder: snapshotOrderEnvironment(
-            command: command,
-            userEnvironment: scoped_platform.platform.environment,
-            engineHasOrdering: () => dartSdkCompatibility.hasSnapshotOrdering,
-          ),
+          snapshotOrder: snapshotOrder,
         ),
         // Never run in shell because we always have a fully resolved
         // executable path.
