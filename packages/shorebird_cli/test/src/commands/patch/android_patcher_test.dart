@@ -285,6 +285,7 @@ void main() {
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
             bundleAssets: any(named: 'bundleAssets'),
+            confirmAssetChanges: any(named: 'confirmAssetChanges'),
             showDexDiff: any(named: 'showDexDiff'),
           ),
         ).thenAnswer((_) async => diffStatus);
@@ -316,7 +317,8 @@ void main() {
 
       test('passes bundleAssets through to the checker', () async {
         // Changed assets ship in the asset manifest, so the checker must not
-        // warn that they "will not be included in the patch".
+        // warn that they "will not be included in the patch". It leaves them
+        // out itself, so bundling does not turn on --allow-asset-diffs.
         patcher.bundleAssets = true;
 
         await runWithOverrides(
@@ -332,7 +334,7 @@ void main() {
             localArchive: any(named: 'localArchive'),
             releaseArchive: any(named: 'releaseArchive'),
             archiveDiffer: any(named: 'archiveDiffer'),
-            allowAssetChanges: true,
+            allowAssetChanges: false,
             allowNativeChanges: any(named: 'allowNativeChanges'),
             bundleAssets: true,
             showDexDiff: any(named: 'showDexDiff'),
@@ -357,6 +359,33 @@ void main() {
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
             bundleAssets: any(named: 'bundleAssets'),
+            showDexDiff: any(named: 'showDexDiff'),
+          ),
+        ).called(1);
+      });
+
+      test('forwards bundleAssets and confirmAssetChanges', () async {
+        patcher
+          ..bundleAssets = true
+          ..confirmAssetChanges = false;
+
+        await runWithOverrides(
+          () => patcher.assertUnpatchableDiffs(
+            releaseArtifact: FakeReleaseArtifact(),
+            releaseArchive: File(''),
+            patchArchive: File(''),
+          ),
+        );
+
+        verify(
+          () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
+            localArchive: any(named: 'localArchive'),
+            releaseArchive: any(named: 'releaseArchive'),
+            archiveDiffer: any(named: 'archiveDiffer'),
+            allowAssetChanges: any(named: 'allowAssetChanges'),
+            allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: true,
+            confirmAssetChanges: false,
             showDexDiff: any(named: 'showDexDiff'),
           ),
         ).called(1);

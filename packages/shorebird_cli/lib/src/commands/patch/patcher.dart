@@ -306,19 +306,26 @@ More info: ${linkPercentageUrl.toLink()}.
   /// the diff check, so changed assets stop blocking the patch.
   bool bundleAssets = false;
 
-  /// Whether to allow changes in assets (--allow-asset-diffs).
+  /// Whether [assertUnpatchableDiffs] should warn, prompt, or block on
+  /// unpatchable asset changes. Set to false by `shorebird patch` when
+  /// `--add-to-patch` targets an asset-capable release so it can fail
+  /// immediately with its own error without prompting first.
+  bool confirmAssetChanges = true;
+
+  /// Whether to allow changes in unpatchable assets (--allow-asset-diffs).
   ///
-  /// Implied by [bundleAssets], whose manifest carries them, and by
-  /// [assetsOnly]. Asset changes are that patch's entire payload,
+  /// Implied by [assetsOnly]: asset changes are that patch's entire payload,
   /// so warning "your app contains asset changes, which will not be included
   /// in the patch" and then demanding an override is both false and
-  /// self-contradictory.
-  /// It was worse than cosmetic: the warning ends in a "Continue anyway?"
-  /// prompt, which has no answer in a non-interactive context, so
-  /// `--assets-only` failed outright in CI (and under `--no-confirm`) unless
+  /// self-contradictory. The warning ends in a "Continue anyway?" prompt,
+  /// which has no answer in a non-interactive context, so `--assets-only`
+  /// would otherwise fail outright in CI (and under `--no-confirm`) unless
   /// `--allow-asset-diffs` was passed too.
+  ///
+  /// Not implied by [bundleAssets]: the diff checker already leaves bundled
+  /// `flutter_assets` out of what it treats as unpatchable.
   bool get allowAssetDiffs =>
-      argResults['allow-asset-diffs'] == true || bundleAssets || assetsOnly;
+      argResults['allow-asset-diffs'] == true || assetsOnly;
 
   /// Whether to allow changes in native code (--allow-native-diffs).
   bool get allowNativeDiffs => argResults['allow-native-diffs'] == true;
