@@ -244,6 +244,7 @@ jobs:
     outputs:
       agent_scripts: ${{ steps.agent_scripts.outputs.tool }}
       needs_verify: ${{ steps.needs_verify.outputs.changes }}
+      macos_expected: ${{ steps.macos_expected.outputs.expected }}
       updater_rust: ${{ steps.updater_rust.outputs.updater_rust }}
       protocol_codegen: ${{ steps.protocol_codegen.outputs.protocol }}
 
@@ -295,6 +296,25 @@ jobs:
               - pubspec.lock
               - pubspec.yaml
 
+      # Whether macos_cli_tests runs: the CLI (or a dep) changed, on a trusted
+      # event. A fork PR's code never reaches the Mac. macos_cli_tests and
+      # macos_runner_watchdog both read this, and so does ci.
+      - name: Is a macOS run expected
+        id: macos_expected
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+          NEEDS_VERIFY: ${{ steps.needs_verify.outputs.changes }}
+        run: |
+          expected=false
+          if [ "${EVENT}" != "pull_request" ] || [ "${HEAD_REPO}" = "${REPO}" ]; then
+            case "${NEEDS_VERIFY}" in
+              *'"shorebird_cli"'*) expected=true ;;
+            esac
+          fi
+          echo "expected=${expected}" >> "${GITHUB_OUTPUT}"
+
       # Its own step: needs_verify's output is a list of package names that
       # verify_packages turns into a matrix, so this filter cannot join it.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -344,79 +364,135 @@ jobs:
   # The shorebird_cli tests marked testOn: 'mac-os' never run on the Linux
   # legs above or in Shorebird CI (#431 went green with a failing iOS test).
   # This runs just those files, on a self-hosted Mac (label shorebird-mac, a
-  # runner registered to this repository only). Same-repo branches only: a
-  # fork's code never reaches that Mac, and the ci job below already refuses
-  # a fork PR.
+  # runner registered to this repository only). Same-repo branches only (see
+  # macos_expected in changes): a fork's code never reaches that Mac.
   #
-  # timeout-minutes counts from the job's start, not from its time in the
-  # queue, so a Mac that is off would leave this job queued (GitHub waits 24
-  # hours) and ci waiting on it. macos_runner_watchdog below fails the run
-  # instead.
+  # ci does NOT need this job. A job waiting for a runner holds whatever needs
+  # it for up to 24 hours (timeout-minutes counts only from the start), so ci
+  # needs macos_runner_watchdog, which reports this job's result and gives up
+  # on a runner that never comes. Nothing is cancelled.
+  #
+  # The watchdog finds this job by its name: change one, change the other.
   macos_cli_tests:
     name: 🍎 macOS-only CLI tests
     needs: changes
-    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && contains(fromJSON(needs.changes.outputs.needs_verify), 'shorebird_cli') }}
+    if: ${{ needs.changes.outputs.macos_expected == 'true' }}
     runs-on: ${{ fromJSON('["self-hosted","macOS","shorebird-mac"]') }}
     timeout-minutes: 30
     steps:
+      # Sparse checkout: the workspace pubspec files, and the packages the CLI
+      # depends on plus the one evidence file its tests read.
       - name: 📚 Git Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pubspec.yaml
+            /pubspec.lock
+            /packages/*/pubspec.yaml
+            /packages/dex/
+            /packages/elf/
+            /packages/macho/
+            /packages/scoped_deps/
+            /packages/shorebird_build_trace/
+            /packages/shorebird_cli/
+            /packages/shorebird_code_push_client/
+            /packages/shorebird_code_push_protocol/
+            /selfhost/engine/route_b/evidence/sdk_instance_members/profile_2fc41d3f.json.gz
 
       # The standalone Dart of CI's version (stable), as every other job
       # installs it, not the one a Flutter checkout on this Mac's PATH carries.
       - name: 🎯 Setup Dart
         uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
+        with:
+          # setup-dart#198, as in verify_version.
+          problem-matcher: false
 
       - name: 📦 Install Dependencies
         run: |
           dart --version
           dart pub get
 
-      # Found by grep, so a new macOS-only file is picked up without editing
-      # this. Whole-file and group-level testOn: 'mac-os' both match; 'linux ||
-      # mac-os' does not (Linux runs those). Three at a time: the Mac is shared.
-      - name: 🧪 Run the macOS-only test files
+      # Every test file that names mac-os in a testOn, in either quote style
+      # and alone or in a compound ('linux || mac-os'), found by grep so a new
+      # file is picked up. Three at a time: the Mac is shared. `dart test`
+      # exits 0 when every test is skipped, so the floor below is what stops a
+      # Mac that skipped everything (or a grep that stopped matching) passing.
+      - name: 🧪 Run the macOS test files
         working-directory: packages/shorebird_cli
         run: |
-          files="$(grep -rlE "testOn: 'mac-os'|@TestOn\('mac-os'\)" test --include='*_test.dart' | sort)"
-          if [ -z "$files" ]; then
-            echo "::error::No macOS-only test files found; the grep in this step is out of date."
+          files="$(grep -rlE "(testOn: *|@TestOn\\()['\"][^'\"]*mac-os" test --include='*_test.dart' | sort)"
+          count="$(echo "${files}" | grep -c . || true)"
+          echo "${files}"
+          echo "${count} files"
+          if [ "${count}" -lt 6 ]; then
+            echo "::error::Found ${count} macOS test files, expected at least 6 (8 when this was written). The grep in this step is out of date, or files lost their testOn."
             exit 1
           fi
-          echo "$files"
-          echo "$files" | xargs dart test --concurrency=3
+          echo "${files}" | xargs dart test --concurrency=3
 
-  # Fails the run when macos_cli_tests is still waiting for a runner after 15
-  # minutes (the Mac is off, the runner is gone, or the label is wrong), so the
-  # gate goes red with a reason instead of hanging.
+  # What ci waits on in place of macos_cli_tests: it reports that job's result
+  # without anything being cancelled, and fails when no Mac picks the job up.
+  # Read-only: a Dependabot token can do this.
+  #   * No macOS run expected (docs only, fork PR): skipped, which passes.
+  #   * The job still queued after 30 minutes (the Mac is off, the runner is
+  #     gone or the label is wrong; 30 because it may wait behind another run on
+  #     the one Mac runner): fails with that message. The queued job is left
+  #     alone and ci does not wait for it.
+  #   * Started: waits for it to finish and fails unless it succeeded. The job
+  #     times out at 30 minutes, so 40 more is a safe bound.
+  #   * Never found: fails, never passes. A re-run attempt that carried the job
+  #     over from an earlier attempt finds it there (filter=all lists every
+  #     attempt; the newest job wins).
   macos_runner_watchdog:
     name: 🐕 macOS runner watchdog
     needs: changes
-    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && contains(fromJSON(needs.changes.outputs.needs_verify), 'shorebird_cli') }}
+    if: ${{ needs.changes.outputs.macos_expected == 'true' }}
     runs-on: ${{ fromJSON('["self-hosted","linux","x64","shorebird"]') }}
-    timeout-minutes: 20
+    timeout-minutes: 80
     permissions:
-      actions: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: 🐕 Wait for the macOS job to start
+      - name: 🐕 Wait for the macOS job
         run: |
-          for _ in $(seq 30); do
-            status="$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.name | contains("macOS-only CLI tests")) | .status] | first // "absent"')"
-            echo "macOS job: ${status}"
-            if [ "${status}" = "in_progress" ] || [ "${status}" = "completed" ]; then
-              exit 0
-            fi
+          start=$(date +%s)
+          started=""
+          while true; do
+            line="$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/jobs?filter=all&per_page=100" \
+              --jq '[.jobs[] | select(.name | contains("macOS-only CLI tests"))] | max_by(.id) | "\(.status // "absent") \(.conclusion // "")"')" || line="error"
+            status="${line%% *}"
+            conclusion="${line#* }"
+            elapsed=$(( $(date +%s) - start ))
+            echo "[${elapsed}s] macOS job: ${line}"
+            case "${status}" in
+              completed)
+                if [ "${conclusion}" = "success" ]; then
+                  exit 0
+                fi
+                echo "::error::The macOS-only CLI tests finished with: ${conclusion}."
+                exit 1
+                ;;
+              in_progress)
+                started=${started:-${elapsed}}
+                if [ $(( elapsed - started )) -gt 2400 ]; then
+                  echo "::error::The macOS-only CLI tests are still running after 40 minutes (their own timeout is 30)."
+                  exit 1
+                fi
+                ;;
+              *)
+                if [ -z "${started}" ] && [ "${elapsed}" -gt 1800 ]; then
+                  echo "::error::The shorebird-mac runner did not pick up the macOS-only CLI tests in 30 minutes (job state: ${status}). Is the Mac on and the runner online?"
+                  exit 1
+                fi
+                ;;
+            esac
             sleep 30
           done
-          echo "::error::The macOS-only CLI tests did not get a runner in 15 minutes. Is the shorebird-mac runner online on the owner's Mac? Cancelling this run so the gate fails instead of hanging."
-          gh run cancel "${GITHUB_RUN_ID}"
-          exit 1
 
   # vendor/updater is a Cargo workspace (library, library_test_hooks, patch).
   # Commands follow vendor/updater/CLAUDE.md; the lint pair is added on top.
@@ -521,7 +597,7 @@ jobs:
 
   ci:
     needs:
-      [actionlint, agent_scripts_test, changes, cspell_full_tree, license_check, macos_cli_tests, macos_runner_watchdog, protocol_codegen, supported_state, updater_pin, updater_rust, verify_packages, yaml_parses]
+      [actionlint, agent_scripts_test, changes, cspell_full_tree, license_check, macos_runner_watchdog, protocol_codegen, supported_state, updater_pin, updater_rust, verify_packages, yaml_parses]
     # Not always(): that keeps this job alive through a run cancellation,
     # so a superseded push would report ci red on the stale commit. A
     # skipped required check reports success, which is the right answer
@@ -543,13 +619,12 @@ jobs:
         if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: exit 1
 
-      # A skipped job reads as success to the step above. For the macOS job
-      # that must not hide a Mac that never ran it: when the CLI changed on a
-      # trusted event, anything but success is a failure.
-      - name: ⛔️ exit(1) when the macOS tests were asked for and did not pass
-        if: ${{ needs.changes.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && contains(fromJSON(needs.changes.outputs.needs_verify), 'shorebird_cli') && needs.macos_cli_tests.result != 'success' }}
+      # A skipped watchdog reads as success to the step above. When a macOS
+      # run was expected, anything but success from it is a failure.
+      - name: ⛔️ exit(1) when the macOS tests were expected and did not pass
+        if: ${{ needs.changes.outputs.macos_expected == 'true' && needs.macos_runner_watchdog.result != 'success' }}
         env:
-          MAC_RESULT: ${{ needs.macos_cli_tests.result }}
+          MAC_RESULT: ${{ needs.macos_runner_watchdog.result }}
         run: |
-          echo "::error::macOS-only CLI tests did not pass (result: ${MAC_RESULT})."
+          echo "::error::macOS-only CLI tests did not pass (watchdog result: ${MAC_RESULT})."
           exit 1
