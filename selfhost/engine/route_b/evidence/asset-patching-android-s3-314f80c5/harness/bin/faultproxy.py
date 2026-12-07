@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cspell:words faultproxy
+# cspell:words faultproxy UPORT hdrs outh
 """faultproxy.py <listen host> <listen port> <upstream host:port> <log.jsonl> <rules.json>
 
 A recording HTTP forwarder that keeps the client's Host header (an S3 presigned URL is signed for it). It logs

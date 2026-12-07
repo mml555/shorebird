@@ -1,3 +1,4 @@
+# cspell:words faultproxy srvproxy
 # Origin proxy to ci-build's production mirror, outbound-connect logger, CLI bootstrap, local server, adb reverse.
 set -uo pipefail
 . "$(dirname "$0")/../env.sh"

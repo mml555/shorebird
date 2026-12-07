@@ -1,3 +1,4 @@
+# cspell:words NUMS
 # Cell 314f80c5, SHOREBIRD_SNAPSHOT_ORDER=1 for the release and the patches: p1 changes code in one function body,
 # p2 adds a widget class (the case that shrank most); then p2 is rolled back. The same two patches are then built
 # once more with ordering off (--dry-run, nothing published) to compare sizes.

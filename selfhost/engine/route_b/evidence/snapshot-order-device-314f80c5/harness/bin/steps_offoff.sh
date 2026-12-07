@@ -1,3 +1,4 @@
+# cspell:words OFFOFF offoff
 # Ordering OFF release (2.0.0+1, release_off.sh) and the same two edits built with ordering OFF, published as patches 1 and 2 of that release only to read their sizes. Not launched.
 . "$(dirname "$0")/lib.sh"
 unset SHOREBIRD_SNAPSHOT_ORDER; export VERSION=2.0.0+1; APP=$R/work_off/gallery
