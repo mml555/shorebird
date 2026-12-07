@@ -16,7 +16,7 @@ docker run -d --name cps-s3-asset-run -p 127.0.0.1:$S3_PORT:9000 -e AWS_ACCESS_K
 echo '[]' > s3_rules.json; echo '[]' > srv_rules.json
 nohup python3 -I bin/faultproxy.py 0.0.0.0 $S3_PROXY_PORT 127.0.0.1:$S3_PORT $R/logs/s3proxy.jsonl $R/s3_rules.json > logs/s3proxy.out 2>&1 & echo $! > s3proxy.pid
 nohup python3 -I bin/faultproxy.py 127.0.0.1 $SRV_PROXY_PORT 127.0.0.1:$PORT $R/logs/srvproxy.jsonl $R/srv_rules.json > logs/srvproxy.out 2>&1 & echo $! > srvproxy.pid
-nohup python3 -I bin/origin.py 18185 http://10.0.0.41:8085 $R/logs/origin.jsonl > logs/origin.out 2>&1 & echo $! > origin.pid
+nohup python3 -I bin/origin.py 18185 http://<ci-build-ip>:8085 $R/logs/origin.jsonl > logs/origin.out 2>&1 & echo $! > origin.pid
 nohup python3 -I bin/connproxy.py 18188 $R/logs/connproxy.jsonl > logs/connproxy.out 2>&1 & echo $! > connproxy.pid
 for p in 18185 18188; do for i in $(seq 1 60); do nc -z -w 1 127.0.0.1 $p 2>/dev/null && break; sleep 1; done; nc -z -w 1 127.0.0.1 $p || die "nothing listens on $p after 60 s"; done
 curl -fsS -o /dev/null -w 'descriptor %{http_code} %{size_download}\n' http://127.0.0.1:18185/download.shorebird.dev/shorebird/cell-manifests/$CELL.v2 || die "descriptor not served"

@@ -9,7 +9,7 @@ for p in 18185 18188 18290; do
   [[ -z "$holder" ]] || die "port $p is already in use by $holder; stop it first"
 done
 $ADB -s $DEV get-state | grep -q device || die "no adb device"
-nohup python3 -I bin/origin.py 18185 http://10.0.0.41:8085 $R/logs/origin.jsonl > logs/origin.out 2>&1 & echo $! > origin.pid
+nohup python3 -I bin/origin.py 18185 http://<ci-build-ip>:8085 $R/logs/origin.jsonl > logs/origin.out 2>&1 & echo $! > origin.pid
 nohup python3 -I bin/connproxy.py 18188 $R/logs/connproxy.jsonl > logs/connproxy.out 2>&1 & echo $! > connproxy.pid
 for p in 18185 18188; do for i in $(seq 1 60); do nc -z -w 1 127.0.0.1 $p 2>/dev/null && break; sleep 1; done; nc -z -w 1 127.0.0.1 $p || die "nothing listens on $p after 60 s"; done
 curl -fsS -o /dev/null -w 'descriptor %{http_code} %{size_download}\n' http://127.0.0.1:18185/download.shorebird.dev/shorebird/cell-manifests/$CELL.v2 || die "descriptor not served"
