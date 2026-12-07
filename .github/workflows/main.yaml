@@ -341,6 +341,83 @@ jobs:
         with:
           working_directory: packages/${{ matrix.package }}
 
+  # The shorebird_cli tests marked testOn: 'mac-os' never run on the Linux
+  # legs above or in Shorebird CI (#431 went green with a failing iOS test).
+  # This runs just those files, on a self-hosted Mac (label shorebird-mac, a
+  # runner registered to this repository only). Same-repo branches only: a
+  # fork's code never reaches that Mac, and the ci job below already refuses
+  # a fork PR.
+  #
+  # timeout-minutes counts from the job's start, not from its time in the
+  # queue, so a Mac that is off would leave this job queued (GitHub waits 24
+  # hours) and ci waiting on it. macos_runner_watchdog below fails the run
+  # instead.
+  macos_cli_tests:
+    name: 🍎 macOS-only CLI tests
+    needs: changes
+    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && contains(fromJSON(needs.changes.outputs.needs_verify), 'shorebird_cli') }}
+    runs-on: ${{ fromJSON('["self-hosted","macOS","shorebird-mac"]') }}
+    timeout-minutes: 30
+    steps:
+      - name: 📚 Git Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The standalone Dart of CI's version (stable), as every other job
+      # installs it, not the one a Flutter checkout on this Mac's PATH carries.
+      - name: 🎯 Setup Dart
+        uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1.8.1
+
+      - name: 📦 Install Dependencies
+        run: |
+          dart --version
+          dart pub get
+
+      # Found by grep, so a new macOS-only file is picked up without editing
+      # this. Whole-file and group-level testOn: 'mac-os' both match; 'linux ||
+      # mac-os' does not (Linux runs those). Three at a time: the Mac is shared.
+      - name: 🧪 Run the macOS-only test files
+        working-directory: packages/shorebird_cli
+        run: |
+          files="$(grep -rlE "testOn: 'mac-os'|@TestOn\('mac-os'\)" test --include='*_test.dart' | sort)"
+          if [ -z "$files" ]; then
+            echo "::error::No macOS-only test files found; the grep in this step is out of date."
+            exit 1
+          fi
+          echo "$files"
+          echo "$files" | xargs dart test --concurrency=3
+
+  # Fails the run when macos_cli_tests is still waiting for a runner after 15
+  # minutes (the Mac is off, the runner is gone, or the label is wrong), so the
+  # gate goes red with a reason instead of hanging.
+  macos_runner_watchdog:
+    name: 🐕 macOS runner watchdog
+    needs: changes
+    if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && contains(fromJSON(needs.changes.outputs.needs_verify), 'shorebird_cli') }}
+    runs-on: ${{ fromJSON('["self-hosted","linux","x64","shorebird"]') }}
+    timeout-minutes: 20
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: 🐕 Wait for the macOS job to start
+        run: |
+          for _ in $(seq 30); do
+            status="$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.name | contains("macOS-only CLI tests")) | .status] | first // "absent"')"
+            echo "macOS job: ${status}"
+            if [ "${status}" = "in_progress" ] || [ "${status}" = "completed" ]; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::The macOS-only CLI tests did not get a runner in 15 minutes. Is the shorebird-mac runner online on the owner's Mac? Cancelling this run so the gate fails instead of hanging."
+          gh run cancel "${GITHUB_RUN_ID}"
+          exit 1
+
   # vendor/updater is a Cargo workspace (library, library_test_hooks, patch).
   # Commands follow vendor/updater/CLAUDE.md; the lint pair is added on top.
   # Cargo covers the Rust workspace only. vendor/updater/shorebird_code_push
@@ -444,7 +521,7 @@ jobs:
 
   ci:
     needs:
-      [actionlint, agent_scripts_test, changes, cspell_full_tree, license_check, protocol_codegen, supported_state, updater_pin, updater_rust, verify_packages, yaml_parses]
+      [actionlint, agent_scripts_test, changes, cspell_full_tree, license_check, macos_cli_tests, macos_runner_watchdog, protocol_codegen, supported_state, updater_pin, updater_rust, verify_packages, yaml_parses]
     # Not always(): that keeps this job alive through a run cancellation,
     # so a superseded push would report ci red on the stale commit. A
     # skipped required check reports success, which is the right answer
@@ -465,3 +542,14 @@ jobs:
       - name: ⛔️ exit(1) on failure or cancellation
         if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: exit 1
+
+      # A skipped job reads as success to the step above. For the macOS job
+      # that must not hide a Mac that never ran it: when the CLI changed on a
+      # trusted event, anything but success is a failure.
+      - name: ⛔️ exit(1) when the macOS tests were asked for and did not pass
+        if: ${{ needs.changes.result == 'success' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && contains(fromJSON(needs.changes.outputs.needs_verify), 'shorebird_cli') && needs.macos_cli_tests.result != 'success' }}
+        env:
+          MAC_RESULT: ${{ needs.macos_cli_tests.result }}
+        run: |
+          echo "::error::macOS-only CLI tests did not pass (result: ${MAC_RESULT})."
+          exit 1
