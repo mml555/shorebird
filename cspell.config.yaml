@@ -373,6 +373,10 @@ overrides:
     ignoreWords: [KEYGUARD, KXJH, Keyguard, NUMS, Oplus, RIEJ, Supression, Vacg, androi, arti, artif, artifa, artifac, cach, clns, debugsymbols, dumpsys, emwt, keyevent, keyguard, nativeloader, opsec, pubadd, scontext, unlaunchable, verif, vmfjjh]
   - filename: "selfhost/engine/route_b/evidence/ios-cell-70f295fa/**"
     ignoreWords: [KXJH, RIEJ, Vacg, arti, artif, artifa, artifac, cach, emwt, vmfjjh]
+  # The cell 314f80c5 iPhone run: captured fragments and words the 600-column cut splits.
+  - filename: "selfhost/engine/route_b/evidence/ios-cell-314f80c5/**"
+    # cspell:disable-next-line
+    ignoreWords: [Interm, Vjhpq, codepoints, ekitsuhpyhuloqheraicqyjbfrvk, noindex, spirv, vmfjjh]
   # The cell 314f80c5 Android runs: the 70f295fa vocabulary, plus this run's captured fragments.
   - filename: "selfhost/engine/route_b/evidence/android-cell-314f80c5/**"
     ignoreWords: [Dvho, Vtqi, ZZRN, asse, codepoints, dgpk, effe, libappsz, sksl, spirv, tclass, tcontext, KEYGUARD, Keyguard, NUMS, Oplus, Supression, androi, arti, artif, artifa, artifac, cach, clns, debugsymbols, dumpsys, keyevent, keyguard, nativeloader, opsec, pubadd, scontext, unlaunchable, verif, vmfjjh]

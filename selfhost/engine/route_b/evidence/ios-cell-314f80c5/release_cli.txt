@@ -1,0 +1,81 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/314f80c580a9029cbe0c558eaad58602eca926c1/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://10.0.0.115:18290/api/v1/apps/3bc5e92d-5aa0-d65f-06ef-17610e2b1782
+Done Fetching app
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+Using Flutter 928dcecd11 (default, no project pin)
+[coherence] published iOS engine digests from ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/published_ios_engines/314f80c580a9029cbe0c558eaad58602eca926c1-2fc29340dae3f0ac.json
+COHERENT platform=ios engine=314f80c580a9029cbe0c558eaad58602eca926c1 | iOS engine identity: VERIFIED against the published cell
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/314f80c580a9029cbe0c558eaad58602eca926c1/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+...
+[coherence] published iOS engine digests from ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/published_ios_engines/314f80c580a9029cbe0c558eaad58602eca926c1-2fc29340dae3f0ac.json
+COHERENT platform=ios engine=314f80c580a9029cbe0c558eaad58602eca926c1 | iOS engine identity: VERIFIED against the published cell
+This engine supports iOS Dart code push, so this release is being built with patchable call sites (~+4.5% app size). Without them a patch would install and change nothing.
+[Process.runSync] ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/ios-release/gen_snapshot_arm64 --print_dd_function_identity_to=/dev/null --snapshot_kind=app-aot-assembly --assembly=/dev/null /nonexistent-dd-support-probe.dill
+Setting VM flags failed: Unrecognized flags: print_dd_function_identity_to
+This engine's gen_snapshot does not support the DD pass; building without it (equivalent to --dd-max-bytes=0). Patches against this release compute DD on the fly when applied.
+    --local-engine-src-path     Path to your engine src directory, if you are building Flutter locally.
+                                Defaults to $FLUTTER_ENGINE if set, otherwise defaults to the path given in your pubspec.yaml dependency_overrides for sky_engine, if any.
+    --local-engine              Name of a build output within the engine out directory, if you are building Flutter locally.
+                                Use this to select a specific version of the engine if you have built multiple engine targets.
+                                This path is relative to "--local-engine-src-path" (see above).
+    --local-engine-host         The host operating system for which engine artifacts should be selected, if you are building Flutter locally.
+                                This is only used when "--local-engine" is also specified.
+    --local-web-sdk             Name of a build output within the engine out directory, if you are building Flutter locally.
+                                Use this to select a specific version of the web sdk if you have built multiple engine targets.
+                                This path is relative to "--local-engine-src-path" (see above).
+[Process.start] ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/flutter build ipa --release --no-codesign --shorebird-trace=~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/build/shorebird/debug/build-trace-ios.json --split-debug-info=/var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_symbols_kVjhpq --extra-gen-snapshot-options=--patchable_static_calls --extra-gen-snapshot-options=--route_b_untabled_overrides --extra-gen-snapshot-options=--write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-314f80c5/wor
+                export EXTRA_GEN_SNAPSHOT_OPTIONS=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/build/route_b_snapshot_profile.json
+                export EXTRA_GEN_SNAPSHOT_OPTIONS\=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to\=~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/build/route_b_snapshot_profile.json
+            [   +6 ms] ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/dart-sdk/bin/dartaotruntime ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot --sdk-root ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/common/flutter_patched_sdk_product/ --target=flutter --no-print-incremental-dependencies -DFLUTTER_BUILD_NAME=
+            [ +523 ms] aot_assembly_release: Starting due to {InvalidatedReasonKind.inputChanged: The following inputs have updated contents: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/packages/flutter_tools/lib/src/build_system/targets/ios.dart,~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/.dart_tool/flutter_build/0dafeb0d6ac5c8b3c615fae5e5523fbf/app.dill,~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/engine.stamp,~/Developer/shorebird-wt/devrun/run
+            [        ] Extra gen_snapshot options: [--patchable_static_calls, --route_b_untabled_overrides, --write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/build/route_b_snapshot_profile.json]
+            [        ] executing: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/ios-release/gen_snapshot_arm64 --deterministic --print_class_table_link_debug_info_to=~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/.dart_tool/flutter_build/0dafeb0d6ac5c8b3c615fae5e5523fbf/App.class_table.json --print_class_table_link_info_to=~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/.dart_tool/flutter_build/0dafeb0d6ac5c8b3c615fae5e5523fbf/App.ct.link --print_field_table_link_debug_info_to=~/Developer/
+            [        ] LinkSupplement: missing App.dd_identity.link at ~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/.dart_tool/flutter_build/0dafeb0d6ac5c8b3c615fae5e5523fbf/App.dd_identity.link
+            [  +64 ms] impellerc command: [~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/impellerc, --runtime-stage-metal, --iplr, --sl=~/Library/Developer/Xcode/DerivedData/Runner-ekitsuhpyhuloqheraicqyjbfrvk/Build/Intermediates.noindex/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/App.framework/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag, --spirv=~/Library/Developer/Xcode/DerivedData/Runner-ekitsuhpyhuloqheraicqyjbfrvk/Build/Intermediates.noindex/ArchiveInterm
+            [   +2 ms] impellerc command: [~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/impellerc, --runtime-stage-metal, --iplr, --sl=~/Library/Developer/Xcode/DerivedData/Runner-ekitsuhpyhuloqheraicqyjbfrvk/Build/Intermediates.noindex/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/App.framework/flutter_assets/shaders/ink_sparkle.frag, --spirv=~/Library/Developer/Xcode/DerivedData/Runner-ekitsuhpyhuloqheraicqyjbfrvk/Build/Intermediates.noindex/ArchiveIntermediates/Runner/BuildP
+            [        ] impellerc command: [~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/impellerc, --runtime-stage-metal, --iplr, --sl=~/Library/Developer/Xcode/DerivedData/Runner-ekitsuhpyhuloqheraicqyjbfrvk/Build/Intermediates.noindex/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/App.framework/flutter_assets/shaders/stretch_effect.frag, --spirv=~/Library/Developer/Xcode/DerivedData/Runner-ekitsuhpyhuloqheraicqyjbfrvk/Build/Intermediates.noindex/ArchiveIntermediates/Runner/Bui
+            [   +1 ms] Running font-subset: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/font-subset ~/Library/Developer/Xcode/DerivedData/Runner-ekitsuhpyhuloqheraicqyjbfrvk/Build/Intermediates.noindex/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/App.framework/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf ~/.pub-cache/hosted/pub.dev/cupertino_icons-1.0.9/assets/CupertinoIcons.ttf, using codepoints 62418
+            [        ] Running font-subset: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/engine/darwin-x64/font-subset ~/Library/Developer/Xcode/DerivedData/Runner-ekitsuhpyhuloqheraicqyjbfrvk/Build/Intermediates.noindex/ArchiveIntermediates/Runner/BuildProductsPath/Release-iphoneos/App.framework/flutter_assets/fonts/MaterialIcons-Regular.otf ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf, us
+                export EXTRA_GEN_SNAPSHOT_OPTIONS\=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to\=~/Developer/shorebird-wt/devrun/ios-314f80c5/work/untab/build/route_b_snapshot_profile.json
+...
+Done Updating release status
+
+✅ Published Release 1.0.0+83!
+
+Your next step is to submit the archive at build/ios/archive/Runner.xcarchive to the App Store using Xcode.
+
+You can open the archive in Xcode by running:
+    open build/ios/archive/Runner.xcarchive
+
+Make sure to uncheck "Manage Version and Build Number" in the Distribute App dialog.
+If left checked, Xcode will rewrite the build number in the uploaded IPA, so the version that ships will not match the one Shorebird recorded for this release, and patches will fail to apply.
+
+To create a patch for this release, run shorebird patch --platforms=ios --release-version=1.0.0+83
+[HTTP] POST http://10.0.0.115:18290/api/v1/apps/3bc5e92d-5aa0-d65f-06ef-17610e2b1782/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
