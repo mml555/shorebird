@@ -87,15 +87,22 @@ void main() {
         );
       });
 
-      test('is implied by bundleAssets', () {
-        // Changed assets ship in the asset manifest, so the diff check must
-        // not stop for confirmation.
+      test('is not implied by bundleAssets', () {
+        // The diff checker already leaves bundled assets out of what it
+        // treats as unpatchable, so bundling does not imply the override.
         expect(
           patcher(
             flagPassed: false,
             assetsOnly: false,
             bundleAssets: true,
           ).allowAssetDiffs,
+          isFalse,
+        );
+      });
+
+      test('confirms asset changes by default', () {
+        expect(
+          patcher(flagPassed: false, assetsOnly: false).confirmAssetChanges,
           isTrue,
         );
       });

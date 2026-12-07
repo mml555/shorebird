@@ -601,7 +601,7 @@ $body
               localArchive: any(named: 'localArchive'),
               releaseArchive: any(named: 'releaseArchive'),
               archiveDiffer: any(named: 'archiveDiffer'),
-              allowAssetChanges: true,
+              allowAssetChanges: false,
               allowNativeChanges: any(named: 'allowNativeChanges'),
               bundleAssets: true,
               warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),

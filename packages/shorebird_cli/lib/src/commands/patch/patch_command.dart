@@ -1854,7 +1854,10 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
         assetManifest &&
         addToPatchNumber == null &&
         AssetExtractor.supportsReleaseType(patcher.releaseType);
-    patcher.bundleAssets = shouldBundleAssets;
+    patcher
+      ..bundleAssets = shouldBundleAssets
+      ..confirmAssetChanges =
+          !(release.supportsAssets && addToPatchNumber != null);
 
     final diffStatus = await assertUnpatchableDiffs(
       releaseArtifact: downloaded.releaseArtifact,
@@ -1863,6 +1866,18 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
       patcher: patcher,
     );
     _diffStatuses[releasePlatform] = diffStatus;
+    // With confirmAssetChanges off, the diff check neither prompted nor
+    // blocked on these changes, so they are refused here: patch N's assets
+    // cannot change after it is published.
+    if (release.supportsAssets &&
+        addToPatchNumber != null &&
+        diffStatus.hasAssetChanges) {
+      _failRuns(BuildRunFailureReason.assetDiffs);
+      throw CommandError(
+        message: 'Cannot add to patch $addToPatchNumber with asset changes.',
+        hint: 'Remove --$addToPatchArgName to publish a new patch instead.',
+      );
+    }
     final assetPlan = shouldBundleAssets
         ? await _planAssets(
             patcher: patcher,

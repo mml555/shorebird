@@ -319,6 +319,8 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
+            confirmAssetChanges: any(named: 'confirmAssetChanges'),
             warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
           ),
         ).thenAnswer((_) async => diffStatus);
@@ -340,6 +342,33 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            warnOnlyOnLayoutNoise: true,
+          ),
+        ).called(1);
+      });
+
+      test('forwards bundleAssets and confirmAssetChanges', () async {
+        patcher
+          ..bundleAssets = true
+          ..confirmAssetChanges = false;
+
+        await runWithOverrides(
+          () => patcher.assertUnpatchableDiffs(
+            releaseArtifact: FakeReleaseArtifact(),
+            releaseArchive: File(''),
+            patchArchive: File(''),
+          ),
+        );
+
+        verify(
+          () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
+            localArchive: any(named: 'localArchive'),
+            releaseArchive: any(named: 'releaseArchive'),
+            archiveDiffer: any(named: 'archiveDiffer'),
+            allowAssetChanges: any(named: 'allowAssetChanges'),
+            allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: true,
+            confirmAssetChanges: false,
             warnOnlyOnLayoutNoise: true,
           ),
         ).called(1);
