@@ -1686,6 +1686,91 @@ void main() {
       ...extra,
     };
 
+    group('default revision list', () {
+      const defaultRev = '928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3';
+      const publicEndpoint = {
+        'S3_PUBLIC_ENDPOINT': 'https://objects.example.com',
+      };
+
+      test('unset: on for the supported revision only', () {
+        final c = Config.fromEnv({});
+        expect(c.patchAssetFlutterRevisions, {defaultRev});
+        expect(c.supportsAssets(defaultRev), isTrue);
+        expect(c.supportsAssets('654a8fe2${'a' * 32}'), isFalse);
+        expect(c.deprecationWarnings, isEmpty);
+      });
+
+      test('an explicit list replaces the default exactly', () {
+        final c = Config.fromEnv({'PATCH_ASSET_FLUTTER_REVISIONS': 'x, y'});
+        expect(c.patchAssetFlutterRevisions, {'x', 'y'});
+        expect(c.supportsAssets(defaultRev), isFalse);
+      });
+
+      test('an explicit empty value turns it off', () {
+        final c = Config.fromEnv({'PATCH_ASSET_FLUTTER_REVISIONS': ''});
+        expect(c.patchAssetFlutterRevisions, isEmpty);
+        expect(c.supportsAssets(defaultRev), isFalse);
+        expect(c.patchAssetPatchingEnabled, isFalse);
+      });
+
+      test('PATCH_ASSET_PATCHING=off still wins over the default', () {
+        final c = Config.fromEnv({'PATCH_ASSET_PATCHING': 'off'});
+        expect(c.supportsAssets(defaultRev), isFalse);
+        final withList = Config.fromEnv({
+          'PATCH_ASSET_PATCHING': 'off',
+          'PATCH_ASSET_FLUTTER_REVISIONS': defaultRev,
+        });
+        expect(withList.supportsAssets(defaultRev), isFalse);
+      });
+
+      test('s3, default list, usable public endpoint: on, no warning', () {
+        final c = Config.fromEnv(env(publicEndpoint));
+        expect(c.supportsAssets(defaultRev), isTrue);
+        expect(c.validate().join(), isNot(contains('S3_PUBLIC_ENDPOINT')));
+        expect(c.deprecationWarnings, isEmpty);
+      });
+
+      test('s3, default list, no public endpoint: starts, off, warns once', () {
+        final c = Config.fromEnv(env());
+        expect(c.patchAssetFlutterRevisions, isEmpty);
+        expect(c.supportsAssets(defaultRev), isFalse);
+        expect(c.validate().join(), isNot(contains('S3_PUBLIC_ENDPOINT')));
+        expect(c.deprecationWarnings, hasLength(1));
+        expect(c.deprecationWarnings.single, contains('S3_PUBLIC_ENDPOINT'));
+      });
+
+      test(
+        's3, default list, loopback public endpoint: starts, off, warns',
+        () {
+          final c = Config.fromEnv(
+            env({'S3_PUBLIC_ENDPOINT': 'http://localhost:9000'}),
+          );
+          expect(c.supportsAssets(defaultRev), isFalse);
+          expect(c.validate().join(), isNot(contains('S3_PUBLIC_ENDPOINT')));
+          expect(c.deprecationWarnings, hasLength(1));
+        },
+      );
+
+      test('s3, S3_ENDPOINT alone infers s3 and also stays off', () {
+        final c = Config.fromEnv({'S3_ENDPOINT': 'http://minio:9000'});
+        expect(c.storageBackend, 's3');
+        expect(c.patchAssetFlutterRevisions, isEmpty);
+      });
+
+      test('s3, explicit list, no public endpoint: still refused', () {
+        final c = Config.fromEnv(
+          env({'PATCH_ASSET_FLUTTER_REVISIONS': defaultRev}),
+        );
+        expect(c.validate().join(), contains('S3_PUBLIC_ENDPOINT is required'));
+        expect(c.deprecationWarnings, isEmpty);
+      });
+
+      test('s3, kill switch, no public endpoint: no warning', () {
+        final c = Config.fromEnv(env({'PATCH_ASSET_PATCHING': 'off'}));
+        expect(c.deprecationWarnings, isEmpty);
+      });
+    });
+
     test('S3_PUBLIC_ENDPOINT is required when the feature is on, on s3', () {
       final on = {'PATCH_ASSET_FLUTTER_REVISIONS': _rev};
       expect(

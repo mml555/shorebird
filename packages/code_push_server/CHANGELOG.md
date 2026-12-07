@@ -8,6 +8,18 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Changed
+
+- Asset patching is on by default for releases built on Flutter revision
+  `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (cell `314f80c5`; owner decision,
+  2026-12-07). `PATCH_ASSET_FLUTTER_REVISIONS` now defaults to that revision when
+  unset. A set value, even an empty one, replaces the default, so
+  `PATCH_ASSET_FLUTTER_REVISIONS=` or `PATCH_ASSET_PATCHING=off` turns it off; turning
+  it off withholds patches that already have a manifest (`selfhost/ASSET_PATCHING.md`).
+  On the s3 backend the default needs `S3_PUBLIC_ENDPOINT`: when the list is unset and
+  that variable is missing or unusable, the server still starts, with asset patching off
+  and one startup warning. Setting the list explicitly keeps the startup refusal.
+
 ### Fixed
 
 - Crash reports from the on-device updater are now accepted. The updater posts to
@@ -32,9 +44,10 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Asset patching, server side (`selfhost/ASSET_PATCHING.md`): blob uploads,
   manifest commit, a promote guard, `asset_manifest` in the patch check and
   signed blob downloads (a 302 to a presigned URL on S3). Migration 26 adds four
-  tables. Off until `PATCH_ASSET_FLUTTER_REVISIONS` lists a revision; while a
-  revision is not listed, its patches that have a manifest are withheld from
-  devices. `S3_PUBLIC_ENDPOINT` is required on s3 once it is set.
+  tables. Only releases on a revision in `PATCH_ASSET_FLUTTER_REVISIONS` (see
+  Changed above for the default); while a revision is not listed, its patches that
+  have a manifest are withheld from devices. `S3_PUBLIC_ENDPOINT` is required on s3
+  while it is on.
 
 ## 2.1.0 — 2026-11-30
 

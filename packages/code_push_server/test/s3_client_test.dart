@@ -698,8 +698,12 @@ void main() {
       expect(c.storageBackend, 's3');
       expect(c.s3PathStyle, isTrue);
       expect(c.s3Region, 'us-east-1');
-      expect(c.deprecationWarnings, hasLength(2));
-      expect(c.deprecationWarnings.first, contains('is ignored'));
+      // The asset patching note (no S3_PUBLIC_ENDPOINT) is a third entry.
+      final deprecated = c.deprecationWarnings.where(
+        (w) => w.contains('deprecated'),
+      );
+      expect(deprecated, hasLength(2));
+      expect(deprecated.first, contains('is ignored'));
     });
 
     test('no warnings without MINIO_*, and S3_PATH_STYLE parses', () {

@@ -50,6 +50,10 @@ services:
       # change it once a release has been built with a managed key.
       PATCH_SIGNING_KEY_SECRET: "${PATCH_SIGNING_KEY_SECRET:-}"
       LOGIN_EMAIL: "${LOGIN_EMAIL:-you@example.com}"
+      # Asset patching is on by default for Flutter revision 928dcecd... (cell
+      # 314f80c5; selfhost/ASSET_PATCHING.md). Set PATCH_ASSET_PATCHING=off in
+      # .env to turn it off. This file stores on disk, so no S3_PUBLIC_ENDPOINT.
+      PATCH_ASSET_PATCHING: "${PATCH_ASSET_PATCHING:-}"
       # Set by setup.sh --domain (HTTPS): adds the production-only checks
       # (real DB/S3 credentials, https PUBLIC_BASE_URL) on top of the
       # placeholder-secret checks, which run in every mode.
