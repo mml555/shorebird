@@ -15,7 +15,7 @@ Times are the Mac's clock (EST, UTC-5) on 2026-12-06: the launches ran from abou
 |---|---|
 | CLI | mml555/shorebird `22ed9b999` (fork/main at #427's merge), checked out detached in `devrun/run-314f80c5/cli`. Its `packages/shorebird_cli` (`36617847`), `bin/internal` (`e69cba2a`) and `packages/code_push_server` (`955df638`) trees equal those of `199f9986` (#426's merge, the supported CLI). The Android runs on this cell used `f1b9f8dee`. |
 | Flutter | selector `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3`. `bootstrap.log` prints `Engine • revision 314f80c580a9029cbe0c558eaad58602eca926c1` |
-| Engine | the patch logs (`patch_*_cli.txt`) print `engine revision : 8aaf1a53f15eabf8736e02f895f55122b57a472d` |
+| Engine | the patch logs (`patch_*_cli.txt`) print `engine revision  : 8aaf1a53f15eabf8736e02f895f55122b57a472d` |
 | Server | `code_push_server` from the same checkout, locally on `10.0.0.115:18290` (the Mac's LAN address that day). `server.log` has 128 lines, none with a 4xx or 5xx status |
 | Artifacts | through `origin.py` (`origin.jsonl`, 16 lines) from ci-build's cdn-cache, `10.0.0.41:8085`. Its 10 4xx lines are the expected `aot-tools.dill` 404s |
 | App | the shapes app (`dev.selfhost.untab`), `1.0.0+83`, built with `shorebird release ios --no-codesign` and re-signed with `ios_resign.sh` (`resign.log`) |
@@ -53,7 +53,7 @@ Patch 1's iOS artifact is 3.63 KB (`rollback.log`). These equal `70f295fa`'s out
 
 None in outcome. Two differences in the setup, neither in the result:
 - The Mac's LAN address was `10.0.0.115` (it was `10.0.0.242` on 2026-12-03), so `BASE` in the run's `env.sh` was changed to it. A first attempt used the old address and stopped before the release (`UP STOP: server not ready`).
-- The phone's developer disk image was no longer mounted (the phone had rebooted), so the first complete attempt's launches captured nothing (`Could not start com.apple.debugserver`; its patch CLI results were already the same). The image was remounted from its local copy and the whole run started again from nothing, with a new app and a clean server data directory. The logs here are from that second run. The failed attempt's logs are not kept.
+- The phone's developer disk image was no longer mounted (the phone had rebooted), so the first complete attempt's launches captured nothing (`Could not start com.apple.debugserver`; its patch CLI results were already the same). The image was remounted from its local copy and the whole run started again from nothing, with a new app and a clean server data directory. The logs here are from that restarted run, the third attempt counting the one that stopped before the release. The failed attempt's logs are not kept.
 
 ## Limits
 
