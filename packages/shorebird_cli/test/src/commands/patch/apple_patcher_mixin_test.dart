@@ -811,7 +811,10 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
+            confirmAssetChanges: any(named: 'confirmAssetChanges'),
             warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
+            nativeChangeWarning: any(named: 'nativeChangeWarning'),
           ),
         ).thenAnswer(
           (_) async => const DiffStatus(
@@ -842,7 +845,10 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
+            confirmAssetChanges: any(named: 'confirmAssetChanges'),
             warnOnlyOnLayoutNoise: captureAny(named: 'warnOnlyOnLayoutNoise'),
+            nativeChangeWarning: any(named: 'nativeChangeWarning'),
           ),
         ).captured.single;
         expect(warnOnly, isFalse);
@@ -857,7 +863,8 @@ void main() {
     );
 
     test(
-      'passes warnOnlyOnLayoutNoise: true when Podfile.lock matches',
+      'passes warnOnlyOnLayoutNoise: true and no nativeChangeWarning when '
+      'Podfile.lock matches',
       () async {
         when(
           () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
@@ -866,7 +873,10 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
+            confirmAssetChanges: any(named: 'confirmAssetChanges'),
             warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
+            nativeChangeWarning: any(named: 'nativeChangeWarning'),
           ),
         ).thenAnswer(
           (_) async => const DiffStatus(
@@ -897,6 +907,8 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
+            confirmAssetChanges: any(named: 'confirmAssetChanges'),
             warnOnlyOnLayoutNoise: true,
           ),
         ).called(1);
@@ -905,7 +917,7 @@ void main() {
     );
 
     test(
-      'logs warning when Podfile.lock and native binaries both changed',
+      'passes Podfile.lock nativeChangeWarning when Podfile.lock changed',
       () async {
         when(
           () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
@@ -914,7 +926,10 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
+            confirmAssetChanges: any(named: 'confirmAssetChanges'),
             warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
+            nativeChangeWarning: any(named: 'nativeChangeWarning'),
           ),
         ).thenAnswer(
           (_) async => const DiffStatus(
@@ -939,13 +954,72 @@ void main() {
 
         expect(status.hasNativeChanges, isTrue);
         verify(
-          () => logger.warn(
-            '''
+          () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
+            localArchive: any(named: 'localArchive'),
+            releaseArchive: any(named: 'releaseArchive'),
+            archiveDiffer: any(named: 'archiveDiffer'),
+            allowAssetChanges: any(named: 'allowAssetChanges'),
+            allowNativeChanges: any(named: 'allowNativeChanges'),
+            bundleAssets: any(named: 'bundleAssets'),
+            confirmAssetChanges: any(named: 'confirmAssetChanges'),
+            nativeChangeWarning: '''
 Your ios/Podfile.lock is different from the one used to build the release.
 This may indicate that the patch contains native changes, which cannot be applied with a patch. Proceeding may result in unexpected behavior or crashes.''',
           ),
         ).called(1);
+        verifyNever(() => logger.warn(any()));
       },
     );
+
+    test('forwards bundleAssets and confirmAssetChanges', () async {
+      when(
+        () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
+          localArchive: any(named: 'localArchive'),
+          releaseArchive: any(named: 'releaseArchive'),
+          archiveDiffer: any(named: 'archiveDiffer'),
+          allowAssetChanges: any(named: 'allowAssetChanges'),
+          allowNativeChanges: any(named: 'allowNativeChanges'),
+          bundleAssets: any(named: 'bundleAssets'),
+          confirmAssetChanges: any(named: 'confirmAssetChanges'),
+          warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
+          nativeChangeWarning: any(named: 'nativeChangeWarning'),
+        ),
+      ).thenAnswer(
+        (_) async => const DiffStatus(
+          hasAssetChanges: false,
+          hasNativeChanges: false,
+        ),
+      );
+
+      final patcher =
+          _TestApplePatcher(
+              argParser: argParser,
+              argResults: argResults,
+              localPodfileLockHash: 'release-lock',
+            )
+            ..bundleAssets = true
+            ..confirmAssetChanges = false;
+
+      await runWithOverrides(
+        () => patcher.assertUnpatchableDiffs(
+          releaseArtifact: releaseArtifact(),
+          releaseArchive: File('release.zip'),
+          patchArchive: File('patch.zip'),
+        ),
+      );
+
+      verify(
+        () => patchDiffChecker.confirmUnpatchableDiffsIfNecessary(
+          localArchive: any(named: 'localArchive'),
+          releaseArchive: any(named: 'releaseArchive'),
+          archiveDiffer: any(named: 'archiveDiffer'),
+          allowAssetChanges: any(named: 'allowAssetChanges'),
+          allowNativeChanges: any(named: 'allowNativeChanges'),
+          bundleAssets: true,
+          confirmAssetChanges: false,
+          warnOnlyOnLayoutNoise: true,
+        ),
+      ).called(1);
+    });
   });
 }
