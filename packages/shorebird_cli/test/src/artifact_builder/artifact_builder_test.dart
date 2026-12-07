@@ -10,6 +10,7 @@ import 'package:shorebird_cli/src/artifact_builder/artifact_builder.dart';
 import 'package:shorebird_cli/src/artifact_builder/build_trace_session.dart';
 import 'package:shorebird_cli/src/artifact_builder/shorebird_tracer.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
+import 'package:shorebird_cli/src/dart_sdk_compatibility.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/platform/platform.dart';
 import 'package:shorebird_cli/src/shorebird_android_artifacts.dart';
@@ -43,6 +44,7 @@ void main() {
         values: {
           appleRef.overrideWith(() => apple),
           artifactManagerRef.overrideWith(() => artifactManager),
+          dartSdkCompatibilityRef.overrideWith(DartSdkCompatibility.new),
           buildTraceSessionRef.overrideWith(
             () => BuildTraceSession(commandStartedAt: DateTime.now()),
           ),
@@ -114,6 +116,11 @@ void main() {
       when(() => logger.progress(any())).thenReturn(MockProgress());
       when(() => logger.info(any())).thenReturn(null);
       when(() => shorebirdEnv.flutterRevision).thenReturn('1234');
+      // An engine without snapshot ordering, so builds keep the environment
+      // each test names. The ordering tests below override it.
+      when(
+        () => shorebirdEnv.shorebirdEngineRevision,
+      ).thenReturn('0123456789abcdef');
       when(
         () => shorebirdEnv.buildDirectory,
       ).thenReturn(Directory(p.join(projectRoot.path, 'build')));
@@ -654,6 +661,93 @@ void main() {
             });
           });
         });
+      });
+    });
+
+    group('snapshot ordering', () {
+      const orderedEngine = '8aaf1a53f15eabf8736e02f895f55122b57a472d';
+
+      setUp(() {
+        when(
+          () => shorebirdAndroidArtifacts.findAab(
+            project: any(named: 'project'),
+            flavor: any(named: 'flavor'),
+          ),
+        ).thenReturn(File('app-release.aab'));
+        when(
+          () => shorebirdAndroidArtifacts.findApk(
+            project: any(named: 'project'),
+            flavor: any(named: 'flavor'),
+          ),
+        ).thenReturn(File('app-release.apk'));
+      });
+
+      Map<String, String>? streamedEnvironment() {
+        final captured = verify(
+          () => shorebirdProcess.stream(
+            'flutter',
+            any(),
+            environment: captureAny(named: 'environment'),
+            runInShell: false,
+            onStart: any(named: 'onStart'),
+          ),
+        ).captured;
+        return captured.single as Map<String, String>?;
+      }
+
+      test('is on for an Android build on an engine that has it', () async {
+        when(
+          () => shorebirdEnv.shorebirdEngineRevision,
+        ).thenReturn(orderedEngine);
+        await runWithOverrides(() => builder.buildAppBundle());
+        expect(streamedEnvironment(), {'SHOREBIRD_SNAPSHOT_ORDER': '1'});
+      });
+
+      test('is on for an APK build on an engine that has it', () async {
+        when(
+          () => shorebirdEnv.shorebirdEngineRevision,
+        ).thenReturn(orderedEngine);
+        await runWithOverrides(() => builder.buildApk());
+        expect(streamedEnvironment(), {'SHOREBIRD_SNAPSHOT_ORDER': '1'});
+      });
+
+      test('is off on an engine without it', () async {
+        await runWithOverrides(() => builder.buildAppBundle());
+        expect(streamedEnvironment(), isNull);
+      });
+
+      test('is off for an engine with the unfixed ordering', () async {
+        when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(
+          // e6e7c334's engine: Dart f4d110d2.
+          '7db2878e0000000000000000000000000000000a',
+        );
+        await runWithOverrides(() => builder.buildAppBundle());
+        expect(streamedEnvironment(), isNull);
+      });
+
+      test('is not set for a Linux build', () {
+        expect(
+          snapshotOrderEnvironment(
+            command: 'linux',
+            userEnvironment: const {},
+            engineHasOrdering: () => true,
+          ),
+          isFalse,
+        );
+      });
+
+      test('leaves a value the user set alone', () {
+        for (final value in ['0', '1', 'true', '']) {
+          expect(
+            snapshotOrderEnvironment(
+              command: 'appbundle',
+              userEnvironment: {'SHOREBIRD_SNAPSHOT_ORDER': value},
+              engineHasOrdering: () => true,
+            ),
+            isFalse,
+            reason: value,
+          );
+        }
       });
     });
 
