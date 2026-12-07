@@ -1,0 +1,99 @@
+[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promoting it.
+Starting Downloading aot-tools.dill......
+Starting Fetching app...
+Done Fetching app
+Starting Fetching releases...
+Done Fetching releases
+Starting Fetching release artifacts...
+Done Fetching release artifacts
+Starting Fetching aab artifact...
+Done Fetching aab artifact
+Starting Fetching android_supplement artifact...
+Done Fetching android_supplement artifact
+Starting Downloading aab...
+Done Downloading aab (100%)
+Starting Downloading android_supplement...
+Done Downloading android_supplement (100%)
+Starting Downloading aot-tools.dill......
+    --prefixed-errors           Causes lines sent to stderr to be prefixed with "ERROR:".
+[        ] Starting 3rd build in daemon [uptime: 1 mins 59.473 secs, performance: 99%, GC rate: 0.00/s, heap usage: 0% of 8 GiB, non-heap usage: 8% of 4 GiB]
+[        ] Starting Build
+[        ] WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+[        ] WARNING: The option setting 'android.newDsl=false' is deprecated.
+[        ] WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] Starting process 'command '~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/flutter''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo Command: ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3/bin/flutter --verbose assemble --no-version-check --depfile ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/flutter/release/flutt
+[        ] [   +3 ms] gen_dart_plugin_registrant: Starting due to {InvalidatedReasonKind.inputChanged: The following inputs have updated contents: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/.dart_tool/package_config.json}
+[        ] [   +1 ms] build_hooks: Starting due to {}
+[        ] [   +1 ms] kernel_snapshot_program: Starting due to {}
+[ +397 ms] [ +459 ms] android_aot_release_android-arm: Starting due to {}
+[        ] [        ] link_hooks: Starting due to {}
+[        ] [        ] android_aot_release_android-arm64: Starting due to {}
+[        ] [        ] android_aot_release_android-x64: Starting due to {}
+[        ] [   +2 ms] install_code_assets: Starting due to {}
+[        ] [   +1 ms] aot_android_asset_bundle: Starting due to {}
+[ +194 ms] [ +154 ms] android_aot_bundle_release_android-arm64: Starting due to {}
+[  +96 ms] [ +149 ms] android_aot_bundle_release_android-x64: Starting due to {}
+[  +95 ms] [ +145 ms] android_aot_bundle_release_android-arm: Starting due to {}
+[        ] [  +42 ms] _composite: Starting due to {}
+[        ] [   +3 ms] Done persisting file store
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip --strip-unneeded -o ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/x86_64/libapp.so /Users/men
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip --strip-unneeded -o ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/arm64-v8a/libapp.so /Users/
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip --strip-unneeded -o ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/stripped_native_libs/release/stripReleaseDebugSymbols/out/lib/armeabi-v7a/libapp.so /User
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy --strip-debug ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/armeabi-v7a/libapp.so /Users/mend
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy --strip-debug ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libapp.so ~
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy --strip-debug ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/armeabi-v7a/libflutter.so /Users/
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy --strip-debug ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/x86_64/libflutter.so /Users/mende
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy --strip-debug ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/x86_64/libapp.so ~/De
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy''. Working directory: ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-objcopy --strip-debug ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/arm64-v8a/libflutter.so /Users/me
+Starting Verifying patch can be applied to release...
+Done Verifying patch can be applied to release
+Starting Downloading release artifact 1/3...
+Done Downloading release artifact 1/3 (cached)
+Starting Downloading release artifact 2/3...
+Done Downloading release artifact 2/3 (cached)
+Starting Downloading release artifact 3/3...
+Done Downloading release artifact 3/3 (cached)
+Starting Creating patch artifacts...
+Done Creating patch artifacts
+🕹️  Platform: Android [arm32 (5.02 KB), arm64 (5.03 KB), x86_64 (5.04 KB)]
+🖼️  Assets: 1 changed (20 B)
+Starting Creating patch...
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches
+Done Creating patch
+Starting Uploading Android artifacts...
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/1/artifacts
+[HTTP] POST http://localhost:18290/api/v1/uploads/79d41e048187775ce6ca3153ca28f390
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/1/artifacts
+[HTTP] POST http://localhost:18290/api/v1/uploads/0ab42afd5604cbba9a0ce23398471169
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/1/artifacts
+[HTTP] POST http://localhost:18290/api/v1/uploads/29a48623a753fe949f0f6194d4d22e53
+Done Uploading Android artifacts
+Starting Uploading patch assets...
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/1/assets/uploads
+[HTTP] PUT http://localhost:18290/api/v1/uploads/baac04133f4b9cd0d65d75f9260b05c5
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/1/assets/commit
+Done Uploading patch assets
+Starting Fetching channels...
+Done Fetching channels
+Starting Creating channel...
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/channels
+Done Creating channel
+Starting Promoting patch to stable...
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/promote
+Done Promoting patch to stable
+✅ Published Patch 1!
+Starting Uploading arm sbsymbols for patch 1...
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/1/symbols
+[HTTP] PUT http://localhost:18290/api/v1/symbol-uploads/7a61e4b8c7c5b58e42bbc2563ff992c7
+Done Uploading arm sbsymbols for patch 1
+Starting Uploading aarch64 sbsymbols for patch 1...
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/1/symbols
+[HTTP] PUT http://localhost:18290/api/v1/symbol-uploads/73b8a41761751ddcd3a1214815e1b16b
+Done Uploading aarch64 sbsymbols for patch 1
+Starting Uploading x86_64 sbsymbols for patch 1...
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/patches/1/symbols
+[HTTP] PUT http://localhost:18290/api/v1/symbol-uploads/6a25acb67cba26e4ce577b5bdd50a18c
+Done Uploading x86_64 sbsymbols for patch 1
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/runs

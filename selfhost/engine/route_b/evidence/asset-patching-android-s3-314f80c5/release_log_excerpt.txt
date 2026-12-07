@@ -1,0 +1,80 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/314f80c580a9029cbe0c558eaad58602eca926c1/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f
+Done Fetching app
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+Using Flutter 928dcecd11 (default, no project pin)
+COHERENT platform=android engine=314f80c580a9029cbe0c558eaad58602eca926c1 | iOS Route B capability: NOT EVALUATED | iOS engine identity: NOT EVALUATED
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/314f80c580a9029cbe0c558eaad58602eca926c1/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Using Flutter 928dcecd11 (default, no project pin)
+Building Android app bundle with Flutter unknown (928dcecd11)
+    --[no-]version-check        Allow Flutter to check for updates when this command runs.
+    --print-dtd                 Print the address of the Dart Tooling Daemon, if one is hosted by the Flutter CLI.
+    --local-engine-src-path     Path to your engine src directory, if you are building Flutter locally.
+    --local-engine              Name of a build output within the engine out directory, if you are building Flutter locally.
+    --local-engine-host         The host operating system for which engine artifacts should be selected, if you are building Flutter locally.
+                                By default, the host is determined automatically, but you may need to specify this if you are building on one platform (e.g. MacOS ARM64) but intend to run Flutter on another (e.g. Android).
+    --local-web-sdk             Name of a build output within the engine out directory, if you are building Flutter locally.
+    --show-test-device          List the special "flutter-tester" device in device listings. This headless device is used to test Flutter tooling.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterEngineStamp' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/releases/1/symbols
+[HTTP] PUT http://localhost:18290/api/v1/symbol-uploads/d4c53c6c843df83a26eaf0d4ae1cf79e
+Done Uploading x86_64 sbsymbols for release 1
+Build trace summary written to ~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+Starting Updating release status...
+[HTTP] PATCH http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/releases/1
+Done Updating release status
+
+✅ Published Release 1.0.0+1!
+Your next step is to upload the app bundle to the Play Store:
+~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/outputs/bundle/release/app-release.aab
+
+Or distribute the apk:
+~/Developer/shorebird-wt/devrun/android-assets-s3-314f80c5/work/assetsdemo/build/app/outputs/flutter-apk/app-release.apk
+
+For information on uploading to the Play Store, see:
+https://support.google.com/googleplay/android-developer/answer/9859152?hl=en
+
+To create a patch for this release, run shorebird patch --platforms=android --release-version=1.0.0+1
+[HTTP] POST http://localhost:18290/api/v1/apps/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/run-314f80c5/cli/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

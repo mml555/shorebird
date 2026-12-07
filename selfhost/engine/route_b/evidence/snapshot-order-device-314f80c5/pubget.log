@@ -1,0 +1,11 @@
+Resolving dependencies...
+Downloading packages...
+  google_fonts 6.3.3 (9.0.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  test 1.32.0 (1.33.0 available)
+  test_api 0.7.14 (0.7.15 available)
+  test_core 0.6.20 (0.6.21 available)
+  vector_math 2.4.3 (2.4.4 available)
+Got dependencies!
+6 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.

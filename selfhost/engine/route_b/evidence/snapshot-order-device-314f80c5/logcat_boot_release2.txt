@@ -1,0 +1,105 @@
+12-07 15:03:18.962  1926  1926 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-07 15:03:18.962  1926  1926 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-07 15:03:18.968  1926  1926 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-07 15:03:18.981  1926  1926 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-07 15:03:18.981  1926  1970 I flutter : updater::network: [shorebird] Sending patch check request: app_id: bed60f12-59b2-6247-c1e6-a65cfec9788b, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.order, platform: android, arch: aarch64, current_patch_number: None
+12-07 15:03:18.993  1926  1970 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+12-07 15:03:18.993  1926  1970 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-07 15:03:18.994  1926  1962 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-07 15:03:19.002  1926  1926 I flutter : shape:code=C1
+12-07 15:03:19.005  1926  1926 I flutter : Error: google_fonts was unable to load font Montserrat-Bold because the following exception occurred:
+12-07 15:03:19.005  1926  1926 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Bold was not found in the application assets. Ensure Montserrat-Bold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:03:19.005  1926  1926 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:03:19.005  1926  1926 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Bold was not found in the application assets. Ensure Montserrat-Bold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:03:19.005  1926  1926 E flutter : pid: 1926, tid: 540947435672, name 1.ui
+12-07 15:03:19.005  1926  1926 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:03:19.005  1926  1926 E flutter : build_id: 'a099ceac187afbdd3c01655d9894ded2'
+12-07 15:03:19.005  1926  1926 E flutter : isolate_dso_base: 7bf2ecb000, vm_dso_base: 0
+12-07 15:03:19.005  1926  1926 E flutter : isolate_instructions: 7bf312b000, vm_instructions: 0
+12-07 15:03:19.005  1926  1926 E flutter :     #00 abs 0000007bf36d7bdf virt 000000000080cbdf _kDartSnapshotText+0x5acbdf
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter :     #01 abs 0000007bf3387a0c virt 00000000004bca0c _kDartSnapshotText+0x25ca0c
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter : 
+12-07 15:03:19.005  1926  1926 I flutter : Error: google_fonts was unable to load font Oswald-SemiBold because the following exception occurred:
+12-07 15:03:19.005  1926  1926 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Oswald-SemiBold was not found in the application assets. Ensure Oswald-SemiBold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:03:19.005  1926  1926 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:03:19.005  1926  1926 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Oswald-SemiBold was not found in the application assets. Ensure Oswald-SemiBold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:03:19.005  1926  1926 E flutter : pid: 1926, tid: 540947435672, name 1.ui
+12-07 15:03:19.005  1926  1926 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:03:19.005  1926  1926 E flutter : build_id: 'a099ceac187afbdd3c01655d9894ded2'
+12-07 15:03:19.005  1926  1926 E flutter : isolate_dso_base: 7bf2ecb000, vm_dso_base: 0
+12-07 15:03:19.005  1926  1926 E flutter : isolate_instructions: 7bf312b000, vm_instructions: 0
+12-07 15:03:19.005  1926  1926 E flutter :     #00 abs 0000007bf36d7bdf virt 000000000080cbdf _kDartSnapshotText+0x5acbdf
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter :     #01 abs 0000007bf3387a0c virt 00000000004bca0c _kDartSnapshotText+0x25ca0c
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter : 
+12-07 15:03:19.005  1926  1926 I flutter : Error: google_fonts was unable to load font Oswald-Medium because the following exception occurred:
+12-07 15:03:19.005  1926  1926 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Oswald-Medium was not found in the application assets. Ensure Oswald-Medium.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:03:19.005  1926  1926 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:03:19.005  1926  1926 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Oswald-Medium was not found in the application assets. Ensure Oswald-Medium.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:03:19.005  1926  1926 E flutter : pid: 1926, tid: 540947435672, name 1.ui
+12-07 15:03:19.005  1926  1926 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:03:19.005  1926  1926 E flutter : build_id: 'a099ceac187afbdd3c01655d9894ded2'
+12-07 15:03:19.005  1926  1926 E flutter : isolate_dso_base: 7bf2ecb000, vm_dso_base: 0
+12-07 15:03:19.005  1926  1926 E flutter : isolate_instructions: 7bf312b000, vm_instructions: 0
+12-07 15:03:19.005  1926  1926 E flutter :     #00 abs 0000007bf36d7bdf virt 000000000080cbdf _kDartSnapshotText+0x5acbdf
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter :     #01 abs 0000007bf3387a0c virt 00000000004bca0c _kDartSnapshotText+0x25ca0c
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter : 
+12-07 15:03:19.005  1926  1926 I flutter : Error: google_fonts was unable to load font Montserrat-Medium because the following exception occurred:
+12-07 15:03:19.005  1926  1926 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Medium was not found in the application assets. Ensure Montserrat-Medium.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:03:19.005  1926  1926 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:03:19.005  1926  1926 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Medium was not found in the application assets. Ensure Montserrat-Medium.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:03:19.005  1926  1926 E flutter : pid: 1926, tid: 540947435672, name 1.ui
+12-07 15:03:19.005  1926  1926 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:03:19.005  1926  1926 E flutter : build_id: 'a099ceac187afbdd3c01655d9894ded2'
+12-07 15:03:19.005  1926  1926 E flutter : isolate_dso_base: 7bf2ecb000, vm_dso_base: 0
+12-07 15:03:19.005  1926  1926 E flutter : isolate_instructions: 7bf312b000, vm_instructions: 0
+12-07 15:03:19.005  1926  1926 E flutter :     #00 abs 0000007bf36d7bdf virt 000000000080cbdf _kDartSnapshotText+0x5acbdf
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter :     #01 abs 0000007bf3387a0c virt 00000000004bca0c _kDartSnapshotText+0x25ca0c
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter : 
+12-07 15:03:19.005  1926  1926 I flutter : Error: google_fonts was unable to load font Montserrat-Regular because the following exception occurred:
+12-07 15:03:19.005  1926  1926 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Regular was not found in the application assets. Ensure Montserrat-Regular.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:03:19.005  1926  1926 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:03:19.005  1926  1926 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Regular was not found in the application assets. Ensure Montserrat-Regular.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:03:19.005  1926  1926 E flutter : pid: 1926, tid: 540947435672, name 1.ui
+12-07 15:03:19.005  1926  1926 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:03:19.005  1926  1926 E flutter : build_id: 'a099ceac187afbdd3c01655d9894ded2'
+12-07 15:03:19.005  1926  1926 E flutter : isolate_dso_base: 7bf2ecb000, vm_dso_base: 0
+12-07 15:03:19.005  1926  1926 E flutter : isolate_instructions: 7bf312b000, vm_instructions: 0
+12-07 15:03:19.005  1926  1926 E flutter :     #00 abs 0000007bf36d7bdf virt 000000000080cbdf _kDartSnapshotText+0x5acbdf
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter :     #01 abs 0000007bf3387a0c virt 00000000004bca0c _kDartSnapshotText+0x25ca0c
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter : 
+12-07 15:03:19.005  1926  1926 I flutter : Error: google_fonts was unable to load font Montserrat-SemiBold because the following exception occurred:
+12-07 15:03:19.005  1926  1926 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-SemiBold was not found in the application assets. Ensure Montserrat-SemiBold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:03:19.005  1926  1926 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:03:19.005  1926  1926 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-SemiBold was not found in the application assets. Ensure Montserrat-SemiBold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:03:19.005  1926  1926 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:03:19.005  1926  1926 E flutter : pid: 1926, tid: 540947435672, name 1.ui
+12-07 15:03:19.005  1926  1926 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:03:19.005  1926  1926 E flutter : build_id: 'a099ceac187afbdd3c01655d9894ded2'
+12-07 15:03:19.005  1926  1926 E flutter : isolate_dso_base: 7bf2ecb000, vm_dso_base: 0
+12-07 15:03:19.005  1926  1926 E flutter : isolate_instructions: 7bf312b000, vm_instructions: 0
+12-07 15:03:19.005  1926  1926 E flutter :     #00 abs 0000007bf36d7bdf virt 000000000080cbdf _kDartSnapshotText+0x5acbdf
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter :     #01 abs 0000007bf3387a0c virt 00000000004bca0c _kDartSnapshotText+0x25ca0c
+12-07 15:03:19.005  1926  1926 E flutter : <asynchronous suspension>
+12-07 15:03:19.005  1926  1926 E flutter : 

@@ -1,0 +1,117 @@
+12-07 15:08:27.400  6380  6380 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-07 15:08:27.401  6380  6380 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.order/files/shorebird_updater/patches/2/dlc.vmcode
+12-07 15:08:27.405  6380  6380 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-07 15:08:27.408  6380  6380 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-07 15:08:27.412  6380  6380 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-07 15:08:27.422  6380  6380 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-07 15:08:27.423  6380  6380 I flutter : updater::updater: [shorebird] Launch success for patch 2: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-07 15:08:27.424  6380  6431 I flutter : updater::network: [shorebird] Sending patch check request: app_id: bed60f12-59b2-6247-c1e6-a65cfec9788b, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.order, platform: android, arch: aarch64, current_patch_number: Some(2)
+12-07 15:08:27.434  6380  6426 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-07 15:08:27.443  6380  6431 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("824dd8c2e80d87906739dcc45837d6cceda9effdd2a1f910fc0c5daa32bd2f29"), download_url: Some("http://localhost:18290/download/b7f17d2f8c77a3d2c7608c71e9a4f78e?exp=1796674406&sig=b4b9b53f6b91351b3f6eb3812ebbee978e99bfd80668e11737ce28553e5cd85d"), hash_signature: Some("HBgCFGXrEbenQiTnq7FSxoDzUKtCXTLgy1YUYum13W/zkTi4h5LkAUaJha/HQeYnymgEJiU1pCy7wyi/vuZu3E0gj+2v112yLu9zmS8kT1rSw+zlRebhZpai/MEWMXgX6d6j6BI+J1ZCYNH88zJ0fveXB0A+
+12-07 15:08:27.444  6380  6431 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-07 15:08:27.444  6380  6431 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+12-07 15:08:27.444  6380  6431 I flutter : updater::updater: [shorebird] Downloading patch 1 for app bed60f12-59b2-6247-c1e6-a65cfec9788b (version 1.0.0+1)
+12-07 15:08:27.446  6380  6380 I flutter : shape:code=C3
+12-07 15:08:27.446  6380  6380 I flutter : shape:badge=OrderBadge(new)
+12-07 15:08:27.447  6380  6431 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/download/b7f17d2f8c77a3d2c7608c71e9a4f78e?exp=1796674406&sig=b4b9b53f6b91351b3f6eb3812ebbee978e99bfd80668e11737ce28553e5cd85d
+12-07 15:08:27.451  6380  6380 I flutter : Error: google_fonts was unable to load font Montserrat-Bold because the following exception occurred:
+12-07 15:08:27.451  6380  6380 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Bold was not found in the application assets. Ensure Montserrat-Bold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:08:27.451  6380  6380 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:08:27.451  6380  6380 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Bold was not found in the application assets. Ensure Montserrat-Bold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:08:27.451  6380  6380 E flutter : pid: 6380, tid: 540947435672, name 1.ui
+12-07 15:08:27.451  6380  6380 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:08:27.451  6380  6380 E flutter : build_id: '6ac328a5b063e6e023a870dfcb9f6a2d'
+12-07 15:08:27.451  6380  6380 E flutter : isolate_dso_base: 7bf2d89000, vm_dso_base: 0
+12-07 15:08:27.451  6380  6380 E flutter : isolate_instructions: 7bf2fe9000, vm_instructions: 0
+12-07 15:08:27.451  6380  6380 E flutter :     #00 abs 0000007bf3595caf virt 000000000080ccaf _kDartSnapshotText+0x5accaf
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter :     #01 abs 0000007bf3245aac virt 00000000004bcaac _kDartSnapshotText+0x25caac
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter : 
+12-07 15:08:27.451  6380  6380 I flutter : Error: google_fonts was unable to load font Oswald-SemiBold because the following exception occurred:
+12-07 15:08:27.451  6380  6380 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Oswald-SemiBold was not found in the application assets. Ensure Oswald-SemiBold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:08:27.451  6380  6380 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:08:27.451  6380  6380 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Oswald-SemiBold was not found in the application assets. Ensure Oswald-SemiBold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:08:27.451  6380  6380 E flutter : pid: 6380, tid: 540947435672, name 1.ui
+12-07 15:08:27.451  6380  6380 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:08:27.451  6380  6380 E flutter : build_id: '6ac328a5b063e6e023a870dfcb9f6a2d'
+12-07 15:08:27.451  6380  6380 E flutter : isolate_dso_base: 7bf2d89000, vm_dso_base: 0
+12-07 15:08:27.451  6380  6380 E flutter : isolate_instructions: 7bf2fe9000, vm_instructions: 0
+12-07 15:08:27.451  6380  6380 E flutter :     #00 abs 0000007bf3595caf virt 000000000080ccaf _kDartSnapshotText+0x5accaf
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter :     #01 abs 0000007bf3245aac virt 00000000004bcaac _kDartSnapshotText+0x25caac
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter : 
+12-07 15:08:27.451  6380  6380 I flutter : Error: google_fonts was unable to load font Oswald-Medium because the following exception occurred:
+12-07 15:08:27.451  6380  6380 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Oswald-Medium was not found in the application assets. Ensure Oswald-Medium.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:08:27.451  6380  6380 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:08:27.451  6380  6380 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Oswald-Medium was not found in the application assets. Ensure Oswald-Medium.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:08:27.451  6380  6380 E flutter : pid: 6380, tid: 540947435672, name 1.ui
+12-07 15:08:27.451  6380  6380 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:08:27.451  6380  6380 E flutter : build_id: '6ac328a5b063e6e023a870dfcb9f6a2d'
+12-07 15:08:27.451  6380  6380 E flutter : isolate_dso_base: 7bf2d89000, vm_dso_base: 0
+12-07 15:08:27.451  6380  6380 E flutter : isolate_instructions: 7bf2fe9000, vm_instructions: 0
+12-07 15:08:27.451  6380  6380 E flutter :     #00 abs 0000007bf3595caf virt 000000000080ccaf _kDartSnapshotText+0x5accaf
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter :     #01 abs 0000007bf3245aac virt 00000000004bcaac _kDartSnapshotText+0x25caac
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter : 
+12-07 15:08:27.451  6380  6380 I flutter : Error: google_fonts was unable to load font Montserrat-Medium because the following exception occurred:
+12-07 15:08:27.451  6380  6380 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Medium was not found in the application assets. Ensure Montserrat-Medium.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:08:27.451  6380  6380 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:08:27.451  6380  6380 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Medium was not found in the application assets. Ensure Montserrat-Medium.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:08:27.451  6380  6380 E flutter : pid: 6380, tid: 540947435672, name 1.ui
+12-07 15:08:27.451  6380  6380 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:08:27.451  6380  6380 E flutter : build_id: '6ac328a5b063e6e023a870dfcb9f6a2d'
+12-07 15:08:27.451  6380  6380 E flutter : isolate_dso_base: 7bf2d89000, vm_dso_base: 0
+12-07 15:08:27.451  6380  6380 E flutter : isolate_instructions: 7bf2fe9000, vm_instructions: 0
+12-07 15:08:27.451  6380  6380 E flutter :     #00 abs 0000007bf3595caf virt 000000000080ccaf _kDartSnapshotText+0x5accaf
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter :     #01 abs 0000007bf3245aac virt 00000000004bcaac _kDartSnapshotText+0x25caac
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter : 
+12-07 15:08:27.451  6380  6380 I flutter : Error: google_fonts was unable to load font Montserrat-Regular because the following exception occurred:
+12-07 15:08:27.451  6380  6380 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Regular was not found in the application assets. Ensure Montserrat-Regular.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:08:27.451  6380  6380 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:08:27.451  6380  6380 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-Regular was not found in the application assets. Ensure Montserrat-Regular.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:08:27.451  6380  6380 E flutter : pid: 6380, tid: 540947435672, name 1.ui
+12-07 15:08:27.451  6380  6380 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:08:27.451  6380  6380 E flutter : build_id: '6ac328a5b063e6e023a870dfcb9f6a2d'
+12-07 15:08:27.451  6380  6380 E flutter : isolate_dso_base: 7bf2d89000, vm_dso_base: 0
+12-07 15:08:27.451  6380  6380 E flutter : isolate_instructions: 7bf2fe9000, vm_instructions: 0
+12-07 15:08:27.451  6380  6380 E flutter :     #00 abs 0000007bf3595caf virt 000000000080ccaf _kDartSnapshotText+0x5accaf
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter :     #01 abs 0000007bf3245aac virt 00000000004bcaac _kDartSnapshotText+0x25caac
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter : 
+12-07 15:08:27.451  6380  6380 I flutter : Error: google_fonts was unable to load font Montserrat-SemiBold because the following exception occurred:
+12-07 15:08:27.451  6380  6380 I flutter : Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-SemiBold was not found in the application assets. Ensure Montserrat-SemiBold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 I flutter : See https://docs.flutter.dev/development/data-and-backend/networking#platform-notes.
+12-07 15:08:27.451  6380  6380 I flutter : If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+12-07 15:08:27.451  6380  6380 E flutter : [ERROR:flutter/runtime/dart_vm_initializer.cc(44)] Unhandled Exception: Exception: GoogleFonts.config.allowRuntimeFetching is false but font Montserrat-SemiBold was not found in the application assets. Ensure Montserrat-SemiBold.ttf exists in a folder that is included in your pubspec's assets.
+12-07 15:08:27.451  6380  6380 E flutter : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-07 15:08:27.451  6380  6380 E flutter : pid: 6380, tid: 540947435672, name 1.ui
+12-07 15:08:27.451  6380  6380 E flutter : os: android arch: arm64 comp: yes sim: no
+12-07 15:08:27.451  6380  6380 E flutter : build_id: '6ac328a5b063e6e023a870dfcb9f6a2d'
+12-07 15:08:27.451  6380  6380 E flutter : isolate_dso_base: 7bf2d89000, vm_dso_base: 0
+12-07 15:08:27.451  6380  6380 E flutter : isolate_instructions: 7bf2fe9000, vm_instructions: 0
+12-07 15:08:27.451  6380  6380 E flutter :     #00 abs 0000007bf3595caf virt 000000000080ccaf _kDartSnapshotText+0x5accaf
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter :     #01 abs 0000007bf3245aac virt 00000000004bcaac _kDartSnapshotText+0x25caac
+12-07 15:08:27.451  6380  6380 E flutter : <asynchronous suspension>
+12-07 15:08:27.451  6380  6380 E flutter : 
+12-07 15:08:27.464  6380  6431 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.order/code_cache/shorebird_updater/downloads/1" (182341 bytes)
+12-07 15:08:27.467  6380  6431 I flutter : updater::updater: [shorebird] Inflating patch from "/data/user/0/dev.selfhost.order/code_cache/shorebird_updater/downloads/1" (182341 bytes)
+12-07 15:08:27.511  6380  6431 I flutter : updater::updater: [shorebird] Patch successfully applied to "/data/user/0/dev.selfhost.order/files/shorebird_updater/patches/1/dlc.vmcode". patch_file=182341b base_size=8848344b decompressed=8852022b base_read=8834712b base_last_seek_pos=8848344 base_seeks=834 output_written=8848344b
+12-07 15:08:27.519  6380  6431 I flutter : updater::updater: [shorebird] Patch 1 successfully downloaded. It will be launched when the app next restarts.
+12-07 15:08:27.520  6380  6431 I flutter : updater::updater: [shorebird] Update thread finished with status: Update installed

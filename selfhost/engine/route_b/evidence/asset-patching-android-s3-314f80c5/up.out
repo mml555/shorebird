@@ -1,0 +1,10 @@
+Connection to 127.0.0.1 port 18185 [tcp/opsec-omi] succeeded!
+Connection to 127.0.0.1 port 18188 [tcp/*] succeeded!
+descriptor 200 4141
+bootstrap exit=0
+Flutter • revision 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3
+Engine • revision 314f80c580a9029cbe0c558eaad58602eca926c1
+18290
+adb reverse tcp:18290 -> proxy 18291 -> server ok
+UP_DONE
+up exit=0

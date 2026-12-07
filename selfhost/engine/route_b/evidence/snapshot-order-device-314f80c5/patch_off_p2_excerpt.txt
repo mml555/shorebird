@@ -1,0 +1,16 @@
+[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promoting it.
+Starting Fetching android_supplement artifact...
+[HTTP] GET http://localhost:18290/api/v1/apps/bed60f12-59b2-6247-c1e6-a65cfec9788b/releases/1/artifacts?arch=android_supplement&platform=android
+Done Fetching android_supplement artifact
+Starting Downloading android_supplement...
+Done Downloading android_supplement (cached)
+    --prefixed-errors           Causes lines sent to stderr to be prefixed with "ERROR:".
+[        ] executing: [~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/android/] ~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/android/gradlew --full-stacktrace --info -Pverbose=true -Ptarget-platform=android-arm,android-arm64,android-x64 -Ptarget=lib/main.dart -Pbase-application-name=android.app.Application -Pdart-defines=RkxVVFRFUl9CVUlMRF9OQU1FPTEuMC4w,RkxVVFRFUl9CVUlMRF9OVU1CRVI9MQ==,RkxVVFRFUl9WRVJTSU9OPTMuNTAuMi0wLjAucHJlLTU1Mg==,RkxVVFRFUl9DSEFOTkVMPVt1c2VyLWJyYW5jaF0=,RkxVVFRFUl9HSVRfVVJMPWh0dHBzOi8vZ2l0aHViLmNvbS9tbWw1N
+[        ] WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+[        ] WARNING: The option setting 'android.newDsl=false' is deprecated.
+[        ] WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+🕹️  Platform: Android [arm32 (768.21 KB), arm64 (744.95 KB), x86_64 (767.62 KB)]
+✅ Published Patch 4!
