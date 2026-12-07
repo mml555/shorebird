@@ -1,0 +1,23 @@
+[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promoting it.
+Starting Fetching android_supplement artifact...
+[HTTP] GET http://localhost:18290/api/v1/apps/bed60f12-59b2-6247-c1e6-a65cfec9788b/releases/1/artifacts?arch=android_supplement&platform=android
+Done Fetching android_supplement artifact
+Starting Downloading android_supplement...
+Downloading android_supplement (4%)...
+Done Downloading android_supplement (100%)
+    --prefixed-errors           Causes lines sent to stderr to be prefixed with "ERROR:".
+[        ] executing: [~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/android/] ~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/android/gradlew --full-stacktrace --info -Pverbose=true -Ptarget-platform=android-arm,android-arm64,android-x64 -Ptarget=lib/main.dart -Pbase-application-name=android.app.Application -Pdart-defines=RkxVVFRFUl9CVUlMRF9OQU1FPTEuMC4w,RkxVVFRFUl9CVUlMRF9OVU1CRVI9MQ==,RkxVVFRFUl9WRVJTSU9OPTMuNTAuMi0wLjAucHJlLTU1Mg==,RkxVVFRFUl9DSEFOTkVMPVt1c2VyLWJyYW5jaF0=,RkxVVFRFUl9HSVRfVVJMPWh0dHBzOi8vZ2l0aHViLmNvbS9tbWw1N
+[        ] WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+[        ] WARNING: The option setting 'android.newDsl=false' is deprecated.
+[        ] WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] WARNING: API 'libraryVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird/armeabi-v7a/App.ref.link, --base_ref_order=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird_release/armeabi-v7a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird/arm64-v8a/App.ref.link, --base_ref_order=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird_release/arm64-v8a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird/x86_64/App.ref.link, --base_ref_order=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird_release/x86_64/App.ref.link]
+[+10494 ms] [+10572 ms] Ref order: 43966 of 43966 objects found in the --base_ref_order file (43966 entries).
+[ +107 ms] [  +93 ms] Ref order: 43969 of 43969 objects found in the --base_ref_order file (43969 entries).
+[ +199 ms] [ +134 ms] Ref order: 44056 of 44056 objects found in the --base_ref_order file (44056 entries).
+🕹️  Platform: Android [arm32 (190.61 KB), arm64 (178.07 KB), x86_64 (193.89 KB)]
+✅ Published Patch 1!

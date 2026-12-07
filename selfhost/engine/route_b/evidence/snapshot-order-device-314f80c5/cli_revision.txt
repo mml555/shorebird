@@ -1,0 +1,5 @@
+CLI checkout used by every build in this record (run-314f80c5/cli), read on 2026-12-07 after the runs:
+git rev-parse HEAD: 22ed9b99992c4a877ae971de9d1cd12905bf8410 (Merge pull request #427 from mml555/records/cli-314f80c5)
+checkout history (git ref log): 22ed9b999 HEAD@{2026-12-06 18:56:56 -0500}: checkout: moving from f1b9f8dee774e57afeb0e95f64db5cb52d952a3d to 22ed9b99992c4a877ae971de9d1cd12905bf8410
+The checkout moved to 22ed9b999 on 2026-12-06, before these runs (2026-12-07). The first line of harness/env.sh named f1b9f8dee (#423) because the file was copied from an earlier run's env.sh; that comment was stale and is corrected.
+bootstrap.log: Shorebird 1.6.144+selfhost.1

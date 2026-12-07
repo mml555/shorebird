@@ -1,0 +1,6 @@
+# release.log of the ordering-ON release 1.0.0+1: gen_snapshot is given --print_ref_order_to for each ABI
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird/armeabi-v7a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird/arm64-v8a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-order-314f80c5/work/gallery/build/android/shorebird/x86_64/App.ref.link]
+# release_off.log of the ordering-OFF release 2.0.0+1: lines with print_ref_order_to as an Extra option: 0
+# supplement upload lines (server.log of the ordering-ON run: server.log:85)

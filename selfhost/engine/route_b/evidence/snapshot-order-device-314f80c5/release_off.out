@@ -1,0 +1,14 @@
+  added shorebird.yaml to flutter assets
+wrote C1
+INTERNET manifest entries: 1
+release exit=0
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
+{"releases":[{"platforms":{"android":{"status":"active","signing_mode":"customer"}},"id":1,"app_id":"bed60f12-59b2-6247-c1e6-a65cfec9788b","version":"1.0.0+1","flutter_revision":"928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3","flutter_version":null,"display_name":null,"platform_statuses":{"android":"active"},"created_at":"2026-12-07T20:00:55.224Z","updated_at":"2026-12-07T20:00:57.976Z","notes":null,"m
+APK=build/app/outputs/apk/release/app-release.apk
+fbe913f202d670318b8d157aeac08fdba5a22641046afbad2fb76412a7a436f4  ~/Developer/shorebird-wt/devrun/android-order-314f80c5/release_off.apk
+RELEASE_DONE

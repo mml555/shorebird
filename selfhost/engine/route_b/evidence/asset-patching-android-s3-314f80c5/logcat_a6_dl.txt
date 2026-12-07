@@ -1,0 +1,30 @@
+12-07 14:52:13.018 30157 30157 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-07 14:52:13.018 30157 30157 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.s3/files/shorebird_updater/patches/3/dlc.vmcode
+12-07 14:52:13.023 30157 30157 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-07 14:52:13.026 30157 30157 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-07 14:52:13.028 30157 30157 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-07 14:52:13.036 30157 30157 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-07 14:52:13.038 30157 30157 I flutter : updater::updater: [shorebird] Launch success for patch 3: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-07 14:52:13.038 30157 30191 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 697d754a-1375-f8c8-a1a5-7d09ab2fad0f, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.s3, platform: android, arch: aarch64, current_patch_number: Some(3)
+12-07 14:52:13.045 30157 30191 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 6, hash: Some("9fc620dee92fef1e0f380fb1404787d711ad28b8c9860464da2df85ee8b1b054"), download_url: Some("http://localhost:18290/download/bf872d54f049f0733346c3466026ad74?exp=1796673432&sig=<redacted>"), hash_signature: Some("1FCcqRFclzQdj9M18NTL2uCn0JneDSA9F70LFo7PEOhJ1eGcz/xAGG6Gykv4Q0rjnq+aqL1QY5QarDoJ9n6X9HOCFdXiXb4hr0emlNLOGjRyhvYWkSyjIkoVOMzhqfgG2xfdvr8ssInOZMvlDd62CXJJ+w0W
+12-07 14:52:13.046 30157 30191 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-07 14:52:13.046 30157 30191 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+12-07 14:52:13.046 30157 30191 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-07 14:52:13.046 30157 30191 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+12-07 14:52:13.046 30157 30191 I flutter : updater::updater: [shorebird] Downloading patch 6 for app 697d754a-1375-f8c8-a1a5-7d09ab2fad0f (version 1.0.0+1)
+12-07 14:52:13.050 30157 30191 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/download/bf872d54f049f0733346c3466026ad74?exp=1796673432&sig=<redacted>
+12-07 14:52:13.053 30157 30185 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-07 14:52:13.059 30157 30157 I flutter : shape:code=C4
+12-07 14:52:13.059 30157 30157 I flutter : shape:asset=hello from patch a3
+12-07 14:52:13.063 30157 30157 I flutter : shape:blob=393216 55390ba669f6594a
+12-07 14:52:13.098 30157 30191 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.assets.s3/code_cache/shorebird_updater/downloads/6" (512 bytes)
+12-07 14:52:13.104 30157 30191 I flutter : updater::updater: [shorebird] Inflating patch from "/data/user/0/dev.selfhost.assets.s3/code_cache/shorebird_updater/downloads/6" (512 bytes)
+12-07 14:52:13.109 30157 30191 I flutter : updater::updater: [shorebird] Patch successfully applied to "/data/user/0/dev.selfhost.assets.s3/files/shorebird_updater/patches/6/dlc.vmcode". patch_file=512b base_size=2556888b decompressed=2556925b base_read=2556883b base_last_seek_pos=2556888 base_seeks=7 output_written=2556888b
+12-07 14:52:13.111 30157 30191 I flutter : updater::network: [shorebird] Downloading patch from: http://10.0.0.115:9001/code-push-artifacts/patch-assets/697d754a-1375-f8c8-a1a5-7d09ab2fad0f/6/android/manifest.json?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=cpsdev%2F20261207%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261207T195212Z&X-Amz-Expires=300&X-Amz-SignedHeaders=host&X-Amz-Signature=<redacted>
+12-07 14:52:13.157 30157 30191 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.assets.s3/files/shorebird_updater/patches/6/assets.staging/manifest.json" (278 bytes)
+12-07 14:52:13.158 30157 30191 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/api/v1/patch-assets/6/android/1/1796676732/34deac1c54c7260229acccac2d33d7447cad5a987fcc29f8c6f4203652a0ec0d/blobs/4685dd2fdbd28c6a2d403fb75ad8ed6a06075436401c183d87a03d4f73260a82
+12-07 14:52:13.217 30157 30191 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.assets.s3/files/shorebird_updater/patches/6/assets.staging/files/assets/blob.bin" (131072 bytes)
+12-07 14:52:13.217 30157 30191 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/api/v1/patch-assets/6/android/1/1796676732/34deac1c54c7260229acccac2d33d7447cad5a987fcc29f8c6f4203652a0ec0d/blobs/d05f5a6d2060b9a38d3e8f45edb956fa44f1d2b67a2bd92aa98bd1b0215764db
+12-07 14:52:13.289 30157 30191 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.assets.s3/files/shorebird_updater/patches/6/assets.staging/files/assets/greeting.txt" (20 bytes)
+12-07 14:52:13.292 30157 30191 I flutter : updater::updater: [shorebird] Patch 6 successfully downloaded. It will be launched when the app next restarts.
+12-07 14:52:13.293 30157 30191 I flutter : updater::updater: [shorebird] Update thread finished with status: Update installed
