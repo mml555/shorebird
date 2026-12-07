@@ -6,3 +6,4 @@ self-hosted-runner:
   labels:
     - nscloud-windows-2022-amd64-8x16
     - shorebird
+    - shorebird-mac
