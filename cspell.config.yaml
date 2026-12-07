@@ -102,6 +102,11 @@ ignorePaths:
     # G15 device-run receipts: launch-marker captures and the before/after
     # state dumps the capture script writes (obfuscated symbols and all).
     "selfhost/evidence/g15/**/{g15_receipt*,r_before,r_after}",
+    # Route B device-run captures: the steps/up transcripts and the CLI log
+    # excerpts that harness/bin/*.sh writes (logcat, Gradle and adb output,
+    # base64 fragments). The RESULT.md and the harness scripts beside them
+    # stay checked. TOO BROAD IF: someone hand-writes notes into one.
+    "selfhost/engine/route_b/evidence/*/{steps*.out,up.out,*_excerpt.txt}",
     # P6 device syslog excerpts and OS crash reports, captured verbatim.
     "selfhost/evidence/p6-signing/*syslog*.txt",
     "selfhost/evidence/p6-signing/crash_reports/**",
