@@ -4,7 +4,7 @@
 # steps from <step> to the end, so the gates are exactly chain.sh's. Steps before it are assumed
 # done in this workspace; their containers stay up (r12-flutter-git for steps 7 and 8), and step 4
 # is not repeated (it refuses a ledger that already has the cell).
-#   bash bin/bg.sh chain7 "bin/chain_from.sh 7"       # background, with the stall watchdog
+#   bash <workspace>/bin/bg.sh chain7 "<workspace>/bin/chain_from.sh 7"   # background, with the stall watchdog
 set -euo pipefail
 W=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 n=${1:?usage: chain_from.sh <step number>}

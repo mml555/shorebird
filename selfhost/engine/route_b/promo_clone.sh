@@ -74,7 +74,7 @@ done
 DRY=1; ((RUN && !PLAN)) && DRY=0
 hex40() { [[ "$2" =~ ^[0-9a-f]{40}$ ]] || { echo "$1 must be a full 40-hex sha, got '$2'" >&2; exit 2; }; }
 hex40 --cell "$CELL"; hex40 --selector "$SEL"; hex40 --repo-sha "$RS"
-[[ "$FROM" =~ ^promo-[0-9a-z]+$ ]] || { echo "--from must name a workspace like promo-f2458551" >&2; exit 2; }
+[[ "$FROM" =~ ^promo-[0-9a-z]+(-[0-9a-z]+)*$ ]] || { echo "--from must name a workspace like promo-f2458551 or promo-f2458551-cli-1a2b3c4d" >&2; exit 2; }
 [[ $NBR_SET == 0 || ( $NBR_ARG =~ ^[A-Za-z0-9._/-]+$ && $NBR_ARG == *-cell-${CELL:0:8} && $NBR_ARG != refs/* ) ]] &&
   { [[ $NBR_SET == 0 ]] || git check-ref-format "refs/heads/$NBR_ARG"; } ||
   { echo "--selector-branch must be a bare branch name ending in -cell-${CELL:0:8}, got '$NBR_ARG'" >&2; exit 2; }
@@ -87,7 +87,7 @@ NAME=${NAME_ARG:-promo-$N8}
 [[ $NAME =~ ^promo-$N8(-[0-9a-z]+)*$ ]] || { echo "--name must look like promo-$N8 or promo-$N8-<suffix>, got '$NAME'" >&2; exit 2; }
 
 remote() {
-  # NBR_ARG goes last: ssh drops an empty trailing argument, and the remote reads it as ${8:-}.
+  # NBR_ARG goes last: ssh drops an empty trailing argument, and the remote reads it as ${9:-}.
   ssh "$HOST" bash -s -- "$1" "$ROOT" "$FROM" "$CELL" "$SEL" "$RS" "$HOST" "$NAME" "$NBR_ARG" <<'REMOTE'
 set -euo pipefail
 MODE=$1 ROOT=$2 FROM=$3 NA=$4 NS=$5 RS=$6 HOST=$7 NAME=$8 NBR_ARG=${9:-}

@@ -7,6 +7,7 @@
 # without writing a line, and a 15-minute limit killed it. Set a different limit for one run
 # with the variable in front of bg.sh: WATCH_STALL_MIN=30 bash bin/bg.sh chain bin/chain.sh
 pf=$1; lf=$2; ld=$(dirname "$lf"); last=-1; idle=0
+case ${WATCH_STALL_MIN:-90} in 0* | *[!0-9]*) echo "WATCH_STALL_MIN must be a positive number of minutes, got '$WATCH_STALL_MIN'; using 90" >&2; WATCH_STALL_MIN=90 ;; esac
 lim=$(( ${WATCH_STALL_MIN:-90} * 60 ))
 while kill -0 "$(cat "$pf")" 2>/dev/null; do
   sz=$(du -sb "$ld" 2>/dev/null | cut -f1)

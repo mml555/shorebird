@@ -95,9 +95,10 @@ whatever the donor held:
 - `bin/watch.sh`, the stall watchdog `bin/bg.sh` starts: it kills a job after
   `WATCH_STALL_MIN` minutes (default 90) without log growth in `logs/`. On a loaded host
   (load 50-60) step 7's harness builds for over 15 minutes without a line, which the old
-  15-minute limit killed. Change it for one run: `WATCH_STALL_MIN=120 bash bin/bg.sh chain bin/chain.sh`.
+  15-minute limit killed. Change it for one run: `ssh ci-build 'WATCH_STALL_MIN=120 bash <workspace>/bin/bg.sh chain <workspace>/bin/chain.sh'` (absolute paths: `bg.sh` does not `cd`; a value that is not a positive number falls back to 90).
 - `bin/chain_from.sh <step>`, which runs `bin/chain.sh` from that step on, with the same header
-  and gates: `bash bin/bg.sh chain7 "bin/chain_from.sh 7"` resumes at step 7 after a stop. The
+  and gates: `ssh ci-build 'bash <workspace>/bin/bg.sh chain7 "<workspace>/bin/chain_from.sh 7"'` resumes at step 7 after a stop
+  (a step number as `chain.sh` writes it: `2` is `1-2`; the precondition step is skipped). The
   earlier steps must have passed in that workspace and `r12-flutter-git` still be up.
 
 When it stops, the discovery script prints the last 120 lines of the harness
