@@ -32,6 +32,10 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    # Asset patching is on by default (selfhost/ASSET_PATCHING.md). It needs
+    # S3_PUBLIC_ENDPOINT in .env here (the object store as a device reaches it);
+    # without it the server starts with asset patching off and a warning.
+    # PATCH_ASSET_PATCHING=off in .env turns it off.
     environment:
       # Caddy proxies to the server from the compose bridge network, so its
       # container address — not loopback — is what the server sees as the peer.

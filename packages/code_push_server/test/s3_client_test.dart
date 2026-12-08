@@ -641,7 +641,7 @@ void main() {
       });
       expect(c.s3AccessKey, 'old-user');
       expect(c.s3SecretKey, 'old-pass');
-      expect(c.deprecationWarnings, [
+      expect(c.startupWarnings, [
         'MINIO_ROOT_USER is deprecated, use S3_ACCESS_KEY',
         'MINIO_ROOT_PASSWORD is deprecated, use S3_SECRET_KEY',
       ]);
@@ -656,8 +656,8 @@ void main() {
       });
       expect(c.s3AccessKey, 'old-user');
       expect(c.s3SecretKey, 'old-pass');
-      expect(c.deprecationWarnings, hasLength(2));
-      expect(c.deprecationWarnings, everyElement(isNot(contains('ignored'))));
+      expect(c.startupWarnings, hasLength(2));
+      expect(c.startupWarnings, everyElement(isNot(contains('ignored'))));
     });
 
     test('an empty MINIO_* does not override S3_*, or warn', () {
@@ -669,7 +669,7 @@ void main() {
       });
       expect(c.s3AccessKey, 'new-user');
       expect(c.s3SecretKey, 'new-pass');
-      expect(c.deprecationWarnings, isEmpty);
+      expect(c.startupWarnings, isEmpty);
     });
 
     test('an empty S3_ACCESS_KEY alone falls back to the default', () {
@@ -689,6 +689,7 @@ void main() {
     test('S3_* wins when both are set, and an unchanged .env still loads', () {
       final c = Config.fromEnv({
         'S3_ENDPOINT': 'http://minio:9000',
+        'S3_PUBLIC_ENDPOINT': 'https://objects.example.com',
         'S3_ACCESS_KEY': 'cps',
         'S3_SECRET_KEY': 'new',
         'MINIO_ROOT_USER': 'cps',
@@ -698,13 +699,13 @@ void main() {
       expect(c.storageBackend, 's3');
       expect(c.s3PathStyle, isTrue);
       expect(c.s3Region, 'us-east-1');
-      expect(c.deprecationWarnings, hasLength(2));
-      expect(c.deprecationWarnings.first, contains('is ignored'));
+      expect(c.startupWarnings, hasLength(2));
+      expect(c.startupWarnings.first, contains('is ignored'));
     });
 
     test('no warnings without MINIO_*, and S3_PATH_STYLE parses', () {
       final c = Config.fromEnv({'S3_PATH_STYLE': 'false', 'S3_REGION': 'auto'});
-      expect(c.deprecationWarnings, isEmpty);
+      expect(c.startupWarnings, isEmpty);
       expect(c.s3PathStyle, isFalse);
       expect(c.s3Region, 'auto');
       expect(

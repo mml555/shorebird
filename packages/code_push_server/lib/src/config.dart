@@ -19,7 +19,7 @@ class Config {
     required this.s3UseSsl,
     this.s3Region = 'us-east-1',
     this.s3PathStyle = true,
-    this.deprecationWarnings = const [],
+    this.startupWarnings = const [],
     required this.urlSigningSecret,
     required this.jwtIssuer,
     required this.downloadUrlTtl,
@@ -60,6 +60,15 @@ class Config {
   }) : patchAssetDeviceMaxBytes =
            patchAssetDeviceMaxBytes ?? 4 * patchAssetMaxBytes;
 
+  /// The Flutter revisions asset patching is on for when
+  /// `PATCH_ASSET_FLUTTER_REVISIONS` is unset: cell `314f80c5`, whose updater
+  /// reads a patch's assets root (device records under
+  /// selfhost/engine/route_b/evidence/asset-patching-android-*-314f80c5).
+  /// Not `654a8fe2` (cell `70f295fa`): its updater reads the wrong root.
+  static const defaultPatchAssetFlutterRevisions = {
+    '928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3',
+  };
+
   /// Upstream's per-patch asset limit: 5 MiB.
   static const defaultPatchAssetMaxBytes = 5242880;
 
@@ -96,6 +105,39 @@ class Config {
     // empty secret stays empty so [validate] rejects it by name rather than
     // the server quietly signing with a default.
     if (env['S3_ACCESS_KEY'] == '') env.remove('S3_ACCESS_KEY');
+    // Asset patching is on by default for the supported Flutter revision. Any
+    // set value, even an empty one, replaces the default, so an operator turns
+    // it off with `PATCH_ASSET_FLUTTER_REVISIONS=` (or PATCH_ASSET_PATCHING=off).
+    final rawRevisions = env['PATCH_ASSET_FLUTTER_REVISIONS'];
+    var assetRevisions = rawRevisions == null
+        ? {...defaultPatchAssetFlutterRevisions}
+        : {
+            for (final r in rawRevisions.split(','))
+              if (r.trim().isNotEmpty) r.trim(),
+          };
+    final storageBackend =
+        env['STORAGE_BACKEND'] ??
+        (env.containsKey('S3_ENDPOINT') ? 's3' : 'file');
+    // An install that upgrades without touching its config must not start
+    // failing because of a default it never chose: on the s3 backend the
+    // default needs S3_PUBLIC_ENDPOINT, so while that is unset (or empty) it
+    // stays off and says so. A value that is set but unusable is a mistake, not
+    // an unchosen default, so it still refuses to start (see [validate]), as
+    // does an explicit list.
+    final publicEndpoint = env['S3_PUBLIC_ENDPOINT'];
+    if (rawRevisions == null &&
+        env['PATCH_ASSET_PATCHING']?.toLowerCase() != 'off' &&
+        storageBackend == 's3' &&
+        (publicEndpoint == null || publicEndpoint.isEmpty)) {
+      assetRevisions = {};
+      warnings.add(
+        'asset patching is off: it is on by default, but on the s3 backend '
+        'it needs S3_PUBLIC_ENDPOINT, which is not set. Until you set it to '
+        'the URL of the object store as a device reaches it, releases do not '
+        'get asset patching and devices receive patches without assets. Set '
+        'PATCH_ASSET_PATCHING=off to silence this',
+      );
+    }
     final port = int.parse(env['PORT'] ?? '8080');
     final dbUri = Uri.parse(
       env['DATABASE_URL'] ?? 'postgres://cps:cps@localhost:55433/code_push',
@@ -108,9 +150,6 @@ class Config {
     final dbBackend =
         env['DB_BACKEND'] ??
         (env.containsKey('DATABASE_URL') ? 'postgres' : 'sqlite');
-    final storageBackend =
-        env['STORAGE_BACKEND'] ??
-        (env.containsKey('S3_ENDPOINT') ? 's3' : 'file');
     return Config(
       dbBackend: dbBackend,
       storageBackend: storageBackend,
@@ -148,7 +187,7 @@ class Config {
       // self-hosted store. Set S3_PATH_STYLE=false for virtual-hosted style
       // (`https://bucket.host/key`), which AWS S3 and R2 also accept.
       s3PathStyle: _parseBool('S3_PATH_STYLE', env['S3_PATH_STYLE'], true),
-      deprecationWarnings: warnings,
+      startupWarnings: warnings,
       urlSigningSecret: env['URL_SIGNING_SECRET'] ?? devUrlSigningSecret,
       // TLS to Postgres. `disable` (default, in-network compose) / `require`
       // (encrypt, no cert verification) / `verify-full` (encrypt + verify).
@@ -166,10 +205,7 @@ class Config {
         final v => v,
       },
       patchAssetPatching: env['PATCH_ASSET_PATCHING']?.toLowerCase() != 'off',
-      patchAssetFlutterRevisions: {
-        for (final r in (env['PATCH_ASSET_FLUTTER_REVISIONS'] ?? '').split(','))
-          if (r.trim().isNotEmpty) r.trim(),
-      },
+      patchAssetFlutterRevisions: assetRevisions,
       patchAssetMaxBytes: int.parse(
         env['PATCH_ASSET_MAX_BYTES'] ?? '$defaultPatchAssetMaxBytes',
       ),
@@ -448,7 +484,7 @@ class Config {
   static String? _publicEndpointProblem(String? raw) {
     const why =
         'S3_PUBLIC_ENDPOINT is required on the s3 backend while '
-        'PATCH_ASSET_FLUTTER_REVISIONS is set (the URL of the object store a '
+        'asset patching is on (the URL of the object store a '
         'device can reach; the same as S3_ENDPOINT when that is already '
         'public)';
     if (raw == null) return why;
@@ -522,8 +558,9 @@ class Config {
   /// Path-style addressing (`S3_PATH_STYLE`, default true).
   final bool s3PathStyle;
 
-  /// Startup warnings about deprecated environment variables, one per entry.
-  final List<String> deprecationWarnings;
+  /// Startup warnings from reading the environment (deprecated variables, and
+  /// asset patching left off for want of S3_PUBLIC_ENDPOINT), one per entry.
+  final List<String> startupWarnings;
 
   /// HMAC secret for short-lived signed download URLs.
   final String urlSigningSecret;
@@ -539,8 +576,8 @@ class Config {
   final bool patchAssetPatching;
 
   /// `PATCH_ASSET_FLUTTER_REVISIONS`: exact `flutter_revision` values whose
-  /// engine and updater speak the manifest format. Empty (the default) means
-  /// no release supports it.
+  /// engine and updater speak the manifest format. Unset means
+  /// [defaultPatchAssetFlutterRevisions]; set (even empty) replaces it.
   final Set<String> patchAssetFlutterRevisions;
 
   /// `PATCH_ASSET_MAX_BYTES`: unique blob bytes per platform manifest.
