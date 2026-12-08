@@ -115,6 +115,23 @@ class DartSdkCompatibility {
         'superseded: a two-target patch crashed the app at launch on iOS',
   };
 
+  /// Dart SDK revisions whose `gen_snapshot` has snapshot reference ordering
+  /// in its fixed form (dart-sdk-shorebird-lineage #12, #13 and #14). The
+  /// unfixed form in `f4d110d2` made patches bigger for most edit kinds, so it
+  /// is not listed. A later Dart is added here once it has the same fix.
+  static const snapshotOrderDartSdkRevisions = <String>{'07733a14'};
+
+  /// Whether the engine currently selected by `bin/internal/engine.version`
+  /// is one whose `gen_snapshot` has the fixed snapshot reference ordering,
+  /// so the CLI can ask for it by default.
+  ///
+  /// False for an engine absent from [expectedDartSdkRevisions]: an unknown
+  /// engine is not evidence that it has the feature.
+  bool get hasSnapshotOrdering {
+    final expected = _expectedFor(shorebirdEnv.shorebirdEngineRevision);
+    return expected != null && snapshotOrderDartSdkRevisions.contains(expected);
+  }
+
   /// Throws [WithdrawnEngineException] when the engine currently selected by
   /// `bin/internal/engine.version` is in [withdrawnRevisions], and
   /// [DartSdkMismatchException] when the cached Dart SDK does not match it.

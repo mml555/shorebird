@@ -59,6 +59,32 @@ void main() {
 
     tearDown(() => shorebirdRoot.deleteSync(recursive: true));
 
+    group('hasSnapshotOrdering', () {
+      bool has(String engine) {
+        when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(engine);
+        return runWithOverrides(() => compatibility.hasSnapshotOrdering);
+      }
+
+      test('is true for the engines and cells with Dart 07733a14', () {
+        for (final engine in ['bbe9ed8e', '70f295fa', '8aaf1a53', '314f80c5']) {
+          expect(has('${engine}0000000000000000000000000000000'), isTrue);
+        }
+      });
+
+      test('is false for Dart f4d110d2, whose ordering is not fixed', () {
+        expect(has('7db2878e0000000000000000000000000000000a'), isFalse);
+        expect(has('e6e7c3340000000000000000000000000000000a'), isFalse);
+      });
+
+      test('is false for a revision that is too short to name an engine', () {
+        expect(has(''), isFalse);
+      });
+
+      test('is false for an engine we do not know', () {
+        expect(has(stockEngine), isFalse);
+      });
+    });
+
     group('validate', () {
       test('does nothing when the engine is not one of ours', () {
         when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(

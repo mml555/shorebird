@@ -15,6 +15,7 @@ import 'package:shorebird_cli/src/artifact_builder/build_trace_summary.dart';
 import 'package:shorebird_cli/src/artifact_builder/legacy_flutter_jar.dart';
 import 'package:shorebird_cli/src/artifact_builder/shorebird_tracer.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
+import 'package:shorebird_cli/src/dart_sdk_compatibility.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/platform.dart' as scoped_platform;
 import 'package:shorebird_cli/src/platform/platform.dart';
@@ -56,6 +57,28 @@ final artifactBuilderRef = create(ArtifactBuilder.new);
 /// The [ArtifactBuilder] instance available in the current zone.
 ArtifactBuilder get artifactBuilder => read(artifactBuilderRef);
 
+/// The variable Flutter's tool reads (`1` or `true` turns snapshot ordering
+/// on; any other value, `0` included, leaves it off).
+const snapshotOrderEnvVar = 'SHOREBIRD_SNAPSHOT_ORDER';
+
+/// The `flutter build` commands that build Android code.
+const _androidBuildCommands = {'appbundle', 'apk', 'aar'};
+
+/// Whether to turn snapshot reference ordering on for `flutter build
+/// [command]`: by default for Android builds on an engine whose `gen_snapshot`
+/// has the fixed ordering, unless the user set [snapshotOrderEnvVar]
+/// themselves (`SHOREBIRD_SNAPSHOT_ORDER=0` opts out, and `1` is passed on
+/// as it is). iOS and macOS stay off: no device run has covered them and
+/// their patches do not read the order.
+bool snapshotOrderEnvironment({
+  required String command,
+  required Map<String, String> userEnvironment,
+  required bool Function() engineHasOrdering,
+}) =>
+    _androidBuildCommands.contains(command) &&
+    !userEnvironment.containsKey(snapshotOrderEnvVar) &&
+    engineHasOrdering();
+
 /// Builds the environment map for Flutter build subprocesses.
 ///
 /// Merges the public key (if present) with any additional environment
@@ -76,6 +99,11 @@ ArtifactBuilder get artifactBuilder => read(artifactBuilderRef);
 /// release's object order from it, so the patch's snapshot objects keep their
 /// release ids and the patch diffs smaller.
 ///
+/// [snapshotOrder] sets `SHOREBIRD_SNAPSHOT_ORDER=1`, which makes Flutter's
+/// Android build write (release) or read (patch) the snapshot object order.
+/// Only an explicit value in the user's own environment overrides it; see
+/// [snapshotOrderEnvironment].
+///
 /// [appId] is the app ID an add-to-app module (aar and ios-framework only) is
 /// built with in place of the checked-in shorebird.yaml's top-level `app_id`:
 /// the app ID of the Shorebird `--flavor` it is released with. A module has
@@ -87,8 +115,12 @@ Map<String, String>? buildEnvironment({
   String? releaseVersion,
   String? releaseSupplementDir,
   String? appId,
+  bool snapshotOrder = false,
 }) {
   final env = <String, String>{};
+  if (snapshotOrder) {
+    env[snapshotOrderEnvVar] = '1';
+  }
   if (base64PublicKey != null) {
     env['SHOREBIRD_PUBLIC_KEY'] = base64PublicKey;
   }
@@ -446,6 +478,22 @@ ${link(uri: Uri.parse('https://github.com/shorebirdtech/shorebird/issues/new'))}
       ...args,
     ];
 
+    final snapshotOrder = snapshotOrderEnvironment(
+      command: command,
+      userEnvironment: scoped_platform.platform.environment,
+      engineHasOrdering: () => dartSdkCompatibility.hasSnapshotOrdering,
+    );
+    if (snapshotOrder) {
+      // SHOREBIRD_SNAPSHOT_ORDER is not an input Flutter's build system
+      // tracks, so an Android AOT target built before it was set (an older
+      // CLI over an existing build/) would be skipped as up to date and write
+      // no App.ref.link. Clear the stamps, as the Apple build does.
+      final projectRoot = shorebirdEnv.getShorebirdProjectRoot();
+      if (projectRoot != null) {
+        _deleteBuildStamps(projectRoot: projectRoot, platform: 'android');
+      }
+    }
+
     final buildStart = clock.now();
     // The span covers the whole process: flutter_tools' own `flutter build`
     // span starts only after its pub get and artifact downloads, which
@@ -463,6 +511,7 @@ ${link(uri: Uri.parse('https://github.com/shorebirdtech/shorebird/issues/new'))}
           releaseVersion: releaseVersion,
           releaseSupplementDir: releaseSupplementDir,
           appId: appId,
+          snapshotOrder: snapshotOrder,
         ),
         // Never run in shell because we always have a fully resolved
         // executable path.
