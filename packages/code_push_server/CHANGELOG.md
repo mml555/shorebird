@@ -57,7 +57,7 @@ replica first.
   limits are range-checked when asset patching is on (zero, or
   `PATCH_ASSET_URL_TTL` above 604800, refuses to start). On s3 it needs
   `S3_PUBLIC_ENDPOINT`: when the list is unset and that variable is missing or
-  unusable the server starts with asset patching off and one startup warning,
+  empty the server starts with asset patching off and one startup warning,
   while a set but unusable endpoint, or an explicit list without one, refuses to
   start. The generated (bundled) `shorebird.yaml` is refused as an asset key from
   any client.

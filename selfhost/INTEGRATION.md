@@ -42,7 +42,7 @@ docker run -d --name code-push \
   -e TRUSTED_PROXIES=172.17.0.1 \
   -p 127.0.0.1:8080:8080 \
   -v code_push_data:/data \
-  ghcr.io/mml555/code-push-server:2.1.0
+  ghcr.io/mml555/code-push-server:2.2.0
 ```
 
 `TRUSTED_PROXIES` must be **your proxy's address as the container sees it**, not
@@ -77,12 +77,41 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   `.github/workflows/release_code_push_server.yaml` from the release tag and
   what the compose files reference.
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.1.0
+  docker pull ghcr.io/mml555/code-push-server:2.2.0
   ```
-  Upgrading from 2.0.0: back up the database first. 2.1.0 runs migrations 23–25,
+  Upgrading from 2.0.0: back up the database first. Going to 2.2.0 runs migrations 23–28 (2.1.0 added 23–25),
   which can't be undone, and a 2.0.0 replica restarted after them refuses to
   boot, so upgrade every replica. See the 2.1.0 section of
   `packages/code_push_server/CHANGELOG.md`.
+
+  Upgrading from 2.1.0 to 2.2.0: back up the database first. 2.2.0 runs
+  migrations 26–28, which can't be undone, and a 2.1.0 replica restarted after
+  them refuses to boot, so upgrade every replica. Replicas still on 2.1.0 keep
+  serving but know none of the new routes. No setting becomes mandatory or
+  invalid. What changes for you:
+  - **Asset patching is on by default** for releases built on Flutter revision
+    `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (cell `314f80c5`).
+    `PATCH_ASSET_FLUTTER_REVISIONS` now defaults to that revision when unset; a
+    set value, even an empty one, replaces it. To keep it off, set
+    `PATCH_ASSET_FLUTTER_REVISIONS=` or `PATCH_ASSET_PATCHING=off`. While a
+    revision is not listed, its patches that have an asset manifest are withheld
+    from devices.
+  - **S3 needs `S3_PUBLIC_ENDPOINT`** (the object store's URL as a device
+    reaches it) for asset downloads. If you leave the list unset and the
+    variable is missing or empty, the server still starts, with asset
+    patching off and one warning. A set but unusable endpoint, or an explicit
+    list without one, refuses to start. The `PATCH_ASSET_*` limits are
+    range-checked while asset patching is on: a zero, or a `PATCH_ASSET_URL_TTL`
+    above 604800, refuses to start.
+  - **Startup notes** appear when `S3_PUBLIC_ENDPOINT` is plain http (downloads
+    are not encrypted) or a private address (only devices on that network can
+    download assets).
+  - **Stale asset blobs are removed** by a purge job.
+  - Crash reports from the on-device updater are now accepted (they got a 404
+    before), `shorebird releases production` and linking a build run to its
+    release work, and a patch's signature is kept on a release built without
+    signing. See the 2.2.0 section of `packages/code_push_server/CHANGELOG.md`.
+
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which
   names one server version at a time.
@@ -91,9 +120,9 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   uncomment the `build:` block above it).
 - **Mirror into your own registry** (air-gapped, or policy requires it):
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.1.0
-  docker tag  ghcr.io/mml555/code-push-server:2.1.0 registry.yourco.com/code-push-server:2.1.0
-  docker push registry.yourco.com/code-push-server:2.1.0
+  docker pull ghcr.io/mml555/code-push-server:2.2.0
+  docker tag  ghcr.io/mml555/code-push-server:2.2.0 registry.yourco.com/code-push-server:2.2.0
+  docker push registry.yourco.com/code-push-server:2.2.0
   ```
 
 ## Full environment variable contract
