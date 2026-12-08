@@ -23,7 +23,7 @@ manifest plus content-addressed blobs. It is a different thing from this fork's 
    that upstream's single-platform calls do not need.
 4. Blobs are served from object storage by presigned URL, not proxied through the control plane.
 5. The per-patch limit is 5 MiB by default on the server ([Limits](#limits) says why it differs from the
-   CLI's fallback), configurable on the server (`PATCH_ASSET_MAX_BYTES`) and returned to the CLI, not a CLI
+   CLI's 100 MiB fallback), configurable on the server (`PATCH_ASSET_MAX_BYTES`) and returned to the CLI, not a CLI
    constant.
 
 ## Contents
@@ -531,9 +531,11 @@ default became 100 MiB in #4618 (it was 5 MiB); the CLI's `defaultMaxAssetBytes`
 server that states no cap.
 
 The CLI also bounds the decompressed `flutter_assets` of each archive, which it holds in memory: 64 times
-the cap the server states, or 320 MiB when the server states none. In that second case the 320 MiB
-ceiling can bind before the cap check: a change set between 320 and 400 MiB (the 100 MiB fallback times the
-device multiple of 4) fails extraction rather than the cap.
+the cap the server states, or 320 MiB when the server states none. The ceiling covers the whole bundle, not
+only the changed assets, and extraction runs before the cap checks, so a bundle over the ceiling fails
+extraction even when little changed. With no stated cap that is below the 400 MiB device cap (the 100 MiB
+fallback times 4), so a change set of 320 to 400 MiB made of duplicated blobs fails extraction rather than
+the device cap.
 
 The cap is **per platform manifest**, not per patch summed across platforms: each platform's device
 downloads only its own manifest, and a shared blob counts once in each. (Upstream's cap "per patch" is the
