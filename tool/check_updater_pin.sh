@@ -19,6 +19,8 @@
 #   3. selfhost/compatibility.yaml `shorebird.updater_revision` equals
 #      `lineage.updater_revision` in selfhost/engine/route_b/SUPPORTED_STATE.yaml,
 #      and that commit exists in mml555/updater (the fetch above).
+#   4. The selfhost fixtures that take shorebird_code_push from mml555/updater
+#      (manual_api_app, trackprobe_app) name that commit's full SHA as the ref.
 #
 # WHAT THIS DOES NOT SEE: the updater the shipped engine builds. That is the
 # `updater_rev` in the Flutter fork's DEPS, which is not in this repository, so
@@ -29,7 +31,7 @@
 #
 # Usage: tool/check_updater_pin.sh [checkout-root]   (default: this script's repo)
 # Env:   UPDATER_DIR  an updater checkout to read instead of fetching the pin
-#                     (offline use; you vouch that it is at the pin).
+#                     (offline use; its HEAD must be the pin).
 # Exit:  0 all hold, 1 one or more drifted, 2 a file or line could not be found,
 #        or the pinned updater could not be fetched (network, wrong pin).
 set -euo pipefail
@@ -41,8 +43,13 @@ for f in "$compat" "$state"; do
   [ -f "$f" ] || { echo "check_updater_pin: missing $f" >&2; exit 2; }
 done
 
+manifest_rev=$(awk '/^shorebird:/{on=1;next} /^[A-Za-z_]+:/{on=0} on && /^  updater_revision:/ && !got{print $2; got=1}' "$compat" | tr -d "\"'")
 updater_dir=${UPDATER_DIR:-}
-if [ -z "$updater_dir" ]; then
+if [ -n "$updater_dir" ]; then
+  have=$(git -C "$updater_dir" rev-parse HEAD 2>/dev/null || true)
+  [[ -n "$manifest_rev" && "$have" == "$manifest_rev"* ]] || {
+    echo "check_updater_pin: UPDATER_DIR=$updater_dir is at '${have:-no git commit}', not the pin ${manifest_rev:-?}" >&2; exit 2; }
+else
   updater_dir=$("$root/tool/fetch_updater.sh") || {
     echo "check_updater_pin: could not fetch the pinned updater from mml555/updater (see above)" >&2; exit 2; }
 fi
@@ -94,7 +101,6 @@ fi
 # 3. compatibility.yaml (current block only, which ends at the next top-level
 #    key) against SUPPORTED_STATE.yaml's current lineage. The value may be quoted
 #    and may carry a comment. That the commit exists upstream was proved by the fetch.
-manifest_rev=$(awk '/^shorebird:/{on=1;next} /^[A-Za-z_]+:/{on=0} on && /^  updater_revision:/ && !got{print $2; got=1}' "$compat" | tr -d "\"'")
 state_rev=$(awk '/^lineage:/{on=1;next} /^[A-Za-z_]+:/{on=0} on && /^  updater_revision:/ && !got{print $2; got=1}' "$state" | tr -d "\"'")
 if [ -z "$manifest_rev" ]; then
   echo "check_updater_pin: no shorebird.updater_revision in $compat" >&2; exit 2
@@ -106,8 +112,18 @@ if [ "$state_rev" != "$manifest_rev" ]; then
   drift "selfhost/compatibility.yaml updater_revision is $manifest_rev, but selfhost/engine/route_b/SUPPORTED_STATE.yaml names $state_rev. Restamp one so they match."
 fi
 
+# 4. The fixtures that take shorebird_code_push from mml555/updater name the
+#    pin's full SHA as their git ref.
+for pubspec in "$root/selfhost/fixtures/manual_api_app/pubspec.yaml" "$root/selfhost/fixtures/trackprobe_app/pubspec.yaml"; do
+  [ -f "$pubspec" ] || { echo "check_updater_pin: missing $pubspec" >&2; exit 2; }
+  ref=$(sed -n 's/^ *ref: *\([0-9a-f]\{40\}\).*/\1/p' "$pubspec" | head -1)
+  if [[ "$ref" != "$manifest_rev"* ]]; then
+    drift "${pubspec#"$root"/} takes shorebird_code_push at ref '${ref:-none}', not the pin $manifest_rev. Set its ref to the pin's full SHA."
+  fi
+done
+
 if [ "$fail" -ne 0 ]; then
   echo "check_updater_pin: FAILED" >&2
   exit 1
 fi
-echo "check_updater_pin: ok (default InstallOnly, download-time signature check present, updater_revision ${manifest_rev} matches SUPPORTED_STATE.yaml and exists in mml555/updater)"
+echo "check_updater_pin: ok (default InstallOnly, download-time signature check present, updater_revision ${manifest_rev} matches SUPPORTED_STATE.yaml and the fixtures and exists in mml555/updater)"

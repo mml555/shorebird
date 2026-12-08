@@ -528,7 +528,11 @@ jobs:
         id: updater
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: echo "dir=$(tool/fetch_updater.sh)" >> "${GITHUB_OUTPUT}"
+        run: |
+          # Assigned first, so a failed fetch fails this step (set -e) rather
+          # than leaving later steps an empty working-directory.
+          dir=$(tool/fetch_updater.sh)
+          echo "dir=${dir}" >> "${GITHUB_OUTPUT}"
 
       - name: 🦀 Toolchain
         working-directory: ${{ steps.updater.outputs.dir }}

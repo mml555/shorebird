@@ -3,7 +3,7 @@
 # e5: does snapshot ref ordering shrink Android patches?
 # App: Flutter's dev/integration_tests/new_gallery (about 1.2 MB of Dart), copied to ./gallery with packages resolved.
 # gen_snapshot: the Mac-built android_release_arm64 one in ~/shorebird-engine/flutter-350 (engine 7db2878e, Dart f4d110d2).
-# Diff: the updater's own `patch` tool (bidiff + zstd), built from vendor/updater/patch into ./cargo-target.
+# Diff: the updater's own `patch` tool (bidiff + zstd), built from the pinned updater (tool/fetch_updater.sh) patch crate into ./cargo-target.
 # Flags: what build.dart passes for a default Android release (--deterministic, app-aot-elf; AGP strips later).
 # Stripped sizes: AGP strips libapp.so before the AAB, and the CLI diffs the AAB's copy, so each .so is also
 # stripped with the NDK's llvm-strip (--strip-unneeded; AGP's exact flags were not checked) and diffed again.

@@ -101,9 +101,17 @@ Future<({Directory? dir, String? why})> _updaterCheckout() async {
         : (dir: null, why: 'UPDATER_DIR=$env does not exist');
   }
   final root = await _repoRoot();
-  final result = await Process.run('${root.path}/tool/fetch_updater.sh', const [
-    '--patch-test-hooks',
-  ]);
+  // Through bash: Windows cannot run a .sh directly (its runners have Git
+  // Bash), and a missing bash is a reason, not a crash while loading.
+  final ProcessResult result;
+  try {
+    result = await Process.run('bash', [
+      '${root.path}/tool/fetch_updater.sh',
+      '--patch-test-hooks',
+    ]);
+  } on ProcessException catch (e) {
+    return (dir: null, why: 'could not run tool/fetch_updater.sh: $e');
+  }
   final out = (result.stdout as String).trim();
   if (result.exitCode != 0 || out.isEmpty) {
     return (

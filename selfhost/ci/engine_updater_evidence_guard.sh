@@ -223,7 +223,13 @@ chk() { # chk <label> <py args...>
 
 # 1. the pinned updater: fetched from mml555/updater, which proves the commit exists
 if [ -n "${UPDATER_DIR:-}" ]; then
-  VENDOR="$UPDATER_DIR"; ok "updater source is UPDATER_DIR=$UPDATER_DIR (taken as the pin $want_updater)"
+  VENDOR="$UPDATER_DIR"
+  have="$(git -C "$VENDOR" rev-parse HEAD 2>/dev/null || true)"
+  if [[ -n "$want_updater" && "$have" == "$want_updater"* ]]; then
+    ok "updater source is UPDATER_DIR=$UPDATER_DIR, at the pin $want_updater"
+  else
+    bad "UPDATER_DIR=$UPDATER_DIR is at '${have:-no git commit}', not the pin $want_updater"; VENDOR=""
+  fi
 elif VENDOR="$("$ROOT/tool/fetch_updater.sh" 2>/dev/null)" && [ -n "$VENDOR" ]; then
   ok "updater $want_updater fetched from mml555/updater"
 else
