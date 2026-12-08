@@ -350,6 +350,14 @@ backend is selected and `PATCH_ASSET_FLUTTER_REVISIONS` is non-empty (the featur
 deployment whose `S3_ENDPOINT` is already public sets it to the same value. With the feature off nothing is
 presigned and nothing is required.
 
+The one exception is the built-in default list (below). When `PATCH_ASSET_FLUTTER_REVISIONS` is **unset**
+and `S3_PUBLIC_ENDPOINT` is unset or empty, the server still starts, with asset patching off and one
+startup warning naming `S3_PUBLIC_ENDPOINT`, so an install that upgrades without touching its config does not
+begin failing because of a default it never chose. A value that is set but unusable (a path, loopback, a
+single-label host) is refused at startup either way, and so is a missing value when the list is set explicitly.
+Removing the variable from a deployment that is running with asset patching on turns it off and withholds its
+live asset-bearing patches (below), so remove it only on purpose.
+
 ### The filesystem backend (no S3)
 
 Decision: **fall back to the server's own signed path.** On `STORAGE_BACKEND=file` the same
@@ -370,9 +378,16 @@ supports_assets(release) =
 ```
 
 - `PATCH_ASSET_FLUTTER_REVISIONS`: comma-separated exact `flutter_revision` values (full git SHAs) whose
-  engine+updater cell speaks the manifest format. **Default empty, so false for every release on every
-  existing cell.** The list may hold several revisions for one cell. `PATCH_ASSET_PATCHING=off` is a
-  global kill switch.
+  engine+updater cell speaks the manifest format. **Unset, it is `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3`
+  (cell `314f80c5`): on by default for releases built on that revision, false for every other revision.**
+  The owner decided this on 2026-12-07, after the device runs in
+  [`asset-patching-android-314f80c5`](engine/route_b/evidence/asset-patching-android-314f80c5/RESULT.md) and
+  [`asset-patching-android-s3-314f80c5`](engine/route_b/evidence/asset-patching-android-s3-314f80c5/RESULT.md).
+  `654a8fe2` (cell `70f295fa`) is not in the default: its updater reads the wrong assets root.
+  **A set value replaces the default entirely**, so `PATCH_ASSET_FLUTTER_REVISIONS=` (empty) turns asset
+  patching off, and a list lets you add a revision only by naming the default one too. The list may hold
+  several revisions for one cell. `PATCH_ASSET_PATCHING=off` is a global kill switch that wins over any list.
+  To turn it off, set either one; turning it off withholds already-published asset patches (next paragraph).
 - Computed at read time, never stored on the release, so enabling a new cell is a config change with no
   migration and no backfill, and disabling it takes effect on the next request.
 - The same function is called at **four** places, so a release it did not mark supported cannot get a
