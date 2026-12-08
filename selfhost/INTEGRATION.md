@@ -79,7 +79,7 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   ```
   docker pull ghcr.io/mml555/code-push-server:2.2.0
   ```
-  Upgrading from 2.0.0: back up the database first. 2.1.0 runs migrations 23–25,
+  Upgrading from 2.0.0: back up the database first. Going to 2.2.0 runs migrations 23–28 (2.1.0 added 23–25),
   which can't be undone, and a 2.0.0 replica restarted after them refuses to
   boot, so upgrade every replica. See the 2.1.0 section of
   `packages/code_push_server/CHANGELOG.md`.
@@ -98,7 +98,7 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
     from devices.
   - **S3 needs `S3_PUBLIC_ENDPOINT`** (the object store's URL as a device
     reaches it) for asset downloads. If you leave the list unset and the
-    variable is missing or unusable, the server still starts, with asset
+    variable is missing or empty, the server still starts, with asset
     patching off and one warning. A set but unusable endpoint, or an explicit
     list without one, refuses to start. The `PATCH_ASSET_*` limits are
     range-checked while asset patching is on: a zero, or a `PATCH_ASSET_URL_TTL`
