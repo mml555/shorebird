@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart'
@@ -1936,8 +1937,9 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
     final releasePlatform = patcher.releaseType.releasePlatform;
     final platformName = releasePlatform.displayName;
     final maxBytes = release.assetMaxBytes ?? defaultMaxAssetBytes;
-    final extractionMaxBytes =
-        maxBytes * (defaultMaxExtractedBytes ~/ defaultMaxAssetBytes);
+    // The bundle is held in memory, so the ceiling is the fixed default, raised
+    // only so a cap above it can still be extracted (at least 4 times the cap).
+    final extractionMaxBytes = max(defaultMaxExtractedBytes, maxBytes * 4);
 
     Never fail(String message, {String? hint}) {
       _failRuns(BuildRunFailureReason.assetDiffs);
