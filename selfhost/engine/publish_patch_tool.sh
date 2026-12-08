@@ -4,7 +4,7 @@
 #
 # Independence item 6 (see selfhost/UPSTREAM_INDEPENDENCE.md). This one is easy
 # and was simply undone: the differ's source has always been ours, at
-# vendor/updater/patch (bidiff + zstd via comde).
+# the updater's patch crate (mml555/updater, fetched by tool/fetch_updater.sh; bidiff + zstd via comde).
 #
 # Verified 2026-08-03: our build's output is BYTE-IDENTICAL to the binary
 # Shorebird ships, on a 3 MB input with three localized edits (same sha256, same
@@ -111,10 +111,11 @@ fi
 
 # --- build --------------------------------------------------------------------
 BUILD_DIR="${TMPDIR:-/tmp}/selfhost-patch-build"
-note "building patch (release) from vendor/updater"
+UPDATER_DIR="$("$REPO_ROOT/tool/fetch_updater.sh")" || die "could not fetch the pinned updater (tool/fetch_updater.sh)"
+note "building patch (release) from the pinned updater at $UPDATER_DIR"
 CARGO_TARGET_DIR="$BUILD_DIR" cargo build --release \
   "${CARGO_TARGET_ARG[@]+"${CARGO_TARGET_ARG[@]}"}" \
-  --manifest-path "$REPO_ROOT/vendor/updater/Cargo.toml" \
+  --manifest-path "$UPDATER_DIR/Cargo.toml" \
   -p patch --bin patch >/dev/null
 
 if [[ -n "${PLATFORM:-}" ]]; then

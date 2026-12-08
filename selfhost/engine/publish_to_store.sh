@@ -90,7 +90,7 @@ put "$ENGINE_OUT/host_release/flutter_patched_sdk_product.zip" "$INFRA/flutter_p
 # --- Patch tools (the standalone CLI, per-platform) --------------------------
 # Shorebird's mac_upload.sh fetches released patch binaries from the updater
 # GitHub release and uploads them to shorebird/<hash>/patch-<plat>.zip. Mirror
-# that, or substitute your own build of vendor/updater's `patch` crate.
+# that, or substitute your own build of the `patch` crate (mml555/updater).
 PATCH_VERSION="${PATCH_VERSION:-0.3.0}"
 GH="https://github.com/shorebirdtech/updater/releases/download/patch-v${PATCH_VERSION}"
 TMP="$(mktemp -d)"

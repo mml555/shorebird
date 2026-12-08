@@ -11,8 +11,8 @@ therefore records the patch number **before** `update()` and displays both, so
 the assertion is that the number *changed across a call we made*.
 
 `android/` is generated (`flutter create`) and gitignored; `pubspec.yaml`
-resolves `shorebird_code_push` by **path** from `vendor/updater/`, so the fixture
-tests the vendored updater rather than a published one.
+resolves `shorebird_code_push` from a **git** dependency on mml555/updater at the pinned
+revision, so the fixture tests our updater rather than a published one.
 
 ## iOS support (added for the manual-updater-API certification)
 

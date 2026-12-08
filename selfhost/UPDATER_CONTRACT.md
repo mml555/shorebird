@@ -7,10 +7,10 @@ Flutter engine, as required by our self-hosted `code_push_server`.
 
 Source of truth: ~~the `shorebirdtech/updater` Rust crate (NOT in this repo)~~ —
 **corrected 2026-08-13.** The crate **is** in this repo, vendored at
-[`../vendor/updater`](../vendor/updater) (221 tracked files), and it has been
+the updater fork [mml555/updater](https://github.com/mml555/updater) (fetched at the pin by `tool/fetch_updater.sh`; it was vendored here as `vendor/updater` until 2026-12-08), and it has been
 **forked past the pinned revision**: patch-kind negotiation was added on
 2026-07-30 by `c7963536` so a patch can carry assets and no code. Read
-`vendor/updater/library/src/network.rs` as the authority on the wire types.
+`library/src/network.rs` in that source as the authority on the wire types.
 Cross-referenced against on-device observations in
 [`BEHAVIORAL_FINDINGS.md`](./BEHAVIORAL_FINDINGS.md) and our server in
 `packages/code_push_server/lib/src/api.dart` + `repository.dart`.
@@ -90,10 +90,10 @@ Citations are `library/src/<file>.rs` plus the function or type, against the ven
 
 - **Updater source pinned to:** `bbe1111c9febfb7cf2724089da30f4402d0ba0bc`
   (mml555/shorebird-updater-mirror, branch `route-b-21e1309` after mirror
-  PRs #19 to #22 on `ae2b78b3`), vendored at `vendor/updater`. `vendor/updater/VENDOR.md` is the
-  record, and `selfhost/compatibility.yaml` `updater_revision: bbe1111c9feb`
-  must equal its first 12 characters; `tool/check_updater_pin.sh` fails CI when
-  they differ. Most of this file's body was read against earlier pins:
+  PRs #19 to #22 on `ae2b78b3`), fetched from mml555/updater by `tool/fetch_updater.sh` (since 2026-12-08 there is no `vendor/updater`; the same SHAs
+  are in the archived mirror). `selfhost/compatibility.yaml` `updater_revision: bbe1111c9feb`
+  is the pin and must equal SUPPORTED_STATE.yaml's; `tool/check_updater_pin.sh` fails CI when
+  they differ or the commit is not in mml555/updater. Most of this file's body was read against earlier pins:
   `87c198d30f875a3da317d70935e1025dc13064dd` (branch `route-b-ca91f4b3`, upstream
   base `ca91f4b3`, plus mirror #11), and the dated entries below say which pin
   each later reading used. Before `87c198d3` the pin was upstream

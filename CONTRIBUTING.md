@@ -17,7 +17,7 @@ durability, which a bare mirror and an offsite remote already provided.
 mirror instead?** If it must be vendored, it needs a written reason and a note
 about what else already covers that need.
 
-`vendor/updater` stays: 221 files we actually build and ship.
+The updater is not vendored: its source is the fork https://github.com/mml555/updater, fetched at the pin in `selfhost/compatibility.yaml` by `tool/fetch_updater.sh` (CI and the seam test do the same).
 
 ### 2. Engine and SDK changes live on BRANCHES, not in `.patch` files
 
@@ -100,8 +100,8 @@ for ABSENCE claims, because a grep returning nothing feels like proof.
 
     AUTHORITATIVE for updater behaviour (builds the device engine):
       <engine>/src/flutter/third_party/updater/library/src/...
-    PINNED UPSTREAM COPY — lacks every route-b change:
-      vendor/updater/library/src/...
+    PINNED UPDATER SOURCE (mml555/updater, fetched by tool/fetch_updater.sh):
+      library/src/...   (not the engine's copy; read the engine's for device behaviour)
 
 Reading the pinned copy produced a confident, wrong "there is no
 BOOT_FAILURE_THRESHOLD, both retirement paths are single-strike" on 2026-08-19.

@@ -174,17 +174,19 @@ jobs:
       - name: 🧾 Every tracked YAML file loads
         run: python3 tool/check_yaml_parses.py
 
-  # selfhost/SIGNING.md and UPDATER_CONTRACT.md state the vendored updater's
-  # default verification mode and that it verifies a signature before download.
-  # This greps for both, and checks compatibility.yaml's updater_revision against
-  # vendor/updater/VENDOR.md, so a re-vendor cannot silently make them wrong.
+  # selfhost/SIGNING.md and UPDATER_CONTRACT.md state the updater's default
+  # verification mode and that it verifies a signature before download. This
+  # fetches the pinned updater (tool/fetch_updater.sh, from mml555/updater) and
+  # greps it for both, and checks compatibility.yaml's updater_revision against
+  # SUPPORTED_STATE.yaml, so a pin bump cannot silently make them wrong.
   updater_pin:
     name: 📌 Updater Pin
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","shorebird"]') || 'ubuntu-latest' }}
     if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository || vars.HOSTED_RUNNERS == 'true') }}
     timeout-minutes: 5
     steps:
-      # Sparse checkout: the files tool/check_updater_pin.sh names.
+      # Sparse checkout: the files tool/check_updater_pin.sh and
+      # tool/fetch_updater.sh name.
       - name: 📚 Git Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -193,11 +195,13 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tool/
-            /vendor/updater/
             /selfhost/*.md
             /selfhost/compatibility.yaml
+            /selfhost/engine/route_b/SUPPORTED_STATE.yaml
 
-      - name: 📌 Vendored updater matches the docs and the manifest
+      - name: 📌 Pinned updater matches the docs and the manifest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: tool/check_updater_pin.sh
 
   # selfhost/engine/route_b/SUPPORTED_STATE.yaml names a CLI revision, the
@@ -325,7 +329,8 @@ jobs:
           filters: |
             updater_rust:
               - ./.github/workflows/main.yaml
-              - vendor/updater/**
+              - selfhost/compatibility.yaml
+              - tool/fetch_updater.sh
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         name: Protocol Codegen Detection
@@ -494,13 +499,14 @@ jobs:
             sleep 30
           done
 
-  # vendor/updater is a Cargo workspace (library, library_test_hooks, patch).
-  # Commands follow vendor/updater/CLAUDE.md; the lint pair is added on top.
-  # Cargo covers the Rust workspace only. vendor/updater/shorebird_code_push
+  # The updater (https://github.com/mml555/updater) is a Cargo workspace
+  # (library, library_test_hooks, patch), fetched at the updater_revision pinned
+  # in selfhost/compatibility.yaml by tool/fetch_updater.sh. Commands follow its
+  # CLAUDE.md; the lint pair is added on top. This job runs when the pin or the
+  # script changes.
+  # Cargo covers the Rust workspace only. The updater's shorebird_code_push
   # (the Dart package and its test/ files) is NOT run here or anywhere else:
-  # it needs the Flutter SDK (`dart pub get` refuses it), which no runner has,
-  # and it is vendored, so its pubspec is not ours to change. Re-vendoring
-  # from route-b-ca91f4b3 kept it as-is.
+  # it needs the Flutter SDK (`dart pub get` refuses it), which no runner has.
   # cargo comes from rustup on the runner (the self-hosted host and the
   # hosted image both have it with rustfmt and clippy).
   updater_rust:
@@ -509,18 +515,25 @@ jobs:
     name: 🦀 Updater (cargo)
     timeout-minutes: 45
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","linux","x64","shorebird"]') || 'ubuntu-latest' }}
-    defaults:
-      run:
-        working-directory: vendor/updater
     steps:
       - name: 📚 Git Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      # Shallow fetch of the pinned commit into ~/.cache (reused on the
+      # self-hosted runner, which keeps its home between jobs); fails the job
+      # if the pin is not a commit of mml555/updater.
+      - name: 📥 Fetch the pinned updater
+        id: updater
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: echo "dir=$(tool/fetch_updater.sh)" >> "${GITHUB_OUTPUT}"
+
       - name: 🦀 Toolchain
+        working-directory: ${{ steps.updater.outputs.dir }}
         run: |
-          # vendor/updater/rust-toolchain.toml picks the toolchain. Show it, so a
+          # The updater's rust-toolchain.toml picks the toolchain. Show it, so a
           # runner missing that version or a listed component fails here,
           # legibly, rather than in fmt or clippy.
           rustup show active-toolchain
@@ -528,9 +541,11 @@ jobs:
           cargo --version
 
       - name: 🎨 Format
+        working-directory: ${{ steps.updater.outputs.dir }}
         run: cargo fmt --check
 
       - name: 📎 Clippy
+        working-directory: ${{ steps.updater.outputs.dir }}
         run: cargo clippy --locked --all-targets -- -D warnings
 
       # Parallel threads. The route-b-ca91f4b3 tree marks the tests that touch
@@ -547,6 +562,7 @@ jobs:
       # proxy's refusal (ConnectProxyFailed) as a network error; that is a
       # tracked follow-up, since changing it means a new updater revision.
       - name: 🧪 Test
+        working-directory: ${{ steps.updater.outputs.dir }}
         run: |
           cargo test --locked --no-run
           env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u all_proxy -u ALL_PROXY \

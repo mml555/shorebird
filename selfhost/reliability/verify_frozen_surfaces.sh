@@ -11,10 +11,10 @@
 #
 # WHAT IS FROZEN, and it is deliberately broader than "the files I plan to edit":
 #   * the SHIPPING updater's lifecycle + event surface (engine tree's
-#     third_party/updater, NOT vendor/updater -- UPDATER_CONTRACT.md explains why
+#     third_party/updater, NOT the pinned mml555/updater source -- UPDATER_CONTRACT.md explains why
 #     they are different trees and which one runs on device);
 #   * the engine C++ boot path that selects and attributes a patch;
-#   * the vendored mirror of the same lifecycle files, so the two cannot drift;
+#   * the pinned updater source (VENDOR; fetched by tool/fetch_updater.sh) of the same lifecycle files, so the two cannot drift;
 #   * the policy surface carrying PolicyEpoch.
 #
 # Baselines are BYTES, recorded in FROZEN_BASELINE.txt at the Epoch B activation
@@ -29,7 +29,7 @@ set -uo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 BASELINE=${BASELINE:-$HERE/FROZEN_BASELINE.txt}
 ENGINE=${ENGINE:-/Volumes/build/route-b/flutter/engine/src/flutter}
-VENDOR=${VENDOR:-$HERE/../../vendor/updater}
+VENDOR=${VENDOR:-$("$HERE/../../tool/fetch_updater.sh")} || { echo "cannot fetch the pinned updater (set VENDOR to a checkout)" >&2; exit 2; }
 REPO=${REPO:-$HERE/../..}
 
 while [[ $# -gt 0 ]]; do

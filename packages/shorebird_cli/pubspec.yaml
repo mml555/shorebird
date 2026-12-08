@@ -87,3 +87,7 @@ shorebird_ci:
 verify_cache:
   inputs:
     - ../../selfhost/engine/route_b/evidence/sdk_instance_members/profile_2fc41d3f.json.gz
+    # code_signer_rust_seam_test.dart builds the updater that these pin and patch.
+    - ../../selfhost/compatibility.yaml
+    - ../../tool/fetch_updater.sh
+    - ../../tool/updater_test_hooks.patch

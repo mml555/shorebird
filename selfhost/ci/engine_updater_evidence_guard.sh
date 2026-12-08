@@ -5,11 +5,12 @@
 # Usage: engine_updater_evidence_guard.sh [--require-engine]
 #
 # Reads source text only (no engine build, no device, no cargo). Checks:
-#   1. compatibility.yaml's updater_revision is the revision VENDOR.md says
-#      vendor/updater is.
+#   1. compatibility.yaml's updater_revision is a commit that exists in
+#      mml555/updater: tool/fetch_updater.sh fetches it (UPDATER_DIR names a
+#      checkout instead, offline) and the checks below read that source.
 #   2. download_and_install_patch verifies the signature first and returns on
 #      failure, before any download state or network call. Runs on
-#      vendor/updater, and on the engine's own updater.rs when the engine
+#      the fetched updater, and on the engine's own updater.rs when the engine
 #      checkout is present.
 #   3. report_launch_failure [-> record_launch_failure] -> record_boot_failure_for_patch -> record_boot_failure
 #      -> mark_bad(BootCrash) is intact, and its C2 control test is live.
@@ -32,7 +33,6 @@ require_engine=0
 
 ROOT="${GUARD_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 COMPAT="$ROOT/selfhost/compatibility.yaml"
-VENDOR="$ROOT/vendor/updater"
 ENGINE_SRC="${ENGINE_SRC:-$HOME/shorebird-engine/flutter-350/engine/src}"
 fail=0
 bad() { echo "FAIL: $*" >&2; fail=1; }
@@ -221,16 +221,21 @@ chk() { # chk <label> <py args...>
   local out; out="$(py "$@" 2>&1)" && ok "$label" || bad "$label: ${out:-python failed}"
 }
 
-# 1. vendored revision
-vend_rev="$(sed -n 's/.*Source revision: \([0-9a-f]\{40\}\).*/\1/p' "$VENDOR/VENDOR.md" | head -1)"
-if [ -z "$vend_rev" ]; then bad "VENDOR.md has no 'Source revision: <40 hex>' line (reworded?)"
-elif [ "${vend_rev:0:12}" = "$want_updater" ]; then ok "vendor/updater source revision is $want_updater"
-else bad "VENDOR.md source revision '${vend_rev:0:12}' != compatibility.yaml updater_revision '$want_updater'"; fi
+# 1. the pinned updater: fetched from mml555/updater, which proves the commit exists
+if [ -n "${UPDATER_DIR:-}" ]; then
+  VENDOR="$UPDATER_DIR"; ok "updater source is UPDATER_DIR=$UPDATER_DIR (taken as the pin $want_updater)"
+elif VENDOR="$("$ROOT/tool/fetch_updater.sh" 2>/dev/null)" && [ -n "$VENDOR" ]; then
+  ok "updater $want_updater fetched from mml555/updater"
+else
+  VENDOR=""; bad "could not fetch updater $want_updater from mml555/updater (tool/fetch_updater.sh failed; wrong pin or no network)"
+fi
 
-# 2, 3. vendored updater
-V="$VENDOR/library/src"
-chk "vendor: signature verified first, failure returns, before any download" sig "$V/updater.rs"
-chk "vendor: report_launch_failure -> record_boot_failure -> Bad{BootCrash}; C2 test live" failure "$V/updater.rs" "$V/cache/updater_state.rs" "$V/cache/lifecycle.rs"
+# 2, 3. the pinned updater
+if [ -n "$VENDOR" ]; then
+  V="$VENDOR/library/src"
+  chk "updater: signature verified first, failure returns, before any download" sig "$V/updater.rs"
+  chk "updater: report_launch_failure -> record_boot_failure -> Bad{BootCrash}; C2 test live" failure "$V/updater.rs" "$V/cache/updater_state.rs" "$V/cache/lifecycle.rs"
+fi
 
 # 4-6. engine checkout
 if [ -d "$ENGINE_SRC/flutter" ] && [ "$(git -C "$ENGINE_SRC/flutter" rev-parse HEAD 2>/dev/null)" = "$want_engine" ]; then
@@ -248,7 +253,7 @@ else
 fi
 
 if [ "$engine_ran" = 0 ]; then
-  echo "SKIPPED: engine checks (4-6 and the engine-side 2-3) did NOT run: no checkout of $want_engine under $ENGINE_SRC (the default moved from the 3.47 tree to flutter-350 on 2026-11-22; set ENGINE_SRC). Only vendor/updater was checked." >&2
+  echo "SKIPPED: engine checks (4-6 and the engine-side 2-3) did NOT run: no checkout of $want_engine under $ENGINE_SRC (the default moved from the 3.47 tree to flutter-350 on 2026-11-22; set ENGINE_SRC). Only the pinned updater was checked." >&2
   [ "$require_engine" = 1 ] && { echo "--require-engine: refusing to pass without the engine tree" >&2; exit 2; }
 fi
 [ "$fail" = 0 ] || exit 1

@@ -81,10 +81,11 @@ jobs:
       #    *_probe / *_app names): throwaway Flutter apps that the self-host
       #    e2e builds and runs against a real engine. They have no unit tests
       #    of their own.
-      #  - shorebird_code_push, shorebird_code_push_example: vendor/updater is
-      #    a vendored upstream tree. The updater_rust job in main.yaml runs
+      #  - shorebird_code_push, shorebird_code_push_example: the updater
+      #    (mml555/updater) is not in this tree; the selfhost fixtures resolve
+      #    shorebird_code_push from it. The updater_rust job in main.yaml runs
       #    its Rust (cargo) only. These two Dart packages, including the
-      #    shorebird_code_push tests under vendor/updater, run NOWHERE: they
+      #    shorebird_code_push tests in the updater, run NOWHERE: they
       #    need the Flutter SDK, which no runner has.
       #  - code_push_server, code_push_contract_test: standalone packages
       #    (own pubspec.lock) with their own workflow, code_push_server.yaml.

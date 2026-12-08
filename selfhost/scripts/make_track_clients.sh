@@ -11,7 +11,7 @@
 #
 # So both clients are cut from one build. The ONLY edits are:
 #   * `channel:` appended to the bundled shorebird.yaml -- the file the native
-#     updater actually reads (vendor/updater/library/src/yaml.rs:60);
+#     updater actually reads (updater: library/src/yaml.rs:60);
 #   * CFBundleIdentifier, so iOS treats them as two apps;
 #   * CFBundleDisplayName, so a human can tell which icon to tap.
 #
@@ -30,13 +30,13 @@
 #
 # That a re-signature is harmless is measured, not assumed: nothing on the
 # device verifies the base binary. The updater's `check_hash`
-# (vendor/updater/library/src/updater.rs:327) hashes the DOWNLOADED PATCH
+# (updater: library/src/updater.rs:327) hashes the DOWNLOADED PATCH
 # against the server's hash, and the comment at :334 about hashing `libapp.so`
 # names a design that was never implemented. Route B's release-artifact binding
 # is checked by the PRODUCER at publish time, not on device.
 #
 # The check request carries no bundle id and no base-app hash
-# (vendor/updater/library/src/network.rs:250-300), so to the server these two
+# (updater: library/src/network.rs:250-300), so to the server these two
 # differ only in `client_id` (a per-install random UUID) and `channel`.
 set -euo pipefail
 

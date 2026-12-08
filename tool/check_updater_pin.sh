@@ -1,39 +1,55 @@
 #!/usr/bin/env bash
 # cspell:words updater_revision getline
 #
-# Fails when the docs and the pin manifest stop describing the vendored updater.
-# Greps only; no cargo build.
+# Fails when the docs and the pin manifest stop describing the pinned updater.
+# Greps only; no cargo build. The updater source is not in this repository: it is
+# fetched at the pin by tool/fetch_updater.sh (a shallow fetch from
+# https://github.com/mml555/updater), so a successful fetch also proves the pinned
+# commit exists there.
 #
-#   1. vendor/updater yaml.rs: PatchVerificationMode defaults to InstallOnly.
+#   1. updater yaml.rs: PatchVerificationMode defaults to InstallOnly.
 #      selfhost/SIGNING.md and UPDATER_CONTRACT.md say so; a default change to
 #      Strict (or anything else) makes them wrong, and an operator who trusts
 #      them picks the wrong verification setting.
-#   2. vendor/updater updater.rs: download_and_install_patch still calls
+#   2. updater updater.rs: download_and_install_patch still calls
 #      check_patch_signature as a statement, directly or through verify_sig(..)?.
 #      Without that call a device installs
 #      an unsigned or forged offer in InstallOnly mode, and the default above is
 #      unsafe. A commented-out call does not count.
-#   3. selfhost/compatibility.yaml `shorebird.updater_revision` equals the first
-#      12 characters of the "Source revision" in vendor/updater/VENDOR.md.
+#   3. selfhost/compatibility.yaml `shorebird.updater_revision` equals
+#      `lineage.updater_revision` in selfhost/engine/route_b/SUPPORTED_STATE.yaml,
+#      and that commit exists in mml555/updater (the fetch above).
 #
 # WHAT THIS DOES NOT SEE: the updater the shipped engine builds. That is the
 # `updater_rev` in the Flutter fork's DEPS, which is not in this repository, so
-# hosted CI cannot read it. This script checks the vendored copy and the pin in
-# compatibility.yaml (which stands in for DEPS). The engine-side check is
+# hosted CI cannot read it. This script checks the pin in compatibility.yaml
+# (which stands in for DEPS). The engine-side check is
 # selfhost/ci/engine_updater_evidence_guard.sh (#206), run on a host that has the
 # engine tree.
 #
 # Usage: tool/check_updater_pin.sh [checkout-root]   (default: this script's repo)
-# Exit:  0 all hold, 1 one or more drifted, 2 a file or line could not be found.
+# Env:   UPDATER_DIR  an updater checkout to read instead of fetching the pin
+#                     (offline use; you vouch that it is at the pin).
+# Exit:  0 all hold, 1 one or more drifted, 2 a file or line could not be found,
+#        or the pinned updater could not be fetched (network, wrong pin).
 set -euo pipefail
 
 root=${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
-yaml_rs="$root/vendor/updater/library/src/yaml.rs"
-updater_rs="$root/vendor/updater/library/src/updater.rs"
-vendor_md="$root/vendor/updater/VENDOR.md"
 compat="$root/selfhost/compatibility.yaml"
+state="$root/selfhost/engine/route_b/SUPPORTED_STATE.yaml"
+for f in "$compat" "$state"; do
+  [ -f "$f" ] || { echo "check_updater_pin: missing $f" >&2; exit 2; }
+done
 
-for f in "$yaml_rs" "$updater_rs" "$vendor_md" "$compat"; do
+updater_dir=${UPDATER_DIR:-}
+if [ -z "$updater_dir" ]; then
+  updater_dir=$("$root/tool/fetch_updater.sh") || {
+    echo "check_updater_pin: could not fetch the pinned updater from mml555/updater (see above)" >&2; exit 2; }
+fi
+yaml_rs="$updater_dir/library/src/yaml.rs"
+updater_rs="$updater_dir/library/src/updater.rs"
+
+for f in "$yaml_rs" "$updater_rs"; do
   [ -f "$f" ] || { echo "check_updater_pin: missing $f" >&2; exit 2; }
 done
 
@@ -57,7 +73,7 @@ default_variant=$(printf '%s\n' "$enum_body" | awk '
   armed && /^[[:space:]]*$/ {next}
   armed && !got {gsub(/[[:space:],]/,""); sub(/[({=].*/,""); print; got=1}')
 if [ "$default_variant" != "InstallOnly" ]; then
-  drift "PatchVerificationMode default in vendor/updater/library/src/yaml.rs is '${default_variant:-none}', but selfhost/SIGNING.md and selfhost/UPDATER_CONTRACT.md say InstallOnly. Update both docs, and decide whether the CLI and operators need to change."
+  drift "PatchVerificationMode default in updater library/src/yaml.rs (mml555/updater) is '${default_variant:-none}', but selfhost/SIGNING.md and selfhost/UPDATER_CONTRACT.md say InstallOnly. Update both docs, and decide whether the CLI and operators need to change."
 fi
 
 # 2. The download-time check, inside download_and_install_patch (any visibility
@@ -72,25 +88,26 @@ if ! printf '%s\n' "$fn_body" | grep -Eq "$sig_call" &&
   ! { printf '%s\n' "$fn_body" | grep -Eq '(^|[^[:alnum:]_])verify_sig[[:space:]]*\(.*\)\?;' &&
       ! printf '%s\n' "$fn_body" | grep -E '(^|[^[:alnum:]_])verify_sig[[:space:]]*\(' | grep -Evq '\)\?;' &&
       printf '%s\n' "$verify_body" | grep -Eq "$sig_call"; }; then
-  drift "download_and_install_patch in vendor/updater/library/src/updater.rs no longer calls check_patch_signature. Install-time verification is gone; selfhost/SIGNING.md is wrong and InstallOnly verifies nothing."
+  drift "download_and_install_patch in updater library/src/updater.rs (mml555/updater) no longer calls check_patch_signature. Install-time verification is gone; selfhost/SIGNING.md is wrong and InstallOnly verifies nothing."
 fi
 
 # 3. compatibility.yaml (current block only, which ends at the next top-level
-#    key) against VENDOR.md. The value may be quoted and may carry a comment.
+#    key) against SUPPORTED_STATE.yaml's current lineage. The value may be quoted
+#    and may carry a comment. That the commit exists upstream was proved by the fetch.
 manifest_rev=$(awk '/^shorebird:/{on=1;next} /^[A-Za-z_]+:/{on=0} on && /^  updater_revision:/ && !got{print $2; got=1}' "$compat" | tr -d "\"'")
-vendor_full=$(sed -n 's/^- Source revision: \([0-9a-f]\{40\}\).*/\1/p' "$vendor_md" | head -1)
+state_rev=$(awk '/^lineage:/{on=1;next} /^[A-Za-z_]+:/{on=0} on && /^  updater_revision:/ && !got{print $2; got=1}' "$state" | tr -d "\"'")
 if [ -z "$manifest_rev" ]; then
   echo "check_updater_pin: no shorebird.updater_revision in $compat" >&2; exit 2
 fi
-if [ -z "$vendor_full" ]; then
-  echo "check_updater_pin: no 40-character 'Source revision' line in $vendor_md" >&2; exit 2
+if [ -z "$state_rev" ]; then
+  echo "check_updater_pin: no lineage.updater_revision in $state" >&2; exit 2
 fi
-if [ "${vendor_full:0:12}" != "$manifest_rev" ]; then
-  drift "selfhost/compatibility.yaml updater_revision is $manifest_rev, but vendor/updater/VENDOR.md names source revision ${vendor_full:0:12} (${vendor_full}). Re-vendor or restamp so they match."
+if [ "$state_rev" != "$manifest_rev" ]; then
+  drift "selfhost/compatibility.yaml updater_revision is $manifest_rev, but selfhost/engine/route_b/SUPPORTED_STATE.yaml names $state_rev. Restamp one so they match."
 fi
 
 if [ "$fail" -ne 0 ]; then
   echo "check_updater_pin: FAILED" >&2
   exit 1
 fi
-echo "check_updater_pin: ok (default InstallOnly, download-time signature check present, updater_revision ${manifest_rev} matches vendor/updater)"
+echo "check_updater_pin: ok (default InstallOnly, download-time signature check present, updater_revision ${manifest_rev} matches SUPPORTED_STATE.yaml and exists in mml555/updater)"

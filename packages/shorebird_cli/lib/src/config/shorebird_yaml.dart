@@ -69,7 +69,7 @@ class ShorebirdYaml {
   /// The default update track used by automatic updates.
   ///
   /// `null` means the updater's own default, which is `stable`
-  /// (`vendor/updater/library/src/yaml.rs`: *"Update channel name. Defaults to
+  /// (updater: `library/src/yaml.rs`: *"Update channel name. Defaults to
   /// \"stable\" if not set."*).
   ///
   /// WHY THIS FIELD EXISTS. The native updater has always read `channel:` from

@@ -86,15 +86,51 @@ bool _isOnPath(String executable) {
       .any((dir) => File('$dir/$name').existsSync());
 }
 
-void main() {
+/// The updater checkout at the pin in selfhost/compatibility.yaml, with
+/// tool/updater_test_hooks.patch applied, or the reason there is none.
+///
+/// `UPDATER_DIR` names a checkout to use as is (offline runs). Otherwise
+/// tool/fetch_updater.sh fetches the pin from mml555/updater into a cache that
+/// later runs reuse.
+Future<({Directory? dir, String? why})> _updaterCheckout() async {
+  final env = Platform.environment['UPDATER_DIR'];
+  if (env != null && env.isNotEmpty) {
+    final dir = Directory(env);
+    return dir.existsSync()
+        ? (dir: dir, why: null)
+        : (dir: null, why: 'UPDATER_DIR=$env does not exist');
+  }
+  final root = await _repoRoot();
+  final result = await Process.run('${root.path}/tool/fetch_updater.sh', const [
+    '--patch-test-hooks',
+  ]);
+  final out = (result.stdout as String).trim();
+  if (result.exitCode != 0 || out.isEmpty) {
+    return (
+      dir: null,
+      why: 'could not fetch the pinned updater: ${result.stderr}',
+    );
+  }
+  return (dir: Directory(out), why: null);
+}
+
+Future<void> main() async {
   useTempWorkingDirectory();
-  // The seam needs the Rust verifier built from vendor/updater, so without
-  // cargo it cannot run at all. CI has cargo, which is where this runs.
+  // The seam needs the Rust verifier built from the updater source (pinned,
+  // fetched from mml555/updater), so without cargo or that checkout it cannot
+  // run at all. CI has both, and must not skip: a skipped crypto seam test is
+  // indistinguishable from a passing one.
+  final hasCargo = _isOnPath('cargo');
+  final checkout = hasCargo
+      ? await _updaterCheckout()
+      : (dir: null, why: 'cargo is not on PATH');
+  final updaterDir = checkout.dir;
+  final inCi = Platform.environment['CI'] == 'true';
   group(
     'Dart signer -> Rust verifier',
-    skip: _isOnPath('cargo')
+    skip: updaterDir != null || inCi
         ? false
-        : 'cargo is not on PATH, so the Rust verifier cannot be built',
+        : 'the Rust verifier cannot be built: ${checkout.why}',
     () {
       late Directory tmp;
       late File privateKey;
@@ -142,14 +178,12 @@ void main() {
         expect(message, matches(RegExp(r'^[0-9a-f]{64}$')));
 
         // Build and load the production verifier through the test-hooks cdylib.
-        final workspace = Directory(
-          '${(await _repoRoot()).path}/vendor/updater',
-        );
         expect(
-          workspace.existsSync(),
-          isTrue,
-          reason: 'updater workspace not found at ${workspace.path}',
+          updaterDir,
+          isNotNull,
+          reason: 'no updater checkout: ${checkout.why}',
         );
+        final workspace = updaterDir!;
         final build = await Process.run(
           'cargo',
           const ['build', '-p', 'library_test_hooks'],
@@ -317,8 +351,7 @@ void main() {
       test('the production verifier still uses RSA PKCS#1 SHA-256', () async {
         // Guards the algorithm itself: Arm A means nothing if the verifier were
         // silently switched to another scheme.
-        final updaterSource =
-            '${(await _repoRoot()).path}/vendor/updater/library/src';
+        final updaterSource = '${updaterDir!.path}/library/src';
         final signing = File('$updaterSource/cache/signing.rs');
         // The algorithm is the engine verifier's (`verify_signature`); the
         // test-hooks build registers the `ring` implementation of it.

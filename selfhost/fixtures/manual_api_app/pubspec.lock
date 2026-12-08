@@ -150,9 +150,11 @@ packages:
   shorebird_code_push:
     dependency: "direct main"
     description:
-      path: "../../../vendor/updater/shorebird_code_push"
-      relative: true
-    source: path
+      path: shorebird_code_push
+      ref: bbe1111c9febfb7cf2724089da30f4402d0ba0bc
+      resolved-ref: "bbe1111c9febfb7cf2724089da30f4402d0ba0bc"
+      url: "https://github.com/mml555/updater.git"
+    source: git
     version: "2.0.7"
   sky_engine:
     dependency: transitive
