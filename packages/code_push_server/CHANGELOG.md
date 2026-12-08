@@ -6,7 +6,19 @@ All notable changes to `code_push_server` are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 3.0.0 — 2026-12-08
+
+Major because a configuration that started on 2.1.0 can now refuse to start:
+an out-of-range `PATCH_ASSET_*` value (zero, or `PATCH_ASSET_URL_TTL` above
+604800) is checked at boot (see Changed). Asset patching is also on by default
+for one Flutter revision. Otherwise no configuration change is needed.
+
+Three schema migrations (26, 27 and 28) run when the first 3.0.0 replica boots,
+and cannot be undone except by restoring a backup, so take one before
+upgrading. From then on a 2.1.0 replica refuses to start (the schema is newer
+than it knows), so a restarted replica must run 3.0.0. Replicas still running
+2.1.0 keep serving, but know none of the new routes: finish upgrading every
+replica first.
 
 ### Changed
 
@@ -24,6 +36,8 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   out-of-range value (zero, or `PATCH_ASSET_URL_TTL` above 604800) that used to
   start now refuses to start until it is fixed or `PATCH_ASSET_PATCHING=off` is set.
   `Config.deprecationWarnings` is now `startupWarnings`.
+- A patch's `hash_signature` sent by the client is kept on a release built without
+  signing too (it was dropped); only an asset manifest still drops it.
 
 ### Fixed
 
@@ -32,7 +46,7 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exception class id), which this server did not route, so every report got a 404
   and the updater kept retrying. The route is public, capped at 32 KiB, answers 422
   for an unknown app or a malformed body (the updater drops those), requires a SHA-256 hex `dedup_hash`, keeps no raw body, requires the release and patch to exist, stops at 1000 stored reports
-  per app, release and patch (20000 per app), says why in `reason`, and dedupes on app, release, patch and hash. Migration 28 adds `frames`, `dedup_hash`, `signal`
+  per app, release and patch (20000 per app), says why in `reason`, and dedupes on app, release, patch, platform, arch and hash (the updater's hash covers neither platform nor arch). Migration 28 adds `frames`, `dedup_hash`, `signal`
   and `exception_class_id` to `crash_reports`; `GET /apps/{id}/crashes` returns them
   (null on reports from `POST /crashes`, which still works unchanged).
 
@@ -48,7 +62,7 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   The source is always `user`; there is no store integration.
 - Asset patching, server side (`selfhost/ASSET_PATCHING.md`): blob uploads,
   manifest commit, a promote guard, `asset_manifest` in the patch check and
-  signed blob downloads (a 302 to a presigned URL on S3). Migration 26 adds four
+  signed blob downloads (a 302 to a presigned URL on S3). The generated (bundled) `shorebird.yaml` is refused as an asset key from any client. Migration 26 adds four
   tables. Only releases on a revision in `PATCH_ASSET_FLUTTER_REVISIONS` (see
   Changed above for the default); while a revision is not listed, its patches that
   have a manifest are withheld from devices. `S3_PUBLIC_ENDPOINT` is required on s3
