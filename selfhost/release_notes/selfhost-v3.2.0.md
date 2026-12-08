@@ -14,8 +14,8 @@ git tag -a selfhost-v3.2.0 -F selfhost/release_notes/selfhost-v3.2.0.md <merge s
 ```
 
 No `code_push_server-v*` tag is needed: the server pin is `2.2.0`, which is
-published (`code_push_server-v2.2.0`, and the image
-`ghcr.io/mml555/code-push-server:2.2.0` answers on GHCR). Since that tag the
+published (`code_push_server-v2.2.0`; the image
+`ghcr.io/mml555/code-push-server:2.2.0` answered on GHCR on 2026-12-08). Since that tag the
 server package changed only in one line of its `CHANGELOG.md`. A `selfhost-v*`
 tag does not create `:3.2.0` or move `:latest`; the workflow only gives it a
 traceability image tag (`:selfhost-v3.2.0`) and `:source-<sha>`. It is the ref
@@ -57,6 +57,14 @@ that, as far as the evidence shows:
 - A new release builds on engine `8aaf1a53` (still Flutter 3.50.1). Its
   on-device updater posts crash reports and uses new TLS code on Windows and
   Linux; those were not run on a device (see Qualification).
+- Two CLI changes can refuse or change something that worked, but only in
+  cases that are new in this range. `shorebird release` now reads
+  `flutter_version` from the checked-in `shorebird.yaml` (#417): a file without
+  the key builds as before; one that sets it now builds with that Flutter. The
+  stricter asset-change check (#431: a patch that bundles assets no longer waives
+  asset diffs outside `flutter_assets`, and `--add-to-patch` refuses asset
+  changes) applies only to releases that support asset patching, which exist only
+  once you release on the new cell.
 
 ## Pins
 
@@ -95,7 +103,9 @@ What was run on the new cell `314f80c5`:
   closure guard passed, and R12 arm A and arm B passed. It ran CLI `8b642270`.
 - **The same chain re-run with the pinned CLI `f4039ac5`**, 2026-12-08
   ([`PROMOTION_314f80c5_CLI_f4039ac5.md`](../evidence/r12-linux-ci/PROMOTION_314f80c5_CLI_f4039ac5.md)):
-  arm A and arm B passed. Its first run was killed by the stall watchdog during
+  arm A and arm B passed, by the chain log; `armA.log`, `armB.log` and the
+  access logs stay on ci-build, so the arms' own verdict lines cannot be checked
+  from this repository. Its first run was killed by the stall watchdog during
   step 7; steps 1 to 6 are from that first run and step 7 and the arms are from a
   second run, and the record says so. Step 7's own harness verdict is FAIL by
   design (one release in the discovery control plane); only `check_rp_arms.sh`
@@ -110,10 +120,16 @@ What was run on the new cell `314f80c5`:
 - **Android asset patching on the S3 backend**, 2026-12-07, CLI `22ed9b99`
   ([`asset-patching-android-s3-314f80c5`](../engine/route_b/evidence/asset-patching-android-s3-314f80c5/RESULT.md)):
   presigned blob downloads worked and a blob corrupted in transit was refused.
+  Its setup was not the production stack: SeaweedFS (MinIO could not be pulled),
+  the SQLite database rather than Postgres and `setup.sh --scale`, plain http to
+  a private LAN address with no TLS, and faults injected by a recording proxy.
 - **Snapshot ordering on Android**, 2026-12-07, CLI `22ed9b99`, the variable set
   by hand
   ([`snapshot-order-device-314f80c5`](../engine/route_b/evidence/snapshot-order-device-314f80c5/RESULT.md)):
-  two patches ran and a rollback worked.
+  two patches ran and a rollback worked. The new-class patch was 18 percent
+  smaller on arm64 (611.95 against 745.11 KB) and the code-change patch the same
+  size; that is one app and two edits, and only arm64 ran on the phone. The
+  broader size measurement (e5) is still open.
 - **Android with the shipped defaults**, 2026-12-08, CLI `f4039ac5`
   ([`android-cli-f4039ac5`](../engine/route_b/evidence/android-cli-f4039ac5/RESULT.md)):
   with no `SHOREBIRD_SNAPSHOT_ORDER` and no `PATCH_ASSET_FLUTTER_REVISIONS`, a
@@ -158,7 +174,7 @@ What was not shown:
 - The device runs used `code_push_server` from the same checkout, run locally,
   not the `2.2.0` image published on GHCR.
 
-`tool/check_supported_state_record.sh` passes on this tree: CLI `f4039ac5`
+`tool/check_supported_state_record.sh` passes on `main` at `a0f9f9f3` (after #451): CLI `f4039ac5`
 selects selector `928dcecd`, which selects cell `314f80c5`.
 
 ## What changed for users since selfhost-v3.1.0
@@ -174,8 +190,9 @@ selects selector `928dcecd`, which selects cell `314f80c5`.
   withdrawn-engine message names the current cell.
 - **Route B analysis 28 (#370).** The analyzer also reports futures handed to
   `pause`, `onCancel` and `pipe`. A patch that was accepted may now be refused at
-  `shorebird patch`, and the message names the call. This applies only to
-  releases cut on `70f295fa` or later.
+  `shorebird patch`, and the message names the call. It applies to releases cut
+  on `70f295fa` or later, whose compilers are built from source at analysis 28;
+  the shipped compiler's own analysis version was not read.
 - **Asset patching: a code patch can carry changed Flutter assets** (the
   spec is `selfhost/ASSET_PATCHING.md`), in upstream's manifest format with
   content-addressed blobs.
@@ -240,7 +257,6 @@ selects selector `928dcecd`, which selects cell `314f80c5`.
     chained fixups (#399, #4577, #4591 and #4592), and the asset and warning
     seams in `PatchDiffChecker` (#407, #4595);
   - #4547 (#365) was a first, unused piece of asset patching, wired in by #382.
-  The CLI still reports 1.6.144+selfhost.1.
 - **Small fixes:** `shorebird doctor` probes a self-hosted server's console, not
   Shorebird's console and CDN (#374); `bootstrap_selfhost.sh` no longer prints
   git's detached-HEAD advice (#372).
@@ -278,7 +294,9 @@ selects selector `928dcecd`, which selects cell `314f80c5`.
 4. Apps already released on `e6e7c334` or an earlier cell: they keep that cell's
    analyzer, and they have no asset patching (a release is asset-capable only on
    the new cell). Patching them with this CLI was not run. If you must, try it on
-   a test app first, or keep the previous checkout for them. An app released on
+   a test app first (a `70f295fa` release first: it has the new Dart, so this CLI
+   turns snapshot ordering on for its Android patches), or keep the previous
+   checkout for them. An app released on
    engine `c9a5421c`, `64abe347` or their cells cannot be patched with this CLI
    (see `selfhost-v2.1.0`); cut a new release.
 5. `run_native.sh` and the mirror: unchanged.
