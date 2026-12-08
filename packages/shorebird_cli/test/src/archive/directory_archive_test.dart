@@ -10,8 +10,9 @@ void main() {
   useTempWorkingDirectory();
   group('DirectoryArchive', () {
     group('zipToTempFile', () {
-      // Zipping and extracting 500 files took over 30 seconds on a busy shared
-      // CI host (twice, on 2026-12-07 and 2026-12-08 UTC); idle, about a second.
+      // Zipping and extracting 500 files took over 30 seconds on a busy
+      // shared CI host (twice, on 2026-12-07 and 2026-12-08 UTC); idle, it
+      // takes about a second.
       test('zips directory to location in system temp', () async {
         const numFiles = 500;
         final directoryToZip = Directory.systemTemp.createTempSync();
