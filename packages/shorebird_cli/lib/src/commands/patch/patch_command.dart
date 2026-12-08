@@ -1936,8 +1936,7 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
     final releasePlatform = patcher.releaseType.releasePlatform;
     final platformName = releasePlatform.displayName;
     final maxBytes = release.assetMaxBytes ?? defaultMaxAssetBytes;
-    final extractionMaxBytes =
-        maxBytes * (defaultMaxExtractedBytes ~/ defaultMaxAssetBytes);
+    final extractionMaxBytes = maxExtractedBytesFor(release.assetMaxBytes);
 
     Never fail(String message, {String? hint}) {
       _failRuns(BuildRunFailureReason.assetDiffs);

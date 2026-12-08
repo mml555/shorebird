@@ -22,7 +22,8 @@ manifest plus content-addressed blobs. It is a different thing from this fork's 
 3. A manifest **per platform** (upstream has one per patch). The API gains an optional `platform`
    that upstream's single-platform calls do not need.
 4. Blobs are served from object storage by presigned URL, not proxied through the control plane.
-5. The per-patch limit is upstream's 5 MiB by default, configurable on the server
+5. The per-patch limit is 5 MiB by default on the server (upstream's own CLI default became 100 MiB in #4618; this
+   server's stays 5 MiB, see [Limits](#limits)), configurable on the server
    (`PATCH_ASSET_MAX_BYTES`) and returned to the CLI, not a CLI constant.
 
 ## Contents
@@ -50,7 +51,7 @@ Everything below is upstream's #4555 (`shorebird_code_push_protocol`) except the
 - `asset_max_bytes` (int64, optional) **fork**: `PATCH_ASSET_MAX_BYTES`. Present when the server could
   serve asset patches at all (`PATCH_ASSET_MAX_BYTES` is always configured, so it is present on every
   release the server returns). A client that does not see it (an upstream-style server) uses its own
-  default of 5 MiB. It is on `Release`, not on the create-patch response, because the CLI plans before
+  default of 100 MiB (upstream #4618; it was 5 MiB). It is on `Release`, not on the create-patch response, because the CLI plans before
   it creates a patch (dry run creates none).
 
 ### Upload sessions: `POST /api/v1/apps/{appId}/patches/{patchId}/assets/uploads`
@@ -365,7 +366,7 @@ Decision: **fall back to the server's own signed path.** On `STORAGE_BACKEND=fil
 already takes `offset` and `length`), and `manifest_url` is the `.../{platform}/manifest.json` route
 on the same signed prefix. So the URLs a device sees have the **same shape on both backends**; only
 what answers differs. That is also the behaviour the test suite exercises by default. The filesystem
-backend is the small-install and CI mode, where proxying a 5 MiB patch is not a load concern, so
+backend is the small-install and CI mode, where proxying a 5 MiB patch (the default cap) is not a load concern, so
 decision 4's goal (keep bytes off the control plane) is met where it matters and waived where it
 costs more than it saves.
 
@@ -497,7 +498,7 @@ shouldBundleAssets = release.supportsAssets && assetManifest && !assetsOnly
 1. Per platform, when `shouldBundleAssets`: set `patcher.bundleAssets` **before** the diff check so
    changed assets stop being a blocker (`allowAssetDiffs = bundleAssets || assetsOnly`).
 2. Extract release and patch `flutter_assets` (hardened, [below](#extractor-safety-items)) and plan.
-3. Cap check against `release.assetMaxBytes ?? 5 MiB`. Over it: fail with the cap, the attempted bytes and
+3. Cap check against `release.assetMaxBytes ?? 100 MiB`. Over it: fail with the cap, the attempted bytes and
    the largest entries; `--dry-run` exits 70, and a real run also fails **before** creating a patch.
    Build-history reason `assetLimitExceeded`; metadata `attempted_asset_bytes`.
 4. At patch creation send `asset_platforms` (the platforms whose plan is non-empty), which declares the plan
@@ -522,8 +523,17 @@ shouldBundleAssets = release.supportsAssets && assetManifest && !assetsOnly
 | `DOWNLOAD_URL_TTL` | 300 s (existing) | each presigned object URL minted by the blob redirect |
 | `MAX_UPLOAD_BYTES` | existing | a single blob is also bounded by it |
 
+**Memory.** Blob downloads stream, but uploads and the commit-time hash check hold each blob in memory
+(`_collect` buffers the chunk body, `commitStaged` and `verify` read the object back whole, the S3 put hashes
+the whole payload). Raising `PATCH_ASSET_MAX_BYTES` therefore costs about 2-3 times that value in server
+memory per concurrent blob upload. That is why the server default stays at 5 MiB although upstream's CLI
+default is 100 MiB; the CLI's `defaultMaxAssetBytes` is only the fallback for a server that states no cap.
+
+The CLI also bounds the decompressed `flutter_assets` of each archive, which it holds in memory: 64 times
+the cap the server states, or 320 MiB when the server states none.
+
 The cap is **per platform manifest**, not per patch summed across platforms: each platform's device
-downloads only its own manifest, and a shared blob counts once in each. (Upstream's 5 MiB "per patch" is
+downloads only its own manifest, and a shared blob counts once in each. (Upstream's cap "per patch", 5 MiB until its CLI default became 100 MiB in #4618, is
 the same number for a one-platform patch.) Owner decision (2026-12-02, on the review): keep it per
 platform manifest.
 
