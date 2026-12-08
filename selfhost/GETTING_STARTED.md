@@ -44,7 +44,7 @@ Pin a release: pick the newest `selfhost-v*` tag on the
 (older tags cannot install on Linux), and use it for both the script and `--ref`:
 
 ```bash
-TAG=selfhost-v3.1.0
+TAG=selfhost-v3.2.0
 curl -fsSL "https://raw.githubusercontent.com/mml555/shorebird/$TAG/selfhost/scripts/bootstrap_selfhost.sh" \
   -o bootstrap_selfhost.sh
 bash bootstrap_selfhost.sh --root ~/shorebird-selfhost --ref "$TAG" --start-mirror
