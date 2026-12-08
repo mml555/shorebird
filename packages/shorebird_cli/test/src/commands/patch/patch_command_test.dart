@@ -1435,7 +1435,10 @@ void main() {
         required Map<String, List<int>> patch,
       }) {
         Map<String, Uint8List> bytes(Map<String, List<int>> m) => {
-          for (final e in m.entries) e.key: Uint8List.fromList(e.value),
+          for (final e in m.entries)
+            e.key: e.value is Uint8List
+                ? e.value as Uint8List
+                : Uint8List.fromList(e.value),
         };
         final answers = [bytes(release), bytes(patch)];
         when(
@@ -1860,11 +1863,13 @@ void main() {
         group('byte cap', () {
           const mebibyte = 1024 * 1024;
           final big = List.filled(6 * mebibyte, 7);
+          // One byte over the 100 MiB default; zero-filled, held once.
+          final overDefault = Uint8List(100 * mebibyte + 1);
 
           test(
-            'defaults to 5 MiB and fails before anything is built',
+            'defaults to 100 MiB and fails before anything is built',
             () async {
-              stubAssets(release: {}, patch: {'big.bin': big});
+              stubAssets(release: {}, patch: {'big.bin': overDefault});
 
               await expectLater(
                 withExtractor(publish),
@@ -1917,7 +1922,7 @@ void main() {
 
           test('also fails a dry run, with the limit message', () async {
             when(() => argResults['dry-run']).thenReturn(true);
-            stubAssets(release: {}, patch: {'big.bin': big});
+            stubAssets(release: {}, patch: {'big.bin': overDefault});
 
             await expectLater(
               withExtractor(publish),
