@@ -1,0 +1,48 @@
+== 7 sealed release/patch discovery 2026-12-08T05:34:41Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dndx7vud4r9c-6u"
+Last-Modified: Sun, 06 Dec 2026 20:09:48 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 314f80c580a9029cbe0c558eaad58602eca926c1
+X-Overlay: hit
+Date: Tue, 08 Dec 2026 05:35:41 GMT
+
+     | 
+     | == verdict ==
+     |    FAIL — 1 check(s) failed. Logs in /r12out/disc
+EXIT=1
+check_rp_arms: ok (arms 1 and 2 and both self-tests pass; arm 3 is the expected single-release exit 0)
+== 8 R12 arm A 2026-12-08T05:55:14Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dndx7vud4r9c-6u"
+Last-Modified: Sun, 06 Dec 2026 20:09:48 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 314f80c580a9029cbe0c558eaad58602eca926c1
+X-Overlay: hit
+Date: Tue, 08 Dec 2026 05:56:08 GMT
+
+   evidence                 : /srv/ci-cache/shorebird-engine/promo-314f80c5-cli-f4039ac5/evidence/arms/arm-A
+
+== arm A exit 0 ==
+EXIT=0
+== CHAIN_DONE 2026-12-08T06:23:07Z

@@ -1,7 +1,7 @@
 <!-- cspell:words logcat -->
 # Android device run with CLI f4039ac5, cell 314f80c5 (2026-12-08)
 
-**Result: PASS.** On a physical OnePlus CPH2551 (Android 16, arm64), a release and two patches built with the new CLI defaults (no `SHOREBIRD_SNAPSHOT_ORDER`, no `PATCH_ASSET_FLUTTER_REVISIONS`) published, downloaded, booted and showed their changed code and assets. Rolling patch 2 back put the phone on patch 1.
+**Result: PASS.** On a physical OnePlus CPH2551 (Android 16, arm64), a release and two patches built with the new CLI defaults (no `SHOREBIRD_SNAPSHOT_ORDER`, no `PATCH_ASSET_FLUTTER_REVISIONS`) published, downloaded, booted and showed their changed code and assets. Rolling patch 2 back put the phone on patch 1. The asset-patching default (#439) was confirmed on the filesystem storage backend only; the S3 backend was not re-run with this CLI.
 
 ## What ran
 

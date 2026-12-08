@@ -9,10 +9,10 @@ Cancelled Downloading aot-tools.dill...
 No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
 No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
 Starting Fetching app...
-[HTTP] GET http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9
 Done Fetching app
 Starting Fetching releases...
-[HTTP] GET http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/releases
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/releases
 Done Fetching releases
 [coherence] published iOS engine digests from ~/Developer/shorebird-wt/cli-f4039ac5/bin/cache/published_ios_engines/314f80c580a9029cbe0c558eaad58602eca926c1-2fc29340dae3f0ac.json
 COHERENT platform=ios engine=314f80c580a9029cbe0c558eaad58602eca926c1 | iOS engine identity: VERIFIED against the published cell
@@ -69,29 +69,29 @@ Build version 27B52
 🟢 Track: Stable
 
 Starting Creating patch...
-[HTTP] POST http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/patches
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/patches
 Done Creating patch
 Starting Uploading iOS artifacts...
-[HTTP] POST http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/patches/1/artifacts
-[HTTP] POST http://10.0.0.115:18290/api/v1/uploads/2b680287c91cb3cea60f8319a4dbfd29
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/patches/1/artifacts
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/uploads/2b680287c91cb3cea60f8319a4dbfd29
 Done Uploading iOS artifacts
 Starting Fetching channels...
-[HTTP] GET http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/channels
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/channels
 Done Fetching channels
 Starting Creating channel...
-[HTTP] POST http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/channels
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/channels
 Done Creating channel
 Starting Promoting patch to stable...
-[HTTP] POST http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/patches/promote
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/patches/promote
 Done Promoting patch to stable
 
 ✅ Published Patch 1!
 Starting Uploading aarch64 sbsymbols for patch 1...
-[HTTP] POST http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/patches/1/symbols
-[HTTP] PUT http://10.0.0.115:18290/api/v1/symbol-uploads/374a43716c8c4c27bc075383f19589d6
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/patches/1/symbols
+[HTTP] PUT http://<mac-lan-ip>:18290/api/v1/symbol-uploads/374a43716c8c4c27bc075383f19589d6
 Done Uploading aarch64 sbsymbols for patch 1
 Build trace summary written to ~/Developer/shorebird-wt/devrun/ios-cli-f4039ac5/work/untab/build/shorebird/debug/build-trace-ios-summary.json
-[HTTP] POST http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/runs
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9/runs
 [Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cli-f4039ac5/bin/cache)
 Exited with code 128
 

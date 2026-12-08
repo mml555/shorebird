@@ -1,7 +1,7 @@
 <!-- cspell:words syslog -->
 # iOS device run with CLI f4039ac5, cell 314f80c5 (2026-12-08)
 
-**Result: PASS.** On the iPhone 7 (iOS 15.8.8), a fresh release `1.0.0+84` built with CLI `f4039ac5` behaved as the `ios-cell-314f80c5` run did with `22ed9b999`: a signed 3-target patch published and ran, the three patches that must be refused were refused, and the rollback returned the phone to the release. This run covers the iOS-side changes since `199f9986` (#430 DWARF subprograms from dSYMs, #432 diff checks, the asset-flag changes) only as far as a release and patch build go through them; no step was written to exercise them individually.
+**Result: PASS, but #430 and #432 were not isolated.** On the iPhone 7 (iOS 15.8.8), a fresh release `1.0.0+84` built with CLI `f4039ac5` behaved as the `ios-cell-314f80c5` run did with `22ed9b999`: a signed 3-target patch published and ran, the three patches that must be refused were refused, and the rollback returned the phone to the release. This run covers the iOS-side changes since `199f9986` (#430 DWARF subprograms from dSYMs, #432 diff checks, the asset-flag changes) only as far as a release and patch build go through them; no step was written to exercise them individually.
 
 Times are the Mac's clock (EST) on 2026-12-08, launches about 00:15 to 00:25. `run.out` ends `STEPS_DONE`, `RC steps 0`, `ALL_DONE`.
 
@@ -14,7 +14,7 @@ Times are the Mac's clock (EST) on 2026-12-08, launches about 00:15 to 00:25. `r
 | Flutter selector | `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (`up.out`) |
 | Release | `release_cli.txt`: `COHERENT platform=ios engine=314f80c5... \| iOS engine identity: VERIFIED against the published cell`, and `--route_b_untabled_overrides` in `EXTRA_GEN_SNAPSHOT_OPTIONS` |
 | App | the shapes app (`dev.selfhost.untab`), `1.0.0+84`, `shorebird release ios --no-codesign`, re-signed by the harness |
-| Server | `code_push_server` from the same checkout, local on `10.0.0.115:18290`, started by the harness, stopped afterwards |
+| Server | `code_push_server` from the same checkout, local on `<mac-lan-ip>:18290`, started by the harness, stopped afterwards |
 | Harness | the run-local copy used for `ios-cell-314f80c5` (same `steps.sh`: release launches, combo, trio, p20 and p30 refusals, rollback of patch 1); `device_run` is the canonical copy |
 | Signing | a fresh key pair; only `public.pem` is kept (sha256 `ae642f3374c199b3243138a109e48d83d4aa5420489d5014e9c3bcc4fabdacb4`); the phone logged `Patch signature is valid` (`trio_download.txt`) |
 | Install | an upgrade install over the same bundle id, never an uninstall. No Local Network tap was needed: the patch checks reached the server (`boot_release.txt`) |
