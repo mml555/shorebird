@@ -1,0 +1,24 @@
+12-08 00:07:11.020 31322 31322 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-08 00:07:11.020 31322 31322 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-08 00:07:11.027 31322 31322 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-08 00:07:11.039 31322 31322 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-08 00:07:11.040 31322 31355 I flutter : updater::network: [shorebird] Sending patch check request: app_id: a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.android, platform: android, arch: aarch64, current_patch_number: None
+12-08 00:07:11.057 31322 31355 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("7ea74df1e94639e3e6224d976183c34f99118ad0d4d0f1145705ad9ab6f25681"), download_url: Some("http://localhost:18290/download/edb82b9a7aad11cbd87be9ef708a7ed1?exp=1796706730&sig=53851a6b1c2c36ba0d8cc4ada3d9c91408639acf3761c1
+12-08 00:07:11.057 31322 31355 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-08 00:07:11.058 31322 31355 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+12-08 00:07:11.058 31322 31355 I flutter : updater::cache::signing: [shorebird] Verifying patch signature...
+12-08 00:07:11.058 31322 31355 I flutter : updater::cache::signing: [shorebird] Patch signature is valid
+12-08 00:07:11.058 31322 31355 I flutter : updater::updater: [shorebird] Downloading patch 1 for app a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a (version 1.0.0+1)
+12-08 00:07:11.061 31322 31355 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/download/edb82b9a7aad11cbd87be9ef708a7ed1?exp=1796706730&sig=53851a6b1c2c36ba0d8cc4ada3d9c91408639acf3761c126ba4e5e4f95b11f5d
+12-08 00:07:11.062 31322 31322 I flutter : shape:code=C1
+12-08 00:07:11.062 31322 31322 I flutter : shape:asset=hello from the release
+12-08 00:07:11.065 31322 31322 I flutter : shape:blob=262144 20d3effbc34432ed
+12-08 00:07:11.106 31322 31355 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.assets.android/code_cache/shorebird_updater/downloads/1" (5150 bytes)
+12-08 00:07:11.109 31322 31355 I flutter : updater::updater: [shorebird] Inflating patch from "/data/user/0/dev.selfhost.assets.android/code_cache/shorebird_updater/downloads/1" (5150 bytes)
+12-08 00:07:11.114 31322 31355 I flutter : updater::updater: [shorebird] Patch successfully applied to "/data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode". patch_file=5150b base_size=2556888b decompressed=2556928b base_read=2556881b base_last_seek_pos=2556888 base_seeks=7 output_written=2556888b
+12-08 00:07:11.117 31322 31355 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/api/v1/patch-assets/1/android/1/1796710030/e9799808f8f3e35d6741702bcb230391bc29d6f17510f51668f07e5c80552f63/manifest.json
+12-08 00:07:11.124 31322 31355 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/assets.staging/manifest.json" (151 bytes)
+12-08 00:07:11.124 31322 31355 I flutter : updater::network: [shorebird] Downloading patch from: http://localhost:18290/api/v1/patch-assets/1/android/1/1796710030/e9799808f8f3e35d6741702bcb230391bc29d6f17510f51668f07e5c80552f63/blobs/c2d1707f14441980b7deac49feb9a8ffcbf0a9cd7ff4f6e4cbd10a41ad07e0cc
+12-08 00:07:11.129 31322 31355 I flutter : updater::network: [shorebird] Downloaded patch to: "/data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/assets.staging/files/assets/greeting.txt" (20 bytes)
+12-08 00:07:11.135 31322 31355 I flutter : updater::updater: [shorebird] Patch 1 successfully downloaded. It will be launched when the app next restarts.
+12-08 00:07:11.135 31322 31355 I flutter : updater::updater: [shorebird] Update thread finished with status: Update installed

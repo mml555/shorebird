@@ -1,0 +1,77 @@
+== precondition 2026-12-08T05:02:48Z
+== 1-2 mirror serves the candidate 2026-12-08T05:02:49Z
+r12-flutter-git: serving refs/heads/selfhost/3.50.1-cell-314f80c5 -> 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3
+r12-flutter-git: serving refs/heads/selfhost/3.50.1-cell-314f80c5 -> 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3
+== 3 sealed cold bootstrap discovery 2026-12-08T05:03:07Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dndx7vud4r9c-6u"
+Last-Modified: Sun, 06 Dec 2026 20:09:48 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 314f80c580a9029cbe0c558eaad58602eca926c1
+X-Overlay: hit
+Date: Tue, 08 Dec 2026 05:03:12 GMT
+
+
+== BOOTSTRAP COMPLETED under seal after 0 additions ==
+EXIT=0
+== 4 bank the bootstrap manifest 2026-12-08T05:08:41Z
+grep: /srv/ci-cache/shorebird-engine/promo-314f80c5-cli-f4039ac5/evidence/bootstrap_closure.tsv: No such file or directory
+/srv/ci-cache/shorebird-engine/promo-314f80c5-cli-f4039ac5/evidence/bootstrap_closure.tsv:314f80c580a9029cbe0c558eaad58602eca926c1	dart-sdk-linux-x64.zip	227535394	f61f801006ef05c172c87d109145fd9565f6e4dd8f5e26976ac297251597021b	https://github.com/mml555/shorebird/releases/download/cell-314f80c5/cell-314f80c580a9029cbe0c558eaad58602eca926c1.tar.part-*#flutter_infra_release/flutter/314f80c580a9029cbe0c558eaad58602eca926c1/dart-sdk-linux-x64.zip
+/srv/ci-cache/shorebird-engine/promo-314f80c5-cli-f4039ac5/evidence/bootstrap_closure.tsv:314f80c580a9029cbe0c558eaad58602eca926c1	engine_stamp.json	246	969c151553b7ec653dcfb38438912552b32cebf2761758a36fc42a48ff81d3bf	https://github.com/mml555/shorebird/releases/download/cell-314f80c5/cell-314f80c580a9029cbe0c558eaad58602eca926c1.tar#flutter_infra_release/flutter/314f80c580a9029cbe0c558eaad58602eca926c1/engine_stamp.json
+/srv/ci-cache/shorebird-engine/promo-314f80c5-cli-f4039ac5/evidence/proxy_mapping.tsv:314f80c580a9029cbe0c558eaad58602eca926c1	18a512b296a8780ddb42131a3b8304d268a89201e70035c0c466bc254c977165	4d35714800b9266b6693a58e1225ecd7e9e45ed7
+== 5 bootstrap_closure_guard 2026-12-08T05:08:47Z
+  ok      proxy mapping pinned: manifest 18a512b296a8780d… -> flutter_engine_revision 4d35714800b9266b…
+
+  CLOSURE OK  928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 -> 314f80c580a9029cbe0c558eaad58602eca926c1  (2 artifacts, size + sha256 verified)
+== 6 fresh sealed cold bootstrap 2026-12-08T05:08:49Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dndx7vud4r9c-6u"
+Last-Modified: Sun, 06 Dec 2026 20:09:48 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 314f80c580a9029cbe0c558eaad58602eca926c1
+X-Overlay: hit
+Date: Tue, 08 Dec 2026 05:09:28 GMT
+
+== arm BOOT1 exit 0 ==
+EXIT=0
+== 7 sealed release/patch discovery 2026-12-08T05:15:07Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dndx7vud4r9c-6u"
+Last-Modified: Sun, 06 Dec 2026 20:09:48 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 314f80c580a9029cbe0c558eaad58602eca926c1
+X-Overlay: hit
+Date: Tue, 08 Dec 2026 05:15:50 GMT
+
+WATCHDOG: no log growth in /srv/ci-cache/shorebird-engine/promo-314f80c5-cli-f4039ac5/logs for 15 min, killing
+Terminated

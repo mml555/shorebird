@@ -1,0 +1,6 @@
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/armeabi-v7a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/arm64-v8a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/x86_64/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/armeabi-v7a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/arm64-v8a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/x86_64/App.ref.link]

@@ -1,0 +1,17 @@
+Starting Fetching android_supplement artifact...
+[HTTP] GET http://localhost:18290/api/v1/apps/a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a/releases/1/artifacts?arch=android_supplement&platform=android
+Done Fetching android_supplement artifact
+Starting Downloading android_supplement...
+Done Downloading android_supplement (cached)
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/armeabi-v7a/App.ref.link, --base_ref_order=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird_release/armeabi-v7a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/arm64-v8a/App.ref.link, --base_ref_order=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird_release/arm64-v8a/App.ref.link]
+[        ] [        ] Extra gen_snapshot options: [--print_ref_order_to=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird/x86_64/App.ref.link, --base_ref_order=~/Developer/shorebird-wt/devrun/android-cli-f4039ac5/work/assetsdemo/build/android/shorebird_release/x86_64/App.ref.link]
+[+2407 ms] [+2343 ms] Ref order: 11715 of 11715 objects found in the --base_ref_order file (11715 entries).
+[        ] [  +16 ms] Ref order: 11717 of 11717 objects found in the --base_ref_order file (11717 entries).
+[ +104 ms] [  +40 ms] Ref order: 11731 of 11731 objects found in the --base_ref_order file (11731 entries).
+🕹️  Platform: Android [arm32 (1.77 KB), arm64 (1.73 KB), x86_64 (1.81 KB)]
+Starting Uploading patch assets...
+[HTTP] POST http://localhost:18290/api/v1/apps/a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a/patches/2/assets/uploads
+[HTTP] POST http://localhost:18290/api/v1/apps/a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a/patches/2/assets/commit
+Done Uploading patch assets
+✅ Published Patch 2!

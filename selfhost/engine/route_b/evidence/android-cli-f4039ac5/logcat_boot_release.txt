@@ -1,0 +1,12 @@
+12-08 00:05:53.816 30619 30619 I flutter : updater::cache::updater_state: [shorebird] No usable state file (Failed to read file '/data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json': File /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json does not exist
+12-08 00:05:53.816 30619 30619 I flutter : Possible cause: The file or directory does not exist.: File /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/state.json does not exist), creating new state.
+12-08 00:05:53.818 30619 30619 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-08 00:05:53.818 30619 30619 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-08 00:05:53.824 30619 30619 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-08 00:05:53.858 30619 30619 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-08 00:05:53.860 30619 30657 I flutter : updater::network: [shorebird] Sending patch check request: app_id: a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.android, platform: android, arch: aarch64, current_patch_number: None
+12-08 00:05:53.874 30619 30657 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+12-08 00:05:53.874 30619 30657 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-08 00:05:53.886 30619 30619 I flutter : shape:code=C1
+12-08 00:05:53.886 30619 30619 I flutter : shape:asset=hello from the release
+12-08 00:05:53.889 30619 30619 I flutter : shape:blob=262144 20d3effbc34432ed
