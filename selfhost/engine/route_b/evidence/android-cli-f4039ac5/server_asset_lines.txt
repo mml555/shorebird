@@ -1,0 +1,18 @@
+POST /api/v1/apps/a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a/patches/1/assets/uploads -> 200 (3ms) [req_aa377b819ea5b73c2cabcb1e6fdc68bd]
+asset blob verified blob=1 bytes=20
+POST /api/v1/apps/a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a/patches/1/assets/commit -> 200 (6ms) [req_09931a4c52dc321fefe332f2b8450474]
+GET /api/v1/patch-assets/1/android/1/1796710030/<sig>/manifest.json -> 200 (1ms) [req_0a5119dffd2c4406fe27d02878cb80ea]
+GET /api/v1/patch-assets/1/android/1/1796710030/<sig>/blobs/c2d1707f14441980b7deac49feb9a8ffcbf0a9cd7ff4f6e4cbd10a41ad07e0cc -> 200 (0ms) [req_1d06b05f637e221f508894c2e48b869d]
+patches/events body={"event":{"app_id":"a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a","arch":"aarch64","client_id":"02fcf6a8-e50a-4d1a-b319-f8406bf791fd","type":"__patch_download__","patch_number":1,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.assets.android","timestamp":1796706431,"message":null,"event_id":"e2bded60-3cf8-4b0d-9553-b712c8ea8496","updater_revision":"bbe11
+patches/events body={"event":{"app_id":"a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a","arch":"aarch64","client_id":"02fcf6a8-e50a-4d1a-b319-f8406bf791fd","type":"__patch_install__","patch_number":1,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.assets.android","timestamp":1796706460,"message":null,"event_id":"95e35356-0b9d-440a-a68e-0ab04416afd3","updater_revision":"bbe111
+POST /api/v1/apps/a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a/patches/2/assets/uploads -> 200 (1ms) [req_2a555f9c018aad5c63644058d0d6484c]
+asset blob verified blob=2 bytes=393216
+asset blob verified blob=3 bytes=20
+POST /api/v1/apps/a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a/patches/2/assets/commit -> 200 (2ms) [req_4daac046c4df19d86fb2284e69d9709c]
+GET /api/v1/patch-assets/2/android/1/1796710136/<sig>/manifest.json -> 200 (1ms) [req_5f70bad5f2aa523daeca3e07d3884bd1]
+GET /api/v1/patch-assets/2/android/1/1796710136/<sig>/blobs/55390ba669f6594a81a28cb3dc0c71e2718058a6847db2019dacf776317bbd83 -> 200 (1ms) [req_689559607570cc9afcd5559cdac006a2]
+patches/events body={"event":{"app_id":"a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a","arch":"aarch64","client_id":"02fcf6a8-e50a-4d1a-b319-f8406bf791fd","type":"__patch_download__","patch_number":2,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.assets.android","timestamp":1796706537,"message":null,"event_id":"cb02b4de-3d49-49ce-a203-88b1be125460","updater_revision":"bbe11
+patches/events body={"event":{"app_id":"a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a","arch":"aarch64","client_id":"02fcf6a8-e50a-4d1a-b319-f8406bf791fd","type":"__patch_install__","patch_number":2,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.assets.android","timestamp":1796706566,"message":null,"event_id":"7e746955-0f59-414a-8a23-a079f4936455","updater_revision":"bbe111
+GET /api/v1/patch-assets/1/android/1/1796710224/<sig>/manifest.json -> 200 (1ms) [req_2390ff6f8f5a0361af0956125997284d]
+patches/events body={"event":{"app_id":"a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a","arch":"aarch64","client_id":"02fcf6a8-e50a-4d1a-b319-f8406bf791fd","type":"__patch_download__","patch_number":1,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.assets.android","timestamp":1796706625,"message":null,"event_id":"a92fc746-65b4-47cb-b68c-2215fd00bbe5","updater_revision":"bbe11
+patches/events body={"event":{"app_id":"a5a8de28-7230-a82b-9cfa-6e33fb2eaa2a","arch":"aarch64","client_id":"02fcf6a8-e50a-4d1a-b319-f8406bf791fd","type":"__patch_install__","patch_number":1,"platform":"android","release_version":"1.0.0+1","host_bundle_id":"dev.selfhost.assets.android","timestamp":1796706654,"message":null,"event_id":"9662050c-adc5-4148-9edb-cccee19ca4de","updater_revision":"bbe111

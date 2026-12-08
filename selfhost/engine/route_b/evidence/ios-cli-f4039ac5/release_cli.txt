@@ -1,0 +1,26 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cli-f4039ac5/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/314f80c580a9029cbe0c558eaad58602eca926c1/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://10.0.0.115:18290/api/v1/apps/84f0c6e3-c6a7-a4aa-a36c-817eb59a3ba9
+Done Fetching app
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cli-f4039ac5/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+Using Flutter 928dcecd11 (default, no project pin)
+[Process.run] git for-each-ref --contains 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cli-f4039ac5/bin/cache/flutter/928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3)
+Exited with code 0
+Starting Running flutter precache...
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

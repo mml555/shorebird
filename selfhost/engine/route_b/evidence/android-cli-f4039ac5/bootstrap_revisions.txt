@@ -1,0 +1,5 @@
+Shorebird Engine • revision 314f80c580a9029cbe0c558eaad58602eca926c1
+Framework • revision 928dcecd11 (33 hours ago) • 2026-12-06 15:10:59 -0500
+Engine • hash e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 (revision 314f80c580) (33 hours ago) • 2026-12-06 07:11:07.000Z
+Flutter • revision 928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3
+Engine • revision 314f80c580a9029cbe0c558eaad58602eca926c1
