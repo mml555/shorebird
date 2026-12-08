@@ -6,33 +6,32 @@ All notable changes to `code_push_server` are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.2.0 — 2026-12-08
+
+Adds asset patching, the on-device updater's crash reports, release production
+and build-run linking. No existing setting becomes mandatory or invalid.
+
+Three schema migrations (26, 27 and 28) run when the first 2.2.0 replica boots,
+and cannot be undone except by restoring a backup, so take one before
+upgrading. From then on a 2.1.0 replica refuses to start (the schema is newer
+than it knows), so a restarted replica must run 2.2.0. Replicas still running
+2.1.0 keep serving, but know none of the new routes: finish upgrading every
+replica first.
 
 ### Changed
 
-- Asset patching is on by default for releases built on Flutter revision
-  `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (cell `314f80c5`; owner decision,
-  2026-12-07). `PATCH_ASSET_FLUTTER_REVISIONS` now defaults to that revision when
-  unset. A set value, even an empty one, replaces the default, so
-  `PATCH_ASSET_FLUTTER_REVISIONS=` or `PATCH_ASSET_PATCHING=off` turns it off; turning
-  it off withholds patches that already have a manifest (`selfhost/ASSET_PATCHING.md`).
-  On the s3 backend the default needs `S3_PUBLIC_ENDPOINT`: when the list is unset and
-  that variable is missing or unusable, the server still starts, with asset patching off
-  and one startup warning; an `S3_PUBLIC_ENDPOINT` that is set but unusable, or an
-  explicit list without one, still refuses to start. The other `PATCH_ASSET_*`
-  limits are now range-checked whenever asset patching is on, so an install with an
-  out-of-range value (zero, or `PATCH_ASSET_URL_TTL` above 604800) that used to
-  start now refuses to start until it is fixed or `PATCH_ASSET_PATCHING=off` is set.
-  `Config.deprecationWarnings` is now `startupWarnings`.
+- A patch's `hash_signature` sent by the client is kept on a release built without
+  signing too (it was dropped); only an asset manifest still drops it.
 
 ### Fixed
 
+- Presigned S3 URLs for an IPv6 host now bracket the address.
 - Crash reports from the on-device updater are now accepted. The updater posts to
   `POST /api/v1/patches/crashes` (frames as image and offset, a dedup hash, signal,
   exception class id), which this server did not route, so every report got a 404
   and the updater kept retrying. The route is public, capped at 32 KiB, answers 422
   for an unknown app or a malformed body (the updater drops those), requires a SHA-256 hex `dedup_hash`, keeps no raw body, requires the release and patch to exist, stops at 1000 stored reports
-  per app, release and patch (20000 per app), says why in `reason`, and dedupes on app, release, patch and hash. Migration 28 adds `frames`, `dedup_hash`, `signal`
+  per app, release and patch (20000 per app), says why in `reason`, and dedupes on app, release, patch, platform, arch and hash (the updater's hash covers neither platform nor arch). Migration 28 adds `frames`, `dedup_hash`, `signal`
   and `exception_class_id` to `crash_reports`; `GET /apps/{id}/crashes` returns them
   (null on reports from `POST /crashes`, which still works unchanged).
 
@@ -49,10 +48,22 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Asset patching, server side (`selfhost/ASSET_PATCHING.md`): blob uploads,
   manifest commit, a promote guard, `asset_manifest` in the patch check and
   signed blob downloads (a 302 to a presigned URL on S3). Migration 26 adds four
-  tables. Only releases on a revision in `PATCH_ASSET_FLUTTER_REVISIONS` (see
-  Changed above for the default); while a revision is not listed, its patches that
-  have a manifest are withheld from devices. `S3_PUBLIC_ENDPOINT` is required on s3
-  while it is on.
+  tables. It is on by default for releases built on Flutter revision
+  `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (cell `314f80c5`):
+  `PATCH_ASSET_FLUTTER_REVISIONS` defaults to that revision when unset, and a set
+  value, even an empty one, replaces it. `PATCH_ASSET_FLUTTER_REVISIONS=` or
+  `PATCH_ASSET_PATCHING=off` turns it off; while a revision is not listed, its
+  patches that have a manifest are withheld from devices. The `PATCH_ASSET_*`
+  limits are range-checked when asset patching is on (zero, or
+  `PATCH_ASSET_URL_TTL` above 604800, refuses to start). On s3 it needs
+  `S3_PUBLIC_ENDPOINT`: when the list is unset and that variable is missing or
+  unusable the server starts with asset patching off and one startup warning,
+  while a set but unusable endpoint, or an explicit list without one, refuses to
+  start. The generated (bundled) `shorebird.yaml` is refused as an asset key from
+  any client.
+- Startup notes when `S3_PUBLIC_ENDPOINT` is plain http (downloads are not
+  encrypted) or a private address (only devices on that network can download assets).
+- A purge job removes stale asset blobs.
 
 ## 2.1.0 — 2026-11-30
 
