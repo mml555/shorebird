@@ -83,6 +83,23 @@ of its `bin/chain.sh`, and keeps the verdict as `evidence/rp_arms.txt`. Chains u
 line when it clones such a workspace, keeps a donor that already has this gate as it is,
 and refuses a donor whose step 7 gate is neither.
 
+Re-certifying a new CLI against a cell that is already promoted is one command: give
+`promo_clone.sh` the same `--cell` and `--selector`, the new `--repo-sha`, and a second
+workspace name, `--name promo-<8hex of the cell>-cli-<8hex of the sha>` (default
+`promo-<8hex of the cell>`; it must start with that and not exist yet). Without `--run` it
+only checks and prints the plan. The same flags otherwise apply.
+
+Every cloned workspace gets two helpers from `selfhost/engine/route_b/promo_bin/`, replacing
+whatever the donor held:
+
+- `bin/watch.sh`, the stall watchdog `bin/bg.sh` starts: it kills a job after
+  `WATCH_STALL_MIN` minutes (default 90) without log growth in `logs/`. On a loaded host
+  (load 50-60) step 7's harness builds for over 15 minutes without a line, which the old
+  15-minute limit killed. Change it for one run: `WATCH_STALL_MIN=120 bash bin/bg.sh chain bin/chain.sh`.
+- `bin/chain_from.sh <step>`, which runs `bin/chain.sh` from that step on, with the same header
+  and gates: `bash bin/bg.sh chain7 "bin/chain_from.sh 7"` resumes at step 7 after a stop. The
+  earlier steps must have passed in that workspace and `r12-flutter-git` still be up.
+
 When it stops, the discovery script prints the last 120 lines of the harness
 output (`ci/r12/rp_iter.log`, the full output of the last iteration), enough
 for the whole arms block. The harness (`scripts/ci_noninteractive.sh`) is
