@@ -186,7 +186,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # Sparse checkout: the files tool/check_updater_pin.sh and
-      # tool/fetch_updater.sh name.
+      # tool/fetch_updater.sh read.
       - name: 📚 Git Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -198,6 +198,8 @@ jobs:
             /selfhost/*.md
             /selfhost/compatibility.yaml
             /selfhost/engine/route_b/SUPPORTED_STATE.yaml
+            /selfhost/fixtures/manual_api_app/pubspec.yaml
+            /selfhost/fixtures/trackprobe_app/pubspec.yaml
 
       - name: 📌 Pinned updater matches the docs and the manifest
         env:
@@ -291,7 +293,10 @@ jobs:
               - packages/shorebird_code_push_protocol/**
               - pubspec.lock
               - pubspec.yaml
+              - selfhost/compatibility.yaml
               - selfhost/engine/route_b/evidence/sdk_instance_members/profile_2fc41d3f.json.gz
+              - tool/fetch_updater.sh
+              - tool/updater_test_hooks.patch
             shorebird_code_push_client:
               - ./.github/workflows/main.yaml
               - ./.github/actions/verify_version/action.yaml
