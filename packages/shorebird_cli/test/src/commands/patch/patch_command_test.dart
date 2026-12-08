@@ -1862,17 +1862,65 @@ void main() {
 
         group('byte cap', () {
           const mebibyte = 1024 * 1024;
-          final big = List.filled(6 * mebibyte, 7);
-          // One byte over the 100 MiB default; zero-filled, held once.
-          final overDefault = Uint8List(100 * mebibyte + 1);
+          const overCap = defaultMaxAssetBytes + 1;
+
+          // Verifies the decompressed-bytes ceiling the command gave the
+          // extractor for both archives.
+          void expectExtractionCeiling(int expected) {
+            final captured = verify(
+              () => assetExtractor.extractFlutterAssets(
+                archive: any(named: 'archive'),
+                releaseType: any(named: 'releaseType'),
+                maxBytes: captureAny(named: 'maxBytes'),
+                skipInvalid: any(named: 'skipInvalid'),
+              ),
+            ).captured;
+            expect(captured, [expected, expected]);
+          }
+
+          // A plan over the cap without a 100 MiB buffer: the asset is one
+          // byte and the planner is stubbed to report it as over the cap.
+          const overDefaultPlan = (
+            entries: {
+              'big.bin': (key: 'big.bin', sha256: 'deadbeef', size: overCap),
+            },
+            blobs: <AssetUploadBlob>[],
+            poisonKeys: <String>{},
+            totalBytes: overCap,
+            maxBytes: defaultMaxAssetBytes,
+            exceedsMaxBytes: true,
+            deviceBytes: overCap,
+            maxDeviceBytes: defaultMaxAssetBytes * assetDeviceBytesMultiple,
+            exceedsMaxDeviceBytes: false,
+            maxEntries: defaultMaxAssetEntries,
+            exceedsMaxEntries: false,
+            removedKeys: <String>{},
+          );
+
+          Future<void> publishWithOverDefaultPlan() => runWithOverrides(
+            () => runScoped(
+              () => command.createPatch([patcher]),
+              values: {
+                assetExtractorRef.overrideWith(() => assetExtractor),
+                assetPatchPlannerRef.overrideWith(
+                  () => const _FixedAssetPatchPlanner(overDefaultPlan),
+                ),
+              },
+            ),
+          );
 
           test(
             'defaults to 100 MiB and fails before anything is built',
             () async {
-              stubAssets(release: {}, patch: {'big.bin': overDefault});
+              stubAssets(
+                release: {},
+                patch: {
+                  'big.bin': [1],
+                },
+              );
 
               await expectLater(
-                withExtractor(publish),
+                publishWithOverDefaultPlan(),
                 exitsWithError(
                   message: allOf(
                     contains('exceeds'),
@@ -1890,12 +1938,17 @@ void main() {
                   supplementDirectory: any(named: 'supplementDirectory'),
                 ),
               );
+              // No cap stated: the fixed ceiling, not 64 x the fallback cap.
+              expectExtractionCeiling(defaultMaxExtractedBytes);
             },
           );
 
           test("is read from the release's asset_max_bytes", () async {
             stubRelease(releaseWith(assetMaxBytes: 8 * mebibyte));
-            stubAssets(release: {}, patch: {'big.bin': big});
+            stubAssets(
+              release: {},
+              patch: {'big.bin': List.filled(6 * mebibyte, 7)},
+            );
 
             await withExtractor(publish);
 
@@ -1918,14 +1971,20 @@ void main() {
                     ).captured.single
                     as Map<ReleasePlatform, AssetPatchPlan>;
             expect(plans[ReleasePlatform.android]!.maxBytes, 8 * mebibyte);
+            expectExtractionCeiling(8 * mebibyte * assetExtractionCapMultiple);
           });
 
           test('also fails a dry run, with the limit message', () async {
             when(() => argResults['dry-run']).thenReturn(true);
-            stubAssets(release: {}, patch: {'big.bin': overDefault});
+            stubAssets(
+              release: {},
+              patch: {
+                'big.bin': [1],
+              },
+            );
 
             await expectLater(
-              withExtractor(publish),
+              publishWithOverDefaultPlan(),
               exitsWithError(
                 message: contains('exceeds'),
                 exitCode: ExitCode.software,
@@ -7436,4 +7495,19 @@ Valid platforms: aar, android, ios, ios-framework, linux, macos, windows'''),
       '--no-tree-shake-icons',
     ]);
   });
+}
+
+class _FixedAssetPatchPlanner extends AssetPatchPlanner {
+  const _FixedAssetPatchPlanner(this._plan);
+
+  final AssetPatchPlan _plan;
+
+  @override
+  AssetPatchPlan plan({
+    required Map<String, Uint8List> releaseAssets,
+    required Map<String, Uint8List> patchAssets,
+    int maxBytes = defaultMaxAssetBytes,
+    int? maxDeviceBytes,
+    int maxEntries = defaultMaxAssetEntries,
+  }) => _plan;
 }

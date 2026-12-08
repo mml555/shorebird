@@ -14,6 +14,18 @@ import '../helpers.dart';
 
 void main() {
   useTempWorkingDirectory();
+  group('maxExtractedBytesFor', () {
+    test('is 64 times the stated cap', () {
+      expect(maxExtractedBytesFor(5 * 1024 * 1024), 320 * 1024 * 1024);
+      expect(maxExtractedBytesFor(20 * 1024 * 1024), 1280 * 1024 * 1024);
+    });
+
+    test('is a fixed 320 MiB when the server states no cap', () {
+      expect(maxExtractedBytesFor(null), 320 * 1024 * 1024);
+      expect(defaultMaxExtractedBytes, 320 * 1024 * 1024);
+    });
+  });
+
   group(AssetExtractor, () {
     const extractor = AssetExtractor();
     late Directory tempDir;

@@ -15,11 +15,23 @@ import 'package:shorebird_cli/src/release_type.dart';
 /// bundle and the manifest only what changed.
 const int defaultMaxExtractedEntries = defaultMaxAssetEntries * 8;
 
-/// Default ceiling on the decompressed `flutter_assets` bytes read from one
-/// archive: 320 MiB. The whole bundle of both archives is held in memory, so
-/// this stays at its absolute value (64 times the former 5 MiB per-patch cap)
-/// rather than following [defaultMaxAssetBytes].
+/// How many times the server's stated per-patch cap the decompressed
+/// `flutter_assets` bytes read from one archive may total, since the archive
+/// holds the whole bundle and the cap only what changed.
+const int assetExtractionCapMultiple = 64;
+
+/// Ceiling on the decompressed `flutter_assets` bytes read from one archive
+/// when the server states no cap: 320 MiB. Deliberately not derived from
+/// [defaultMaxAssetBytes], so that fallback's 100 MiB (upstream #4618) does not
+/// make it 6.4 GiB, all held in memory.
 const int defaultMaxExtractedBytes = 320 * 1024 * 1024;
+
+/// The decompressed-bytes ceiling for one archive: [assetExtractionCapMultiple]
+/// times the server's stated cap [assetMaxBytes], or
+/// [defaultMaxExtractedBytes] when it states none.
+int maxExtractedBytesFor(int? assetMaxBytes) => assetMaxBytes == null
+    ? defaultMaxExtractedBytes
+    : assetMaxBytes * assetExtractionCapMultiple;
 
 /// A reference to an [AssetExtractor] instance.
 final assetExtractorRef = create(AssetExtractor.new);

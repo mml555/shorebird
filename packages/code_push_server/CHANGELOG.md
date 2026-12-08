@@ -10,11 +10,6 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- The default `PATCH_ASSET_MAX_BYTES` is 100 MiB, up from 5 MiB, matching upstream
-  (#4618); the CLI's fallback for a server that states no cap moves with it. Unless
-  `PATCH_ASSET_DEVICE_MAX_BYTES` is set, the device limit (4 x the byte cap) is now
-  400 MiB. `MAX_UPLOAD_BYTES` (512 MiB by default) still bounds a single blob. Set
-  `PATCH_ASSET_MAX_BYTES=5242880` to keep the old limit.
 - Asset patching is on by default for releases built on Flutter revision
   `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (cell `314f80c5`; owner decision,
   2026-12-07). `PATCH_ASSET_FLUTTER_REVISIONS` now defaults to that revision when
