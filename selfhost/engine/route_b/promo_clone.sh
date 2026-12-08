@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # cspell:words COPYFILE xattr xattrs
 # promo_clone.sh -- set up the promotion workspace for a new cell on ci-build by
-# cloning the last one that passed, so the chain and arm B run exactly as they
+# cloning the last one that passed (or re-checking a cell with a new --repo-sha), so the chain and arm B run exactly as they
 # did for it (selfhost/TOOLCHAIN_PROMOTION.md).
 #
 # Run from the Mac. It reads the old workspace's env.r12 for the cell, selector
@@ -28,7 +28,18 @@
 # a failure removes it.
 #
 #   promo_clone.sh --from promo-<old> --cell <40 hex> --selector <40 hex> \
-#                  --repo-sha <40 hex> [--selector-branch <name>] [--host ci-build] [--run]
+#                  --repo-sha <40 hex> [--name promo-<8hex>[-suffix]] [--selector-branch <name>]
+#                  [--host ci-build] [--run]
+#
+# --name is the new workspace's folder, default promo-<8hex of the cell>. To re-certify a new CLI (a new
+# --repo-sha) against a cell that is already promoted, name a second workspace beside the first, e.g.
+#   promo_clone.sh --from promo-314f80c5 --cell <314f80c5...> --selector <...> --repo-sha <f4039ac5...> \
+#                  --name promo-314f80c5-cli-f4039ac5 --run
+# The name must start with promo-<8hex of --cell>. The donor may be the workspace of the same cell.
+#
+# Every workspace gets bin/watch.sh (stall watchdog: kills a step after WATCH_STALL_MIN minutes without
+# log growth, default 90 so a loaded host survives; set it in front of bg.sh) and bin/chain_from.sh <step>
+# (runs chain.sh from that step on, e.g. 7). Both are copied from selfhost/engine/route_b/promo_bin/.
 #
 # The new selector branch is the old one with the cell's 8 hex swapped (selfhost/3.50-cell-e987fc45 ->
 # selfhost/3.50-cell-<8hex>). When the Flutter line moves, the mint names it after the new line
@@ -42,7 +53,7 @@ HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 REPO="$(git -C "$HERE" rev-parse --show-toplevel)"
 ROOT=/srv/ci-cache/shorebird-engine
 HOST=ci-build
-FROM="" CELL="" SEL="" RS="" NBR_ARG="" NBR_SET=0 RUN=0 PLAN=0
+FROM="" CELL="" SEL="" RS="" NBR_ARG="" NBR_SET=0 RUN=0 PLAN=0 NAME_ARG=""
 
 usage() { sed -n '3,/^set -euo pipefail/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
 while (($#)); do
@@ -52,6 +63,7 @@ while (($#)); do
     --selector) SEL=${2:-}; shift 2 ;;
     --repo-sha) RS=${2:-}; shift 2 ;;
     --selector-branch) NBR_ARG=${2:-}; NBR_SET=1; shift 2 ;;
+    --name) NAME_ARG=${2:-}; shift 2 ;;
     --host) HOST=${2:-}; shift 2 ;;
     --dry-run) PLAN=1; shift ;;
     --run) RUN=1; shift ;;
@@ -62,7 +74,7 @@ done
 DRY=1; ((RUN && !PLAN)) && DRY=0
 hex40() { [[ "$2" =~ ^[0-9a-f]{40}$ ]] || { echo "$1 must be a full 40-hex sha, got '$2'" >&2; exit 2; }; }
 hex40 --cell "$CELL"; hex40 --selector "$SEL"; hex40 --repo-sha "$RS"
-[[ "$FROM" =~ ^promo-[0-9a-z]+$ ]] || { echo "--from must name a workspace like promo-f2458551" >&2; exit 2; }
+[[ "$FROM" =~ ^promo-[0-9a-z]+(-[0-9a-z]+)*$ ]] || { echo "--from must name a workspace like promo-f2458551 or promo-f2458551-cli-1a2b3c4d" >&2; exit 2; }
 [[ $NBR_SET == 0 || ( $NBR_ARG =~ ^[A-Za-z0-9._/-]+$ && $NBR_ARG == *-cell-${CELL:0:8} && $NBR_ARG != refs/* ) ]] &&
   { [[ $NBR_SET == 0 ]] || git check-ref-format "refs/heads/$NBR_ARG"; } ||
   { echo "--selector-branch must be a bare branch name ending in -cell-${CELL:0:8}, got '$NBR_ARG'" >&2; exit 2; }
@@ -71,14 +83,16 @@ git -C "$REPO" cat-file -e "$RS^{commit}" 2>/dev/null || { echo "$RS is not in $
 pin=$(git -C "$REPO" show "$RS:bin/internal/flutter.version" | tr -d '[:space:]')
 [[ $pin == "$SEL" ]] || { echo "$RS pins selector '$pin' in bin/internal/flutter.version, not $SEL" >&2; exit 1; }
 N8=${CELL:0:8}
+NAME=${NAME_ARG:-promo-$N8}
+[[ $NAME =~ ^promo-$N8(-[0-9a-z]+)*$ ]] || { echo "--name must look like promo-$N8 or promo-$N8-<suffix>, got '$NAME'" >&2; exit 2; }
 
 remote() {
-  # NBR_ARG goes last: ssh drops an empty trailing argument, and the remote reads it as ${8:-}.
-  ssh "$HOST" bash -s -- "$1" "$ROOT" "$FROM" "$CELL" "$SEL" "$RS" "$HOST" "$NBR_ARG" <<'REMOTE'
+  # NBR_ARG goes last: ssh drops an empty trailing argument, and the remote reads it as ${9:-}.
+  ssh "$HOST" bash -s -- "$1" "$ROOT" "$FROM" "$CELL" "$SEL" "$RS" "$HOST" "$NAME" "$NBR_ARG" <<'REMOTE'
 set -euo pipefail
-MODE=$1 ROOT=$2 FROM=$3 NA=$4 NS=$5 RS=$6 HOST=$7 NBR_ARG=${8:-}
-N8=${NA:0:8} O=$ROOT/$FROM N=$ROOT/promo-${NA:0:8}
-P=$N.partial TAR=$ROOT/tmp/promo-$N8-ci.tar
+MODE=$1 ROOT=$2 FROM=$3 NA=$4 NS=$5 RS=$6 HOST=$7 NAME=$8 NBR_ARG=${9:-}
+N8=${NA:0:8} O=$ROOT/$FROM N=$ROOT/$NAME
+P=$N.partial TAR=$ROOT/tmp/$NAME-ci.tar XB=$ROOT/tmp/$NAME-bin
 [[ -f $O/env.r12 ]] || { echo "no $O/env.r12"; exit 1; }
 [[ ! -e $N ]] || { echo "$N exists; it is never overwritten"; exit 1; }
 [[ ! -e $P ]] || { echo "$P is left from an interrupted run; remove it first"; exit 1; }
@@ -92,7 +106,7 @@ OBR=${OLD_REF#refs/heads/} NBR=${NEW_REF#refs/heads/}
 
 if [[ $MODE == check ]]; then
   echo "from   $FROM: cell $OA, selector $OS, $OBR, repo $ORS"
-  echo "to     promo-$N8: cell $NA, selector $NS, $NBR, repo $RS"
+  echo "to     $NAME: cell $NA, selector $NS, $NBR, repo $RS"
   curl -fsS -o /dev/null -D - "http://localhost:8085/download.shorebird.dev/shorebird/cell-manifests/$NA.v2" |
     tr -d '\r' | grep -qi '^x-overlay: hit' || { echo "the live mirror does not serve cell $NA's descriptor"; exit 1; }
   up=$(git -C "$O/mirrors/flutter.git" ls-remote origin "$NEW_REF" | awk '{print $1}')
@@ -101,10 +115,13 @@ if [[ $MODE == check ]]; then
   exit 0
 fi
 
-trap 'rc=$?; rm -f "$TAR"; if ((rc)); then rm -rf "$P"; echo "FAILED: $P removed"; fi' EXIT
+trap 'rc=$?; rm -rf "$TAR" "$XB"; if ((rc)); then rm -rf "$P"; echo "FAILED: $P removed"; fi' EXIT
 mkdir -p "$P/logs" "$P/evidence" "$P/secrets" "$P/ci"
 cp -a "$O/bin" "$O/tls" "$O/compose.cold.yaml" "$O/env.r12" "$O/rename.sh" "$O/mirrors" "$P/"
 rm -f "$P"/bin/*.orig "$P"/bin/*.bak*
+# The donor's watch.sh may carry a hand-set limit (15 or 90 min): every workspace gets the shared one.
+cp "$XB/watch.sh" "$XB/chain_from.sh" "$P/bin/"
+chmod +x "$P/bin/watch.sh" "$P/bin/chain_from.sh"
 tar -xf "$TAR" -C "$P/ci"
 git -C "$P/mirrors/flutter.git" fetch -q origin "+$NEW_REF:$NEW_REF"
 [[ $(git -C "$P/mirrors/flutter.git" rev-parse "$NEW_REF") == "$NS" ]] || { echo "mirror $NBR is not $NS"; exit 1; }
@@ -112,9 +129,11 @@ ev=$(git -C "$P/mirrors/flutter.git" show "$NS:bin/internal/engine.version" | tr
 [[ $ev == "$NA" ]] || { echo "selector $NS selects '$ev', not cell $NA"; exit 1; }
 files=("$P/env.r12" "$P/compose.cold.yaml" "$P"/bin/*.sh)
 # Workspace paths are rewritten to the FINAL name; the rename below makes them true.
-sed -i "s#$FROM#promo-$N8#g; s/$OA/$NA/g; s/$OS/$NS/g; s/$ORS/$RS/g; s#$OBR#$NBR#g" "${files[@]}"
+sed -i "s#$FROM#$NAME#g; s/$OA/$NA/g; s/$OS/$NS/g; s/$ORS/$RS/g; s#$OBR#$NBR#g" "${files[@]}"
 sed -i "s/${OA:0:8}/$N8/g" "${files[@]}"
-if grep -n -e "${OA:0:8}" -e "${OS:0:8}" -e "${ORS:0:8}" -e "$FROM" "${files[@]}"; then echo "old pins left above"; exit 1; fi
+# A re-check keeps the cell (or the selector), and the new name contains the old one: skip what the new values hold.
+left=(); for t in "${OA:0:8}" "${OS:0:8}" "${ORS:0:8}" "$FROM"; do [[ " $NAME $NA $NS $RS " == *"$t"* ]] || left+=(-e "$t"); done
+if ((${#left[@]})) && grep -n "${left[@]}" "${files[@]}"; then echo "old pins left above"; exit 1; fi
 # With --selector-branch the prefix changes too; the 8-hex swap above would leave an old-prefix mention unseen.
 OLD_PREFIX=${OBR%"${OA:0:8}"} NEW_PREFIX=${NBR%"$N8"}
 if [[ $OLD_PREFIX != "$NEW_PREFIX" ]] && grep -nF -e "$OLD_PREFIX" "${files[@]}"; then echo "old branch prefix $OLD_PREFIX left above"; exit 1; fi
@@ -137,7 +156,7 @@ bash -n "$C"
 grep -qx "export R12_REPO_SHA=$RS" "$P/env.r12" || { echo "env.r12 has no R12_REPO_SHA=$RS"; exit 1; }
 mv "$P" "$N"
 grep -E 'R12_(FLUTTER_REVISION|FLUTTER_REF|PRODUCER_REVISION|REPO_SHA)=' "$N/env.r12"
-echo "promo-$N8 READY"
+echo "$NAME READY"
 echo "chain:  ssh $HOST 'bash $N/bin/bg.sh chain $N/bin/chain.sh'"
 echo "arm B:  ssh $HOST 'bash $N/bin/bg.sh armB $N/bin/armB_go.sh'   (after the chain prints CHAIN_DONE)"
 REMOTE
@@ -150,5 +169,7 @@ git -C "$REPO" archive "$RS" selfhost/ci | tar -x -C "$T"
 # Mac tar adds AppleDouble (._*) entries that GNU tar on ci-build extracts as
 # files, and xattr headers (com.apple.provenance) it warns about once per file.
 COPYFILE_DISABLE=1 tar --no-xattrs -cf "$T/ci.tar" -C "$T/selfhost/ci" .
-scp -q "$T/ci.tar" "$HOST:$ROOT/tmp/promo-$N8-ci.tar"
+scp -q "$T/ci.tar" "$HOST:$ROOT/tmp/$NAME-ci.tar"
+ssh "$HOST" "rm -rf $ROOT/tmp/$NAME-bin && mkdir -p $ROOT/tmp/$NAME-bin"
+scp -q "$HERE"/promo_bin/watch.sh "$HERE"/promo_bin/chain_from.sh "$HOST:$ROOT/tmp/$NAME-bin/"
 remote build
