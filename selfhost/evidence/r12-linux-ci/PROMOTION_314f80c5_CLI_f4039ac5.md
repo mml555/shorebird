@@ -1,3 +1,4 @@
+<!-- cspell:words ARMB -->
 # Cell 314f80c5 with CLI f4039ac5: the Linux promotion chain, re-run on ci-build
 
 This re-checks an existing cell against a newer CLI. Nothing was minted or published: no release, tag or cell asset. Dates are 2026-12-08, UTC.
