@@ -321,7 +321,7 @@ void main() {
             allowNativeChanges: any(named: 'allowNativeChanges'),
             bundleAssets: any(named: 'bundleAssets'),
             confirmAssetChanges: any(named: 'confirmAssetChanges'),
-            warnOnlyOnLayoutNoise: any(named: 'warnOnlyOnLayoutNoise'),
+            warnOnlyOnNativeDiffsInCi: any(named: 'warnOnlyOnNativeDiffsInCi'),
           ),
         ).thenAnswer((_) async => diffStatus);
       });
@@ -342,7 +342,7 @@ void main() {
             archiveDiffer: any(named: 'archiveDiffer'),
             allowAssetChanges: any(named: 'allowAssetChanges'),
             allowNativeChanges: any(named: 'allowNativeChanges'),
-            warnOnlyOnLayoutNoise: true,
+            warnOnlyOnNativeDiffsInCi: true,
           ),
         ).called(1);
       });
@@ -369,7 +369,7 @@ void main() {
             allowNativeChanges: any(named: 'allowNativeChanges'),
             bundleAssets: true,
             confirmAssetChanges: false,
-            warnOnlyOnLayoutNoise: true,
+            warnOnlyOnNativeDiffsInCi: true,
           ),
         ).called(1);
       });
