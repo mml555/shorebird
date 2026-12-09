@@ -488,6 +488,22 @@ a sidecar and no code). `--assets` and `--asset-manifest` are independent and ma
 feeds app-side `code_push_runtime`; the manifest feeds the engine). `--add-to-patch-number` skips
 the manifest, as upstream.
 
+### Executable code is refused
+
+A patch never carries executable code as an asset, since devices install assets without store review.
+The CLI refuses, with exit code 70 (`software`) and before anything is published, on both asset paths:
+
+- the manifest path (`--asset-manifest`): any **changed or added** `flutter_assets` file;
+- the sidecar path (`--assets`, `--assets-only`, with or without `--no-asset-manifest`, and with
+  `--add-to-patch-number`): **every** file in the bundle, since the sidecar is the whole tree and not a
+  diff, so an executable the release already carried also blocks it.
+
+Detection is by file name (`.so`, `.dex`, `.odex`, `.vdex`, `.oat`, `.jar`, `.apk`, `.aab`, `.dylib`,
+anything inside a `.framework` or `.xcframework`, versioned `.so.N`) and by magic bytes (ELF, Mach-O thin
+or universal, Java class, DEX, and ZIPs with entries named as executable code). It is best-effort, not a
+guarantee: a compressed or encoded payload under a neutral name passes. `--no-asset-manifest` does not
+turn the check off. Ported from upstream #4639.
+
 ### Behaviour
 
 ```

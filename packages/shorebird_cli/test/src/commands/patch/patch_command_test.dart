@@ -797,6 +797,38 @@ void main() {
           expect(sidecar.assetsHashSignature, isNull);
         });
 
+        test('refuses an asset bundle that carries executable code', () async {
+          File(
+              p.join(assetsDirectory.path, 'lib', 'native.bin'),
+            )
+            ..createSync(recursive: true)
+            ..writeAsBytesSync([0x7f, 0x45, 0x4c, 0x46]);
+          File(p.join(assetsDirectory.path, 'libfoo.so')).writeAsBytesSync([1]);
+
+          await expectLater(
+            runWithOverrides(command.run),
+            exitsWithError(
+              message: allOf(
+                contains('Patches cannot carry executable code'),
+                contains('libfoo.so: its .so extension'),
+                contains('lib/native.bin: its content is an ELF'),
+                isNot(contains('asset.txt')),
+              ),
+              exitCode: ExitCode.software,
+            ),
+          );
+          verifyNever(
+            () => codePushClientWrapper.publishPatch(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              metadata: any(named: 'metadata'),
+              track: any(named: 'track'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+              sidecars: any(named: 'sidecars'),
+            ),
+          );
+        });
+
         test('refuses to publish a patch that would carry nothing', () async {
           when(patcher.assetsDirectory).thenAnswer((_) async => null);
 
@@ -822,6 +854,34 @@ void main() {
           );
         });
       });
+
+      test(
+        '--assets refuses an asset bundle that carries executable code',
+        () async {
+          when(() => argResults['assets']).thenReturn(true);
+          final dir = Directory.systemTemp.createTempSync('assets');
+          File(p.join(dir.path, 'libfoo.so')).writeAsBytesSync([1]);
+          when(patcher.assetsDirectory).thenAnswer((_) async => dir);
+
+          await expectLater(
+            runWithOverrides(command.run),
+            exitsWithError(
+              message: contains('libfoo.so: its .so extension'),
+              exitCode: ExitCode.software,
+            ),
+          );
+          verifyNever(
+            () => codePushClientWrapper.publishPatch(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              metadata: any(named: 'metadata'),
+              track: any(named: 'track'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+              sidecars: any(named: 'sidecars'),
+            ),
+          );
+        },
+      );
 
       test('without --assets-only, code artifacts are published', () async {
         await runWithOverrides(command.run);

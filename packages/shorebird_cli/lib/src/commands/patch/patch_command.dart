@@ -1930,11 +1930,35 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
     required AssetPatchPlan plan,
     required Map<String, Uint8List> patchAssets,
   }) {
-    final refused = [
+    _refuseExecutableAssets([
+      // Every plan key comes from [patchAssets] (the planner copies each entry
+      // out of it), so the lookup cannot miss.
       for (final key in plan.entries.keys)
         if (executableAssetReason(key, patchAssets[key]!) case final reason?)
           '  $key: $reason',
-    ];
+    ]);
+  }
+
+  /// Refuses the asset bundle ([directory]) a sidecar would ship when any file
+  /// in it is executable code. The sidecar is the whole tree, not a diff, so
+  /// every file counts, including ones the release already carried.
+  Future<void> _assertNoExecutableSidecarAssets(Directory directory) async {
+    // A directory that vanished is the zip step's non-fatal warning.
+    if (!directory.existsSync()) return;
+    final refused = <String>[];
+    final files = directory.listSync(recursive: true).whereType<File>().toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
+    for (final file in files) {
+      final key = p
+          .split(p.relative(file.path, from: directory.path))
+          .join('/');
+      final reason = executableAssetReason(key, await file.readAsBytes());
+      if (reason != null) refused.add('  $key: $reason');
+    }
+    _refuseExecutableAssets(refused);
+  }
+
+  void _refuseExecutableAssets(List<String> refused) {
     if (refused.isEmpty) return;
     _failRuns(BuildRunFailureReason.assetDiffs);
     throw CommandError(
@@ -2679,6 +2703,9 @@ Refusing before building: a patch built with a different configuration compiles 
           '$platformName. The patch will not carry an asset bundle.',
         );
       } else {
+        // Before zipping, and fatal unlike the zip itself: devices install
+        // this bundle without store review.
+        await _assertNoExecutableSidecarAssets(directory);
         assets = await _tryZip(directory, name: 'assets', of: platformName);
         if (assets != null) {
           // Devices install the bundle as `dlc.assets` and, in Strict mode,
