@@ -8,7 +8,7 @@ registration tokens live in `/etc/gha` (root only, 0700) and are never copied he
 
 | Piece | Where on the host | Source here |
 |---|---|---|
-| One ephemeral runner per job user, `gha-runner@<user>.service` (users `gha-sb1`..`gha-sb5` for `mml555/shorebird`, `gha-upd1` for `mml555/shorebird-updater-mirror`; `gha-sb5` is installed but not enabled) | `/etc/systemd/system/` | `systemd/` |
+| One ephemeral runner per job user, `gha-runner@<user>.service` (users `gha-sb1`..`gha-sb5` for `mml555/shorebird`, `gha-upd1` for `mml555/updater`, which was `mml555/shorebird-updater-mirror` until 2026-12-08; `gha-sb5` is installed but not enabled) | `/etc/systemd/system/` | `systemd/` |
 | `gha-prep` (root, before each start: checks the user, wipes HOME, loads the firewall, registers the runner), `gha-run` (starts a rootless Docker and the runner), `gha-dockerd` | `/usr/local/sbin/` | `bin/` |
 | Per-runner config and the proxy environment jobs see | `/etc/gha-runners/<user>.conf`, `proxy.env` | `runners/` |
 | squid proxy on `127.0.0.1:3128` and `10.0.2.2:3128`, allowlist | `/etc/squid/` | `squid/` |
