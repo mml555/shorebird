@@ -8,7 +8,7 @@ registration tokens live in `/etc/gha` (root only, 0700) and are never copied he
 
 | Piece | Where on the host | Source here |
 |---|---|---|
-| One ephemeral runner per job user, `gha-runner@<user>.service` (users `gha-sb1`..`gha-sb5` for `mml555/shorebird`, `gha-upd1` for `mml555/shorebird-updater-mirror`; `gha-sb5` is installed but not enabled) | `/etc/systemd/system/` | `systemd/` |
+| One ephemeral runner per job user, `gha-runner@<user>.service` (users `gha-sb1`..`gha-sb5` for `mml555/shorebird`, `gha-upd1` for `mml555/updater`, which was `mml555/shorebird-updater-mirror` until 2026-12-08; `gha-sb5` is installed but not enabled) | `/etc/systemd/system/` | `systemd/` |
 | `gha-prep` (root, before each start: checks the user, wipes HOME, loads the firewall, registers the runner), `gha-run` (starts a rootless Docker and the runner), `gha-dockerd` | `/usr/local/sbin/` | `bin/` |
 | Per-runner config and the proxy environment jobs see | `/etc/gha-runners/<user>.conf`, `proxy.env` | `runners/` |
 | squid proxy on `127.0.0.1:3128` and `10.0.2.2:3128`, allowlist | `/etc/squid/` | `squid/` |
@@ -230,6 +230,22 @@ gha-runner@<user>` (only when no `Runner.Worker` is running for that user).
 2. On the host: `sudo bash provision.sh` (creates the user), `sudo bash install.sh`.
 3. The token file named in `GHA_TOKEN_FILE` must exist in `/etc/gha` (the owner puts a
    fine-grained PAT there; it is never in git).
+   The file name need not match the repo: `gha-upd1` serves `mml555/updater` with
+   `/etc/gha/shorebird-updater-mirror.token`, the token it had before the move.
+
+## Move a runner to another repository
+
+1. Add the new repository to the token's repository list (Administration: read and write)
+   and check it before anything else: `sudo bash -c 'GH_TOKEN=$(cat <token file>) gh api
+   repos/<new repo>/actions/runners --jq .total_count'` prints a number, not a 403 or 404.
+   Without it `gha-prep` cannot mint a registration token and backs off (above).
+2. Change `GHA_REPO` in `runners/<user>.conf` (and the `RUNNERS` line in `provision.sh`),
+   then, with no `Runner.Worker` running for that user, `sudo bash install.sh` and
+   `sudo systemctl restart gha-runner@<user>`.
+3. The runner shows online under the new repository's Settings → Actions → Runners.
+   Delete its old entry under the old repository's Runners page: `--replace` only acts
+   within one repository.
+4. Rollback: re-run `install.sh` from the previous commit and restart the unit.
 4. `sudo systemctl enable --now gha-runner@<user>`. `gha-prep` reloads the firewall first,
    which adds the new user to it.
 

@@ -30,7 +30,7 @@ RUNNERS=(
   "gha-sb3|mml555/shorebird|shorebird-3|self-hosted,linux,x64,docker,rust,shorebird"
   "gha-sb4|mml555/shorebird|shorebird-4|self-hosted,linux,x64,docker,rust,shorebird"
   "gha-sb5|mml555/shorebird|shorebird-5|self-hosted,linux,x64,docker,rust,shorebird"
-  "gha-upd1|mml555/shorebird-updater-mirror|updater-1|self-hosted,linux,x64,docker,rust,updater"
+  "gha-upd1|mml555/updater|updater-1|self-hosted,linux,x64,docker,rust,updater"
 )
 
 step() { printf '\n== %s\n' "$*"; }
@@ -65,8 +65,8 @@ if [[ ! -x /opt/cargo/bin/rustup ]]; then
   rm -rf "$tmp"
 fi
 # Everything a job can ask rustup for, installed up front: the toolchain
-# components named by vendor/updater/rust-toolchain.toml, plus the targets the
-# updater mirror's workflows `rustup target add`. (Re-running these is a no-op.)
+# components named by the updater's rust-toolchain.toml (mml555/updater), plus the
+# targets its workflows `rustup target add`. (Re-running these is a no-op.)
 /opt/cargo/bin/rustup toolchain install "$RUST_VERSION" --profile minimal \
   -c rustfmt -c clippy -c llvm-tools-preview \
   -t x86_64-unknown-linux-musl -t aarch64-linux-android
