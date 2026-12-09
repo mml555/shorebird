@@ -608,7 +608,9 @@ $body
               allowAssetChanges: false,
               allowNativeChanges: any(named: 'allowNativeChanges'),
               bundleAssets: true,
-              warnOnlyOnNativeDiffsInCi: any(named: 'warnOnlyOnNativeDiffsInCi'),
+              warnOnlyOnNativeDiffsInCi: any(
+                named: 'warnOnlyOnNativeDiffsInCi',
+              ),
             ),
           ).called(1);
         });
