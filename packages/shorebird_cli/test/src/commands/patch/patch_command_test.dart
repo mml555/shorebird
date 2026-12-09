@@ -1624,6 +1624,57 @@ void main() {
           verify(() => patcher.signHash('abc')).called(1);
         });
 
+        test('refuses changed flutter_assets that are executable code, '
+            'before anything is published', () async {
+          stubAssets(
+            release: {
+              'assets/native.so': [1],
+              'assets/unchanged.so': [3],
+            },
+            patch: {
+              'assets/logo.png': [1, 2],
+              'assets/native.so': [2],
+              'assets/unchanged.so': [3],
+              'assets/payload.bin': [0x7f, 0x45, 0x4c, 0x46],
+            },
+          );
+
+          await expectLater(
+            () => withExtractor(publish),
+            throwsA(
+              isA<CommandError>()
+                  .having(
+                    (e) => e.message,
+                    'message',
+                    allOf(
+                      contains('Patches cannot carry executable code'),
+                      contains('assets/native.so: its .so extension'),
+                      contains('assets/payload.bin: its content is an ELF'),
+                      isNot(contains('logo.png')),
+                      isNot(contains('unchanged.so')),
+                    ),
+                  )
+                  .having(
+                    (e) => e.exitCode,
+                    'exitCode',
+                    ExitCode.software.code,
+                  ),
+            ),
+          );
+          verifyNever(
+            () => codePushClientWrapper.publishPatch(
+              appId: any(named: 'appId'),
+              releaseId: any(named: 'releaseId'),
+              metadata: any(named: 'metadata'),
+              track: any(named: 'track'),
+              patchArtifactBundles: any(named: 'patchArtifactBundles'),
+              sidecars: any(named: 'sidecars'),
+              assetPlans: any(named: 'assetPlans'),
+              signAssetManifestHash: any(named: 'signAssetManifestHash'),
+            ),
+          );
+        });
+
         test('never puts the bundled shorebird.yaml in the manifest', () async {
           stubAssets(
             release: {
