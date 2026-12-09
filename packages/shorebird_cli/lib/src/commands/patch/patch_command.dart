@@ -776,7 +776,7 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
             hasNativeChanges: diffStatus.hasNativeChanges,
             buildTraceSummary: buildTraceSession.summary?.toJson(),
             attemptedAssetBytes: _attemptedAssetBytes[releasePlatform],
-        nativeDiffSummary: diffStatus.nativeDiffSummary,
+            nativeDiffSummary: diffStatus.nativeDiffSummary,
           ),
         ),
       },
