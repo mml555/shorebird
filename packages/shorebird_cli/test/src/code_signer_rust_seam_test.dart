@@ -23,7 +23,6 @@
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:ffi/ffi.dart';
@@ -92,7 +91,7 @@ bool _isOnPath(String executable) {
 /// `UPDATER_DIR` names a checkout to use as is (offline runs). Otherwise
 /// tool/fetch_updater.sh fetches the pin from mml555/updater into a cache that
 /// later runs reuse.
-Future<({Directory? dir, String? why})> _updaterCheckout() async {
+({Directory? dir, String? why}) _updaterCheckout() {
   final env = Platform.environment['UPDATER_DIR'];
   if (env != null && env.isNotEmpty) {
     final dir = Directory(env);
@@ -100,12 +99,16 @@ Future<({Directory? dir, String? why})> _updaterCheckout() async {
         ? (dir: dir, why: null)
         : (dir: null, why: 'UPDATER_DIR=$env does not exist');
   }
-  final root = await _repoRoot();
+  // Synchronous: the group's skip is decided while main() declares it, and
+  // main() must stay `void main() { useTempWorkingDirectory(); ...`
+  // (test/temp_working_directory_test.dart). packagePath('') is the package
+  // directory, two levels below the repository root.
+  final root = Directory(packagePath('')).parent.parent;
   // Through bash: Windows cannot run a .sh directly (its runners have Git
   // Bash), and a missing bash is a reason, not a crash while loading.
   final ProcessResult result;
   try {
-    result = await Process.run('bash', [
+    result = Process.runSync('bash', [
       '${root.path}/tool/fetch_updater.sh',
       '--patch-test-hooks',
     ]);
@@ -122,7 +125,7 @@ Future<({Directory? dir, String? why})> _updaterCheckout() async {
   return (dir: Directory(out), why: null);
 }
 
-Future<void> main() async {
+void main() {
   useTempWorkingDirectory();
   // The seam needs the Rust verifier built from the updater source (pinned,
   // fetched from mml555/updater), so without cargo or that checkout it cannot
@@ -130,7 +133,7 @@ Future<void> main() async {
   // indistinguishable from a passing one.
   final hasCargo = _isOnPath('cargo');
   final checkout = hasCargo
-      ? await _updaterCheckout()
+      ? _updaterCheckout()
       : (dir: null, why: 'cargo is not on PATH');
   final updaterDir = checkout.dir;
   final inCi = Platform.environment['CI'] == 'true';
@@ -375,15 +378,4 @@ Future<void> main() async {
       });
     },
   );
-}
-
-/// The repository root, located from this package's own lib/ directory.
-///
-/// Not Directory.current: the working directory is process-wide, and other
-/// test files running concurrently in this process change it.
-Future<Directory> _repoRoot() async {
-  final packageLib = await Isolate.resolvePackageUri(
-    Uri.parse('package:shorebird_cli/'),
-  );
-  return Directory.fromUri(packageLib!).parent.parent.parent;
 }
