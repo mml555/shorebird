@@ -803,7 +803,9 @@ void main() {
             )
             ..createSync(recursive: true)
             ..writeAsBytesSync([0x7f, 0x45, 0x4c, 0x46]);
-          File(p.join(assetsDirectory.path, 'payload.so')).writeAsBytesSync([1]);
+          File(
+            p.join(assetsDirectory.path, 'payload.so'),
+          ).writeAsBytesSync([1]);
 
           await expectLater(
             runWithOverrides(command.run),
