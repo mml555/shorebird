@@ -24,6 +24,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     this.buildTraceSummary,
     this.allowUncheckedSdkCalls,
     this.attemptedAssetBytes,
+    this.nativeDiffSummary,
   });
 
   // coverage:ignore-start
@@ -37,6 +38,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     Json? buildTraceSummary,
     bool? allowUncheckedSdkCalls,
     int? attemptedAssetBytes,
+    Json? nativeDiffSummary,
   }) => CreatePatchPlatformMetadata(
     hasAssetChanges: hasAssetChanges,
     hasNativeChanges: hasNativeChanges,
@@ -45,6 +47,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     buildTraceSummary: buildTraceSummary,
     allowUncheckedSdkCalls: allowUncheckedSdkCalls,
     attemptedAssetBytes: attemptedAssetBytes,
+    nativeDiffSummary: nativeDiffSummary,
   );
   // coverage:ignore-end
 
@@ -65,6 +68,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     Json? buildTraceSummary,
     bool? allowUncheckedSdkCalls,
     int? attemptedAssetBytes,
+    Json? nativeDiffSummary,
   }) => CreatePatchPlatformMetadata(
     hasAssetChanges: hasAssetChanges ?? this.hasAssetChanges,
     hasNativeChanges: hasNativeChanges ?? this.hasNativeChanges,
@@ -74,6 +78,7 @@ class CreatePatchPlatformMetadata extends Equatable {
     allowUncheckedSdkCalls:
         allowUncheckedSdkCalls ?? this.allowUncheckedSdkCalls,
     attemptedAssetBytes: attemptedAssetBytes ?? this.attemptedAssetBytes,
+    nativeDiffSummary: nativeDiffSummary ?? this.nativeDiffSummary,
   );
 
   /// Whether asset changes were detected in the patch for this platform.
@@ -126,6 +131,16 @@ class CreatePatchPlatformMetadata extends Equatable {
   @JsonKey(includeIfNull: false)
   final int? attemptedAssetBytes;
 
+  /// Privacy-safe aggregate summary of Apple Mach-O native differences, if any.
+  ///
+  /// Contains only integer counts per `MachODifferenceKind.name`
+  /// (`breaking_counts`, `safe_counts`) and booleans (`is_layout_noise_only`,
+  /// `warned_only`). Never contains symbol names, C strings, section names,
+  /// file paths, or binary bytes. Omitted (null) when no Mach-O diff was
+  /// computed.
+  @JsonKey(includeIfNull: false)
+  final Json? nativeDiffSummary;
+
   @override
   List<Object?> get props => [
     hasAssetChanges,
@@ -135,5 +150,6 @@ class CreatePatchPlatformMetadata extends Equatable {
     buildTraceSummary,
     allowUncheckedSdkCalls,
     attemptedAssetBytes,
+    nativeDiffSummary,
   ];
 }
