@@ -291,8 +291,9 @@ Without this, the first few differing instructions of the first ten changed meth
 
   /// Warning message for when asset diffs are detected.
   static final allowAssetDiffsHelpText = '''
-Patch even if asset diffs are detected.
-NOTE: this is ${styleBold.wrap('not')} recommended. Asset changes cannot be included in a patch can cause your app to behave unexpectedly.''';
+Patch even if unpatchable asset diffs are detected.
+When asset patching is enabled for a release, Flutter assets are patched automatically and this flag only applies to unsupported platforms, older Flutter releases, or non-flutter_assets changes (such as Assets.car or Android res/).
+NOTE: this is ${styleBold.wrap('not')} recommended. Unpatchable asset changes are not included in a patch and can cause your app to behave unexpectedly.''';
 
   /// Help text for the flag to patch despite build flag diffs.
   static final allowBuildFlagDiffsHelpText = '''
