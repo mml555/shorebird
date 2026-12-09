@@ -31,10 +31,12 @@ dependencies:
   flutter:
     sdk: flutter
   shorebird_code_push:
-    # Repo-relative on purpose: the fixture must test the VENDORED updater,
-    # not a published one. The build box resolves the same package through its
-    # own checkout, so its working copy carries an absolute path instead.
-    path: ../../../vendor/updater/shorebird_code_push
+    # Our updater (mml555/updater) at the pin in selfhost/compatibility.yaml,
+    # not a published one. Move ref with that pin.
+    git:
+      url: https://github.com/mml555/updater.git
+      ref: bbe1111c9febfb7cf2724089da30f4402d0ba0bc
+      path: shorebird_code_push
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.

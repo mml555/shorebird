@@ -10,8 +10,9 @@ records what's done and precisely what the rest requires.
 
 ## Updater — DONE (vendored + builds from source)
 
-- Vendored at `vendor/updater/` (pinned commit `1f85c4ab`; see `VENDOR.md` +
-  `compatibility.yaml`).
+- Source: the fork https://github.com/mml555/updater at the commit pinned in
+  `compatibility.yaml` (`updater_revision`); `tool/fetch_updater.sh` fetches it. It is no
+  longer vendored in this repo. (The text below was written when it was; its `1f85c4ab` is history.)
 - **Host build verified:** `cargo build --release -p updater` produces
   `libupdater.a` (staticlib), `libupdater.dylib` (cdylib), and `libupdater.rlib`
   — crate-type `["lib","cdylib","staticlib"]`. This is the linkable artifact the
@@ -36,7 +37,7 @@ commit `c15ef637` (branch `flutter_release/3.44.8`). Because Flutter merged the
 engine into the monorepo, that one fork contains the **framework**, the
 **modified engine C++ source** (`engine/src/flutter/`), Shorebird's `shorebird/`
 tooling, and `DEPS` (which pins every third-party revision and the updater commit
-`1f85c4ab`, matching `vendor/updater`). A license change is not retroactive, so
+`1f85c4ab`, matching the then-vendored updater). A license change is not retroactive, so
 this commit stays usable regardless of what upstream does later. See
 `vendor/flutter/VENDOR.md`. What remains is *building* it — and as of 2026-07-29
 that is **blocked, not merely expensive**: the build needs Shorebird's private
@@ -54,7 +55,7 @@ actually use" below for the farm):**
 **Flow (once infra exists):**
 1. Build from a **git clone** of the pinned `flutter_revision` c15ef637 (whose
    `bin/internal/engine.version` is the pinned `engine_revision` 69f9831c, and
-   whose `DEPS` `updater_rev` equals `vendor/updater`'s `1f85c4ab`).
+   whose `DEPS` `updater_rev` equals the pinned updater revision, then `1f85c4ab`).
    `vendor/flutter` is the same source but with `.git` removed, and gclient,
    `content_aware_hash.sh` and `update_engine_version.sh` all need real git —
    so the snapshot is the insurance copy, not the build tree. Compare the two
@@ -451,7 +452,7 @@ Two facts that shape what a minimal build can host:
   revision, so a mixed set is only valid while `dart_sdk_revision` in `DEPS` is
   untouched and the snapshot/patch contract is unchanged.
 - The engine links the updater from `engine/src/flutter/third_party/updater`
-  @ `1f85c4ab`, fetched by **gclient** — *not* from `vendor/updater`. Changing
+  @ `1f85c4ab`, fetched by **gclient** — *not* from `tool/fetch_updater.sh`'s checkout. Changing
   the updater means pointing that dep at a fork, which is Phase 2 work, kept out
   of the first build so a device failure is unambiguous.
 
@@ -470,7 +471,7 @@ each target OS family. Minimum realistic setup:
 | **macOS build host** | Required for iOS + macOS engines (Xcode-only toolchain). Similar disk/RAM. |
 | **Windows build host** | Required for the Windows engine. |
 | `depot_tools` | `gclient`, `fetch`, `gn`, `ninja` — currently MISSING in this env. |
-| Android NDK | For the Android engine and the updater cross-compile (`vendor/updater`). |
+| Android NDK | For the Android engine and the updater cross-compile (mml555/updater). |
 | Xcode + CLT | iOS/macOS engine + updater. |
 | Build time | ~1–4+ hours **per (platform, arch, mode)** on a strong machine; the full matrix is many such builds. |
 | CI (optional but wanted) | To make rebuilds repeatable and cache deps — a from-scratch matrix by hand is a lot of babysitting. |
@@ -495,7 +496,7 @@ version you would:
 1. Re-vendor `vendor/flutter` at Shorebird's newer fork tip (or, if they've
    stopped, rebase their engine patches onto the new upstream Flutter yourself —
    Rust + C++ + build-config work).
-2. Re-vendor `vendor/updater` if `DEPS` bumped `updater_rev`.
+2. Move `updater_revision` in `compatibility.yaml` (the pin `tool/fetch_updater.sh` fetches from mml555/updater) if `DEPS` bumped `updater_rev`.
 3. Rebuild the whole matrix.
 4. Re-run the CLI-contract + native-updater compatibility suites
    (`selfhost/BEHAVIORAL_FINDINGS.md`) and only then bump

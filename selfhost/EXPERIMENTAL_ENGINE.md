@@ -23,7 +23,7 @@ both feasibility and carryover.
 | 1 | Control plane | [`packages/code_push_server`](../packages/code_push_server) | ✅ entirely | No |
 | 2 | CLI | [`packages/shorebird_cli`](../packages/shorebird_cli) | ✅ fork | No |
 | 3 | Dart framework | `vendor/flutter/packages/flutter/**` | ✅ fork | **No** — framework Dart compiles into the *app* snapshot, not `libflutter.so` |
-| 4 | Rust updater | [`vendor/updater`](../vendor/updater) (public) | ✅ vendored | **Yes** — linked into `libflutter.so` by the GN build |
+| 4 | Rust updater | [mml555/updater](https://github.com/mml555/updater) (public fork of shorebirdtech/updater; `tool/fetch_updater.sh` fetches the pin) | ✅ forked | **Yes** — linked into `libflutter.so` by the GN build |
 | 5 | Engine C++ | `vendor/flutter/engine/src/flutter/**` (public) | ✅ vendored | **Yes** |
 
 Layer 3 is the one people miss. A change to framework Dart ships in a normal

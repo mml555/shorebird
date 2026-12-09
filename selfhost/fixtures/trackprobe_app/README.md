@@ -38,4 +38,4 @@ is the route that is actually open — the one PARITY's G6 row names — so the
 track is a per-call argument here, never configuration.
 
 `android/` is generated (`flutter create`) and gitignored; `pubspec.yaml`
-resolves `shorebird_code_push` by **path** from `vendor/updater/`.
+resolves `shorebird_code_push` from a **git** dependency on mml555/updater at the pinned revision.

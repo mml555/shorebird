@@ -178,7 +178,7 @@
     <div class="note">
       <b>*Two closed pieces replaced:</b> the hosted <b>backend</b> (fully reimplemented here) and the
       build-time <b>CDN routing</b> (mirrored locally). The engine + updater are consumed as open-source
-      prebuilt artifacts — the updater is also vendored and builds from source.
+      prebuilt artifacts — the updater is also forked (mml555/updater) and builds from source.
     </div>
   </section>
 
@@ -210,7 +210,7 @@ flowchart TB
     </figure>
     <ul class="clean" style="margin-top:18px">
       <li><span class="tick">▹</span><span><b>Ours:</b> the backend (this server), Postgres + an S3 store, and the build-time CDN mirror.</span></li>
-      <li><span class="tick">▹</span><span><b>Consumed (open source):</b> the CLI, the protocol DTOs, the modified Flutter engine, and the Rust updater (also vendored + built from source in <code>vendor/updater</code>).</span></li>
+      <li><span class="tick">▹</span><span><b>Consumed (open source):</b> the CLI, the protocol DTOs, the modified Flutter engine, and the Rust updater (also forked to <code>mml555/updater</code> and built from source at the pinned commit).</span></li>
     </ul>
   </section>
 
@@ -318,7 +318,7 @@ sequenceDiagram
       </div>
       <div class="card">
         <h3>Updater from source <span class="pill p-ok">builds</span></h3>
-        <p>Vendored at a pinned commit in <code>vendor/updater</code> and builds with cargo to the
+        <p>Fetched at a pinned commit from <code>mml555/updater</code> (<code>tool/fetch_updater.sh</code>) and builds with cargo to the
         linkable <code>libupdater</code>. Cross-compile targets installed.</p>
       </div>
       <div class="card">

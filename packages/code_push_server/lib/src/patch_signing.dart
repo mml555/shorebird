@@ -8,7 +8,7 @@ import 'package:jose/jose.dart';
 /// Managed patch signing: Shorebird-style RSA keys the server generates and
 /// signs patch hashes with, for releases built in `managed` signing mode.
 ///
-/// What is signed, confirmed against the updater (`vendor/updater/library/src/
+/// What is signed, confirmed against the updater (updater: `library/src/
 /// cache/signing.rs`, `RSA_PKCS1_2048_8192_SHA256`) and the upstream CLI
 /// (`code_signer.dart`, `Signer('SHA-256/RSA')`): RSASSA-PKCS1-v1_5 with
 /// SHA-256 over the UTF-8 bytes of the patch's lowercase-hex SHA-256 string

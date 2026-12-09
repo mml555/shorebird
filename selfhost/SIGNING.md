@@ -77,7 +77,7 @@ API client can still register a `managed` release, and the server's tests
   SHA-256, and the signature is base64. Code: `CodeSigner` in
   `packages/shorebird_cli/lib/src/code_signer.dart` (`Signer('SHA-256/RSA')`,
   fixed, no negotiation); `PatchSigner.signHash` on the server; on the device
-  `check_signature` in `vendor/updater/library/src/cache/signing.rs`.
+  `check_signature` in the updater's `library/src/cache/signing.rs` (mml555/updater).
 - For an Android code patch that file is the full new `libapp.so`, not the diff
   (`createDiffBundle` in `patcher.dart` hashes the patch artifact, then diffs it).
   The signature does **not** cover the diff, the download URL, the patch number,
@@ -99,7 +99,7 @@ API client can still register a `managed` release, and the server's tests
 
 ## When the device verifies
 
-All of it is in `vendor/updater/library/src`.
+All of it is in the updater's `library/src` (mml555/updater, at the pin in `selfhost/compatibility.yaml`).
 
 | when | what happens | mode |
 |---|---|---|
@@ -273,4 +273,4 @@ How the statements above were established, for whoever maintains this file.
   accepts, and on-device behaviour.
 - On the Flutter 3.50 engine (`e737ede3`, 2026-11-22) the updater is `a58774ab8a88a04ae5f96ce4e5a9825561a2f2f3` (`DEPS` `updater_rev` at `52347b61`); its `yaml.rs` still defaults `patch_verification` to `install_only` (`library/src/yaml.rs:8-14`). Not re-read here beyond that default; the 2026-11-16 reading above is about `d0714887`.
 - On engine `09c6f422` (cell `f2458551`, 2026-11-22) the updater is `64a458f034c86bca2eff6541a19d73781728b18f` (`DEPS` `updater_rev`, mirror #10 and #11 on top of `a58774ab8a88`); `tool/check_updater_pin.sh` reads `patch_verification`'s default (`install_only`) and the download-time signature check from the vendored copy of that tree. Not re-read here beyond that.
-- On engine `8aaf1a53` (cell `314f80c5`, 2026-12-06) the updater is `bbe1111c9febfb7cf2724089da30f4402d0ba0bc` (`DEPS` `updater_rev`; mirror `route-b-21e1309` after mirror PRs #19 to #22); `vendor/updater` is that tree and `tool/check_updater_pin.sh` reads the same two facts from it. Not re-read here beyond that.
+- On engine `8aaf1a53` (cell `314f80c5`, 2026-12-06) the updater is `bbe1111c9febfb7cf2724089da30f4402d0ba0bc` (`DEPS` `updater_rev`; mirror `route-b-21e1309` after mirror PRs #19 to #22); `vendor/updater` was that tree until 2026-12-08, when it was replaced by the fork mml555/updater; `tool/check_updater_pin.sh` reads the same two facts from the pin it fetches. Not re-read here beyond that.
