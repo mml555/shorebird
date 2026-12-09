@@ -136,7 +136,10 @@ void main() {
         );
 
         final json = metadata.toJson();
-        expect(CreatePatchPlatformMetadata.fromJson(json).toJson(), equals(json));
+        expect(
+          CreatePatchPlatformMetadata.fromJson(json).toJson(),
+          equals(json),
+        );
 
         final encoded = jsonEncode(json);
         final serializedSummary = json['native_diff_summary'] as Json;

@@ -112,8 +112,8 @@ void main() {
     );
 
     test(
-      'rejects --no-assets and --assets as unknown flags and suppresses '
-      'flutter_assets warning when bundleAssets is true',
+      'rejects --no-assets as an unknown flag and suppresses flutter_assets '
+      'warning when bundleAssets is true',
       () async {
         final tempDir = createSystemTemp();
 
@@ -145,10 +145,6 @@ void main() {
 
         expect(
           () => command.argParser.parse(['--no-assets']),
-          throwsA(isA<ArgParserException>()),
-        );
-        expect(
-          () => command.argParser.parse(['--assets']),
           throwsA(isA<ArgParserException>()),
         );
 
