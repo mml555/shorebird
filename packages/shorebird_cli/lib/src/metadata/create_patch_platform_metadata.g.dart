@@ -37,6 +37,10 @@ CreatePatchPlatformMetadata _$CreatePatchPlatformMetadataFromJson(
         'attempted_asset_bytes',
         (v) => (v as num?)?.toInt(),
       ),
+      nativeDiffSummary: $checkedConvert(
+        'native_diff_summary',
+        (v) => v as Map<String, dynamic>?,
+      ),
     );
     return val;
   },
@@ -48,6 +52,7 @@ CreatePatchPlatformMetadata _$CreatePatchPlatformMetadataFromJson(
     'buildTraceSummary': 'build_trace_summary',
     'allowUncheckedSdkCalls': 'allow_unchecked_sdk_calls',
     'attemptedAssetBytes': 'attempted_asset_bytes',
+    'nativeDiffSummary': 'native_diff_summary',
   },
 );
 
@@ -61,4 +66,5 @@ Map<String, dynamic> _$CreatePatchPlatformMetadataToJson(
   'build_trace_summary': instance.buildTraceSummary,
   'allow_unchecked_sdk_calls': ?instance.allowUncheckedSdkCalls,
   'attempted_asset_bytes': ?instance.attemptedAssetBytes,
+  'native_diff_summary': ?instance.nativeDiffSummary,
 };

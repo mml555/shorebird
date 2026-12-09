@@ -4404,6 +4404,56 @@ A patch cannot change the Flutter version a release was built with. To fix this,
         expect(run.buildTraceSummary!['platform'], equals('after upload'));
       });
 
+      test(
+        'includes native_diff_summary in patch metadata and build history',
+        () async {
+          const summary = <String, dynamic>{
+            'breaking_counts': {'functionCodeChanged': 2},
+            'safe_counts': {'uuidChanged': 1},
+            'is_layout_noise_only': false,
+            'warned_only': true,
+          };
+          when(
+            () => patcher.assertUnpatchableDiffs(
+              releaseArtifact: any(named: 'releaseArtifact'),
+              releaseArchive: any(named: 'releaseArchive'),
+              patchArchive: any(named: 'patchArchive'),
+            ),
+          ).thenAnswer(
+            (_) async => const DiffStatus(
+              hasAssetChanges: false,
+              hasNativeChanges: true,
+              nativeDiffSummary: summary,
+            ),
+          );
+
+          await runWithOverrides(command.run);
+
+          final sentMetadata =
+              verify(
+                    () => codePushClientWrapper.publishPatch(
+                      appId: any(named: 'appId'),
+                      releaseId: any(named: 'releaseId'),
+                      track: any(named: 'track'),
+                      patchArtifactBundles: any(named: 'patchArtifactBundles'),
+                      sidecars: any(named: 'sidecars'),
+                      metadata: captureAny(named: 'metadata'),
+                      rolloutPercentage: any(named: 'rolloutPercentage'),
+                    ),
+                  ).captured.single
+                  as Json;
+          final sent = CreatePatchMetadata.fromJson(sentMetadata);
+          expect(
+            sent.platforms[releasePlatform]!.nativeDiffSummary,
+            equals(summary),
+          );
+          expect(
+            platformMetadata(sentRun()).nativeDiffSummary,
+            equals(summary),
+          );
+        },
+      );
+
       test('records a link percentage below the minimum', () async {
         when(() => argResults['dry-run']).thenReturn(true);
         when(() => patcher.linkPercentage).thenReturn(12.3);

@@ -774,6 +774,7 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
             hasNativeChanges: diffStatus.hasNativeChanges,
             buildTraceSummary: buildTraceSession.summary?.toJson(),
             attemptedAssetBytes: _attemptedAssetBytes[releasePlatform],
+        nativeDiffSummary: diffStatus.nativeDiffSummary,
           ),
         ),
       },
@@ -1914,6 +1915,7 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
         // null-as-omitted.
         buildTraceSummary: buildTraceSession.summary?.toJson(),
         attemptedAssetBytes: _attemptedAssetBytes[releasePlatform],
+        nativeDiffSummary: diffStatus.nativeDiffSummary,
       ),
       assetPlan: assetPlan,
     );
