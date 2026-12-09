@@ -803,14 +803,14 @@ void main() {
             )
             ..createSync(recursive: true)
             ..writeAsBytesSync([0x7f, 0x45, 0x4c, 0x46]);
-          File(p.join(assetsDirectory.path, 'libfoo.so')).writeAsBytesSync([1]);
+          File(p.join(assetsDirectory.path, 'payload.so')).writeAsBytesSync([1]);
 
           await expectLater(
             runWithOverrides(command.run),
             exitsWithError(
               message: allOf(
                 contains('Patches cannot carry executable code'),
-                contains('libfoo.so: its .so extension'),
+                contains('payload.so: its .so extension'),
                 contains('lib/native.bin: its content is an ELF'),
                 isNot(contains('asset.txt')),
               ),
@@ -860,13 +860,13 @@ void main() {
         () async {
           when(() => argResults['assets']).thenReturn(true);
           final dir = Directory.systemTemp.createTempSync('assets');
-          File(p.join(dir.path, 'libfoo.so')).writeAsBytesSync([1]);
+          File(p.join(dir.path, 'payload.so')).writeAsBytesSync([1]);
           when(patcher.assetsDirectory).thenAnswer((_) async => dir);
 
           await expectLater(
             runWithOverrides(command.run),
             exitsWithError(
-              message: contains('libfoo.so: its .so extension'),
+              message: contains('payload.so: its .so extension'),
               exitCode: ExitCode.software,
             ),
           );

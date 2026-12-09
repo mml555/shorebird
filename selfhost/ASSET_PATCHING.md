@@ -1,4 +1,4 @@
-<!-- cspell:words presign presigned presigning presigns blobs unreferenced unrenamed reqwest -->
+<!-- cspell:words presign presigned presigning presigns blobs unreferenced unrenamed reqwest odex vdex -->
 
 # Asset patching (upstream manifest format): the spec
 
