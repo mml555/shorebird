@@ -34,7 +34,13 @@ void main() {
 
     void writeSdkRevision(String revision) {
       File(
-          p.join(flutterDirectory.path, 'bin', 'cache', 'dart-sdk', 'revision'),
+          p.join(
+            flutterDirectory.path,
+            'bin',
+            'cache',
+            'dart-sdk',
+            'revision',
+          ),
         )
         ..createSync(recursive: true)
         ..writeAsStringSync('$revision\n');
@@ -88,8 +94,9 @@ void main() {
 
     group('validate', () {
       test('does nothing when the engine is not one of ours', () {
-        when(() => shorebirdEnv.shorebirdEngineRevision)
-            .thenReturn(stockEngine);
+        when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(
+          stockEngine,
+        );
         // Deliberately not written: an unlisted engine must not even be
         // required to have a readable revision file.
         expect(() => runWithOverrides(compatibility.validate), returnsNormally);
@@ -105,8 +112,9 @@ void main() {
         for (final hash in withdrawn) {
           for (final revision in [hash, hash.substring(0, 8)]) {
             test('refuses $revision', () {
-              when(() => shorebirdEnv.shorebirdEngineRevision)
-                  .thenReturn(revision);
+              when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(
+                revision,
+              );
               // No Dart SDK revision file: the refusal comes first.
               expect(
                 () => runWithOverrides(compatibility.validate),
@@ -152,8 +160,9 @@ void main() {
           '1234567890abcdef1234567890abcdef12345678',
         ]) {
           test('does not refuse $revision', () {
-            when(() => shorebirdEnv.shorebirdEngineRevision)
-                .thenReturn(revision);
+            when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(
+              revision,
+            );
             writeSdkRevision('a42323e3');
             expect(
               () => runWithOverrides(compatibility.validate),
@@ -164,15 +173,17 @@ void main() {
       });
 
       test('does nothing when the Dart SDK matches the engine', () {
-        when(() => shorebirdEnv.shorebirdEngineRevision)
-            .thenReturn(knownEngine);
+        when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(
+          knownEngine,
+        );
         writeSdkRevision(matchingSdk);
         expect(() => runWithOverrides(compatibility.validate), returnsNormally);
       });
 
       test('throws when the Dart SDK is from a different tree', () {
-        when(() => shorebirdEnv.shorebirdEngineRevision)
-            .thenReturn(knownEngine);
+        when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(
+          knownEngine,
+        );
         writeSdkRevision(foreignSdk);
         expect(
           () => runWithOverrides(compatibility.validate),
@@ -181,8 +192,9 @@ void main() {
       });
 
       test('throws when the revision file cannot be read', () {
-        when(() => shorebirdEnv.shorebirdEngineRevision)
-            .thenReturn(knownEngine);
+        when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(
+          knownEngine,
+        );
         // Not written at all: unable to confirm is treated as a mismatch.
         expect(
           () => runWithOverrides(compatibility.validate),
@@ -203,8 +215,9 @@ void main() {
           if (DartSdkCompatibility.withdrawnRevisions.containsKey(entry.key)) {
             continue;
           }
-          when(() => shorebirdEnv.shorebirdEngineRevision)
-              .thenReturn(entry.key);
+          when(
+            () => shorebirdEnv.shorebirdEngineRevision,
+          ).thenReturn(entry.key);
           writeSdkRevision(foreignSdk);
           expect(
             () => runWithOverrides(compatibility.validate),
