@@ -66,7 +66,14 @@ void main() {
       }
 
       test('is true for the engines and cells with Dart 07733a14', () {
-        for (final engine in ['bbe9ed8e', '70f295fa', '8aaf1a53', '314f80c5']) {
+        for (final engine in [
+          'bbe9ed8e',
+          '70f295fa',
+          '8aaf1a53',
+          '314f80c5',
+          'bd6f1282',
+          '96785ad1',
+        ]) {
           expect(has('${engine}0000000000000000000000000000000'), isTrue);
         }
       });
@@ -119,7 +126,7 @@ void main() {
                         'message',
                         allOf(
                           contains(revision),
-                          contains('314f80c5'),
+                          contains('96785ad1'),
                           contains('selfhost-v'),
                         ),
                       ),
@@ -146,6 +153,9 @@ void main() {
           '314f80c580a9029cbe0c558eaad58602eca926c1',
           '314f80c5',
           '8aaf1a53',
+          '96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe',
+          '96785ad1',
+          'bd6f1282',
           '7db2878e',
           '1234567890abcdef1234567890abcdef12345678',
         ]) {
