@@ -1,0 +1,20 @@
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+[shorebird] Downloaded patch to: "/private/var/mobile/Containers/Data/Application/80887202-15CA-45FF-8EFE-C45F3B5FECD2/Library/Application Support/shorebird/shorebird_updater/downloads/1" (3721 bytes)
+[shorebird] Downloading patch 1 for app e26a66cc-10fa-369b-d140-a499b5e74a5f (version 1.0.0+90)
+[shorebird] Downloading patch from: http://<mac-lan-ip>:18291/download/7a9a113d9062003611fefac541998660?exp=1796924403&sig=REDACTED
+[shorebird] Inflating patch from "/private/var/mobile/Containers/Data/Application/80887202-15CA-45FF-8EFE-C45F3B5FECD2/Library/Application Support/shorebird/shorebird_updater/downloads/1" (3721 bytes)
+[shorebird] Patch 1 successfully downloaded. It will be launched when the app next restarts.
+[shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("141210259338145f5d40246f7fa5f02bc42e2457416ae6150701a7d3576dfa43"), download_url: Some("http://<mac-lan-ip>:18291/download/7a9a113d9062003611fefac541998660?exp=1796924403&sig=REDACTED
+[shorebird] Patch signature is valid
+[shorebird] Patch successfully applied to "/private/var/mobile/Containers/Data/Application/80887202-15CA-45FF-8EFE-C45F3B5FECD2/Library/Application Support/shorebird/shorebird_updater/patches/1/dlc.vmcode". patch_file=3721b base_size=2866433b decompressed=7861b base_read=0b base_last_seek_pos=0 base
+[shorebird] Prepared boot of the base release.
+[shorebird] Sending patch check request: app_id: e26a66cc-10fa-369b-d140-a499b5e74a5f, channel: stable, release_version: 1.0.0+90, host_bundle_id: dev.selfhost.untab, platform: ios, arch: aarch64, current_patch_number: None
+[shorebird] Verifying patch signature...
+flutter: shape:count=1
+flutter: shape:count=2
+flutter: shape:count=3
+flutter: shape:events=0
+flutter: shape:future-builder=FB1 G1
+flutter: shape:future-builder=FB1 null
+flutter: shape:init=I1
