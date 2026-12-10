@@ -1,0 +1,8 @@
+Dec 10 12:26:41.177035 SpringBoard[250] <Notice>: Received request to activate alertItem: <SBUserNotificationAlert: 0x772abac780; title: Allow “Untab” to find devices on local networks?; source: nehelper; pid: 142>
+Dec 10 12:26:41.177190 SpringBoard[250] <Notice>: Activation - Presenting <SBUserNotificationAlert: 0x772abac780; title: Allow “Untab” to find devices on local networks?; source: nehelper; pid: 142> with presenter: <SBUnlockedAlertItemPresenter: 0x771f4b40d0>
+Dec 10 12:26:44.759769 SpringBoard[250] <Notice>: Will deactivate alertItem: <SBUserNotificationAlert: 0x772abac780; title: Allow “Untab” to find devices on local networks?; source: nehelper> for reason: Button Pressed
+Dec 10 12:26:44.769799 nehelper[142] <Debug>: Draining local network replies for SK85S6YZP9.dev.selfhost.untab with allowed: 1
+Dec 10 12:26:44.769833 nehelper[142] <Debug>: Drained 16 local network replies for SK85S6YZP9.dev.selfhost.untab
+Dec 10 12:26:44.772090 SpringBoard[250] <Notice>: Will deactivate alertItem: <SBUserNotificationAlert: 0x772abac780; title: Allow “Untab” to find devices on local networks?; source: nehelper> for reason: User Dismissed
+Dec 10 12:26:44.772177 SpringBoard[250] <Notice>: Deactivated alertItem: <SBUserNotificationAlert: 0x772abac780; title: Allow “Untab” to find devices on local networks?; source: nehelper; pid: 142>
+Dec 10 12:26:45.197628 SpringBoard[250] <Notice>: Deactivated alertItem: <SBUserNotificationAlert: 0x772abac780; title: Allow “Untab” to find devices on local networks?; source: nehelper; pid: 142>

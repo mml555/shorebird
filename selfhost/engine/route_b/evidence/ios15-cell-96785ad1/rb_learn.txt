@@ -1,0 +1,29 @@
+ROUTEB: activated Label.build in package:untab/main.dart before main
+ROUTEB: activated _HomeState._increment in package:untab/main.dart before main
+ROUTEB: activated _HomeState._start in package:untab/main.dart before main
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: applied 3/3 targets, entering main
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=3, built-for=656db23ccdf89c3c5854cf1ad672d452
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=656db23ccdf89c3c5854cf1ad672d452
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/80887202-15CA-45FF-8EFE-C45F3B5FECD2/Library/Application Support/shorebird/shorebird_updater/patches/1/dlc.vmcode
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+[shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([1]) }
+[shorebird] Prepared boot of patch 1.
+[shorebird] Sending patch check request: app_id: e26a66cc-10fa-369b-d140-a499b5e74a5f, channel: stable, release_version: 1.0.0+90, host_bundle_id: dev.selfhost.untab, platform: ios, arch: aarch64, current_patch_number: Some(1)
+flutter: shape:count=10
+flutter: shape:count=20
+flutter: shape:count=30
+flutter: shape:count=40
+flutter: shape:count=50
+flutter: shape:events-list=e10
+flutter: shape:events-list=e10,e20
+flutter: shape:events-list=e10,e20,e30
+flutter: shape:events-list=e10,e20,e30,e40
+flutter: shape:events-list=e10,e20,e30,e40,e50
+flutter: shape:events=5
+flutter: shape:future-builder=FB1 G1
+flutter: shape:future-builder=FB1 null
+flutter: shape:init=I1

@@ -6,7 +6,12 @@ All notable changes to `code_push_server` are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.3.0 — 2026-12-10
+
+Turns asset patching on by default for a second Flutter revision. No migrations
+run, and no existing setting becomes mandatory or invalid. It is a minor
+version, not 2.2.1, because a default changes: an unset
+`PATCH_ASSET_FLUTTER_REVISIONS` now lists two revisions, not one.
 
 ### Changed
 
@@ -14,7 +19,7 @@ package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `31f6e6c4a296ff8459ef0256289a37c31870c010` (cell `96785ad1`), as well as
   `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (cell `314f80c5`). An unset
   `PATCH_ASSET_FLUTTER_REVISIONS` now lists both; a set value still replaces
-  the default, so a list that adds a revision should name both. On the new
+  the default, so a list that adds a revision must name both. On the new
   cell it was proven on one Android phone with the filesystem backend; the S3
   backend and iOS asset patches have not been run on it.
 
