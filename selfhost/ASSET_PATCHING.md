@@ -380,16 +380,16 @@ supports_assets(release) =
 
 - `PATCH_ASSET_FLUTTER_REVISIONS`: comma-separated exact `flutter_revision` values (full git SHAs) whose
   engine+updater cell speaks the manifest format. **Unset, it is `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3`
-  (cell `314f80c5`): on by default for releases built on that revision, false for every other revision.**
-  The owner decided this on 2026-12-07, after the device runs in
+  (cell `314f80c5`) and `31f6e6c4a296ff8459ef0256289a37c31870c010` (cell `96785ad1`): on by default for
+  releases built on those revisions, false for every other revision.**
+  The owner decided this for `928dcecd` on 2026-12-07, after the device runs in
   [`asset-patching-android-314f80c5`](engine/route_b/evidence/asset-patching-android-314f80c5/RESULT.md) and
-  [`asset-patching-android-s3-314f80c5`](engine/route_b/evidence/asset-patching-android-s3-314f80c5/RESULT.md).
-  The supported cell is now `96785ad1` (Flutter `31f6e6c4`, 2026-12-10), which is **not** in the default:
-  releases built on it get no asset patching unless the variable lists `31f6e6c4`. Adding it waits on
-  asset-patching device runs on that cell.
+  [`asset-patching-android-s3-314f80c5`](engine/route_b/evidence/asset-patching-android-s3-314f80c5/RESULT.md),
+  and for `31f6e6c4` on 2026-12-10, after the OnePlus run in
+  [`android-cell-96785ad1`](engine/route_b/evidence/android-cell-96785ad1/RESULT.md) (filesystem backend only).
   `654a8fe2` (cell `70f295fa`) is not in the default: its updater reads the wrong assets root.
   **A set value replaces the default entirely**, so `PATCH_ASSET_FLUTTER_REVISIONS=` (empty) turns asset
-  patching off, and a list lets you add a revision only by naming the default one too. The list may hold
+  patching off, and a list lets you add a revision only by naming the default ones too. The list may hold
   several revisions for one cell. `PATCH_ASSET_PATCHING=off` is a global kill switch that wins over any list.
   To turn it off, set either one; turning it off withholds already-published asset patches (next paragraph).
 - Computed at read time, never stored on the release, so enabling a new cell is a config change with no
