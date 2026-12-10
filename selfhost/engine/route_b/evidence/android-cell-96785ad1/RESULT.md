@@ -22,7 +22,7 @@
 | Step | Logcat | Code | Text asset | Binary asset | Updater |
 |---|---|---|---|---|---|
 | release, 2 launches | `logcat_boot_release*.txt` | C1 | `hello from the release` | 262144 `20d3effb...` | `no active patch` |
-| patch 1 (code C2, text asset changed), download launch | `logcat_a1_download.txt` | C1 | `hello from patch a1` not yet | release | `Patch 1 successfully downloaded` |
+| patch 1 (code C2, text asset changed), download launch | `logcat_a1_download.txt` | C1 | release | release | `Patch 1 successfully downloaded` |
 | patch 1, 2 launches | `logcat_a1_boot.txt`, `logcat_a1_boot2.txt` | **C2** | **`hello from patch a1`** | release | `Launch success for patch 1` |
 | patch 2 (code C3, binary asset changed), download launch | `logcat_a2_download.txt` | C2 | patch a1 | release | `Patch 2 successfully downloaded` |
 | patch 2, 2 launches | `logcat_a2_boot*.txt` | **C3** | patch a1 | **393216 `55390ba6...`** | `Launch success for patch 2` |
