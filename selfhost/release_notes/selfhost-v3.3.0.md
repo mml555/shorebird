@@ -5,7 +5,8 @@
 The annotated tag message and the GitHub release text for `selfhost-v3.3.0`.
 Order matters, and it is the owner's to run:
 
-1. Merge the PR that adds this file. Call the merge commit `<merge sha>`. The
+1. Merge the PR that adds this file (a merge commit, not a squash), then
+   `git fetch fork main`. Call the merge commit on `fork/main` `<merge sha>`. The
    tag must contain CLI `cli_revision` `be6cec38`, which `main` has had since #467.
 2. Create the server tag on the merge commit and push it. The server pin in this
    release is `2.3.0`, and no `code_push_server-v2.3.0` tag exists yet:
@@ -68,11 +69,12 @@ that, as far as the evidence shows:
   old checkout for old apps) is the workaround.
 - The server image moved from `2.2.0` to `2.3.0`. It needs no configuration
   change (its changelog: "no existing setting becomes mandatory or invalid"), it
-  runs no migration, and a `2.2.0` replica keeps working beside it (the schema is
-  unchanged). One default changes, which is why it is `2.3.0` and not `2.2.1`:
+  runs no migration, and the schema is unchanged, so replicas can be upgraded one
+  at a time (finish before cutting a release on the new cell; see the upgrade
+  steps). One default changes, which is why it is `2.3.0` and not `2.2.1`:
   asset patching is now also on by default for the new cell's Flutter revision
   (see "What changed for users"). That affects only releases built on the new
-  cell, which exist only after you cut one with this version.
+  cell.
 - A new release builds on engine `bd6f1282` (still Flutter 3.50.1, still Dart
   `07733a14`). Its on-device updater changed (`d19ecdf6`); the device runs show
   it booting and applying patches, and nothing else about it was exercised (see
@@ -133,7 +135,7 @@ What was run on the new cell `96785ad1`:
   (one release in the discovery control plane); only `check_rp_arms` is the gate.
   The Linux chain does not run the darwin compiler, the updater's changes or a
   device.
-- **Android, OnePlus CPH2551, Android 16, arm64**, 2026-12-09 to 2026-12-10, CLI
+- **Android, OnePlus CPH2551, Android 16, arm64**, 2026-12-09, CLI
   `9f34f78b`
   ([`android-cell-96785ad1`](../engine/route_b/evidence/android-cell-96785ad1/RESULT.md)):
   a release and two signed patches ran and showed their changed code and assets
@@ -143,12 +145,12 @@ What was run on the new cell `96785ad1`:
   `PATCH_ASSET_FLUTTER_REVISIONS=31f6e6c4...` set by hand**, because the default
   then did not list this cell. So the new default from #467 was not exercised on
   a device. Filesystem backend only.
-- **iPhone 7, iOS 15.8.8**, CLI `9f34f78b`
+- **iPhone 7, iOS 15.8.8**, 2026-12-09, CLI `9f34f78b`
   ([`ios-cell-96785ad1`](../engine/route_b/evidence/ios-cell-96785ad1/RESULT.md)):
   the release was verified against the published cell, the combo, `p20` and
   `p30` patches were refused as expected (exit 70, nothing uploaded), a signed
   3-target patch applied 3/3 on two launches, and the rollback returned the
-  phone to the release. The outcomes equal the `314f80c5` runs line for line.
+  phone to the release. The outcomes match the `314f80c5` runs.
 
 Which CLI ran what: the chain ran `89dd38d9`; the device runs ran `9f34f78b`, the
 merge of #462. Their `packages/shorebird_cli` trees are equal (`0e8e49b8`), as are
@@ -242,8 +244,10 @@ CLI `be6cec38` selects selector `31f6e6c4`, which selects cell `96785ad1`.
 
 1. **Server: run `2.3.0`, before cutting a release on the new cell.** The image
    is `ghcr.io/mml555/code-push-server:2.3.0`. It runs no migration, but take a
-   backup as for any server upgrade. A `2.2.0` replica can keep running beside a
-   `2.3.0` one. No `.env`, compose or Caddyfile change is needed. If you set
+   backup as for any server upgrade. Replicas can be upgraded one at a time, but
+   finish all of them first: a `2.2.0` replica's default does not list the new
+   cell, so it would withhold that cell's asset patches from the devices it
+   answers. No `.env`, compose or Caddyfile change is needed. If you set
    `PATCH_ASSET_FLUTTER_REVISIONS` yourself, add `31f6e6c4...` to it or the
    new cell's patches with an asset manifest are withheld from devices; if you
    did not set it, nothing to do. If you use S3, `S3_PUBLIC_ENDPOINT` is needed

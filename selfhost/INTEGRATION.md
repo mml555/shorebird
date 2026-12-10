@@ -113,8 +113,10 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
     signing. See the 2.2.0 section of `packages/code_push_server/CHANGELOG.md`.
 
   Upgrading from 2.2.0 to 2.3.0: no migration runs, no setting becomes
-  mandatory or invalid, and a 2.2.0 replica keeps working beside a 2.3.0 one, so
-  you can upgrade replicas one at a time. One default changes:
+  mandatory or invalid, and the schema is unchanged, so you can upgrade replicas
+  one at a time. Finish before cutting a release on cell `96785ad1`: a 2.2.0
+  replica's default does not list its revision, so it withholds that release's
+  asset patches from the devices it answers. One default changes:
   - **Asset patching is also on by default** for releases built on Flutter
     revision `31f6e6c4a296ff8459ef0256289a37c31870c010` (cell `96785ad1`), as
     well as `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (cell `314f80c5`). An
