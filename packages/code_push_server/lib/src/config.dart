@@ -61,12 +61,14 @@ class Config {
            patchAssetDeviceMaxBytes ?? 4 * patchAssetMaxBytes;
 
   /// The Flutter revisions asset patching is on for when
-  /// `PATCH_ASSET_FLUTTER_REVISIONS` is unset: cell `314f80c5`, whose updater
-  /// reads a patch's assets root (device records under
-  /// selfhost/engine/route_b/evidence/asset-patching-android-*-314f80c5).
-  /// Not `654a8fe2` (cell `70f295fa`): its updater reads the wrong root.
+  /// `PATCH_ASSET_FLUTTER_REVISIONS` is unset: cells `314f80c5` and
+  /// `96785ad1`, whose updaters read a patch's assets root (device records
+  /// under selfhost/engine/route_b/evidence/asset-patching-android-*-314f80c5
+  /// and android-cell-96785ad1). Not `654a8fe2` (cell `70f295fa`): its
+  /// updater reads the wrong root.
   static const defaultPatchAssetFlutterRevisions = {
-    '928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3',
+    '928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3', // cell 314f80c5
+    '31f6e6c4a296ff8459ef0256289a37c31870c010', // cell 96785ad1
   };
 
   /// Upstream's per-patch asset limit: 5 MiB.
@@ -105,7 +107,7 @@ class Config {
     // empty secret stays empty so [validate] rejects it by name rather than
     // the server quietly signing with a default.
     if (env['S3_ACCESS_KEY'] == '') env.remove('S3_ACCESS_KEY');
-    // Asset patching is on by default for the supported Flutter revision. Any
+    // Asset patching is on by default for the listed Flutter revisions. Any
     // set value, even an empty one, replaces the default, so an operator turns
     // it off with `PATCH_ASSET_FLUTTER_REVISIONS=` (or PATCH_ASSET_PATCHING=off).
     final rawRevisions = env['PATCH_ASSET_FLUTTER_REVISIONS'];
