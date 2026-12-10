@@ -830,8 +830,8 @@ cells:
       Android: YES, with limits; iOS: YES, regression check. Both runs on 2026-12-10 used CLI 9f34f78b (the merge of #462; its packages/shorebird_cli 0e8e49b8 and bin/internal 191f2be8 trees
       equal 89dd38d9's), signed patches with fresh keys, and a code push server on the Mac. Android on a physical OnePlus CPH2551 (Android 16, arm64 only), filesystem backend, server started with
       PATCH_ASSET_FLUTTER_REVISIONS=31f6e6c4a296ff8459ef0256289a37c31870c010 because the default (928dcecd) does not list this cell's revision (evidence/android-cell-96785ad1/RESULT.md): a release,
-      patch 1 (code and a text asset) and patch 2 (code and a 393216 B binary asset) each downloaded and ran on two launches; rolling patch 2 back made the next launches run patch 1 with the
-      release's asset; snapshot ordering was on by default and both patch builds found every object in the release's ref-order file; no 4xx or 5xx in the server log. iPhone 7 (iOS 15.8.8),
+      patch 1 (code and a text asset) and patch 2 (code and a 393216 B binary asset) each downloaded and ran on two launches; rolling patch 2 back made the next launches run patch 1 (its text
+      asset, the release's binary asset); patch 1's download launch left an empty capture, so its signature check is not in the logs; snapshot ordering was on by default and both patch builds found every object in the release's ref-order file; no 4xx or 5xx in the server log. iPhone 7 (iOS 15.8.8),
       release dev.selfhost.untab 1.0.0+85, an upgrade install with no Local Network tap (evidence/ios-cell-96785ad1/RESULT.md): the release VERIFIED against the published cell, the combo, p20 and
       p30 refused with exit 70 and nothing uploaded, the signed trio published as patch 1 and applied 3/3 on two launches, and the rollback left the phone on the release
       (rolled_back_patch_numbers Some([1])). Same outcomes as 314f80c5's runs. Limits: one device and one app per platform, one patch set; Android filesystem backend only, asset patching only

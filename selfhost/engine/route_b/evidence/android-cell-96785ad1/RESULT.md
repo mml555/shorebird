@@ -14,7 +14,7 @@
 | Server | `code_push_server` from the same checkout, local, filesystem backend, started with **`PATCH_ASSET_FLUTTER_REVISIONS=31f6e6c4a296ff8459ef0256289a37c31870c010`**. Asset patching is not on by default for this Flutter revision, so it was enabled explicitly for this run (`harness/bin/up.sh`) |
 | Ordering | `SHOREBIRD_SNAPSHOT_ORDER` not set (the default) |
 | App | `dev.selfhost.assets.android`, the two-asset app of the earlier Android records (`greeting.txt`, `blob.bin`); release `1.0.0+1`, `release.apk` sha256 `0b730dab1068061ff3e6a9fe5efb257ec1e86d8c104be626738aa5158e886d56`, installed over adb (the test app only; no other app touched) |
-| Signing | fresh RSA-2048 key pair; only `public.pem` kept (sha256 `bf63648c7092ce2edc03c99fcff786e74f996a57e5f47fc74c902baa7c09e157`); the phone logged `Patch signature is valid` (4 times in the kept logcat) |
+| Signing | fresh RSA-2048 key pair; only `public.pem` kept (sha256 `bf63648c7092ce2edc03c99fcff786e74f996a57e5f47fc74c902baa7c09e157`); the phone logged `Patch signature is valid` (4 times in the kept logcat, in `logcat_a2_download.txt` and `logcat_rb_learn.txt`; patch 1's check was not captured, see below) |
 | Steps | `harness/bin/go.sh` (`steps.out` ends `STEPS_DONE`, `steps exit=0`; `release exit=0`, `up exit=0`) |
 
 ## Per step
@@ -22,7 +22,7 @@
 | Step | Logcat | Code | Text asset | Binary asset | Updater |
 |---|---|---|---|---|---|
 | release, 2 launches | `logcat_boot_release*.txt` | C1 | `hello from the release` | 262144 `20d3effb...` | `no active patch` |
-| patch 1 (code C2, text asset changed), download launch | `logcat_a1_download.txt` | C1 | release | release | `Patch 1 successfully downloaded` |
+| patch 1 (code C2, text asset changed), download launch | `logcat_a1_download.txt` (empty: the capture caught no lines for this launch) | not captured | not captured | not captured | not captured; the next launch reports `current_patch_number: Some(1)` (`steps.out`), so this launch downloaded patch 1. Its signature check was not captured; patch 2's download launch logs `Patch signature is valid` |
 | patch 1, 2 launches | `logcat_a1_boot.txt`, `logcat_a1_boot2.txt` | **C2** | **`hello from patch a1`** | release | `Launch success for patch 1` |
 | patch 2 (code C3, binary asset changed), download launch | `logcat_a2_download.txt` | C2 | patch a1 | release | `Patch 2 successfully downloaded` |
 | patch 2, 2 launches | `logcat_a2_boot*.txt` | **C3** | patch a1 | **393216 `55390ba6...`** | `Launch success for patch 2` |
