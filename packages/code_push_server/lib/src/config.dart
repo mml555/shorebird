@@ -107,7 +107,7 @@ class Config {
     // empty secret stays empty so [validate] rejects it by name rather than
     // the server quietly signing with a default.
     if (env['S3_ACCESS_KEY'] == '') env.remove('S3_ACCESS_KEY');
-    // Asset patching is on by default for the supported Flutter revision. Any
+    // Asset patching is on by default for the listed Flutter revisions. Any
     // set value, even an empty one, replaces the default, so an operator turns
     // it off with `PATCH_ASSET_FLUTTER_REVISIONS=` (or PATCH_ASSET_PATCHING=off).
     final rawRevisions = env['PATCH_ASSET_FLUTTER_REVISIONS'];
