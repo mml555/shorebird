@@ -387,6 +387,12 @@ overrides:
     ignoreWords: [Dvho, Vtqi, ZZRN, asse, codepoints, dgpk, effe, libappsz, sksl, spirv, tclass, tcontext, KEYGUARD, Keyguard, NUMS, Oplus, Supression, androi, arti, artif, artifa, artifac, cach, clns, debugsymbols, dumpsys, keyevent, keyguard, nativeloader, opsec, pubadd, scontext, unlaunchable, verif, vmfjjh]
   - filename: "selfhost/engine/route_b/evidence/asset-patching-android-314f80c5/**"
     ignoreWords: [Dvho, Vtqi, ZZRN, asse, codepoints, dgpk, effe, libappsz, sksl, spirv, tclass, tcontext, KEYGUARD, Keyguard, NUMS, Oplus, Supression, androi, arti, artif, artifa, artifac, cach, clns, debugsymbols, dumpsys, keyevent, keyguard, nativeloader, opsec, pubadd, scontext, unlaunchable, verif, vmfjjh]
+  # The cell 96785ad1 runs: the harness and log vocabulary of the 314f80c5 runs.
+  - filename: "selfhost/engine/route_b/evidence/android-cell-96785ad1/**"
+    ignoreWords: [KEYGUARD, Keyguard, NUMS, dumpsys, keyevent, keyguard, pubadd, unlaunchable, verif]
+  - filename: "selfhost/engine/route_b/evidence/ios-cell-96785ad1/**"
+    # cspell:disable-next-line
+    ignoreWords: [eyotslfzlbfkpcbvcjaqckevlurp, vmfjjh]
   # The cell e6e7c334 x86_64 emulator run: the same harness, the emulator's CPU-variant and loader lines, and temp-dir names in the release log.
   - filename: "selfhost/engine/route_b/evidence/android-x64-cell-e6e7c334/**"
     ignoreWords: [Bcrz, DQJL, Davey, Gralloc, KEYGUARD, Keyguard, NUMS, RRNS, Ujses, andr, andro, androi, artifa, clns, dataspace, debugsymbols, downloa, dumpsys, goldmont, jdwp, kabylake, keyevent, keyguard, libappsdh, libappsk, nativeloader, objcopy, opsec, pubadd, sandybridge, scontext, silvermont, sysdir, tclass, tcontext, tremont, unlaunchable, verif, vmfjjh, zuol]

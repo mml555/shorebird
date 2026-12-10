@@ -1,0 +1,23 @@
+  added shorebird.yaml to flutter assets
+55:  assets:
+56-    - shorebird.yaml
+57-    - assets/greeting.txt
+58-    - assets/blob.bin
+59-
+wrote code=C1 greeting='hello from the release' blob=262144 20d3effbc34432ed
+INTERNET manifest entries: 1
+release exit=0
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
+{"releases":[{"platforms":{"android":{"status":"active","signing_mode":"customer"}},"id":1,"app_id":"4f25e253-95e9-e9ee-f60f-6f0f1cc62f77","version":"1.0.0+1","flutter_revision":"31f6e6c4a296ff8459ef0256289a37c31870c010","flutter_version":null,"display_name":null,"platform_statuses":{"android":"active"},"created_at":"2026-12-10T04:38:56.526Z","updated_at":"2026-12-10T04:38:58.098Z","notes":null,"metadata":{"release_platform":"android","flutter_version_override":"latest","generated_apks":true,"includes_public_key":true,"environment":{"flutter_revision":"31f6e6c4a296ff8459ef0256289a37c31870c010"
+APK=build/app/outputs/apk/release/app-release.apk
+0b730dab1068061ff3e6a9fe5efb257ec1e86d8c104be626738aa5158e886d56  ~/Developer/shorebird-wt/devrun/android-cell-96785ad1/release.apk
+Success
+Performing Streamed Install
+Success
+RELEASE_DONE
+release exit=0
