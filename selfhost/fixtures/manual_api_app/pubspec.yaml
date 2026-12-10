@@ -35,7 +35,7 @@ dependencies:
     # not a published one. Move ref with that pin.
     git:
       url: https://github.com/mml555/updater.git
-      ref: bbe1111c9febfb7cf2724089da30f4402d0ba0bc
+      ref: d19ecdf6f01967767f279c0f57bfc60364d8b907
       path: shorebird_code_push
 
   # The following adds the Cupertino Icons font to your application.

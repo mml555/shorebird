@@ -159,8 +159,8 @@ packages:
     dependency: "direct main"
     description:
       path: shorebird_code_push
-      ref: bbe1111c9febfb7cf2724089da30f4402d0ba0bc
-      resolved-ref: bbe1111c9febfb7cf2724089da30f4402d0ba0bc
+      ref: d19ecdf6f01967767f279c0f57bfc60364d8b907
+      resolved-ref: d19ecdf6f01967767f279c0f57bfc60364d8b907
       url: "https://github.com/mml555/updater.git"
     source: git
     version: "2.0.7"

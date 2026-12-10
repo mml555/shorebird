@@ -384,6 +384,9 @@ supports_assets(release) =
   The owner decided this on 2026-12-07, after the device runs in
   [`asset-patching-android-314f80c5`](engine/route_b/evidence/asset-patching-android-314f80c5/RESULT.md) and
   [`asset-patching-android-s3-314f80c5`](engine/route_b/evidence/asset-patching-android-s3-314f80c5/RESULT.md).
+  The supported cell is now `96785ad1` (Flutter `31f6e6c4`, 2026-12-10), which is **not** in the default:
+  releases built on it get no asset patching unless the variable lists `31f6e6c4`. Adding it waits on
+  asset-patching device runs on that cell.
   `654a8fe2` (cell `70f295fa`) is not in the default: its updater reads the wrong assets root.
   **A set value replaces the default entirely**, so `PATCH_ASSET_FLUTTER_REVISIONS=` (empty) turns asset
   patching off, and a list lets you add a revision only by naming the default one too. The list may hold
