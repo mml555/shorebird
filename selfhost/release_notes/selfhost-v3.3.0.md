@@ -151,9 +151,14 @@ What was run on the new cell `96785ad1`:
   `p30` patches were refused as expected (exit 70, nothing uploaded), a signed
   3-target patch applied 3/3 on two launches, and the rollback returned the
   phone to the release. The outcomes match the `314f80c5` runs.
+- **iPhone 15, iOS 27.2.1**, 2026-12-10, CLI `be6cec38`, the pin itself
+  ([`ios15-cell-96785ad1`](../engine/route_b/evidence/ios15-cell-96785ad1/RESULT.md)):
+  the same steps as the iPhone 7, with the same outcomes. This is the first run
+  of this cell on a current iOS; the harness used `xcrun devicectl` for the
+  phone. No screenshots (no tool for them on iOS 27 here).
 
-Which CLI ran what: the chain ran `89dd38d9`; the device runs ran `9f34f78b`, the
-merge of #462. Their `packages/shorebird_cli` trees are equal (`0e8e49b8`), as are
+Which CLI ran what: the chain ran `89dd38d9`; the Android and iPhone 7 runs ran
+`9f34f78b`, the merge of #462; the iPhone 15 run ran the pin `be6cec38`. Their `packages/shorebird_cli` trees are equal (`0e8e49b8`), as are
 `bin/internal` (`191f2be8`) and `packages/code_push_server` (`cfd42d50`). The pin
 `be6cec38` has `bin/internal` `191f2be8` too, but its `packages/shorebird_cli`
 (`1a67c85e`) differs in two files: `dart_sdk_compatibility.dart` (the cell the
@@ -163,8 +168,8 @@ refusal message is shown only for a withdrawn engine, which no run used.
 
 What was not shown:
 
-- **This exact CLI pin was not run on a device or in the chain.** The difference
-  from what ran is #464, read above, not run.
+- **This exact CLI pin ran only on the iPhone 15**, not in the chain or on
+  Android. The difference from what those ran is #464, read above.
 - **Asset patching on S3 was not run on the new cell**, and no iOS asset patch
   was run on it (the iPhone harness has no assets step). The S3 backend was last
   run on `314f80c5` (setup there: SeaweedFS, SQLite, plain http to a private
