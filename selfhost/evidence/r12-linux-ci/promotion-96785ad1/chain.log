@@ -1,0 +1,104 @@
+== precondition 2026-12-10T02:15:38Z
+== 1-2 mirror serves the candidate 2026-12-10T02:15:38Z
+r12-flutter-git: serving refs/heads/selfhost/3.50.1-cell-96785ad1 -> 31f6e6c4a296ff8459ef0256289a37c31870c010
+r12-flutter-git: serving refs/heads/selfhost/3.50.1-cell-96785ad1 -> 31f6e6c4a296ff8459ef0256289a37c31870c010
+== 3 sealed cold bootstrap discovery 2026-12-10T02:15:44Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dngj63u2vfgg-6u"
+Last-Modified: Wed, 09 Dec 2026 21:47:13 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe
+X-Overlay: hit
+Date: Thu, 10 Dec 2026 02:15:48 GMT
+
+
+== BOOTSTRAP COMPLETED under seal after 0 additions ==
+EXIT=0
+== 4 bank the bootstrap manifest 2026-12-10T02:18:46Z
+grep: /srv/ci-cache/shorebird-engine/promo-96785ad1/evidence/bootstrap_closure.tsv: No such file or directory
+/srv/ci-cache/shorebird-engine/promo-96785ad1/evidence/bootstrap_closure.tsv:96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe	dart-sdk-linux-x64.zip	227535394	cde1efcc65f6c98dfce79cc89cc7c099403243248a767b0cb00852f88c81a584	https://github.com/mml555/shorebird/releases/download/cell-96785ad1/cell-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar.part-*#flutter_infra_release/flutter/96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe/dart-sdk-linux-x64.zip
+/srv/ci-cache/shorebird-engine/promo-96785ad1/evidence/bootstrap_closure.tsv:96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe	engine_stamp.json	246	4b957689b3d15fdbbf04254eca2015661d68d9711e0101618be31ee9508efcfc	https://github.com/mml555/shorebird/releases/download/cell-96785ad1/cell-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar#flutter_infra_release/flutter/96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe/engine_stamp.json
+/srv/ci-cache/shorebird-engine/promo-96785ad1/evidence/proxy_mapping.tsv:96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe	27158232579d92de62b921268f16e80a3d86ce8e8be5330e380bc9e5cd9a3e90	4d35714800b9266b6693a58e1225ecd7e9e45ed7
+== 5 bootstrap_closure_guard 2026-12-10T02:18:47Z
+  ok      proxy mapping pinned: manifest 27158232579d92de… -> flutter_engine_revision 4d35714800b9266b…
+
+  CLOSURE OK  31f6e6c4a296ff8459ef0256289a37c31870c010 -> 96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe  (2 artifacts, size + sha256 verified)
+== 6 fresh sealed cold bootstrap 2026-12-10T02:18:49Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dngj63u2vfgg-6u"
+Last-Modified: Wed, 09 Dec 2026 21:47:13 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe
+X-Overlay: hit
+Date: Thu, 10 Dec 2026 02:19:05 GMT
+
+== arm BOOT1 exit 0 ==
+EXIT=0
+== 7 sealed release/patch discovery 2026-12-10T02:22:19Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dngj63u2vfgg-6u"
+Last-Modified: Wed, 09 Dec 2026 21:47:13 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe
+X-Overlay: hit
+Date: Thu, 10 Dec 2026 02:22:42 GMT
+
+     | 
+     | == verdict ==
+     |    FAIL — 1 check(s) failed. Logs in /r12out/disc
+EXIT=1
+check_rp_arms: ok (arms 1 and 2 and both self-tests pass; arm 3 is the expected single-release exit 0)
+== 8 R12 arm A 2026-12-10T02:37:56Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dngj63u2vfgg-6u"
+Last-Modified: Wed, 09 Dec 2026 21:47:13 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: 96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe
+X-Overlay: hit
+Date: Thu, 10 Dec 2026 02:38:17 GMT
+
+   evidence                 : /srv/ci-cache/shorebird-engine/promo-96785ad1/evidence/arms/arm-A
+
+== arm A exit 0 ==
+EXIT=0
+== CHAIN_DONE 2026-12-10T02:51:50Z
