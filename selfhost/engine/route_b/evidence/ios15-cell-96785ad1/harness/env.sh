@@ -1,7 +1,7 @@
 export R=~/Developer/shorebird-wt/devrun/ios15-cell-96785ad1
 export CLI=~/Developer/shorebird-wt/devrun/cli-be6cec38
 export UDID=<udid>
-export BASE=http://10.0.0.115:18291
+export BASE=http://<mac-lan-ip>:18291
 export ARTIFACT_UPSTREAM=http://10.0.0.41:8085
 export ENGINE_REV=96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe
 export FLUTTER_REV=31f6e6c4a296ff8459ef0256289a37c31870c010
@@ -9,7 +9,7 @@ export SIGN_IDENTITY=<signing identity sha1>
 export PROVISIONING_PROFILE=~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/94dbee59-269c-42f3-a232-bdbced744580.mobileprovision
 export TEAM_ID=SK85S6YZP9
 export VERSION=1.0.0+90
-export NO_PROXY_HOSTS=localhost,127.0.0.1,10.0.0.41,10.0.0.115
+export NO_PROXY_HOSTS=localhost,127.0.0.1,10.0.0.41,<mac-lan-ip>
 # --- Optional: defaults shown. ---
 export BUNDLE="${BUNDLE:-dev.selfhost.untab}"
 export VERSION=1.0.0+90
