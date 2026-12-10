@@ -191,9 +191,7 @@ What was not shown:
   digests in the record are GitHub's), the mint's own logs and the clone
   script's log are not in the repository, and the compiler's own
   `analysisVersion` was not read. `PolicyEpoch.b` does not count the updater
-  `d19ecdf6f019` yet (the owner's decision). `PROMOTION_96785ad1.md` has a "Not
-  done" list written before the release got its last four assets; the record's
-  earlier text says all 10 assets are on the release now.
+  `d19ecdf6f019` yet (the owner's decision).
 - Releases on the previous cells were not re-patched with this CLI.
 - The CLI ports below were covered by their own PRs' tests; the device runs did
   not exercise them.
