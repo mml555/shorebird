@@ -1,0 +1,16 @@
+audit audit_id=31 timestamp=2026-12-10T04:40:20.648338Z request_id=req_b48ab2d2dbd368970ec166bb6adc20cd operation=patch_asset.uploads route=POST /api/v1/apps/{app}/patches/{patch}/assets/uploads method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=4f25e253-95e9-e9ee-f60f-6f0f1cc62f77 release_id=1 patch_id=1 patch_number=1 result=success http_status=200 detail={"blobs":1}
+POST /api/v1/apps/4f25e253-95e9-e9ee-f60f-6f0f1cc62f77/patches/1/assets/uploads -> 200 (4ms) [req_b48ab2d2dbd368970ec166bb6adc20cd]
+asset blob verified blob=1 bytes=20
+audit audit_id=33 timestamp=2026-12-10T04:40:20.663466Z request_id=req_13ab8f9b7f6fd0215f4dd23e2a7ba288 operation=patch_asset.commit route=POST /api/v1/apps/{app}/patches/{patch}/assets/commit method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=4f25e253-95e9-e9ee-f60f-6f0f1cc62f77 release_id=1 patch_id=1 patch_number=1 result=success http_status=200 detail={"assets":1,"platform":"android"}
+POST /api/v1/apps/4f25e253-95e9-e9ee-f60f-6f0f1cc62f77/patches/1/assets/commit -> 200 (6ms) [req_13ab8f9b7f6fd0215f4dd23e2a7ba288]
+GET /api/v1/patch-assets/1/android/1/1796881224/{sig}/manifest.json -> 200 (1ms) [req_837281f73227cf5ccf7c259416b64d49]
+GET /api/v1/patch-assets/1/android/1/1796881224/{sig}/blobs/c2d1707f14441980b7deac49feb9a8ffcbf0a9cd7ff4f6e4cbd10a41ad07e0cc -> 200 (4ms) [req_e36f494ebb210eb8689fc51b0b777725]
+audit audit_id=50 timestamp=2026-12-10T04:42:08.035733Z request_id=req_5309d600eff4a58fb30a993e48141aa3 operation=patch_asset.uploads route=POST /api/v1/apps/{app}/patches/{patch}/assets/uploads method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=4f25e253-95e9-e9ee-f60f-6f0f1cc62f77 release_id=1 patch_id=2 patch_number=2 result=success http_status=200 detail={"blobs":2}
+POST /api/v1/apps/4f25e253-95e9-e9ee-f60f-6f0f1cc62f77/patches/2/assets/uploads -> 200 (1ms) [req_5309d600eff4a58fb30a993e48141aa3]
+asset blob verified blob=2 bytes=393216
+asset blob verified blob=3 bytes=20
+audit audit_id=53 timestamp=2026-12-10T04:42:08.055172Z request_id=req_b2ddda9ede1c56ad44b8b32d30fac1de operation=patch_asset.commit route=POST /api/v1/apps/{app}/patches/{patch}/assets/commit method=POST actor_id=1 actor=owner@self-host.local actor_credential=bootstrap:ebe632a67f82 app_id=4f25e253-95e9-e9ee-f60f-6f0f1cc62f77 release_id=1 patch_id=2 patch_number=2 result=success http_status=200 detail={"assets":2,"platform":"android"}
+POST /api/v1/apps/4f25e253-95e9-e9ee-f60f-6f0f1cc62f77/patches/2/assets/commit -> 200 (2ms) [req_b2ddda9ede1c56ad44b8b32d30fac1de]
+GET /api/v1/patch-assets/2/android/1/1796881332/{sig}/manifest.json -> 200 (0ms) [req_60e05bdef57596508f9a3dd30c311f4d]
+GET /api/v1/patch-assets/2/android/1/1796881332/{sig}/blobs/55390ba669f6594a81a28cb3dc0c71e2718058a6847db2019dacf776317bbd83 -> 200 (0ms) [req_a459d5612eb07f4810914e5c43d52dc6]
+GET /api/v1/patch-assets/1/android/1/1796881420/{sig}/manifest.json -> 200 (0ms) [req_1f7b8871cba9bcd4c4924a74a202a8c6]
