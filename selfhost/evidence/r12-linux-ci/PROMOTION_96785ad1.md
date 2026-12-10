@@ -31,12 +31,16 @@ The overlay on ci-build carries `route-b-compiler-darwin-arm64.zip` at 19954849 
 
 The release is `cell-96785ad1` on `mml555/shorebird`. From `gh release view cell-96785ad1` (2026-12-10): `createdAt` 2026-12-09T21:49:23Z, `publishedAt` 23:05:58Z, target `89dd38d9` (the head of #462), not a prerelease. The engine release is `engine-bd6f12820bba9bee0398a3928f4273c006e1a88f` on `mml555/shorebird-flutter` (published 2026-12-09T21:27:17Z; 7 assets).
 
-**The release carries 6 of the 10 assets the previous cell's release has.** `repack.sh --run` had not added the cell tar, the `host-extras` tar, `LAYOUT.txt` and `CELL.txt` when this record was written, so their digests are not recorded (a TODO in `SUPPORTED_STATE.yaml` `cell_distribution`).
+**The release carries all 10 assets.** `repack.sh --run` added the cell tar, the `host-extras` tar, `LAYOUT.txt` and `CELL.txt` on 2026-12-10 (assets created 04:24:54Z-04:24:55Z), after arm B, and replaced `cell_manifest.v2` (same digest) and `MANIFEST.sha256` (was 278 B, `7e7cdda7...`). The digests it printed equal GitHub's below. Nothing was downloaded and hashed for this record.
 
 | Asset | Bytes | SHA-256 (GitHub's) |
 |---|---|---|
 | `cell_manifest.v2` | 4141 | `96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe79a2bf7d05e2a15ddbb6c65f` |
-| `MANIFEST.sha256` | 278 | `7e7cdda77c757a2a3f537f290e34f1eb768b88aeb33cc44c7bbc36a5b0a08c4c` |
+| `MANIFEST.sha256` | 276 | `7316601f6ea86b04722b60e7c0d9206c57f9b6b04c0cd7e81a8af658cd8a1f80` |
+| `LAYOUT.txt` | 5990 | `77d2e93863167132f0fe701b80c595112a3c1eb83114dda7bfcb5b0731348979` |
+| `CELL.txt` | 386 | `fe86804a67247f71f3629161ce895fafacf114f36ecc837116884f0a38fc0526` |
+| `cell-96785ad1....tar` (the 30 members) | 751580160 | `d7b520a97400d118dfe5aa2a65b52b5627928f34f9ae91ede321eff99c072dd4` |
+| `host-extras-96785ad1....tar` | 850349056 | `cc3f8cd65e115406f83b4fc283541c60b7f5562e0cd95352d1568ecffd0c2968` |
 | `PARTS.sha256` | 248 | `c2f1ed78fb179098b46391445291ab270e700dd08063e87d87317d631d248230` |
 | `files.sha256` | 19237 | `6954769635777a1aad3f5b89f66fa6bcc0b7c9a24f6bad43e3902ebc139e42c2` |
 | `cell-96785ad1....tar.part-aa` | 1992294400 | `7da06b7706702cc7811d67a68a4022eb9ba9ad4bc98f4dcb494202a1074a9a3e` |

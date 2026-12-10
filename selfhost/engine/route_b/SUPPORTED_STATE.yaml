@@ -1647,13 +1647,19 @@ cell_distribution:
   cell_address: 96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe
   members: 30
   bundle: cell-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar
-  # TODO(repack): bundle_sha256, bundle_bytes, layout_sha256 and host_extras_sha256 are NOT recorded. On 2026-12-10 `gh release view cell-96785ad1` lists 6 assets (the two parts, cell_manifest.v2,
-  # files.sha256, MANIFEST.sha256, PARTS.sha256); the cell tar, host-extras tar, LAYOUT.txt and CELL.txt that repack.sh --run adds are not uploaded yet. Fill the four keys from GitHub's digests once they are.
+  bundle_sha256: d7b520a97400d118dfe5aa2a65b52b5627928f34f9ae91ede321eff99c072dd4   # GitHub's digest (gh release view, 2026-12-10)
+  bundle_bytes: 751580160
+  layout_sha256: 77d2e93863167132f0fe701b80c595112a3c1eb83114dda7bfcb5b0731348979
   descriptor_sha256: 96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe79a2bf7d05e2a15ddbb6c65f   # cell_manifest.v2 (4141 B); GitHub's digest equals the file in this repository
+  host_extras_sha256: cc3f8cd65e115406f83b4fc283541c60b7f5562e0cd95352d1568ecffd0c2968   # host-extras-<address>.tar, 850349056 B; additive, not addressed
+  # repack.sh --run uploaded the cell tar, host-extras, cell_manifest.v2, LAYOUT.txt, MANIFEST.sha256 and CELL.txt on 2026-12-10 (assets created 04:24:54Z-04:24:55Z, the two tars
+  # finished 04:29:01Z and 04:29:21Z), after arm B. gh release view lists 10 assets. The digests the upload printed equal GitHub's for all 10. Nothing was downloaded and hashed for this record.
+  # The upload replaced MANIFEST.sha256 (was 278 B, 7e7cdda77c757a2a3f537f290e34f1eb768b88aeb33cc44c7bbc36a5b0a08c4c) with 276 B, 7316601f6ea86b04722b60e7c0d9206c57f9b6b04c0cd7e81a8af658cd8a1f80.
+  # LAYOUT.txt (5990 B) and CELL.txt (386 B, fe86804a67247f71f3629161ce895fafacf114f36ecc837116884f0a38fc0526) are GitHub's digests.
   # Release cell-96785ad1: createdAt 2026-12-09T21:49:23Z, publishedAt 2026-12-09T23:05:58Z, targets 89dd38d9 (#462's head), not a prerelease. GitHub's digests (gh release view, 2026-12-10):
   # cell-96785ad1....tar.part-aa (1992294400 B, sha256 7da06b7706702cc7811d67a68a4022eb9ba9ad4bc98f4dcb494202a1074a9a3e), .part-ab (1263792128 B, sha256 3316d84c12df299dae223d72e97fb3024db099927a0ff931adadaf3c6cf538ae),
   # PARTS.sha256 (248 B) c2f1ed78fb179098b46391445291ab270e700dd08063e87d87317d631d248230, files.sha256 (19237 B) 6954769635777a1aad3f5b89f66fa6bcc0b7c9a24f6bad43e3902ebc139e42c2,
-  # MANIFEST.sha256 (278 B) 7e7cdda77c757a2a3f537f290e34f1eb768b88aeb33cc44c7bbc36a5b0a08c4c. The parts joined are 3256086528 B (the sum). Nothing was downloaded and hashed for this record.
+  # MANIFEST.sha256 (276 B, after the repack) 7316601f6ea86b04722b60e7c0d9206c57f9b6b04c0cd7e81a8af658cd8a1f80. The parts joined are 3256086528 B (the sum). Nothing was downloaded and hashed for this record.
   # 314f80c5's distribution, still published (tag cell-314f80c5), kept as written:
   # cell_address: 314f80c580a9029cbe0c558eaad58602eca926c1
   # members: 30
@@ -1801,14 +1807,17 @@ cell_distribution:
     # tag: cell-e987fc45   # GitHub createdAt 2026-11-29T00:13:24Z, publishedAt 2026-11-29T00:31:34Z, targets 312e26d2 (#321's head), not a prerelease. The previous tag cell-c9208259 is still published.
     # c9208259's line, kept as written:
     # tag: cell-c9208259   # GitHub createdAt 2026-11-27T17:15:37Z, publishedAt 2026-11-27T17:29:13Z, targets 4a3adb1d (#313's head), not a prerelease. Was cell-83198f59 (createdAt 2026-11-27T00:07:37Z, publishedAt 2026-11-27T00:25:48Z, targets 6885b3fc, #307's head)
-    assets:   # as listed by gh release view cell-96785ad1 on 2026-12-10: 6 assets; repack.sh --run has not yet added the other four (TODO: add them when it does).
+    assets:   # as listed by gh release view cell-96785ad1 on 2026-12-10, after repack.sh --run: 10 assets
+      - cell-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar   # the 30 members
+      - host-extras-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar
+      - cell_manifest.v2
+      - LAYOUT.txt
+      - MANIFEST.sha256
+      - CELL.txt
       - cell-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar.part-aa   # the full 100-file overlay, in parts
       - cell-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar.part-ab
-      - cell_manifest.v2
-      - files.sha256
-      - MANIFEST.sha256
       - PARTS.sha256
-      # Still to come from repack.sh --run: cell-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar (the 30 members), host-extras-96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe.tar, LAYOUT.txt, CELL.txt.
+      - files.sha256
       # 314f80c5's list, kept as written:
       # - cell-314f80c580a9029cbe0c558eaad58602eca926c1.tar   # the 30 members
       # - host-extras-314f80c580a9029cbe0c558eaad58602eca926c1.tar
