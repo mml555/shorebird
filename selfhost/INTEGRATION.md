@@ -42,7 +42,7 @@ docker run -d --name code-push \
   -e TRUSTED_PROXIES=172.17.0.1 \
   -p 127.0.0.1:8080:8080 \
   -v code_push_data:/data \
-  ghcr.io/mml555/code-push-server:2.2.0
+  ghcr.io/mml555/code-push-server:2.3.0
 ```
 
 `TRUSTED_PROXIES` must be **your proxy's address as the container sees it**, not
@@ -77,7 +77,7 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   `.github/workflows/release_code_push_server.yaml` from the release tag and
   what the compose files reference.
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.2.0
+  docker pull ghcr.io/mml555/code-push-server:2.3.0
   ```
   Upgrading from 2.0.0: back up the database first. Going to 2.2.0 runs migrations 23–28 (2.1.0 added 23–25),
   which can't be undone, and a 2.0.0 replica restarted after them refuses to
@@ -112,6 +112,21 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
     release work, and a patch's signature is kept on a release built without
     signing. See the 2.2.0 section of `packages/code_push_server/CHANGELOG.md`.
 
+  Upgrading from 2.2.0 to 2.3.0: no migration runs, no setting becomes
+  mandatory or invalid, and a 2.2.0 replica keeps working beside a 2.3.0 one, so
+  you can upgrade replicas one at a time. One default changes:
+  - **Asset patching is also on by default** for releases built on Flutter
+    revision `31f6e6c4a296ff8459ef0256289a37c31870c010` (cell `96785ad1`), as
+    well as `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3` (cell `314f80c5`). An
+    unset `PATCH_ASSET_FLUTTER_REVISIONS` lists both. A set value still
+    replaces the default, so a list that adds a revision must name both. A
+    release on the new cell exists only after you cut one with `selfhost-v3.3.0`
+    or later. To keep asset patching off, set
+    `PATCH_ASSET_FLUTTER_REVISIONS=` or `PATCH_ASSET_PATCHING=off`. On the new
+    cell it was proven on one Android phone with the filesystem backend; the S3
+    backend and iOS asset patches were not run on it. See the 2.3.0 section of
+    `packages/code_push_server/CHANGELOG.md`.
+
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which
   names one server version at a time.
@@ -120,9 +135,9 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   uncomment the `build:` block above it).
 - **Mirror into your own registry** (air-gapped, or policy requires it):
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.2.0
-  docker tag  ghcr.io/mml555/code-push-server:2.2.0 registry.yourco.com/code-push-server:2.2.0
-  docker push registry.yourco.com/code-push-server:2.2.0
+  docker pull ghcr.io/mml555/code-push-server:2.3.0
+  docker tag  ghcr.io/mml555/code-push-server:2.3.0 registry.yourco.com/code-push-server:2.3.0
+  docker push registry.yourco.com/code-push-server:2.3.0
   ```
 
 ## Full environment variable contract

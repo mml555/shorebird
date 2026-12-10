@@ -37,7 +37,7 @@ patches an app. Upstream's installer does not work here: it installs upstream's 
 whose engine is not this fork's.
 
 The server alone is `packages/code_push_server/setup.sh`, which generates secrets, pulls
-the prebuilt image (`ghcr.io/mml555/code-push-server:2.2.0`, amd64 and arm64), starts it and
+the prebuilt image (`ghcr.io/mml555/code-push-server:2.3.0`, amd64 and arm64), starts it and
 prints the next steps; see [`packages/code_push_server/README.md`](packages/code_push_server/README.md).
 
 For general code-push concepts, upstream's docs at https://docs.shorebird.dev still
