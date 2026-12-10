@@ -99,10 +99,10 @@ None. The `314f80c5`, `70f295fa`, `e6e7c334`, `e987fc45` and `c9208259` runs are
 
 ## Not done
 
-- No iPhone, Android or x86_64 emulator run on this cell.
-- `DartSdkCompatibility.supportedCell` still names `314f80c5`. A separate CLI PR changes it; the record pins #462's head, which does not.
-- `cli_revision` is #462's head, not a merge (see above).
-- `audit_route_b_compiler.sh` and `verify_supported_state.sh` were not run; the release parts were not downloaded and hashed; the cell tar, host-extras tar, `LAYOUT.txt` and `CELL.txt` are not on the release yet, so `cell_distribution` has no bundle digests.
+- No iPhone, Android or x86_64 emulator run on this cell. (Since done: the OnePlus and iPhone 7 runs of #466, `engine/route_b/evidence/android-cell-96785ad1/` and `ios-cell-96785ad1/`; still no x86_64 emulator run.)
+- `DartSdkCompatibility.supportedCell` still names `314f80c5`. A separate CLI PR changes it; the record pins #462's head, which does not. (Since done: #464; `cli_revision` now pins be6cec38, which contains it.)
+- `cli_revision` is #462's head, not a merge (see above). (Since re-pinned to the merge be6cec38.)
+- `audit_route_b_compiler.sh` and `verify_supported_state.sh` were not run; the release parts were not downloaded and hashed; the cell tar, host-extras tar, `LAYOUT.txt` and `CELL.txt` are not on the release yet, so `cell_distribution` has no bundle digests. (Since done for the release parts: the repack put all 10 assets on the release, and `cell_distribution` carries GitHub's digests for them; the two scripts were still not run.)
 - `engine_updater_evidence_guard.sh --require-engine` was not run for this record.
 - `PolicyEpoch.b` and `epoch_b_progress.sh` do not count updater `d19ecdf6f019`.
 - The updater's changes were not exercised by the chain.
