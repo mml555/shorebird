@@ -1,8 +1,9 @@
 <!-- cspell:words ADRP dartdev nehelper nutsfix sbrel uiautomator ureq -->
 # Fork status
 
-As of 2026-12-02 (Pacific; `mml555/shorebird` `main` after #384) for the supported-stack
-paragraphs, In flight and the open items; the other sections are as of the date they give.
+Each supported-stack paragraph is as of the date in its heading (the newest, 2026-12-10, is
+cell `96785ad1`); In flight and the open items are as of 2026-12-02 (Pacific;
+`mml555/shorebird` `main` after #384); the other sections are as of the date they give.
 This is the starting point for picking the work back up: what state the four repositories are in, what is proven, what is open, and what to do next. Update it
 when an item here changes; history of how things got here lives in the PRs and in
 [`STATE_OF_THE_SYSTEM.md`](STATE_OF_THE_SYSTEM.md).
