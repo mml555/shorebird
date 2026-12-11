@@ -48,7 +48,7 @@ reported success.
 [route-b] compiled _HomeState._increment -> ~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b/replacement_1.bytecode
 [route-b] compiled _HomeState._start -> ~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b/replacement_2.bytecode
 [route-b] packed 7843 bytes for release 656db23ccdf89c3c5854cf1ad672d452 at ~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b/patch.sbrbptch
-[Process.run] ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b_base ~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b/patch.sbrbptch /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/46OmWX/diff.patch
+[Process.run] ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b_base ~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b/patch.sbrbptch $TMPDIR/46OmWX/diff.patch
 Exited with code 0
 
 stdout:
