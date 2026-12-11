@@ -116,16 +116,16 @@ What was run on the new cell `992d30f0`:
   mirror's TLS pair, copied from the donor workspace, had expired on 2026-12-10;
   the pair was renewed and the chain resumed from step 6. Both logs are kept.
   The chain ran CLI `ba4eef64`. It does not run the darwin compiler or a device.
-- **Android, OnePlus CPH2551, Android 16, arm64**, evening of 2026-12-10, CLI
+- **Android, OnePlus CPH2551, Android 16, arm64**, evening of 2026-12-10 EST (2026-12-11 UTC, after the chain), CLI
   `fbba2099` (the merge of #471; same CLI trees as `ba4eef64`)
   ([`android-cell-992d30f0`](../engine/route_b/evidence/android-cell-992d30f0/RESULT.md)):
   a release and two signed patches ran, and rolling patch 2 back put the phone on
   patch 1. Snapshot ordering was on by default for Dart `52375874`.
   The server ran with `PATCH_ASSET_FLUTTER_REVISIONS=273720ba...` set by hand
   (#475 then added it to the default). Filesystem backend only.
-- **iPhone 15, iOS 27.2.1**, evening of 2026-12-10, CLI `fbba2099`
+- **iPhone 15, iOS 27.2.1**, evening of 2026-12-10 EST (2026-12-11 UTC, after the chain), CLI `fbba2099`
   ([`ios15-cell-992d30f0`](../engine/route_b/evidence/ios15-cell-992d30f0/RESULT.md)):
-  the release was verified against the published cell, the combo, `p20` and `p30`
+  the release was verified against cell `992d30f0` as ci-build's overlay served it (not downloaded from the GitHub release), the combo, `p20` and `p30`
   patches were refused (exit 70), a signed 3-target patch applied 3/3, and the
   rollback returned the phone to the release. No screenshots.
 
