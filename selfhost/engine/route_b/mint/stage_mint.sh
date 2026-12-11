@@ -17,6 +17,7 @@ ENGINE_OV=${ENGINE_OV:-$OUT/engine/merged}
 FLUTTER_PLATFORM=${FLUTTER_PLATFORM:-$IN/flutter_platform_strong.dill}
 EXPECT_MEMBERS=${EXPECT_MEMBERS:-30}
 [[ -d "$ENGINE_OV" ]] || die "no engine overlay at $ENGINE_OV (run publish_engine.sh --build first, or set ENGINE_OV)"
+check_sources_jars "$ENGINE_OV" "$E"
 for f in "$COMPILER_ZIP" "$FLUTTER_PLATFORM" "$PSDK_ZIP"; do [[ -f "$f" ]] || die "MISSING input $f"; done
 RB=$HELPERS/selfhost/engine/route_b; POLICY=$HELPERS/selfhost/cdn/artifact_policy.conf
 STAGE=$OUT/stage; OV=$OUT/ov-mint; EV=$OUT/evidence

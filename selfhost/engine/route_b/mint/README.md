@@ -61,7 +61,7 @@ They stop when the four groups end in different hashes. Set `PREV` only to overr
 | `repack.sh` | Repackage the cell release for `bootstrap_selfhost.sh`. | `--run`: **OWNER** |
 | `cell_edits.py` | Edits the Caddyfile, checker and Dart table. Derives `PREV`. | Called by the scripts. |
 | `engine-PROVENANCE.head.tmpl` | Header of the engine `PROVENANCE.txt`. | Filled by `publish_engine.sh --build`. |
-| `host-extras.names.tmpl` | The 29 host files in `host-extras-<A>.tar`. `@CELL_ADDRESS@` is the cell address. | Filled by `repack.sh`. |
+| `host-extras.names.tmpl` | The 26 host files in `host-extras-<A>.tar`, plus `host-extras.sources.names.tmpl` (the release embedding's IDE sources jar) unless `NO_SOURCES_JARS=1`. `@CELL_ADDRESS@` is the cell address. | Filled by `repack.sh`. |
 
 The promotion script is not here. Use `selfhost/engine/route_b/promo_clone.sh`.
 
@@ -98,7 +98,10 @@ Set `MINT_ENV=<your env file>` in your shell first. Every script prints a plan w
    `bash <helpers>/selfhost/engine/route_b/audit_route_b_compiler.sh --hash <E> --overlay $OUT/engine/merged`.
    It must print AUDIT CLEAN.
    The merged overlay should also hold the three `flutter_embedding_<mode>-1.0.0-<E>-sources.jar` files (IDE
-   sources; the Linux half stages them from `linux.json`). `repack.sh` stops if they are missing.
+   sources; the Linux half stages them from `linux.json`, shorebird-flutter#42). `publish_engine.sh --build` and
+   `stage_mint.sh` stop if they are missing; only the release one ships in host-extras (the debug and profile ones
+   stay in the full overlay, like the debug and profile engines). For an engine built before #42, set
+   `NO_SOURCES_JARS=1` in the env file: the checks and the host-extras entry are skipped, no `HELPERS_REF` pin needed.
 8. **OWNER: publish the engine.** `bash publish_engine.sh --run`. It splits the tar, creates the
    `engine-<E>` release on `$ENGINE_REPO`, copies the files to ci-build, and runs `install_on_ci.sh engine --run`.
    That installs the files into the CDN overlay without overwriting, adds `E FB` to `experimental_hashes.map`,

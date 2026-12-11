@@ -337,10 +337,15 @@ for mod in ${STOCK_MODS[@]+"${STOCK_MODS[@]}"}; do
     flutter_embedding_*)
       dest="$d/$mod-1.0.0-$EXP_HASH-sources.jar"
       src="$MIRROR_URL/download.flutter.io/io/flutter/$mod/1.0.0-$STOCK_HASH/$mod-1.0.0-$STOCK_HASH-sources.jar"
-      if curl -fsSL --connect-timeout 20 --speed-limit 1024 --speed-time 300 "$src" -o "$dest"; then
+      code="$(curl -sSL --connect-timeout 20 --speed-limit 1024 --speed-time 300 -w '%{http_code}' "$src" -o "$dest" || true)"
+      if [[ "$code" == 200 ]]; then
         echo "  + ${dest#"$OVERLAY"/} (from $STOCK_HASH)"
+      elif [[ "$code" == 404 ]]; then
+        echo "  ~ no stock sources jar at $src (404): not served" >&2; rm -f "$dest"
       else
-        echo "  ~ no stock sources jar at $src: not served" >&2; rm -f "$dest"
+        # Timeout, refused connection or a 5xx: not the same as "stock has none".
+        echo "  ! could not fetch $src (HTTP ${code:-none}); rerun when the mirror answers" >&2
+        missing=1; rm -f "$dest"
       fi ;;
   esac
 done
