@@ -113,8 +113,8 @@ Both passed; see [`android-cell-992d30f0`](../../engine/route_b/evidence/android
 
 - No iPhone 7, x86_64 emulator or arm32 run on this cell.
 - `audit_route_b_compiler.sh` and `verify_supported_state.sh` were not run; the release parts were not downloaded and hashed; the compiler's own `analysisVersion` was not read.
-- `DartSdkCompatibility.supportedCell` still names `96785ad1` on `main`; #473 moves it to `992d30f0` and merges with this PR.
+- `DartSdkCompatibility.supportedCell` still names `96785ad1` on `main`; #473 moves it to `992d30f0` and merges with this PR. (Since done: #473 merged separately; `cli_revision` now pins `37fc8527`, which contains it.)
 - `PolicyEpoch.b` and `epoch_b_progress.sh` do not count updater `d19ecdf6f019`.
-- The Android run set `PATCH_ASSET_FLUTTER_REVISIONS` to `273720ba` by hand; the server's default lists it only from #475 on.
+- The Android run set `PATCH_ASSET_FLUTTER_REVISIONS` to `273720ba` by hand; the server's default lists it only from #475 on. (Since done: #475 merged and ships as server 2.4.0.)
 - `engine_updater_evidence_guard.sh --require-engine` was not run for this record.
 - The overlay does not serve `flutter_embedding_{debug,profile,release}-1.0.0-<engine>-sources.jar`, which upstream's `c18c60ef` manifest lists. They matter only to IDEs, not to builds.
