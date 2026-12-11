@@ -1,0 +1,71 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promoting it.
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/b6e1b58b-f390-d755-0d7f-2fe561c1e0b4
+Done Fetching app
+Starting Fetching releases...
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/b6e1b58b-f390-d755-0d7f-2fe561c1e0b4/releases
+Done Fetching releases
+[coherence] published iOS engine digests from ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/published_ios_engines/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a-2fc29340dae3f0ac.json
+COHERENT platform=ios engine=992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a | iOS engine identity: VERIFIED against the published cell
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+Exited with code 0
+[... omitted ...]
+[route-b] resolved compiler for engine 992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a
+Route B producer tooling — one logical artifact, eight files.
+Never substitute any of them independently.
+
+engine revision  : c15dd1de258307af4f5c6523bf9f0b11ea33cc32
+
+built            : 2026-12-10T22:00:00Z
+host out         : ~/shorebird-engine/flutter-350/engine/src/out/host_release_arm64_ddm
+dart revision    : 52375874b0e4074147b0bdf08f499f2cb5ec51bd
+platform         : darwin-arm64
+
+dart2bytecode.aot : 8d850439ba41d5bc2b1d1667dd226625d76988f4608e2051edd603fe8e352433
+dartaotruntime    : 98de1dad619b68ccd39547c7fde82a7e7c6b79d83389be032598b5b3db36b257
+vm_platform.dill  : 0a7b990d74e1c7207c3a02046f99b616b5bd435462392f4c0444a77b9d29cfd0
+route_b_analyze.aot : e51c2a489566e24b51a78b88e719836183f2463409b97b5105b39d8ae67001da
+route_b_gen_kernel.aot : f190cd0db3d4d3a0d001f1547b78fc548ef58114b9c165d6da0ceb4b53c29b7c
+route_b_gen_dynamic_interface.aot : 5ad48eb054de525f381cbbb1ac98e2603958fed8b09fdce4d89200418b26a324
+route_b_release_probe.aot : 8c9b48509350f9872940f43c3b18492734e1a480eeb9912d9078a46e8fe023c3
+flutter_platform_strong.dill : 68c127cacf406301909246624a3f2e044b07000bde2f3bb0623137971efebc6b
+
+The runtime and the snapshot are version-locked: a mismatched pair either
+refuses to start ("Wrong full snapshot version") or, worse, runs and produces
+bytecode that fails to bind at load time -- on device, long after the CLI
+reported success.
+
+This patch cannot be built: 1 of 2 changed members cannot be carried by a Route B patch.
+
+  package:untab/main.dart#kTitle
+      this constant changed; a patch is compiled against the release's declarations, so code naming it would still read the old value
+
+The whole patch is refused, not the part that failed. Shipping the rest would leave your app running some functions from the patch and some from the release. Nothing was uploaded.
+Build trace summary written to ~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/shorebird/debug/build-trace-ios-summary.json
+[Process.run] xcodebuild -version
+Exited with code 0
+
+stdout:
+Xcode 27.2
+Build version 27B52
+
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/b6e1b58b-f390-d755-0d7f-2fe561c1e0b4/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

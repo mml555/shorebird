@@ -1,0 +1,54 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+Exited with code 0
+Starting Downloading patch......
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+Exited with code 0
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/patch-darwin-arm64.zip
+Done Downloading patch...
+Starting Extracting patch......
+No checksum provided for patch, skipping file corruption validation
+[Process.start] chmod +x ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/artifacts/patch/patch
+Done Extracting patch...
+Starting Downloading bundletool.jar......
+[HTTP] GET https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+Done Downloading bundletool.jar...
+Starting Extracting bundletool.jar......
+Done Extracting bundletool.jar...
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/aot-tools.dill
+[... omitted ...]
+COHERENT platform=ios engine=992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a | iOS engine identity: VERIFIED against the published cell
+Setting VM flags failed: Unrecognized flags: print_dd_function_identity_to
+[Process.run] ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1/bin/flutter build ipa -h -v --verbose
+Usage: flutter build ipa [arguments]
+[Process.start] ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1/bin/flutter build ipa --release --no-codesign --shorebird-trace=~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/shorebird/debug/build-trace-ios.json --split-debug-info=$TMPDIR/shorebird_symbols_BUgZWa --extra-gen-snapshot-options=--patchable_static_calls --extra-gen-snapshot-options=--route_b_untabled_overrides --extra-gen-snapshot-options=--write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b_snapshot_profile.json --extra-front-end-options=--dynamic-interface=~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b/dynamic_interface.yaml --verbose
+                export EXTRA_GEN_SNAPSHOT_OPTIONS=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b_snapshot_profile.json
+                export EXTRA_GEN_SNAPSHOT_OPTIONS\=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to\=~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b_snapshot_profile.json
+            [        ] Extra gen_snapshot options: [--patchable_static_calls, --route_b_untabled_overrides, --write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-cell-992d30f0/work/untab/build/route_b_snapshot_profile.json]
+            [  +42 ms] LinkSupplement: copied App.ct.link
+            [        ] LinkSupplement: copied App.class_table.json
+            [        ] LinkSupplement: copied App.dt.link
+            [        ] LinkSupplement: copied App.dispatch_table.json
+[... tail ...]
+Your next step is to submit the archive at build/ios/archive/Runner.xcarchive to the App Store using Xcode.
+
+You can open the archive in Xcode by running:
+    open build/ios/archive/Runner.xcarchive
+
+Make sure to uncheck "Manage Version and Build Number" in the Distribute App dialog.
+If left checked, Xcode will rewrite the build number in the uploaded IPA, so the version that ships will not match the one Shorebird recorded for this release, and patches will fail to apply.
+
+To create a patch for this release, run shorebird patch --platforms=ios --release-version=1.0.0+92
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/b6e1b58b-f390-d755-0d7f-2fe561c1e0b4/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun/cli-37fc8527/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD
