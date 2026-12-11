@@ -21,7 +21,7 @@ anything and it adds risk (a changed release snapshot layout).
 ## Evidence
 
 1. **What an iOS patch is.**
-   - `packages/shorebird_cli/lib/src/commands/patch/ios_patcher.dart`, `createPatchArtifacts` (about lines 196-397):
+   - `packages/shorebird_cli/lib/src/commands/patch/ios_patcher.dart`, `createPatchArtifacts` (lines 149-397):
      for a Route B release the only valid outcomes are a Route B container or a refusal; the code comment says the
      legacy path is kept from catching a Route B release. The container is built by `_produceRouteBContainer` from
      replacement bodies (`routeBProducer.produce`, about line 1130), written to `patch.sbrbptch`.
@@ -29,7 +29,7 @@ anything and it adds risk (a changed release snapshot layout).
      one-byte synthetic base ... Against a synthetic base the artifact is pure literal inserts, so reconstruction
      never reads the base". The reason given: a container has nothing in common with the device's four Dart blobs.
      So bidiff runs, but against one zero byte; no release bytes are involved and no ordering can reduce it.
-   - `selfhost/ROUTE_B.md` "4. Package and activate the patch" (about line 1305): the container is a versioned
+   - `selfhost/ROUTE_B.md` "4. Package and activate the patch" (line 1306): the container is a versioned
      header plus raw payloads; targets are named by selector, not by index or offset.
    - Evidence: `engine/route_b/evidence/ios-cell-992d30f0/RESULT.md` (iPhone 7) and `ios15-cell-992d30f0`
      (iPhone 15): a 3-target signed patch is 3.63 KB / 3.64 KB and runs (`applied 3/3`), the same size on both
@@ -37,15 +37,18 @@ anything and it adds risk (a changed release snapshot layout).
 2. **Where object order could still touch iOS.**
    - The patch run still does `buildIpa` and `buildAppleElfAotSnapshot` (`ios_patcher.dart` lines 127-142), a full
      AOT of the patched app with gen_snapshot. For a Route B patch that output is not uploaded (the container
-     branch returns before `linkAndBundlePatch`, line 394 vs 399). It is used for coverage and kernels, not for
-     size. Ordering it would change only an artifact thrown away.
+     branch returns before `linkAndBundlePatch`, line 394 vs 399). Only the kernel copy is used afterwards; the AOT
+     snapshot is read only on the linker path. Ordering it would change only an artifact thrown away.
    - Release side: the release AOT snapshot defines the object layout the patch binds into, by selector and
      `built-for` build ID (`SBRBPTCH`, ROUTE_B.md). The patch never mentions object positions. Reordering the
      release would not help the patch, and any layout change is a new risk to the proven "same release, same
      patch" contract (`routeBCompatibilityRevision`), so it would need a new cell and device run.
    - Behaviour: the flags are read only inside gen_snapshot (`runtime/vm/app_snapshot.cc`, `ReorderCluster`, run
      only `if (base != nullptr)`; STATUS.md "Snapshot reference ordering" paragraph, line 112). I found no reader of the
-     order file in the updater or engine runtime (not searched exhaustively).
+     order file in the updater or engine runtime (not searched exhaustively). Searched: `print_ref_order_to`,
+     `base_ref_order`, `ref_order` and `App.ref.link` in this repo, and the first three with `gh search code` under
+     shorebirdtech. The one iOS-side mention, `platform/apple/apple.dart:112`, lists `App.ref.link` among the
+     supplement files copied for the linker path, which Route B does not take; no Apple build writes it today.
 3. **The non-Route-B iOS path (upstream's).**
    - `apple_patcher_mixin.dart` `linkAndBundlePatch` (about lines 215-255): `AotTools.usesLinker` selects the
      private AOT linker, which writes a `.vmcode` plus a link percentage; otherwise the raw AOT file is diffed with
@@ -66,8 +69,8 @@ anything and it adds risk (a changed release snapshot layout).
 ## What an experiment would take (only if a diff-of-snapshots iOS path is ever added)
 
 Not worthwhile now. If Route B were replaced or complemented by a whole-snapshot iOS patch:
-- Engine with `--print_ref_order_to` in the iOS gen_snapshot (our lineage Dart `07733a14` has it; check the iOS
-  engine's gen_snapshot lists the flags). One Mac, no device.
+- Engine with `--print_ref_order_to` in the iOS gen_snapshot (our lineage Dart `07733a14` has it; the flag
+  listing checked so far is the Android gen_snapshot's, so check the iOS engine's gen_snapshot lists them too). One Mac, no device.
 - Measure offline: build a release and a patch of the shapes app (or `new_gallery`) twice, ordering on and off,
   and bidiff the two `App` binaries with the updater's differ. About half a day on the Mac plus an iOS engine
   already built; no phone needed for size. A device run is needed only to ship it.
@@ -77,9 +80,8 @@ Not worthwhile now. If Route B were replaced or complemented by a whole-snapshot
 
 ## Recommendation
 
-Leave iOS as is: ordering is off for iOS and should stay off. Reword the STATUS.md reason to say what is
-actually true: "iOS Route B patches are a bytecode container diffed against a synthetic base, so snapshot order
-has no effect on them" (a follow-up docs change; this PR does not edit STATUS.md). Revisit only if a
+Leave iOS as is: ordering is off for iOS and should stay off. STATUS.md (line 112) and `artifact_builder.dart`
+(line 73) already say iOS Route B patches do not read the order; this note gives the reason. Revisit only if a
 whole-snapshot iOS patch path appears. Size work on iOS belongs in the container: payload content, and
 compression of the container's raw payloads (the diff against one byte is a plain literal insert, so the
 updater's compression is the only reducer).
