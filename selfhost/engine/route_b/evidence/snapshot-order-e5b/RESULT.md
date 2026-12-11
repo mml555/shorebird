@@ -2,13 +2,13 @@
 
 **Ordering made one patch LARGER than plain.** In `flutter_gallery`, edit e1 (one function body) the ordered patch is
 381,859 bytes against 381,292 plain (ratio 1.001, +567 B) unstripped, and 344,680 against 343,785 stripped (1.003, +895 B).
-It is the only cell of 18 where ordered was larger; it is small, repeatable (same bytes in both builds) and not a 22x loss like
+It is the only cell of 15 that changed code where ordered was larger; it is small, repeatable (same size in both builds) and not a 22x loss like
 `f4d110d2` in [e5](../snapshot-order-e5/RESULT.md). Everything else is equal to plain or smaller.
 
 **Result.** On the current engine, with the Dart in cell `992d30f0`, ordered/plain stripped patch size ranged from 0.686
-(a new widget class) to 1.003 (above), over 2 apps and 9 edit kinds measured. In 12 of 18 measured cells ordered and plain are byte-for-byte the same size, and
-the gains come only from edits that add or move many objects (a new class, a change across three files).
-Every cell was built twice from a fresh kernel and gave identical bytes.
+(a new widget class) to 1.003 (above), over 2 apps and 8 edit kinds that change code (plus a no-change rebuild). Of the 15 cells that changed code, ordered and plain are the same size in 9, smaller in 5 and larger in 1. The 3 cells that changed no code (e0 in both apps, and d1 on new_gallery) are 506, 398 and 506 bytes either way and are listed apart. Gains come mostly from
+edits that add or move many objects (a new class, a change across three files).
+Every cell was built twice from a fresh kernel and the two `.so` files were byte-identical (a determinism check on one machine only, not an independent confirmation of any ratio, the 1.003 included).
 
 ## What was measured
 
@@ -39,7 +39,7 @@ copy from the AAB, so the stripped columns are the ones that match what a patch 
 - The release uses older versions of four packages (`async` 2.13.0, `url_launcher_android` 6.3.28, `video_player` 2.11.0, `google_fonts` 6.3.3),
   by pointing `package_config.json` at the older directories already in the pub cache. d1 is the patch built with the newer ones (the versions
   `pub get` resolved: `async` 2.13.1, `url_launcher_android` 6.3.35, `video_player` 2.11.1; only the ones the app has). d2 (new_gallery only) bumps
-  `google_fonts` 6.3.3 to 9.0.0. [`bump_diffs.txt`](bump_diffs.txt) lists how much each pair differs in `lib/`.
+  `google_fonts` 6.3.3 to 9.0.0. [`bump_diffs.txt`](bump_diffs.txt) lists how much each pair differs in `lib/`; it was made by hand after the run, with `diff -rq` and `diff -r` over the pub cache directories of each pair, because the loop in the run as executed skipped the last line of `d1.txt` and `d2.txt` (no trailing newline; fixed in the committed script, which has not been run).
 - Repeats: every release and every cell (plain and ordered) was built twice, each time from a fresh kernel compile. The two builds gave
   **byte-identical `.so` files in every cell** (the "repeat bytes" column), and both releases and their order files were identical. Times and memory are not reported
   (two apps ran at once, so timings are noisy).
@@ -84,15 +84,15 @@ Cells where ordered is not the same size as plain: new_gallery e3, m1; flutter_g
 ## What this says and does not say
 
 - The loss pattern of `f4d110d2` (3 of 5 edits larger, up to 22.6x) does not appear on this Dart: the one loss is 0.1 to 0.3 percent.
-- Gains come only where an edit adds or moves many objects: a new class (about 0.5 to 0.7) and edits in three files (about 0.91 to 0.95).
+- Gains are largest where an edit adds or moves many objects (a small one, 0.992, also came with one new function): a new class (about 0.5 to 0.7) and edits in three files (about 0.91 to 0.95).
   For a one-body edit, a new function, a rename, a string, an unused declaration and a rebuild ordering changes nothing or by under 1 percent.
 - The flutter_gallery e1 loss is small and real (same in both builds). Its cause was not investigated; `match` shows one object unmatched
-  (48971 of 48972), which is the only object the edit added.
+  (48971 of 48972), but flutter_gallery e2 (a gain, 0.992) shows the same count, so that is not an explanation. Unexplained.
 - In `new_gallery` the d1 bump produced a patch the size of the no-change rebuild (506 B): the packages that changed
   (`async`, `url_launcher_android`) contribute no code to this app's compiled snapshot (inferred: the kernel compile of `main.dart` has no plugin
   registrant, and the patch equals the rebuild), so that row says nothing about bumps. In `flutter_gallery` the bump changed the snapshot (12.5 KB), and ordering made no difference to it.
 - A dependency bump that reorders or adds many objects (a major version) was not measured: the only one tried, `google_fonts` 9.0.0 (d2), does not compile
-  against `new_gallery` (`GoogleFonts.robotoCondensed` is not found, among other errors), as a real bump would also break the app's source.
+  against `new_gallery` (the frontend server reported `Error: Member not found: 'GoogleFonts.robotoCondensed'.` in `lib/studies/rally/app.dart`, `lib/studies/fortnightly/shared.dart` and elsewhere, and `The argument type 'TextTheme' can't be assigned to the parameter type 'TextTheme?'.` in `lib/studies/crane/theme.dart`; the log line in `e5b.log` caught the wrong lines of the compiler output, and these were read from its `fe.log` afterwards), as a real bump would also break the app's source.
 
 ## Not measured
 

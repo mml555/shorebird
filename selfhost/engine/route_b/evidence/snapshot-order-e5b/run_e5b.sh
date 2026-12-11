@@ -5,7 +5,7 @@
 # Plain (no flags) against ordered (release built with --print_ref_order_to, patch with --base_ref_order=<release's file>),
 # sized with the updater's own `patch` tool (bidiff + zstd), on the .so as gen_snapshot writes it and stripped with the NDK's llvm-strip.
 # Default mode: runs for real, but writes only under $WORK (default ~/Developer/shorebird-wt/e5b-work) and, at the end, the
-# log in this folder. Holds ~/Developer/shorebird-wt/tmp/heavy.lock (a mkdir lock, as devrun/*/bin/runall.sh does) while it
+# log in this folder. Holds ~/Developer/shorebird-wt/tmp/heavy.lock (a mkdir lock, as the runall.sh scripts under the devrun folders do) while it
 # runs. Two apps run at once (2 jobs, under the cap of 3). Needs apps/<app> copies with `dart pub get --offline` done
 # (see RESULT.md, "Setup").
 set -uo pipefail
@@ -88,7 +88,7 @@ open(D + "/d2.txt", "w").write("\n".join("%s %s %s" % t for t in d2))
 PY
   echo "[$app] package $pkg; d1 bumps: $(tr '\n' ';' < d1.txt); d2 bumps: $(tr '\n' ';' < d2.txt)"
   # How much of the bumped packages' code differs (a bump that changes no files proves nothing).
-  for f in d1.txt d2.txt; do while read -r n from to; do
+  for f in d1.txt d2.txt; do while read -r n from to || [ -n "$n" ]; do
     [ -n "$n" ] || continue
     r=$(python3 -I -c "import json,sys;print([p['rootUri'][7:] for p in json.load(open('pc.base.json'))['packages'] if p['name']=='$n'][0].rsplit('/',1)[0])")
     echo "[$app] $f $n $from -> $to: $(diff -rq "$r/$from/lib" "$r/$to/lib" 2>&1 | wc -l | tr -d ' ') differing lib entries"
