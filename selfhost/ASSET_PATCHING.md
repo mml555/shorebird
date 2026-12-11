@@ -380,13 +380,16 @@ supports_assets(release) =
 
 - `PATCH_ASSET_FLUTTER_REVISIONS`: comma-separated exact `flutter_revision` values (full git SHAs) whose
   engine+updater cell speaks the manifest format. **Unset, it is `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3`
-  (cell `314f80c5`) and `31f6e6c4a296ff8459ef0256289a37c31870c010` (cell `96785ad1`): on by default for
-  releases built on those revisions, false for every other revision.**
+  (cell `314f80c5`), `31f6e6c4a296ff8459ef0256289a37c31870c010` (cell `96785ad1`) and
+  `273720bac6c184009837cd4376f41b93a76ae7a1` (cell `992d30f0`): on by default for releases built on those
+  revisions, false for every other revision.**
   The owner decided this for `928dcecd` on 2026-12-07, after the device runs in
   [`asset-patching-android-314f80c5`](engine/route_b/evidence/asset-patching-android-314f80c5/RESULT.md) and
   [`asset-patching-android-s3-314f80c5`](engine/route_b/evidence/asset-patching-android-s3-314f80c5/RESULT.md),
-  and for `31f6e6c4` on 2026-12-10, after the OnePlus run in
-  [`android-cell-96785ad1`](engine/route_b/evidence/android-cell-96785ad1/RESULT.md) (filesystem backend only).
+  for `31f6e6c4` on 2026-12-10, after the OnePlus run in
+  [`android-cell-96785ad1`](engine/route_b/evidence/android-cell-96785ad1/RESULT.md) (filesystem backend only),
+  and `273720ba` follows the same rule on 2026-12-10, after the OnePlus run in
+  [`android-cell-992d30f0`](engine/route_b/evidence/android-cell-992d30f0/RESULT.md) (filesystem backend only).
   `654a8fe2` (cell `70f295fa`) is not in the default: its updater reads the wrong assets root.
   **A set value replaces the default entirely**, so `PATCH_ASSET_FLUTTER_REVISIONS=` (empty) turns asset
   patching off, and a list lets you add a revision only by naming the default ones too. The list may hold

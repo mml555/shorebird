@@ -1689,15 +1689,21 @@ void main() {
     group('default revision list', () {
       const defaultRev = '928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3';
       const defaultRev2 = '31f6e6c4a296ff8459ef0256289a37c31870c010';
+      const defaultRev3 = '273720bac6c184009837cd4376f41b93a76ae7a1';
       const publicEndpoint = {
         'S3_PUBLIC_ENDPOINT': 'https://objects.example.com',
       };
 
-      test('unset: on for the two listed revisions only', () {
+      test('unset: on for the three listed revisions only', () {
         final c = Config.fromEnv({});
-        expect(c.patchAssetFlutterRevisions, {defaultRev, defaultRev2});
+        expect(c.patchAssetFlutterRevisions, {
+          defaultRev,
+          defaultRev2,
+          defaultRev3,
+        });
         expect(c.supportsAssets(defaultRev), isTrue);
         expect(c.supportsAssets(defaultRev2), isTrue);
+        expect(c.supportsAssets(defaultRev3), isTrue);
         expect(c.supportsAssets('654a8fe2${'a' * 32}'), isFalse);
         expect(c.startupWarnings, isEmpty);
       });
@@ -1707,6 +1713,7 @@ void main() {
         expect(c.patchAssetFlutterRevisions, {'x', 'y'});
         expect(c.supportsAssets(defaultRev), isFalse);
         expect(c.supportsAssets(defaultRev2), isFalse);
+        expect(c.supportsAssets(defaultRev3), isFalse);
       });
 
       test('an explicit empty value turns it off', () {
