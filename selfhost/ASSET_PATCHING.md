@@ -387,10 +387,6 @@ supports_assets(release) =
   [`asset-patching-android-s3-314f80c5`](engine/route_b/evidence/asset-patching-android-s3-314f80c5/RESULT.md),
   and for `31f6e6c4` on 2026-12-10, after the OnePlus run in
   [`android-cell-96785ad1`](engine/route_b/evidence/android-cell-96785ad1/RESULT.md) (filesystem backend only).
-  `273720ba` (cell `992d30f0`, the supported cell since 2026-12-11) is NOT in the default: the Android run in
-  [`android-cell-992d30f0`](engine/route_b/evidence/android-cell-992d30f0/RESULT.md) set `PATCH_ASSET_FLUTTER_REVISIONS` to it by hand.
-  Adding it to the default is a later server change; until then name it, together with the default ones, to turn
-  asset patching on for releases built on this cell.
   `654a8fe2` (cell `70f295fa`) is not in the default: its updater reads the wrong assets root.
   **A set value replaces the default entirely**, so `PATCH_ASSET_FLUTTER_REVISIONS=` (empty) turns asset
   patching off, and a list lets you add a revision only by naming the default ones too. The list may hold

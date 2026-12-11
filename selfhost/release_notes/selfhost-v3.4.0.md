@@ -13,9 +13,9 @@ TODO for the release-prep PR, before anything here is tagged:
 - Re-pin the CLI (`cli_revision`) if main has moved past `ba4eef64` in
   `packages/shorebird_cli` or `bin/internal`, and refresh `cli_product_tree`.
   Today `ba4eef64` and the merge `fbba2099` have the same CLI trees.
-- Decide the server version. This draft assumes `ghcr.io/mml555/code-push-server:2.3.0`
-  stays (no server code changed since `selfhost-v3.3.0`). If the release-prep PR adds
-  `273720ba...` to the asset default, that is a server change and a version bump.
+- Name the server version. #475 adds `273720ba...` to the server's asset default,
+  a default change, so it ships as a minor version (2.4.0, as 2.3.0 did for
+  `31f6e6c4`), with its compose pins and upgrade note in the release-prep PR.
 - Merge #473 (`DartSdkCompatibility.supportedCell` to `992d30f0`) with this
   record; it merges with it.
 - After the owner's `repack.sh --run`, check the release assets of `cell-992d30f0`
@@ -40,7 +40,7 @@ engine              c15dd1de258307af4f5c6523bf9f0b11ea33cc32  (Dart 52375874, Fl
 cli_revision        ba4eef6468d402e68807e56ca1fdae58ddc8f8f9  (1.6.144+selfhost.1, the head of #471; was be6cec38)   TODO release-prep: confirm
 flutter_selector    273720bac6c184009837cd4376f41b93a76ae7a1  (was 31f6e6c4)
 cell distribution   release cell-992d30f0 (was cell-96785ad1)
-server image        ghcr.io/mml555/code-push-server:2.3.0     TODO release-prep: confirm
+server image        ghcr.io/mml555/code-push-server:2.4.0     TODO release-prep: confirm (ships #475)
 ```
 
 `flutter --version` prints `3.50.2-0.0.pre-567` at this selector.
@@ -63,8 +63,8 @@ What was run on the new cell `992d30f0`:
   ([`android-cell-992d30f0`](../engine/route_b/evidence/android-cell-992d30f0/RESULT.md)):
   a release and two signed patches ran, and rolling patch 2 back put the phone on
   patch 1. Snapshot ordering was on by default for Dart `52375874`.
-  **The server ran with `PATCH_ASSET_FLUTTER_REVISIONS=273720ba...` set by hand**:
-  the default does not list this cell. Filesystem backend only.
+  The server ran with `PATCH_ASSET_FLUTTER_REVISIONS=273720ba...` set by hand
+  (#475 then added it to the default). Filesystem backend only.
 - **iPhone 15, iOS 27.2.1**, evening of 2026-12-10, CLI `fbba2099`
   ([`ios15-cell-992d30f0`](../engine/route_b/evidence/ios15-cell-992d30f0/RESULT.md)):
   the release was verified against the published cell, the combo, `p20` and `p30`
@@ -74,9 +74,8 @@ What was run on the new cell `992d30f0`:
 What was not shown:
 
 - **No iPhone 7 run exists for this cell**: the iPhone 7 was not connected.
-- **Asset patching is not on by default for this cell** (see below), and was run
-  on one Android phone only, with the variable set by hand. No S3 backend, no iOS
-  asset patch.
+- Asset patching on this cell was run on one Android phone only. No S3 backend,
+  no iOS asset patch.
 - No x86_64 emulator or arm32 run, and no negative signing case, on this cell.
 - The CLI that ran the device runs was `fbba2099`, not `ba4eef64`; their product
   trees are equal.
@@ -97,19 +96,20 @@ What was not shown:
   `shorebird release` downloads the new cell from `cell-992d30f0`. The CLI knows
   the new Dart's pairing and keeps snapshot ordering on for it. `96785ad1` is
   superseded, not withdrawn.
-- **Asset patching is not in the server default for the new cell.** The
-  server's unset `PATCH_ASSET_FLUTTER_REVISIONS` lists `928dcecd` and
-  `31f6e6c4` only. For releases built on this cell (`273720ba...`) set it
-  yourself and name the default ones too (a set value replaces the default).
-  Until you do, patches with an asset manifest are withheld from devices.
+- **Asset patching is on by default for the new cell (#475).** The server's
+  unset `PATCH_ASSET_FLUTTER_REVISIONS` lists `273720ba...` as well as
+  `928dcecd` and `31f6e6c4`. A server that does not list it withholds patches
+  with an asset manifest from devices on releases built on this cell, so
+  upgrade the server first. TODO release-prep: name the server version that
+  ships #475.
 - **Operators only:** `promo_clone.sh` renews the cold mirror's certificates when
   the donor's have under 30 days left (#472). `DartSdkCompatibility`'s
   withdrawn-engine refusal names `992d30f0` (#473).
 
 ## Upgrading from selfhost-v3.3.0
 
-1. Server: no change is needed for this release as drafted. If you want asset
-   patching on the new cell, set `PATCH_ASSET_FLUTTER_REVISIONS` (see above).
+1. Server: upgrade to the version that ships #475 (see above) before cutting a
+   release on the new cell, so its asset patches reach devices.
 2. Run the bootstrap with the new tag (below). It checks out the CLI at
    `cli_revision` and downloads the `cell-992d30f0` engine, verifying it against
    `SUPPORTED_STATE.yaml`.
