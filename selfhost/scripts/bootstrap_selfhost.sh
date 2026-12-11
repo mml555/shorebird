@@ -182,7 +182,7 @@ if [[ $DEBUG_PROFILE -eq 1 ]]; then
     local want have
     want=$(curl -sIL "$BASEURL/$1" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:"{n=$2} END{print n}')
     have=$(wc -c < "$FULL/$1.part" 2>/dev/null | tr -d ' ')
-    if [[ -n "$want" && "${have:-0}" -eq "$want" ]]; then mv "$FULL/$1.part" "$FULL/$1"; return 0; fi
+    if [[ -f "$FULL/$1.part" && "${want:-0}" -gt 0 && "${have:-0}" -eq "$want" ]]; then mv "$FULL/$1.part" "$FULL/$1"; return 0; fi
     curl -fL ${2:--sS} --retry 3 -C - "$BASEURL/$1" -o "$FULL/$1.part" && mv "$FULL/$1.part" "$FULL/$1"
   }
   dp_digest_ok() {  # dp_digest_ok FILE WANTED: no digest recorded means nothing to compare
