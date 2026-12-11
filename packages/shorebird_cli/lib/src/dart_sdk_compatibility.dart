@@ -90,6 +90,9 @@ class DartSdkCompatibility {
     // Flutter 3.50.1 engine bd6f1282 and the cell 96785ad1 minted over it (Dart 07733a14). selfhost/cdn/experimental_hashes.map.
     'bd6f1282': '07733a14',
     '96785ad1': '07733a14',
+    // Flutter 3.50.2 engine c15dd1de and the cell 992d30f0 minted over it (Dart 52375874). selfhost/cdn/experimental_hashes.map.
+    'c15dd1de': '52375874',
+    '992d30f0': '52375874',
   };
 
   /// Engines and cells that were published and must never be built against,
@@ -121,8 +124,13 @@ class DartSdkCompatibility {
   /// Dart SDK revisions whose `gen_snapshot` has snapshot reference ordering
   /// in its fixed form (dart-sdk-shorebird-lineage #12, #13 and #14). The
   /// unfixed form in `f4d110d2` made patches bigger for most edit kinds, so it
-  /// is not listed. A later Dart is added here once it has the same fix.
-  static const snapshotOrderDartSdkRevisions = <String>{'07733a14'};
+  /// is not listed. A later Dart is added here once it has the same fix:
+  /// `52375874` is `07733a14` with stock Dart 3.14.2 merged in
+  /// (dart-sdk-shorebird-lineage #15), checked by `check_snapshot_order.sh`.
+  static const snapshotOrderDartSdkRevisions = <String>{
+    '07733a14',
+    '52375874',
+  };
 
   /// Whether the engine currently selected by `bin/internal/engine.version`
   /// is one whose `gen_snapshot` has the fixed snapshot reference ordering,

@@ -78,6 +78,12 @@ void main() {
         }
       });
 
+      test('is true for the engine and cell with Dart 52375874', () {
+        for (final engine in ['c15dd1de', '992d30f0']) {
+          expect(has('${engine}0000000000000000000000000000000'), isTrue);
+        }
+      });
+
       test('is false for Dart f4d110d2, whose ordering is not fixed', () {
         expect(has('7db2878e0000000000000000000000000000000a'), isFalse);
         expect(has('e6e7c3340000000000000000000000000000000a'), isFalse);
@@ -156,6 +162,9 @@ void main() {
           '96785ad1e9a6934d6eab3d724fd5ca8bf5e596fe',
           '96785ad1',
           'bd6f1282',
+          '992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a',
+          '992d30f0',
+          'c15dd1de',
           '7db2878e',
           '1234567890abcdef1234567890abcdef12345678',
         ]) {
@@ -206,6 +215,28 @@ void main() {
             ),
           ),
         );
+      });
+
+      test('pairs the Flutter 3.50.2 engine and cell with Dart 52375874', () {
+        for (final engine in [
+          'c15dd1de258307af4f5c6523bf9f0b11ea33cc32',
+          '992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a',
+        ]) {
+          when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(engine);
+          writeSdkRevision('52375874b0e4074147b0bdf08f499f2cb5ec51bd');
+          expect(
+            () => runWithOverrides(compatibility.validate),
+            returnsNormally,
+            reason: engine,
+          );
+          // The 3.50.1 cells' Dart, which this engine was not built with.
+          writeSdkRevision('07733a14');
+          expect(
+            () => runWithOverrides(compatibility.validate),
+            throwsA(isA<DartSdkMismatchException>()),
+            reason: engine,
+          );
+        }
       });
 
       test('checks every engine in the table', () {

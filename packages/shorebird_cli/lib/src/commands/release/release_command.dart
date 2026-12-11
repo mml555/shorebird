@@ -992,7 +992,7 @@ Flutter, it must equal the version of the app that embeds the module.''',
   }
 
   /// The self-hosted Flutter this CLI is pinned to lives on a suffixed cell
-  /// branch (selfhost/3.50.1-cell-...), not under flutter_release/, so
+  /// branch (selfhost/X.Y.Z-cell-...), not under flutter_release/, so
   /// getVersions never names it and `flutter_release/X.Y.Z` is the plain
   /// branch it was cut from, which has none of this deployment's engine.
   /// Returns the CLI's own revision when its version satisfies [covers], and
