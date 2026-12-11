@@ -1746,6 +1746,8 @@ cell_distribution:
   layout_sha256: 64e8b4e21a86233e99e869952f93706ce3a0e0c263747338cb85ed5749b5871d   # LAYOUT.txt (5990 B); GitHub's digest, equal to the local build's
   descriptor_sha256: 992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a94517367cb543e9ff8f1e01e   # cell_manifest.v2 (4141 B); GitHub's digest equals the file in this repository
   host_extras_sha256: 44e3013dc05656ee241bc22643f991f6194abe455d3a46c548d19a618940069f   # host-extras-<address>.tar, 850321408 B; GitHub's digest, equal to the local build's; additive, not addressed
+  parts_sha256: e7c00c9cc741af36f4a01f82f8f71c2f9444b18c3d982aea25fbe53fee575381   # PARTS.sha256 (248 B); GitHub's digest; checked by bootstrap_selfhost.sh --android-debug-profile
+  files_sha256: dc00440ab18bd51680967055878605e8985985d01c26b8d5fe82f219c54b173d   # files.sha256 (20395 B), the 107 files of the full overlay; same
   # The cell tar, host-extras, LAYOUT.txt (5990 B), CELL.txt (386 B, 3df9b0d404ca09e492bd508b4ba21790157591b5ad764e4cb3cbcc88f79febc9) and the replacement MANIFEST.sha256 (276 B,
   # 2205aa9cdb296c46b33322513ab798de5dc038549a785fae941b4c35e5cd1656) were computed from the local repack build on the Mac (shasum -a 256, 2026-12-11); the build's hydrate check rebuilt the cell from them (57 files).
   # repack.sh --run uploaded them on 2026-12-11 (LAYOUT.txt, MANIFEST.sha256, cell_manifest.v2 and CELL.txt 03:59:47Z-03:59:49Z, the cell tar 04:03:45Z, host-extras 04:04:09Z); GitHub's digests for all
