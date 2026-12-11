@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cspell:words COPYFILE xattr xattrs
+# cspell:words COPYFILE xattr xattrs Acreateserial addext checkend enddate extfile fullchain keyout newkey noout
 # promo_clone.sh -- set up the promotion workspace for a new cell on ci-build by
 # cloning the last one that passed (or re-checking a cell with a new --repo-sha), so the chain and arm B run exactly as they
 # did for it (selfhost/TOOLCHAIN_PROMOTION.md).
@@ -7,7 +7,9 @@
 # Run from the Mac. It reads the old workspace's env.r12 for the cell, selector
 # and selector branch it was pinned to, copies its scripts, TLS and Flutter
 # mirror into /srv/ci-cache/shorebird-engine/promo-<8hex of the new cell>, and
-# swaps every pin for the new one. The old workspace is only read. evidence/
+# swaps every pin for the new one. When the donor's cold-mirror CA or server
+# cert has under 30 days left, the new workspace gets a new pair instead
+# (TLS_DAYS below); retired pairs (tls/expired-*, tls/old) are not copied. The old workspace is only read. evidence/
 # and logs/ start empty, so chain step 4 banks fresh ledger rows for this cell.
 # selfhost/ci comes from --repo-sha, the head of the PR that selects the cell:
 # the chain proves that PR, which merges only after the chain and arm B pass.
@@ -103,10 +105,23 @@ OA=$(val R12_PRODUCER_REVISION) OS=$(val R12_FLUTTER_REVISION) OLD_REF=$(val R12
 NEW_REF=${OLD_REF%"${OA:0:8}"}$N8
 [[ -z $NBR_ARG ]] || NEW_REF=refs/heads/$NBR_ARG
 OBR=${OLD_REF#refs/heads/} NBR=${NEW_REF#refs/heads/}
+# The cold mirror's CA and server cert are copied from donor to donor. Ones that lapse
+# mid-promotion stop step 6 with "the CDN returns 000" (curl: self-signed certificate in
+# chain), so a pair with under TLS_DAYS left is replaced in the new workspace.
+TLS_DAYS=30
+tls_fresh() {
+  local f
+  for f in ca.crt server.crt; do openssl x509 -in "$1/$f" -noout -checkend $((TLS_DAYS * 86400)) >/dev/null || return 1; done
+}
 
 if [[ $MODE == check ]]; then
   echo "from   $FROM: cell $OA, selector $OS, $OBR, repo $ORS"
   echo "to     $NAME: cell $NA, selector $NS, $NBR, repo $RS"
+  if tls_fresh "$O/tls"; then echo "tls    the donor's cold-mirror certs have over $TLS_DAYS days left"
+  else
+    end=$(openssl x509 -in "$O/tls/server.crt" -noout -enddate 2>/dev/null | cut -d= -f2) || true
+    echo "tls    the donor's cold-mirror certs end ${end:-(unreadable: $O/tls/server.crt or ca.crt)}: the new workspace gets new ones"
+  fi
   curl -fsS -o /dev/null -D - "http://localhost:8085/download.shorebird.dev/shorebird/cell-manifests/$NA.v2" |
     tr -d '\r' | grep -qi '^x-overlay: hit' || { echo "the live mirror does not serve cell $NA's descriptor"; exit 1; }
   up=$(git -C "$O/mirrors/flutter.git" ls-remote origin "$NEW_REF" | awk '{print $1}')
@@ -119,6 +134,34 @@ trap 'rc=$?; rm -rf "$TAR" "$XB"; if ((rc)); then rm -rf "$P"; echo "FAILED: $P 
 mkdir -p "$P/logs" "$P/evidence" "$P/secrets" "$P/ci"
 cp -a "$O/bin" "$O/tls" "$O/compose.cold.yaml" "$O/env.r12" "$O/rename.sh" "$O/mirrors" "$P/"
 rm -f "$P"/bin/*.orig "$P"/bin/*.bak*
+# Retired pairs stay in the donor only: they hold old keys and would pile up down the chain.
+rm -rf "$P"/tls/expired-* "$P/tls/old"
+if ! tls_fresh "$P/tls"; then
+  # Only this workspace trusts this CA (env.r12's R12_CA_FILE and CURL_CA_BUNDLE, and
+  # R12_CA_PEM for the containers), so a new one changes nothing outside it.
+  old=$P/tls/expired-$(date -u +%F); mkdir -p "$old"
+  mv "$P/tls/ca.crt" "$P/tls/ca.key" "$P/tls/server.crt" "$P/tls/server.key" "$P/tls/fullchain.crt" "$old/"
+  [[ ! -f $P/tls/ca.srl ]] || mv "$P/tls/ca.srl" "$old/"
+  # Chained with &&: set -e does not apply inside a subshell that is the left side of ||.
+  # openssl's messages go to $err and are printed, less key-generation progress, if a step fails.
+  err=$ROOT/tmp/$NAME-tls.err
+  (
+    cd "$P/tls" && umask 077 &&
+    openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.crt -days 365 -subj "/CN=r12 promo cold mirror CA" \
+      -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" &&
+    openssl req -new -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj "/CN=selfhost-cdn-mirror r12" &&
+    printf '%s\n' basicConstraints=CA:FALSE keyUsage=critical,digitalSignature,keyEncipherment extendedKeyUsage=serverAuth \
+      subjectAltName=DNS:host.docker.internal,DNS:localhost,IP:127.0.0.1 > server.ext &&
+    openssl x509 -req -in server.csr -days 364 -CA ca.crt -CAkey ca.key -CAcreateserial -extfile server.ext -out server.crt &&
+    rm -f server.csr server.ext &&
+    cat server.crt ca.crt > fullchain.crt &&
+    chmod 644 ca.crt server.crt fullchain.crt &&
+    openssl verify -CAfile ca.crt server.crt
+  ) > "$err" 2>&1 || { echo "making the new cold-mirror certs failed:"; grep -v '^[-.+*]*$' "$err"; rm -f "$err"; exit 1; }
+  rm -f "$err"
+  tls_fresh "$P/tls" || { echo "the new cold-mirror certs do not verify"; exit 1; }
+  echo "tls: new cold-mirror CA and server cert, to $(openssl x509 -in "$P/tls/server.crt" -noout -enddate | cut -d= -f2) (the old pair is in $old)"
+fi
 # The donor's watch.sh may carry a hand-set limit (15 or 90 min): every workspace gets the shared one.
 cp "$XB/watch.sh" "$XB/chain_from.sh" "$P/bin/"
 chmod +x "$P/bin/watch.sh" "$P/bin/chain_from.sh"
