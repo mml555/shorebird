@@ -1,0 +1,11 @@
+12-10 21:38:17.950 10444 10444 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-10 21:38:17.950 10444 10444 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+12-10 21:38:17.956 10444 10444 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-10 21:38:17.969 10444 10444 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-10 21:38:17.970 10444 10476 I flutter : updater::network: [shorebird] Sending patch check request: app_id: eb48a32d-7905-6838-823f-10f0dc4feabf, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.android, platform: android, arch: aarch64, current_patch_number: None
+12-10 21:38:17.980 10444 10476 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+12-10 21:38:17.980 10444 10476 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-10 21:38:17.982 10444 10471 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-10 21:38:17.992 10444 10444 I flutter : shape:code=C1
+12-10 21:38:17.992 10444 10444 I flutter : shape:asset=hello from the release
+12-10 21:38:17.995 10444 10444 I flutter : shape:blob=262144 20d3effbc34432ed

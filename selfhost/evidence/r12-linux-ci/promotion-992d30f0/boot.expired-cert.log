@@ -1,0 +1,8 @@
+
+== preflight (host side) ==
+  ok      shape: 40 lowercase hex
+  ok      resolves to a published cell in the overlay
+  ok      publishes android-arm64-release/linux-x64.zip (2.1M)
+  REFUSE: the CDN returns 000 for this cell's linux-x64 slice; expected 200
+FAIL: producer revision refused by the guard
+EXIT=1
