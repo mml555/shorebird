@@ -8,7 +8,7 @@
 - A signed 3-target patch published as patch 1, and the phone ran it (`applied 3/3`) on two launches.
 - Rolling the patch back returned the phone to the release.
 
-This is the first iOS 15 run on engine `c15dd1de`, and the first device run with the exact CLI pin `37fc8527`. The OnePlus and iPhone 15 runs used `fbba2099`.
+This is the first iPhone 7 (iOS 15.8.8) run on engine `c15dd1de`, and the first device run with the exact CLI pin `37fc8527`. The OnePlus and iPhone 15 runs used `fbba2099`.
 
 Times are the Mac's clock (EST) on 2026-12-11. `up.sh` finished at 12:06:30, the release was installed at 12:08:32, and the launches ran from 12:08:37 to 12:18:26. `run.out` ends `STEPS_DONE`, `RC steps 0`, `ALL_DONE`. No step was retried. An earlier start of the run's driver stopped before `up.sh` did anything, because the driver wrote to `$R/logs` before `env.sh` creates it. The folder was created by hand and the driver started again. That driver (`runall.sh`, which runs `run_up.sh`, `release.sh` and `steps.sh` under `heavy.lock`) is local to the Mac, not part of `device_run/`.
 
@@ -19,10 +19,10 @@ Times are the Mac's clock (EST) on 2026-12-11. `up.sh` finished at 12:06:30, the
 | CLI | `37fc852728d6dc8f928639c4c910216b7fc78243` (fork/main, the merge of #475; `lineage.cli_revision`), in a detached worktree |
 | Flutter selector | `273720bac6c184009837cd4376f41b93a76ae7a1` (branch `selfhost/3.50.2-cell-992d30f0`); `bootstrap.log` prints `Shorebird Engine • revision 992d30f00e...` and `Flutter • revision 273720bac6c1...` |
 | Cell | `992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a`; the patch logs print `resolved compiler for engine 992d30f0...`, `engine revision  : c15dd1de258307af4f5c6523bf9f0b11ea33cc32` and `dart revision    : 52375874b0e4074147b0bdf08f499f2cb5ec51bd`; updater `d19ecdf6` |
-| Artifacts | through the recording `origin.py` (`origin.jsonl`, 42 lines) from ci-build's CDN overlay, `10.0.0.41:8085`. The 10 4xx lines are the expected `aot-tools.dill` 404s |
+| Artifacts | through the recording `origin.py` (`origin.jsonl`, 42 lines) from ci-build's CDN overlay, `10.0.0.41:8085`. which served the cell descriptor `992d30f0....v2`. The 10 4xx lines are the expected `aot-tools.dill` 404s |
 | Server | `code_push_server` from the same checkout, on the Mac's LAN address (`<mac-lan-ip>`) port 18290; `server.log` has 133 lines, none with a 4xx or 5xx status. Started and stopped by the harness, without `PRODUCTION=true`, as in the earlier runs |
 | App | the shapes app (`dev.selfhost.untab`), `1.0.0+92`, `shorebird release ios --no-codesign`, re-signed with the harness's resign step (`resign.log`, wildcard team profile, development certificate) |
-| Release | `release_cli.txt`: `COHERENT platform=ios engine=992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a \| iOS engine identity: VERIFIED against the published cell` |
+| Release | `release_cli.txt`: `COHERENT platform=ios engine=992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a \| iOS engine identity: VERIFIED against the published cell`, and `--route_b_untabled_overrides` in `EXTRA_GEN_SNAPSHOT_OPTIONS` |
 | Patch signing | a fresh key pair; only `public.pem` is kept (sha256 `aef5debdc11da6924538e033d80460d5701bdd47bb03a83bf57b9b0cc7ab469f`). The phone logged `Patch signature is valid` (`trio_download.txt`) |
 | Install | an upgrade install over the same bundle id (`ios-deploy`, no uninstall; `install.txt`). No Local Network tap was needed: the first launch's patch check got a response (`boot_release.txt`) |
 | Device | iPhone 7 (`iPhone9,1`, D10AP), iOS 15.8.8, over USB |
@@ -47,7 +47,7 @@ Times are the Mac's clock (EST) on 2026-12-11. `up.sh` finished at 12:06:30, the
 | `rb_learn` | yes | `Some(1)` | the app runs the patch while it learns of the rollback |
 | `rb_boot`, `rb_boot2` | no | `None`, `no active patch` | `rolled_back_patch_numbers: Some([1])`; `events` 0: release code |
 
-The outcomes equal those of `ios-cell-96785ad1` and `ios15-cell-992d30f0`, including `built-for=656db23c...`, the 3.63 KB patch, and the three refusals and their named targets.
+The outcomes equal those of `ios-cell-96785ad1` and `ios15-cell-992d30f0`, including `built-for=656db23c...`, the 3.6x KB patch (3.63 KB here and on `ios-cell-96785ad1`, 3.64 KB on the iPhone 15), and the three refusals and their named targets.
 
 ## Limits
 
