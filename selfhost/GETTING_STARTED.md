@@ -81,7 +81,7 @@ it runs; the parts stay in `~/shorebird-selfhost/cell-dist` and can be deleted a
 again with the flag on an existing root to add them later; the mirror needs no restart. With the
 flag, `flutter build apk --debug` builds. `flutter build apk --profile` still fails, later, in
 the Dart AOT step: the profile `gen_snapshot` is a stock Flutter one, not ours
-([#485](https://github.com/mml555/shorebird/issues/485)).
+([#488](https://github.com/mml555/shorebird/issues/488)).
 
 The second `PATH` entry is the Flutter this CLI pins (`<revision>` is filled in for you).
 Use that `flutter`, not another one you have installed: the app must be built with the
