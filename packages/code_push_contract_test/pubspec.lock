@@ -95,7 +95,7 @@ packages:
       path: "../code_push_server"
       relative: true
     source: path
-    version: "2.3.0"
+    version: "2.4.0"
   collection:
     dependency: transitive
     description:
