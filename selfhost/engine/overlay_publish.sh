@@ -281,6 +281,22 @@ for entry in "${OWN_MODS[@]}"; do
   mkdir -p "$d"
   copy "$mod_out/$mod.jar" "$d/$mod-1.0.0-$EXP_HASH.jar"
   copy "$mod_out/$mod.pom" "$d/$mod-1.0.0-$EXP_HASH.pom"
+  # IDE source attachment: only the Java embedding has a sources jar, written by
+  # the engine's flutter_shell_java action beside the jar as
+  # <mod>-sources.jar. It must come from the same out dir as the jar served
+  # here, or an IDE shows other code than the one running. An older tree has
+  # none: say so, and drop what an earlier publish left (404 beats wrong code).
+  # Not a `missing`: no build asks for it.
+  case "$mod" in
+    flutter_embedding_*)
+      sj="$d/$mod-1.0.0-$EXP_HASH-sources.jar"
+      if [[ -f "$mod_out/$mod-sources.jar" ]]; then
+        copy "$mod_out/$mod-sources.jar" "$sj"
+      else
+        echo "  ~ no $mod_out/$mod-sources.jar (older engine tree): $mod sources are not served" >&2
+        rm -f "$sj"
+      fi ;;
+  esac
   pom="$d/$mod-1.0.0-$EXP_HASH.pom"
   [[ -f "$pom" ]] || continue
   BUILT_VER="$(sed -n 's|.*<version>1\.0\.0-\([0-9a-f]\{40\}\)</version>.*|\1|p' "$pom" | head -1)"
@@ -314,6 +330,19 @@ for mod in ${STOCK_MODS[@]+"${STOCK_MODS[@]}"}; do
     fi
   done
   pom_retag "$d/$mod-1.0.0-$EXP_HASH.pom" "$STOCK_HASH"
+  # The stock embedding jar is served, so its own stock sources jar goes with
+  # it: same bytes as the jar's source, never ours. The file has no hash inside,
+  # so no retag. Optional: a stock revision without one just 404s it.
+  case "$mod" in
+    flutter_embedding_*)
+      dest="$d/$mod-1.0.0-$EXP_HASH-sources.jar"
+      src="$MIRROR_URL/download.flutter.io/io/flutter/$mod/1.0.0-$STOCK_HASH/$mod-1.0.0-$STOCK_HASH-sources.jar"
+      if curl -fsSL --connect-timeout 20 --speed-limit 1024 --speed-time 300 "$src" -o "$dest"; then
+        echo "  + ${dest#"$OVERLAY"/} (from $STOCK_HASH)"
+      else
+        echo "  ~ no stock sources jar at $src: not served" >&2; rm -f "$dest"
+      fi ;;
+  esac
 done
 
 # --- sky_engine.zip and flutter_gpu.zip -------------------------------------
@@ -392,6 +421,7 @@ fi
   echo "                          flutter_patched_sdk{,_product}.zip, engine_stamp.json,"
   echo "                          sky_engine.zip, flutter_gpu.zip,"
   echo "                          maven (jar, pom, maven-metadata.xml): ${OWN_MODS[*]##*:}"
+  echo "                          flutter_embedding_*: also -sources.jar (own build, or the stock one with a stock jar)"
   echo "everything_else:          served from $STOCK_HASH by the mirror"
 } > "$SB/PROVENANCE.txt"
 echo "  + ${SB#"$OVERLAY"/}/PROVENANCE.txt"

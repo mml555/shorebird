@@ -61,7 +61,7 @@ They stop when the four groups end in different hashes. Set `PREV` only to overr
 | `repack.sh` | Repackage the cell release for `bootstrap_selfhost.sh`. | `--run`: **OWNER** |
 | `cell_edits.py` | Edits the Caddyfile, checker and Dart table. Derives `PREV`. | Called by the scripts. |
 | `engine-PROVENANCE.head.tmpl` | Header of the engine `PROVENANCE.txt`. | Filled by `publish_engine.sh --build`. |
-| `host-extras.names.tmpl` | The 26 host files in `host-extras-<A>.tar`. `@CELL_ADDRESS@` is the cell address. | Filled by `repack.sh`. |
+| `host-extras.names.tmpl` | The 29 host files in `host-extras-<A>.tar`. `@CELL_ADDRESS@` is the cell address. | Filled by `repack.sh`. |
 
 The promotion script is not here. Use `selfhost/engine/route_b/promo_clone.sh`.
 
@@ -97,6 +97,8 @@ Set `MINT_ENV=<your env file>` in your shell first. Every script prints a plan w
    `$OUT/engine` (overlay tar, file list, map line, engine stamp, `SHA256SUMS`). Then audit it:
    `bash <helpers>/selfhost/engine/route_b/audit_route_b_compiler.sh --hash <E> --overlay $OUT/engine/merged`.
    It must print AUDIT CLEAN.
+   The merged overlay should also hold the three `flutter_embedding_<mode>-1.0.0-<E>-sources.jar` files (IDE
+   sources; the Linux half stages them from `linux.json`). `repack.sh` stops if they are missing.
 8. **OWNER: publish the engine.** `bash publish_engine.sh --run`. It splits the tar, creates the
    `engine-<E>` release on `$ENGINE_REPO`, copies the files to ci-build, and runs `install_on_ci.sh engine --run`.
    That installs the files into the CDN overlay without overwriting, adds `E FB` to `experimental_hashes.map`,

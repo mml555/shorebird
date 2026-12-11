@@ -301,6 +301,11 @@ if [[ -n "$CELL" ]]; then
       if [[ -e "$OUT_DIR/$f" ]]; then echo "  + $OUT_DIR/$f"; else echo "  - MISSING $OUT_DIR/$f" >&2; cell_missing=1; fi
     done
   done
+  # The Java embedding's IDE sources jar sits beside its jar, in the same out
+  # dir overlay_publish.sh reads. Not fatal: only IDEs use it.
+  for f in flutter_embedding_release.jar flutter_embedding_release-sources.jar; do
+    [[ -e "$(abi_out arm64)/$f" ]] || echo "  ~ no $(abi_out arm64)/$f (overlay_publish.sh will not serve it)" >&2
+  done
   if [[ "$WITH_HOST" == "1" ]]; then
     for f in \
       "out/host_release/dart-sdk/bin/dart" \

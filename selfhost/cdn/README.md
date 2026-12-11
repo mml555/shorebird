@@ -413,6 +413,31 @@ description of our hash.
 then add the path to `@must_be_local`.** Protecting an artifact that does not
 exist yet 404s every build against that hash.
 
+### IDE sources jars (`-sources.jar`)
+
+Upstream's manifest lists `flutter_embedding_{debug,profile,release}-1.0.0-<engine>-sources.jar`.
+Only IDEs read them ("download sources", stepping into `io.flutter` classes), but one
+that does not match the jar we serve shows the wrong code, so the rule is: a
+sources jar is served only beside the jar it was built with.
+
+- The engine's `flutter_shell_java` action writes `<module>-sources.jar` next to each
+  embedding jar (checked on engine `c15dd1de`: `out/android_{debug,profile,release}*/
+  flutter_embedding_<mode>-sources.jar`). The tree's `shorebird/ci/shards/linux.json`
+  must stage them under `download.flutter.io/io/flutter/<module>/1.0.0-$engine/
+  <module>-1.0.0-$engine-sources.jar`, and `artifacts_manifest.template.yaml` must list
+  them (shorebirdtech/flutter#400 did both for upstream). An engine built before that
+  does not serve them.
+- `overlay_publish.sh` (own-engine publish) copies `flutter_embedding_release-sources.jar`
+  from the out dir that holds the jar it serves. If the jar is stock (`STOCK_MODS`), it
+  fetches the stock sources jar from the mirror instead. It never serves ours beside a
+  stock jar or the reverse; an absent one is dropped and 404s.
+- The Route B mint takes them from the engine overlay as unaddressed extras: not cell
+  members (a `required` row would change the member set of every existing cell), but
+  listed in `host-extras.names.tmpl` so the release ships them and `repack.sh` stops if
+  the engine did not build them.
+- No Caddyfile change: `download.flutter.io/io/flutter/` is `@must_be_local`, so the
+  overlay answers and a missing file is a loud 404, never a stock jar for our hash.
+
 ### Closing the two open gaps
 
 `overlay_publish.sh` now publishes `sky_engine.zip`, `flutter_gpu.zip` (through
