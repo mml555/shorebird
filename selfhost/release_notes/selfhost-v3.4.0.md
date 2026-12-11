@@ -34,7 +34,7 @@ docker manifest inspect ghcr.io/mml555/code-push-server:2.4.0
    commit), push it, and publish the GitHub release with the same text:
 
 ```sh
-git tag -a selfhost-v3.4.0 -F selfhost/release_notes/selfhost-v3.4.0.md <merge sha>
+git tag -a selfhost-v3.4.0 --cleanup=verbatim -F selfhost/release_notes/selfhost-v3.4.0.md <merge sha>
 git push fork selfhost-v3.4.0
 gh release create selfhost-v3.4.0 -R mml555/shorebird --verify-tag \
   --title "selfhost v3.4.0" --notes-file selfhost/release_notes/selfhost-v3.4.0.md
@@ -45,6 +45,9 @@ gh release create selfhost-v3.4.0 -R mml555/shorebird --verify-tag \
    shape. A `selfhost-v*` tag does not create `:3.4.0` or move `:latest`; the
    workflow only gives it a traceability image tag (`:selfhost-v3.4.0`) and
    `:source-<sha>`. It is the ref `bootstrap_selfhost.sh` picks as the newest.
+   `--cleanup=verbatim` keeps the notes' `#` headings in the tag message: by
+   default `git tag` reads them as comments and drops them, which is how the
+   `selfhost-v3.3.0` tag message lost its headings.
 
 Do step 4 only after step 3. Until then `main` and the compose files name an
 image that is not published yet (STATUS.md, "Server release matches what compose
