@@ -121,8 +121,13 @@ class DartSdkCompatibility {
   /// Dart SDK revisions whose `gen_snapshot` has snapshot reference ordering
   /// in its fixed form (dart-sdk-shorebird-lineage #12, #13 and #14). The
   /// unfixed form in `f4d110d2` made patches bigger for most edit kinds, so it
-  /// is not listed. A later Dart is added here once it has the same fix.
-  static const snapshotOrderDartSdkRevisions = <String>{'07733a14'};
+  /// is not listed. A later Dart is added here once it has the same fix:
+  /// `52375874` is `07733a14` with stock Dart 3.14.2 merged in
+  /// (dart-sdk-shorebird-lineage #15), checked by `check_snapshot_order.sh`.
+  static const snapshotOrderDartSdkRevisions = <String>{
+    '07733a14',
+    '52375874',
+  };
 
   /// Whether the engine currently selected by `bin/internal/engine.version`
   /// is one whose `gen_snapshot` has the fixed snapshot reference ordering,

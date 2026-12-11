@@ -78,6 +78,12 @@ void main() {
         }
       });
 
+      test('is true for the engine and cell with Dart 52375874', () {
+        for (final engine in ['c15dd1de', '992d30f0']) {
+          expect(has('${engine}0000000000000000000000000000000'), isTrue);
+        }
+      });
+
       test('is false for Dart f4d110d2, whose ordering is not fixed', () {
         expect(has('7db2878e0000000000000000000000000000000a'), isFalse);
         expect(has('e6e7c3340000000000000000000000000000000a'), isFalse);
