@@ -20,7 +20,7 @@
 # (`flutter build apk --debug|--profile`, `flutter run`): the Maven modules
 # io/flutter/{flutter_embedding,arm64_v8a,armeabi_v7a,x86_64}_{debug,profile} (24
 # files) and this cell's own android-{arm,arm64,x64}[-profile] engine zips (15
-# files, including the profile gen_snapshot), about 1 GB in all. They are not in the
+# files, including the profile gen_snapshot), about 1.6 GB in all. They are not in the
 # default download (release builds do not need them): the cell release carries them
 # only inside the full overlay, 3.3 GB in two parts, which this flag downloads,
 # checks against PARTS.sha256 and reads without unpacking the rest. Each file is

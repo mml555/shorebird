@@ -68,20 +68,27 @@ export SHOREBIRD_ARTIFACT_ORIGIN=http://127.0.0.1:8085
 export FLUTTER_STORAGE_BASE_URL=http://127.0.0.1:8085
 ```
 
-**Android debug builds.** The default download is enough for release builds,
-including `shorebird release android` and `shorebird patch android`. It has no Android
-debug or profile Maven modules, so on a mirror set up that way `flutter build apk --debug`
-and `flutter run` on Android fail at Gradle with a 404 for `flutter_embedding_debug`. To have
-them, add `--android-debug-profile` to the command above. It downloads the release's full
-overlay (3.3 GB, in two parts), checks it, and places only those 24 files (about 580 MB) in the
-mirror's overlay, each checked against `files.sha256`; it also sets the version inside each
-`.pom` and `.maven-metadata.xml` to the cell address, because the release carries them
-stamped with the engine build hash and Gradle refuses that. Budget about 4 GB of free disk while
-it runs; the parts stay in `~/shorebird-selfhost/cell-dist` and can be deleted afterwards. Run it
-again with the flag on an existing root to add them later; the mirror needs no restart. With the
-flag, `flutter build apk --debug` builds. `flutter build apk --profile` still fails, later, in
-the Dart AOT step: the profile `gen_snapshot` is a stock Flutter one, not ours
-([#488](https://github.com/mml555/shorebird/issues/488)).
+**Android debug and profile builds.** The default download is enough for release builds,
+including `shorebird release android` and `shorebird patch android`. It has no Android debug
+or profile Maven modules, so on a mirror set up that way `flutter build apk --debug`,
+`--profile` and `flutter run` on Android fail at Gradle with a 404 for
+`flutter_embedding_debug` (or `_profile`), and the mirror hands the profile `gen_snapshot` out
+from a stock Flutter engine. To have them, add `--android-debug-profile` to the command above.
+It downloads the release's full overlay (3.3 GB, in two parts, kept in
+`~/shorebird-selfhost/cell-dist/full-overlay-<cell>`), checks it, and places only 39 files
+(about 1.6 GB) in the mirror's overlay: the 24 Maven module files and this cell's own
+Android debug and profile engine zips. It sets the version inside each Maven `.pom` and
+`.maven-metadata.xml` to the cell address, because the release carries them stamped with the
+engine build hash and Gradle refuses that. Budget about 5 GB of free disk at its peak; delete
+the `full-overlay-<cell>` folder afterwards. Run it again with the flag on an existing root to
+add them later; the mirror needs no restart. The cell's Android debug engine comes from the
+release's own build, so a debug APK made this way is for development only.
+
+How the extra files are trusted: the digests of the release's `files.sha256` and
+`PARTS.sha256` are recorded in `engine/route_b/SUPPORTED_STATE.yaml` (`files_sha256`,
+`parts_sha256`), at the tag you pin, and the script refuses a copy that does not match. A
+tag from before those keys existed has none: the script warns and uses the release's own
+copies, which are then only checked against each other.
 
 The second `PATH` entry is the Flutter this CLI pins (`<revision>` is filled in for you).
 Use that `flutter`, not another one you have installed: the app must be built with the
