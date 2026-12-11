@@ -14,6 +14,18 @@
 #                                   PREREQ lines rather than assumed
 #
 #   bootstrap_selfhost.sh --root DIR [--ref TAG|REV] [--repo URL] [--start-mirror]
+#                         [--android-debug-profile]
+#
+# --android-debug-profile also fetches the Android DEBUG and PROFILE Maven modules
+# (io/flutter/{flutter_embedding,arm64_v8a,armeabi_v7a,x86_64}_{debug,profile}, 24
+# files, about 580 MB) that `flutter build apk --debug` and `flutter run` need (--profile
+# resolves them too, but still fails later: its gen_snapshot is a stock one). They are not in the default download (release builds do not need them): the
+# cell release carries them only inside the full overlay, 3.3 GB in two parts, which
+# this flag downloads, checks against PARTS.sha256 and reads without unpacking the
+# rest. Each file is checked against files.sha256, then the version inside each
+# .pom and .maven-metadata.xml is set to the cell address (the release ships them
+# stamped with the engine build hash, which Gradle refuses). Needs about 4 GB of disk
+# while it runs; the parts stay in cell-dist (delete them after a successful run).
 #
 # --start-mirror starts the artifact mirror (selfhost/cdn, Docker) over the
 # hydrated overlay on http://127.0.0.1:8085 and bootstraps the CLI through it.
@@ -29,17 +41,18 @@ set -uo pipefail
 # Linux has sha256sum, and often no shasum (it ships with perl, which a minimal
 # image lacks). Every call here is `shasum -a 256 [-c] ...`.
 command -v shasum >/dev/null 2>&1 || shasum() { [[ "${1:-}" == -a ]] && shift 2; sha256sum "$@"; }
-ROOT=""; REF=""; REPO_URL=https://github.com/mml555/shorebird.git; START_MIRROR=0
+ROOT=""; REF=""; REPO_URL=https://github.com/mml555/shorebird.git; START_MIRROR=0; DEBUG_PROFILE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --root) ROOT="${2:?}"; shift 2 ;;
     --ref) REF="${2:?}"; shift 2 ;;
     --repo) REPO_URL="${2:?}"; shift 2 ;;
     --start-mirror) START_MIRROR=1; shift ;;
+    --android-debug-profile) DEBUG_PROFILE=1; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-[[ -n "$ROOT" ]] || { echo "usage: bootstrap_selfhost.sh --root DIR [--ref TAG]" >&2; exit 2; }
+[[ -n "$ROOT" ]] || { echo "usage: bootstrap_selfhost.sh --root DIR [--ref TAG] [--start-mirror] [--android-debug-profile]" >&2; exit 2; }
 fail=0
 ok()   { printf '  \033[32mPASS\033[0m  %s\n' "$1"; }
 bad()  { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; fail=$((fail+1)); }
@@ -140,6 +153,79 @@ if bash "$CLONE/selfhost/scripts/sd1_hydrate_cell.sh" --dist "$DIST" --overlay "
   ok "cell hydrated and verified 30/30 into $OVERLAY"
 else
   bad "hydration failed — see $ROOT/hydrate.log"
+fi
+
+if [[ $DEBUG_PROFILE -eq 1 ]]; then
+  note "5b - the Android debug and profile Maven modules (--android-debug-profile)"
+  # Only the full overlay carries them. Names come from files.sha256, so nothing
+  # outside the published list can be placed.
+  mkdir -p "$DIST"
+  for f in files.sha256 PARTS.sha256; do
+    [[ -s "$DIST/$f" ]] && continue
+    curl -fsSL "$BASEURL/$f" -o "$DIST/$f.part" && mv "$DIST/$f.part" "$DIST/$f" \
+      || bad "could not download $f from $BASEURL"
+  done
+  DP_LIST="$DIST/android-debug-profile.names"
+  sed -nE 's#^[0-9a-f]{64}[[:space:]]+(download\.flutter\.io/io/flutter/[^/]+_(debug|profile)/.*)$#\1#p' \
+    "$DIST/files.sha256" 2>/dev/null > "$DP_LIST"
+  DP_SUMS="$DIST/android-debug-profile.sha256"
+  grep -F -f "$DP_LIST" "$DIST/files.sha256" 2>/dev/null > "$DP_SUMS"
+  DP_N=$(wc -l < "$DP_LIST" | tr -d ' ')
+  # The release publishes these 24 files as the engine build wrote them: each
+  # .pom and .maven-metadata.xml names the engine's own build hash, not the cell
+  # address the files sit under. Gradle refuses that ("inconsistent module
+  # metadata found"), so after the check against files.sha256 the version in
+  # those two kinds of file is rewritten to the cell address, as the release
+  # modules already are. The jars are not touched. Because of that, a placed
+  # file no longer matches files.sha256 byte for byte (except the jars): "already
+  # there" means the jars match and every .pom names the cell.
+  dp_present() {
+    grep '\.jar$' "$DP_SUMS" > "$DP_SUMS.jars"
+    ( cd "$OVERLAY" 2>/dev/null && shasum -a 256 -c "$DP_SUMS.jars" >/dev/null 2>&1 ) || return 1
+    local f
+    while read -r f; do
+      case "$f" in *.pom) grep -q "<version>1\.0\.0-$CELL</version>" "$OVERLAY/$f" 2>/dev/null || return 1 ;; esac
+    done < "$DP_LIST"
+  }
+  if [[ "$DP_N" -eq 0 ]]; then
+    bad "files.sha256 lists no Android debug/profile modules"
+  elif dp_present; then
+    ok "all $DP_N debug/profile files are already in the overlay (jars match files.sha256, poms carry $CELL)"
+  else
+    PARTS=$(awk '{print $2}' "$DIST/PARTS.sha256" 2>/dev/null | tr '\n' ' ')
+    for f in $PARTS; do
+      [[ -s "$DIST/$f" ]] && continue
+      echo "    downloading $f (about 2 GB)"
+      curl -fsSL "$BASEURL/$f" -o "$DIST/$f.part" && mv "$DIST/$f.part" "$DIST/$f" \
+        || bad "could not download $f from $BASEURL"
+    done
+    if [[ -n "$PARTS" ]] && ( cd "$DIST" && shasum -a 256 -c PARTS.sha256 >/dev/null 2>&1 ); then
+      ok "the overlay parts match PARTS.sha256"
+      STAGE="$DIST/android-debug-profile.stage"
+      rm -rf "$STAGE"; mkdir -p "$STAGE"
+      # The parts are one tar cut in pieces: read them in order, extract only the
+      # listed names.
+      if ( cd "$DIST" && cat $PARTS ) | tar -x -C "$STAGE" -T "$DP_LIST" 2>"$ROOT/debug-profile.log" \
+         && ( cd "$STAGE" && shasum -a 256 -c "$DP_SUMS" >/dev/null 2>&1 ); then
+        while read -r f; do
+          case "$f" in *.pom|*.maven-metadata.xml)
+            built=$(sed -n 's|.*<version>1\.0\.0-\([0-9a-f]\{40\}\)</version>.*|\1|p' "$STAGE/$f" | head -1)
+            [[ -n "$built" && "$built" != "$CELL" ]] \
+              && sed "s|1\.0\.0-$built|1.0.0-$CELL|g" "$STAGE/$f" > "$STAGE/$f.new" && mv "$STAGE/$f.new" "$STAGE/$f" ;;
+          esac
+        done < "$DP_LIST"
+        ( cd "$STAGE" && tar -cf - -T "$DP_LIST" ) | tar -x -C "$OVERLAY" \
+          && dp_present \
+          && ok "placed $DP_N debug/profile files in the overlay (each matched files.sha256 before its version was set to $CELL)" \
+          || bad "could not place the debug/profile files in $OVERLAY"
+      else
+        bad "could not read the debug/profile files from the overlay parts, or one does not match files.sha256 (see $ROOT/debug-profile.log)"
+      fi
+      rm -rf "$STAGE"
+    else
+      bad "the overlay parts are missing or do not match PARTS.sha256"
+    fi
+  fi
 fi
 
 note "6 - bootstrap the CLI, which fetches the exact Flutter selector"

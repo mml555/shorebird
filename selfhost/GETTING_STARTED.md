@@ -68,6 +68,21 @@ export SHOREBIRD_ARTIFACT_ORIGIN=http://127.0.0.1:8085
 export FLUTTER_STORAGE_BASE_URL=http://127.0.0.1:8085
 ```
 
+**Android debug builds.** The default download is enough for release builds,
+including `shorebird release android` and `shorebird patch android`. It has no Android
+debug or profile Maven modules, so on a mirror set up that way `flutter build apk --debug`
+and `flutter run` on Android fail at Gradle with a 404 for `flutter_embedding_debug`. To have
+them, add `--android-debug-profile` to the command above. It downloads the release's full
+overlay (3.3 GB, in two parts), checks it, and places only those 24 files (about 580 MB) in the
+mirror's overlay, each checked against `files.sha256`; it also sets the version inside each
+`.pom` and `.maven-metadata.xml` to the cell address, because the release carries them
+stamped with the engine build hash and Gradle refuses that. Budget about 4 GB of free disk while
+it runs; the parts stay in `~/shorebird-selfhost/cell-dist` and can be deleted afterwards. Run it
+again with the flag on an existing root to add them later; the mirror needs no restart. With the
+flag, `flutter build apk --debug` builds. `flutter build apk --profile` still fails, later, in
+the Dart AOT step: the profile `gen_snapshot` is a stock Flutter one, not ours
+([#485](https://github.com/mml555/shorebird/issues/485)).
+
 The second `PATH` entry is the Flutter this CLI pins (`<revision>` is filled in for you).
 Use that `flutter`, not another one you have installed: the app must be built with the
 same Flutter as its releases.
