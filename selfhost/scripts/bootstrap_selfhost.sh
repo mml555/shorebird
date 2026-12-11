@@ -26,8 +26,12 @@
 # checks against PARTS.sha256 and reads without unpacking the rest. Each file is
 # checked against files.sha256; then the version inside each .pom and
 # .maven-metadata.xml is set to the cell address (the release ships them stamped
-# with the engine build hash, which Gradle refuses). Needs about 4 GB of disk while
-# it runs; the parts stay in cell-dist (delete them after a successful run).
+# with the engine build hash, which Gradle refuses). Needs about 5 GB of free disk
+# at its peak (the parts, 3.3 GB, plus the files before they are placed); the parts
+# stay in cell-dist/full-overlay-<cell> (delete that folder after a successful run).
+# files.sha256 and PARTS.sha256 are checked against files_sha256 and parts_sha256 in
+# the record; a tag whose record has no such keys falls back to the release's own
+# copies, with a warning.
 #
 # --start-mirror starts the artifact mirror (selfhost/cdn, Docker) over the
 # hydrated overlay on http://127.0.0.1:8085 and bootstraps the CLI through it.
@@ -160,78 +164,107 @@ fi
 if [[ $DEBUG_PROFILE -eq 1 ]]; then
   note "5b - the Android debug and profile Maven modules and engine zips (--android-debug-profile)"
   # Only the full overlay carries them. Names come from files.sha256, so nothing
-  # outside the published list can be placed.
-  mkdir -p "$DIST"
+  # outside the published list can be placed. Everything for this step lives in a
+  # folder named by the cell, so a later run with another --ref never reuses it.
+  FULL="$DIST/full-overlay-$CELL"
+  mkdir -p "$FULL"
+  # Where the digests of the two lists come from: the record at the checked-out
+  # tag, like the cell tar's. A tag from before the record named them falls back
+  # to the release's own copies, which are only checked against each other.
+  FILES_SHA=$(rec files_sha256); PARTS_SHA=$(rec parts_sha256)
+  [[ -n "$FILES_SHA" && -n "$PARTS_SHA" ]] \
+    || echo "    WARNING: $REF's record names no digest for files.sha256 and PARTS.sha256; using the release's own copies, which nothing here can vouch for"
+  dp_get() {  # dp_get NAME [curl-progress-flag]: download into $FULL unless present
+    [[ -s "$FULL/$1" ]] && return 0
+    echo "    downloading $1"
+    curl -fL ${2:--sS} --retry 3 -C - "$BASEURL/$1" -o "$FULL/$1.part" && mv "$FULL/$1.part" "$FULL/$1"
+  }
+  dp_digest_ok() {  # dp_digest_ok FILE WANTED: no digest recorded means nothing to compare
+    [[ -z "$2" ]] && return 0
+    [[ "$(shasum -a 256 "$FULL/$1" 2>/dev/null | cut -d' ' -f1)" == "$2" ]]
+  }
+  DP_READY=1
   for f in files.sha256 PARTS.sha256; do
-    [[ -s "$DIST/$f" ]] && continue
-    curl -fsSL "$BASEURL/$f" -o "$DIST/$f.part" && mv "$DIST/$f.part" "$DIST/$f" \
-      || bad "could not download $f from $BASEURL"
+    dp_get "$f" || { bad "could not download $f from $BASEURL"; DP_READY=0; continue; }
+    want=$FILES_SHA; [[ "$f" == PARTS.sha256 ]] && want=$PARTS_SHA
+    dp_digest_ok "$f" "$want" || { bad "$f does not match the digest in the record at $REF"; DP_READY=0; }
   done
-  DP_LIST="$DIST/android-debug-profile.names"
-  sed -nE -e 's#^[0-9a-f]{64}[[:space:]]+(download\.flutter\.io/io/flutter/[^/]+_(debug|profile)/.*)$#\1#p' \
-          -e 's#^[0-9a-f]{64}[[:space:]]+(flutter_infra_release/flutter/[0-9a-f]{40}/android-(arm|arm64|x64)(-profile)?/(artifacts|symbols|linux-x64)\.zip)$#\1#p' \
-    "$DIST/files.sha256" 2>/dev/null > "$DP_LIST"
-  DP_SUMS="$DIST/android-debug-profile.sha256"
-  grep -F -f "$DP_LIST" "$DIST/files.sha256" 2>/dev/null > "$DP_SUMS"
-  DP_N=$(wc -l < "$DP_LIST" | tr -d ' ')
-  # The release publishes these 24 files as the engine build wrote them: each
-  # .pom and .maven-metadata.xml names the engine's own build hash, not the cell
+  DP_LIST="$FULL/names"; DP_SUMS="$FULL/sums"; DP_N=0
+  if [[ $DP_READY -eq 1 ]]; then
+    # Maven modules, and this cell's Android engine zips. [^[:space:]]+ and the
+    # fixed first path part keep the name inside the overlay; '..' is refused below.
+    sed -nE -e 's#^[0-9a-f]{64}[[:space:]]+(download\.flutter\.io/io/flutter/[^/]+_(debug|profile)/[^[:space:]]+)$#\1#p' \
+            -e 's#^[0-9a-f]{64}[[:space:]]+(flutter_infra_release/flutter/[0-9a-f]{40}/android-(arm|arm64|x64)(-profile)?/(artifacts|symbols|linux-x64)\.zip)$#\1#p' \
+      "$FULL/files.sha256" > "$DP_LIST"
+    if grep -qE '(^/|(^|/)\.\.(/|$))' "$DP_LIST"; then
+      bad "files.sha256 names a path outside the overlay"; DP_READY=0
+    fi
+    # The sums for exactly those names.
+    awk 'NR==FNR{n[$0]=1;next} ($2 in n)' "$DP_LIST" "$FULL/files.sha256" > "$DP_SUMS"
+    DP_N=$(wc -l < "$DP_LIST" | tr -d ' ')
+    [[ "$DP_N" -gt 0 && "$(wc -l < "$DP_SUMS" | tr -d ' ')" -eq "$DP_N" ]] \
+      || { bad "files.sha256 lists no Android debug/profile files, or lists one twice"; DP_READY=0; }
+  fi
+  # The release publishes the 24 Maven .pom and .maven-metadata.xml files as the
+  # engine build wrote them: they name the engine's own build hash, not the cell
   # address the files sit under. Gradle refuses that ("inconsistent module
-  # metadata found"), so after the check against files.sha256 the version in
-  # those two kinds of file is rewritten to the cell address, as the release
-  # modules already are. Nothing else is touched. Because of that, a placed
-  # .pom or .maven-metadata.xml no longer matches files.sha256 byte for byte:
-  # "already there" means every other file matches and every .pom names the cell.
-  # The list also holds the Android debug and profile ENGINE zips for this cell
-  # (android-{arm,arm64,x64}[-profile]/{artifacts,symbols,linux-x64}.zip, ours,
-  # not rewritten): without them the mirror hands a stock Flutter engine's
-  # profile gen_snapshot out under our hash, and `flutter build apk --profile`
+  # metadata found"), so after the check against files.sha256 every
+  # `1.0.0-<40 hex>` token in those two kinds of file is set to the cell address
+  # (the token is the version, the artifact file names and <latest>/<release>
+  # alike). Nothing else is touched, so those files no longer match files.sha256
+  # byte for byte. The list also holds this cell's Android debug and profile
+  # ENGINE zips (android-{arm,arm64,x64}[-profile]/{artifacts,symbols,linux-x64}.zip,
+  # ours, not rewritten): without them the mirror hands a stock Flutter engine's
+  # profile gen_snapshot out under our hash and `flutter build apk --profile`
   # fails in the AOT step.
-  dp_present() {
-    grep -v -E '\.(pom|maven-metadata\.xml)$' "$DP_SUMS" > "$DP_SUMS.untouched"
-    ( cd "$OVERLAY" 2>/dev/null && shasum -a 256 -c "$DP_SUMS.untouched" >/dev/null 2>&1 ) || return 1
-    local f
+  dp_text() { case "$1" in *.pom|*.maven-metadata.xml) return 0 ;; *) return 1 ;; esac; }
+  dp_tokens() { grep -oE '1\.0\.0-[0-9a-f]{40}' "$1" 2>/dev/null | sort -u; }
+  dp_present() {  # every file there; untouched ones match files.sha256; text ones name only the cell
+    local f t
+    grep -v -E '\.(pom|maven-metadata\.xml)$' "$DP_SUMS" > "$FULL/sums.untouched"
+    ( cd "$OVERLAY" 2>/dev/null && shasum -a 256 -c "$FULL/sums.untouched" >/dev/null 2>&1 ) || return 1
     while read -r f; do
-      case "$f" in *.pom) grep -q "<version>1\.0\.0-$CELL</version>" "$OVERLAY/$f" 2>/dev/null || return 1 ;; esac
+      dp_text "$f" || continue
+      [[ -f "$OVERLAY/$f" ]] || return 1
+      t=$(dp_tokens "$OVERLAY/$f")
+      [[ "$t" == "1.0.0-$CELL" ]] || return 1
     done < "$DP_LIST"
   }
-  if [[ "$DP_N" -eq 0 ]]; then
-    bad "files.sha256 lists no Android debug/profile modules"
-  elif dp_present; then
-    ok "all $DP_N debug/profile files are already in the overlay (all but the poms and maven-metadata match files.sha256, poms carry $CELL)"
-  else
-    PARTS=$(awk '{print $2}' "$DIST/PARTS.sha256" 2>/dev/null | tr '\n' ' ')
-    for f in $PARTS; do
-      [[ -s "$DIST/$f" ]] && continue
-      echo "    downloading $f (about 2 GB)"
-      curl -fsSL "$BASEURL/$f" -o "$DIST/$f.part" && mv "$DIST/$f.part" "$DIST/$f" \
-        || bad "could not download $f from $BASEURL"
-    done
-    if [[ -n "$PARTS" ]] && ( cd "$DIST" && shasum -a 256 -c PARTS.sha256 >/dev/null 2>&1 ); then
-      ok "the overlay parts match PARTS.sha256"
-      STAGE="$DIST/android-debug-profile.stage"
-      rm -rf "$STAGE"; mkdir -p "$STAGE"
-      # The parts are one tar cut in pieces: read them in order, extract only the
-      # listed names.
-      if ( cd "$DIST" && cat $PARTS ) | tar -x -C "$STAGE" -T "$DP_LIST" 2>"$ROOT/debug-profile.log" \
-         && ( cd "$STAGE" && shasum -a 256 -c "$DP_SUMS" >/dev/null 2>&1 ); then
-        while read -r f; do
-          case "$f" in *.pom|*.maven-metadata.xml)
-            built=$(sed -n 's|.*<version>1\.0\.0-\([0-9a-f]\{40\}\)</version>.*|\1|p' "$STAGE/$f" | head -1)
-            [[ -n "$built" && "$built" != "$CELL" ]] \
-              && sed "s|1\.0\.0-$built|1.0.0-$CELL|g" "$STAGE/$f" > "$STAGE/$f.new" && mv "$STAGE/$f.new" "$STAGE/$f" ;;
-          esac
-        done < "$DP_LIST"
-        ( cd "$STAGE" && tar -cf - -T "$DP_LIST" ) | tar -x -C "$OVERLAY" \
-          && dp_present \
-          && ok "placed $DP_N debug/profile files in the overlay (each matched files.sha256 before its version was set to $CELL)" \
-          || bad "could not place the debug/profile files in $OVERLAY"
-      else
-        bad "could not read the debug/profile files from the overlay parts, or one does not match files.sha256 (see $ROOT/debug-profile.log)"
-      fi
-      rm -rf "$STAGE"
+  if [[ $DP_READY -eq 1 ]]; then
+    if dp_present; then
+      ok "all $DP_N debug/profile files are already in the overlay (the rest match files.sha256, the poms and metadata name only $CELL)"
     else
-      bad "the overlay parts are missing or do not match PARTS.sha256"
+      PARTS=$(awk '{print $2}' "$FULL/PARTS.sha256" 2>/dev/null | LC_ALL=C sort | tr '\n' ' ')
+      for f in $PARTS; do dp_get "$f" -# || { bad "could not download $f from $BASEURL"; DP_READY=0; }; done
+      if [[ -n "$PARTS" && $DP_READY -eq 1 ]] && ( cd "$FULL" && shasum -a 256 -c PARTS.sha256 >/dev/null 2>&1 ); then
+        ok "the overlay parts match PARTS.sha256"
+        STAGE="$FULL/stage"
+        rm -rf "$STAGE"; mkdir -p "$STAGE"
+        # The parts are one tar cut in pieces: read them in order, extract only the
+        # listed names.
+        if ( cd "$FULL" && cat $PARTS ) | tar -x -f - -C "$STAGE" -T "$DP_LIST" 2>"$ROOT/debug-profile.log" \
+           && ( cd "$STAGE" && shasum -a 256 -c "$DP_SUMS" >/dev/null 2>&1 ); then
+          placed=1
+          while read -r f; do
+            if dp_text "$f"; then
+              for t in $(dp_tokens "$STAGE/$f"); do
+                [[ "$t" == "1.0.0-$CELL" ]] && continue
+                sed "s|$t|1.0.0-$CELL|g" "$STAGE/$f" > "$STAGE/$f.new" && mv "$STAGE/$f.new" "$STAGE/$f" || placed=0
+              done
+            fi
+            # mv, not a tar pipe: no AppleDouble entries on macOS, and no second copy on disk.
+            mkdir -p "$OVERLAY/$(dirname "$f")" && mv -f "$STAGE/$f" "$OVERLAY/$f" || placed=0
+          done < "$DP_LIST"
+          [[ $placed -eq 1 ]] && dp_present \
+            && ok "placed $DP_N debug/profile files in the overlay (each matched files.sha256 before its version was set to $CELL)" \
+            || bad "could not place the debug/profile files in $OVERLAY"
+        else
+          bad "could not read the debug/profile files from the overlay parts, or one does not match files.sha256 (see $ROOT/debug-profile.log)"
+        fi
+        rm -rf "$STAGE"
+      else
+        bad "the overlay parts are missing or do not match PARTS.sha256"
+      fi
     fi
   fi
 fi
