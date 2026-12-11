@@ -94,3 +94,16 @@ take_heavy_lock() { # <label>
   echo "$1 $$ $E" > "$HEAVY_LOCK/owner"
   trap 'rm -f "$HEAVY_LOCK/owner"; rmdir "$HEAVY_LOCK"' EXIT
 }
+
+# The engine tree must stage the embedding IDE sources jars (shorebird-flutter#42). Check now: a mint
+# without them would otherwise stop only at repack.sh, after the engine overlay is installed (it never overwrites).
+# NO_SOURCES_JARS=1 (env file) skips this for an engine built before that change.
+check_sources_jars() { # <overlay root> <hash>
+  [[ ${NO_SOURCES_JARS:-0} == 1 ]] && return 0
+  local m f bad=0
+  for m in debug profile release; do
+    f="$1/download.flutter.io/io/flutter/flutter_embedding_$m/1.0.0-$2/flutter_embedding_$m-1.0.0-$2-sources.jar"
+    [[ -f $f ]] || { echo "MISSING $f" >&2; bad=1; }
+  done
+  [[ $bad == 0 ]] || die "the engine overlay has no flutter_embedding_<mode>-sources.jar: the engine tree lacks mml555/shorebird-flutter#42 (stage the sources jars in shorebird/ci/shards/linux.json). Set NO_SOURCES_JARS=1 in the env file only for an engine built before it."
+}

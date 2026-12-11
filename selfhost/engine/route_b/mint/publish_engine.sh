@@ -101,6 +101,7 @@ else
   cd "$OUT/engine/merged"
   [[ -z "$(find . -name '._*' -print -quit)" ]] || die "AppleDouble (._*) files in the merged overlay"
   st=$(find . -name engine_stamp.json | head -1); [[ -n "$st" ]] || die "no engine_stamp.json in the merged overlay"
+  check_sources_jars "$OUT/engine/merged" "$E"
   P="download.shorebird.dev/shorebird/$E/PROVENANCE.txt"
   UPDATER_REV=${UPDATER_REV:-$( (git -C "${MAC_TREE:-/nonexistent}" show "$E:DEPS" 2>/dev/null || true) | sed -nE 's/.*"updater_rev": "([0-9a-f]{8})[0-9a-f]*".*/\1/p' | head -1)}
   UPDATER_REV=${UPDATER_REV:-unknown}

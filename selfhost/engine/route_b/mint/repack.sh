@@ -30,7 +30,11 @@ fi
 
 if [[ $MODE == build ]]; then
   rm -rf "$R"; mkdir -p "$R/dist"
-  CELL_ADDRESS=$A render_tmpl "$MINT_DIR/host-extras.names.tmpl" | sort > "$HE_LIST"
+  {
+    CELL_ADDRESS=$A render_tmpl "$MINT_DIR/host-extras.names.tmpl"
+    # The embedding's IDE sources jar. An older cell's engine never built it: set NO_SOURCES_JARS=1 in the env file.
+    [[ ${NO_SOURCES_JARS:-0} == 1 ]] || CELL_ADDRESS=$A render_tmpl "$MINT_DIR/host-extras.sources.names.tmpl"
+  } | sort > "$HE_LIST"
   NHE=$(wc -l < "$HE_LIST" | tr -d ' ')
   # Every host-extras file must be among the staged extras.
   missing=$(sort "$O/extras.names" | comm -23 "$HE_LIST" -)
@@ -92,7 +96,7 @@ $NOTES_EXTRA
 | \`cell_manifest.v2\` | \`$(dg cell_manifest.v2)\` |
 | \`LAYOUT.txt\` | \`$(dg LAYOUT.txt)\` |
 
-The host-extras tar holds $NHE unaddressed host files (the list is host-extras.names.tmpl in selfhost/engine/route_b/mint). It is additive and not part of the address. \`MANIFEST.sha256\` and \`CELL.txt\` describe these files, which \`selfhost/scripts/bootstrap_selfhost.sh\` downloads.
+The host-extras tar holds $NHE unaddressed host files (the lists are host-extras.names.tmpl, plus host-extras.sources.names.tmpl unless NO_SOURCES_JARS=1, in selfhost/engine/route_b/mint). It is additive and not part of the address. \`MANIFEST.sha256\` and \`CELL.txt\` describe these files, which \`selfhost/scripts/bootstrap_selfhost.sh\` downloads.
 
 The full overlay (all $NALL files, including the debug and profile Android artifacts) is in parts because of GitHub's 2 GiB asset limit: \`cat cell-$A.tar.part-* > full-overlay-$A.tar\` gives SHA-256 \`$FULL\` (\`PARTS.sha256\` checks the parts; \`files.sha256\` lists the $NALL files).
 NOTES
