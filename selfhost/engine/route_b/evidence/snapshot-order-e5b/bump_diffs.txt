@@ -1,0 +1,4 @@
+async-2.13.0 -> async-2.13.1: 26 differing lib entries, 682 changed lines
+url_launcher_android-6.3.28 -> url_launcher_android-6.3.35: 2 differing lib entries, 347 changed lines
+video_player-2.11.0 -> video_player-2.11.1: 1 differing lib entries, 59 changed lines
+google_fonts-6.3.3 -> google_fonts-9.0.0: 63 differing lib entries, 195 changed lines

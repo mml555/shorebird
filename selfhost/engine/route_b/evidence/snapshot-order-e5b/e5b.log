@@ -1,0 +1,92 @@
+e5b start 2026-12-11 15:06:13 gen_snapshot ~/shorebird-engine/flutter-350/engine/src/out/android_release_arm64/clang_x64/gen_snapshot
+Dart SDK version: 3.14.2 (stable) (Thu Dec 10 14:28:19 2026 -0500) on "macos_simarm64"
+b7bbef1a62ce8637c4d4fb3a6dbca27def88fa883d645734b5413786421dd88d  ~/shorebird-engine/flutter-350/engine/src/out/android_release_arm64/clang_x64/gen_snapshot
+5aead6824ded5d4561ab827dee38597c4adce8851f60b06c38a4c2e32f1f4038  ~/Developer/shorebird-wt/e5b-work/bin/patch
+=== new_gallery
+bumps d1: [('async', 'async-2.13.0', 'async-2.13.1'), ('url_launcher_android', 'url_launcher_android-6.3.28', 'url_launcher_android-6.3.35')]
+bumps d2: [('google_fonts', 'google_fonts-6.3.3', 'google_fonts-9.0.0')]
+[new_gallery] package gallery; d1 bumps: async async-2.13.0 async-2.13.1;url_launcher_android url_launcher_android-6.3.28 url_launcher_android-6.3.35; d2 bumps: google_fonts google_fonts-6.3.3 google_fonts-9.0.0
+[new_gallery] d1.txt async async-2.13.0 -> async-2.13.1: 26 differing lib entries
+[new_gallery] release rep1: 15621960 B (10486744 stripped), 68771 ref lines, 29.03s, sha 16da383e14e8
+[new_gallery] release rep2: 15621960 B (10486744 stripped), 68771 ref lines, 36.19s, sha 16da383e14e8
+[new_gallery] release .so identical across reps
+[new_gallery] release order file identical across reps
+[new_gallery] e0 rep1 plain 506 ord 506 | stripped plain 350 ord 350 | match 68768/68768 | plain_s 28.10 ord_s 29.07 | vs rep1: plain - ordered -
+[new_gallery] e0 rep2 plain 506 ord 506 | stripped plain 350 ord 350 | match 68768/68768 | plain_s 25.61 ord_s 27.14 | vs rep1: plain same ordered same
+[new_gallery] e1 rep1 plain 289020 ord 289020 | stripped plain 272350 ord 272350 | match 68768/68768 | plain_s 25.74 ord_s 26.09 | vs rep1: plain - ordered -
+[new_gallery] e1 rep2 plain 289020 ord 289020 | stripped plain 272350 ord 272350 | match 68768/68768 | plain_s 22.71 ord_s 26.43 | vs rep1: plain same ordered same
+[new_gallery] e2 rep1 plain 110291 ord 110291 | stripped plain 93292 ord 93292 | match 68768/68768 | plain_s 22.53 ord_s 22.38 | vs rep1: plain - ordered -
+[new_gallery] e2 rep2 plain 110291 ord 110291 | stripped plain 93292 ord 93292 | match 68768/68768 | plain_s 23.13 ord_s 25.06 | vs rep1: plain same ordered same
+[new_gallery] e3 rep1 plain 1213252 ord 689083 | stripped plain 885300 ord 607092 | match 68644/68768 | plain_s 23.98 ord_s 22.28 | vs rep1: plain - ordered -
+[new_gallery] e3 rep2 plain 1213252 ord 689083 | stripped plain 885300 ord 607092 | match 68644/68768 | plain_s 29.09 ord_s 31.41 | vs rep1: plain same ordered same
+[new_gallery] e4 rep1 plain 14970 ord 14970 | stripped plain 14055 ord 14055 | match 68768/68768 | plain_s 22.54 ord_s 23.61 | vs rep1: plain - ordered -
+[new_gallery] e4 rep2 plain 14970 ord 14970 | stripped plain 14055 ord 14055 | match 68768/68768 | plain_s 25.01 ord_s 23.33 | vs rep1: plain same ordered same
+[new_gallery] m1 rep1 plain 2073241 ord 1892754 | stripped plain 1387186 ord 1306525 | match 47484/68768 | plain_s 23.12 ord_s 29.81 | vs rep1: plain - ordered -
+[new_gallery] m1 rep2 plain 2073241 ord 1892754 | stripped plain 1387186 ord 1306525 | match 47484/68768 | plain_s 31.64 ord_s 30.93 | vs rep1: plain same ordered same
+[new_gallery] d1 rep1 plain 506 ord 506 | stripped plain 350 ord 350 | match 68768/68768 | plain_s 28.27 ord_s 28.68 | vs rep1: plain - ordered -
+[new_gallery] d1 rep2 plain 506 ord 506 | stripped plain 350 ord 350 | match 68768/68768 | plain_s 22.86 ord_s 24.20 | vs rep1: plain same ordered same
+[new_gallery] r1 rep1 plain 31956 ord 31956 | stripped plain 20982 ord 20982 | match 68758/68768 | plain_s 22.55 ord_s 21.65 | vs rep1: plain - ordered -
+[new_gallery] r1 rep2 plain 31956 ord 31956 | stripped plain 20982 ord 20982 | match 68758/68768 | plain_s 22.07 ord_s 22.80 | vs rep1: plain same ordered same
+[new_gallery] s1 rep1 plain 372068 ord 372068 | stripped plain 352623 ord 352623 | match 68768/68768 | plain_s 20.49 ord_s 21.67 | vs rep1: plain - ordered -
+[new_gallery] s1 rep2 plain 372068 ord 372068 | stripped plain 352623 ord 352623 | match 68768/68768 | plain_s 21.72 ord_s 22.49 | vs rep1: plain same ordered same
+[new_gallery] d2 rep1 KERNEL FAILED:                                    ^ 55b3de20-b3bc-4614-b228-c05364dee0e7 55b3de20-b3bc-4614-b228-c05364dee0e7 work/d2_1.dill 7 
+[new_gallery] d2 rep2 KERNEL FAILED:                                    ^ bb811519-edc5-4245-a3e7-1dec8dc4ba86 bb811519-edc5-4245-a3e7-1dec8dc4ba86 work/d2_2.dill 7 
+[new_gallery] DONE
+./run_e5b.sh: line 97: A: unbound variable
+=== flutter_gallery
+bumps d1: [('url_launcher_android', 'url_launcher_android-6.3.28', 'url_launcher_android-6.3.35'), ('video_player', 'video_player-2.11.0', 'video_player-2.11.1')]
+bumps d2: []
+[flutter_gallery] package flutter_gallery; d1 bumps: url_launcher_android url_launcher_android-6.3.28 url_launcher_android-6.3.35;video_player video_player-2.11.0 video_player-2.11.1; d2 bumps: 
+[flutter_gallery] d1.txt url_launcher_android url_launcher_android-6.3.28 -> url_launcher_android-6.3.35: 2 differing lib entries
+[flutter_gallery] release rep1: 12107920 B (8389592 stripped), 48974 ref lines, 19.71s, sha 1ad04d763e95
+[flutter_gallery] release rep2: 12107920 B (8389592 stripped), 48974 ref lines, 27.38s, sha 1ad04d763e95
+[flutter_gallery] release .so identical across reps
+[flutter_gallery] release order file identical across reps
+[flutter_gallery] e0 rep1 plain 398 ord 398 | stripped plain 286 ord 286 | match 48971/48971 | plain_s 31.37 ord_s 24.33 | vs rep1: plain - ordered -
+[flutter_gallery] e0 rep2 plain 398 ord 398 | stripped plain 286 ord 286 | match 48971/48971 | plain_s 22.98 ord_s 22.86 | vs rep1: plain same ordered same
+[flutter_gallery] e1 rep1 plain 381292 ord 381859 | stripped plain 343785 ord 344680 | match 48971/48972 | plain_s 19.56 ord_s 21.51 | vs rep1: plain - ordered -
+[flutter_gallery] e1 rep2 plain 381292 ord 381859 | stripped plain 343785 ord 344680 | match 48971/48972 | plain_s 19.99 ord_s 18.92 | vs rep1: plain same ordered same
+[flutter_gallery] e2 rep1 plain 249387 ord 247395 | stripped plain 211507 ord 209748 | match 48971/48972 | plain_s 18.53 ord_s 17.53 | vs rep1: plain - ordered -
+[flutter_gallery] e2 rep2 plain 249387 ord 247395 | stripped plain 211507 ord 209748 | match 48971/48972 | plain_s 16.87 ord_s 20.47 | vs rep1: plain same ordered same
+[flutter_gallery] e3 rep1 plain 1323326 ord 665409 | stripped plain 869987 ord 597629 | match 48964/48973 | plain_s 17.23 ord_s 17.81 | vs rep1: plain - ordered -
+[flutter_gallery] e3 rep2 plain 1323326 ord 665409 | stripped plain 869987 ord 597629 | match 48964/48973 | plain_s 18.57 ord_s 19.39 | vs rep1: plain same ordered same
+[flutter_gallery] e4 rep1 plain 904 ord 904 | stripped plain 446 ord 446 | match 48971/48971 | plain_s 18.00 ord_s 17.04 | vs rep1: plain - ordered -
+[flutter_gallery] e4 rep2 plain 904 ord 904 | stripped plain 446 ord 446 | match 48971/48971 | plain_s 18.53 ord_s 22.62 | vs rep1: plain same ordered same
+[flutter_gallery] m1 rep1 plain 1727752 ord 1603315 | stripped plain 1162490 ord 1106327 | match 32155/48979 | plain_s 23.30 ord_s 21.40 | vs rep1: plain - ordered -
+[flutter_gallery] m1 rep2 plain 1727752 ord 1603315 | stripped plain 1162490 ord 1106327 | match 32155/48979 | plain_s 17.87 ord_s 18.34 | vs rep1: plain same ordered same
+[flutter_gallery] d1 rep1 plain 12506 ord 12506 | stripped plain 11876 ord 11876 | match 48971/48971 | plain_s 18.52 ord_s 18.00 | vs rep1: plain - ordered -
+[flutter_gallery] d1 rep2 plain 12506 ord 12506 | stripped plain 11876 ord 11876 | match 48971/48971 | plain_s 17.76 ord_s 20.17 | vs rep1: plain same ordered same
+[flutter_gallery] r1 rep1 plain 131991 ord 131991 | stripped plain 121403 ord 121403 | match 48964/48971 | plain_s 23.14 ord_s 22.75 | vs rep1: plain - ordered -
+[flutter_gallery] r1 rep2 plain 131991 ord 131991 | stripped plain 121403 ord 121403 | match 48964/48971 | plain_s 24.67 ord_s 23.54 | vs rep1: plain same ordered same
+[flutter_gallery] s1 rep1 plain 132383 ord 132383 | stripped plain 132272 ord 132272 | match 48971/48971 | plain_s 22.00 ord_s 22.65 | vs rep1: plain - ordered -
+[flutter_gallery] s1 rep2 plain 132383 ord 132383 | stripped plain 132272 ord 132272 | match 48971/48971 | plain_s 21.85 ord_s 18.38 | vs rep1: plain same ordered same
+[flutter_gallery] DONE
+./run_e5b.sh: line 97: A: unbound variable
+
+## new_gallery (ordered / plain; rep1, then rep2)
+| var | plain | ordered | ratio | stripped plain | stripped ordered | stripped ratio | match | repeat bytes (plain, ordered) |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| e0 | 506 | 506 | 1.000 | 350 | 350 | 1.000 | 68768/68768 | same, same; rep2 sizes 506/506, stripped 350/350 |
+| e1 | 289020 | 289020 | 1.000 | 272350 | 272350 | 1.000 | 68768/68768 | same, same; rep2 sizes 289020/289020, stripped 272350/272350 |
+| e2 | 110291 | 110291 | 1.000 | 93292 | 93292 | 1.000 | 68768/68768 | same, same; rep2 sizes 110291/110291, stripped 93292/93292 |
+| e3 | 1213252 | 689083 | 0.568 | 885300 | 607092 | 0.686 | 68644/68768 | same, same; rep2 sizes 1213252/689083, stripped 885300/607092 |
+| e4 | 14970 | 14970 | 1.000 | 14055 | 14055 | 1.000 | 68768/68768 | same, same; rep2 sizes 14970/14970, stripped 14055/14055 |
+| m1 | 2073241 | 1892754 | 0.913 | 1387186 | 1306525 | 0.942 | 47484/68768 | same, same; rep2 sizes 2073241/1892754, stripped 1387186/1306525 |
+| d1 | 506 | 506 | 1.000 | 350 | 350 | 1.000 | 68768/68768 | same, same; rep2 sizes 506/506, stripped 350/350 |
+| r1 | 31956 | 31956 | 1.000 | 20982 | 20982 | 1.000 | 68758/68768 | same, same; rep2 sizes 31956/31956, stripped 20982/20982 |
+| s1 | 372068 | 372068 | 1.000 | 352623 | 352623 | 1.000 | 68768/68768 | same, same; rep2 sizes 372068/372068, stripped 352623/352623 |
+| d2 | KERNEL_FAILED |  |  |  |  |  |  |  |
+
+## flutter_gallery (ordered / plain; rep1, then rep2)
+| var | plain | ordered | ratio | stripped plain | stripped ordered | stripped ratio | match | repeat bytes (plain, ordered) |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| e0 | 398 | 398 | 1.000 | 286 | 286 | 1.000 | 48971/48971 | same, same; rep2 sizes 398/398, stripped 286/286 |
+| e1 | 381292 | 381859 | 1.001 | 343785 | 344680 | 1.003 | 48971/48972 | same, same; rep2 sizes 381292/381859, stripped 343785/344680 |
+| e2 | 249387 | 247395 | 0.992 | 211507 | 209748 | 0.992 | 48971/48972 | same, same; rep2 sizes 249387/247395, stripped 211507/209748 |
+| e3 | 1323326 | 665409 | 0.503 | 869987 | 597629 | 0.687 | 48964/48973 | same, same; rep2 sizes 1323326/665409, stripped 869987/597629 |
+| e4 | 904 | 904 | 1.000 | 446 | 446 | 1.000 | 48971/48971 | same, same; rep2 sizes 904/904, stripped 446/446 |
+| m1 | 1727752 | 1603315 | 0.928 | 1162490 | 1106327 | 0.952 | 32155/48979 | same, same; rep2 sizes 1727752/1603315, stripped 1162490/1106327 |
+| d1 | 12506 | 12506 | 1.000 | 11876 | 11876 | 1.000 | 48971/48971 | same, same; rep2 sizes 12506/12506, stripped 11876/11876 |
+| r1 | 131991 | 131991 | 1.000 | 121403 | 121403 | 1.000 | 48964/48971 | same, same; rep2 sizes 131991/131991, stripped 121403/121403 |
+| s1 | 132383 | 132383 | 1.000 | 132272 | 132272 | 1.000 | 48971/48971 | same, same; rep2 sizes 132383/132383, stripped 132272/132272 |
+E5B DONE 2026-12-11 15:33:11
