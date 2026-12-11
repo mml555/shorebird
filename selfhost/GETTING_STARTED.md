@@ -81,7 +81,7 @@ Android debug and profile engine zips. It sets the version inside each Maven `.p
 `.maven-metadata.xml` to the cell address, because the release carries them stamped with the
 engine build hash and Gradle refuses that. Budget about 5 GB of free disk at its peak; delete
 the `full-overlay-<cell>` folder afterwards. Run it again with the flag on an existing root to
-add them later; the mirror needs no restart. The cell's Android debug engine comes from the
+add them later; the mirror needs no restart. Checked on a Linux host only: `flutter build apk --debug` and `--profile` built there; neither app was run on a device, so `flutter run` is not checked. (A Mac host's profile build uses `darwin-x64.zip` files from the host extras; that was not tried.) The cell's Android debug engine comes from the
 release's own build, so a debug APK made this way is for development only.
 
 How the extra files are trusted: the digests of the release's `files.sha256` and

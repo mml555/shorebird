@@ -172,11 +172,17 @@ if [[ $DEBUG_PROFILE -eq 1 ]]; then
   # tag, like the cell tar's. A tag from before the record named them falls back
   # to the release's own copies, which are only checked against each other.
   FILES_SHA=$(rec files_sha256); PARTS_SHA=$(rec parts_sha256)
-  [[ -n "$FILES_SHA" && -n "$PARTS_SHA" ]] \
-    || echo "    WARNING: $REF's record names no digest for files.sha256 and PARTS.sha256; using the release's own copies, which nothing here can vouch for"
+  [[ -n "$FILES_SHA" ]] || echo "    WARNING: $REF's record names no files_sha256; using the release's own files.sha256, which nothing here can vouch for"
+  [[ -n "$PARTS_SHA" ]] || echo "    WARNING: $REF's record names no parts_sha256; using the release's own PARTS.sha256, which nothing here can vouch for"
   dp_get() {  # dp_get NAME [curl-progress-flag]: download into $FULL unless present
     [[ -s "$FULL/$1" ]] && return 0
     echo "    downloading $1"
+    # A .part left by a run killed after its last byte would make curl's resume
+    # fail (416): move it on when it is as long as the published file.
+    local want have
+    want=$(curl -sIL "$BASEURL/$1" 2>/dev/null | tr -d '\r' | awk 'tolower($1)=="content-length:"{n=$2} END{print n}')
+    have=$(wc -c < "$FULL/$1.part" 2>/dev/null | tr -d ' ')
+    if [[ -n "$want" && "${have:-0}" -eq "$want" ]]; then mv "$FULL/$1.part" "$FULL/$1"; return 0; fi
     curl -fL ${2:--sS} --retry 3 -C - "$BASEURL/$1" -o "$FULL/$1.part" && mv "$FULL/$1.part" "$FULL/$1"
   }
   dp_digest_ok() {  # dp_digest_ok FILE WANTED: no digest recorded means nothing to compare
@@ -185,8 +191,10 @@ if [[ $DEBUG_PROFILE -eq 1 ]]; then
   }
   DP_READY=1
   for f in files.sha256 PARTS.sha256; do
-    dp_get "$f" || { bad "could not download $f from $BASEURL"; DP_READY=0; continue; }
     want=$FILES_SHA; [[ "$f" == PARTS.sha256 ]] && want=$PARTS_SHA
+    # A cached copy that fails its digest is deleted and fetched once more.
+    dp_get "$f" && ! dp_digest_ok "$f" "$want" && { echo "    $f in $FULL does not match the record; fetching it again"; rm -f "$FULL/$f"; }
+    dp_get "$f" || { bad "could not download $f from $BASEURL"; DP_READY=0; continue; }
     dp_digest_ok "$f" "$want" || { bad "$f does not match the digest in the record at $REF"; DP_READY=0; }
   done
   DP_LIST="$FULL/names"; DP_SUMS="$FULL/sums"; DP_N=0
@@ -263,7 +271,9 @@ if [[ $DEBUG_PROFILE -eq 1 ]]; then
         fi
         rm -rf "$STAGE"
       else
-        bad "the overlay parts are missing or do not match PARTS.sha256"
+        # A bad part would fail the same way next time: delete them so a re-run fetches them again.
+        [[ $DP_READY -eq 1 ]] && rm -f "$FULL"/*.part-* 2>/dev/null
+        bad "the overlay parts are missing or do not match PARTS.sha256 (any part that was there is deleted; run again)"
       fi
     fi
   fi
