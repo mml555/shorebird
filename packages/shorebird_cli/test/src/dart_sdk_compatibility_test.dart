@@ -217,6 +217,28 @@ void main() {
         );
       });
 
+      test('pairs the Flutter 3.50.2 engine and cell with Dart 52375874', () {
+        for (final engine in [
+          'c15dd1de258307af4f5c6523bf9f0b11ea33cc32',
+          '992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a',
+        ]) {
+          when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(engine);
+          writeSdkRevision('52375874b0e4074147b0bdf08f499f2cb5ec51bd');
+          expect(
+            () => runWithOverrides(compatibility.validate),
+            returnsNormally,
+            reason: engine,
+          );
+          // The 3.50.1 cells' Dart, which this engine was not built with.
+          writeSdkRevision('07733a14');
+          expect(
+            () => runWithOverrides(compatibility.validate),
+            throwsA(isA<DartSdkMismatchException>()),
+            reason: engine,
+          );
+        }
+      });
+
       test('checks every engine in the table', () {
         for (final entry
             in DartSdkCompatibility.expectedDartSdkRevisions.entries) {
