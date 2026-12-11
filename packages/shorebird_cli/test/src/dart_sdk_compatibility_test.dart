@@ -132,7 +132,7 @@ void main() {
                         'message',
                         allOf(
                           contains(revision),
-                          contains('96785ad1'),
+                          contains('992d30f0'),
                           contains('selfhost-v'),
                         ),
                       ),
