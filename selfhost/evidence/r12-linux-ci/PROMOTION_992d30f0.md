@@ -31,16 +31,16 @@ The overlay on ci-build carries `route-b-compiler-darwin-arm64.zip` at 19955087 
 
 The release is `cell-992d30f0` on `mml555/shorebird`. From `gh release view cell-992d30f0` (2026-12-11): `createdAt` 2026-12-11T00:48:08Z, `publishedAt` 01:09:44Z, target `e35b64d29` (a commit of #471's branch), not a prerelease. The engine release is `engine-c15dd1de258307af4f5c6523bf9f0b11ea33cc32` on `mml555/shorebird-flutter`.
 
-**The release holds 6 of its 10 assets.** The cell tar, the `host-extras` tar, `LAYOUT.txt` and `CELL.txt` are added by `repack.sh --run`, which the owner runs and which has not run yet. `repack.sh --build` passed locally and its hydrate check rebuilt the cell from the repacked files (57 files, `CELL HYDRATED FROM THE DURABLE DISTRIBUTION`). The table has GitHub's digests for the assets already on the release, and the local build's digests for the four to come. **The local build's digests are what `repack.sh --run` uploads, but they are not GitHub's digests: they must be checked against `gh release view cell-992d30f0` after the upload.** The upload also replaces `MANIFEST.sha256` (278 B, `8b9e877f...` on the release now).
+**The release holds its 10 assets.** `repack.sh --build` passed locally and its hydrate check rebuilt the cell from the repacked files (57 files, `CELL HYDRATED FROM THE DURABLE DISTRIBUTION`). The owner's `repack.sh --run` then uploaded the cell tar, the `host-extras` tar, `LAYOUT.txt`, `CELL.txt`, `cell_manifest.v2` and a new `MANIFEST.sha256` (2026-12-11, 03:59:47Z to 04:04:09Z; it replaced a 278 B `MANIFEST.sha256`, `8b9e877f...`). Every digest below is GitHub's (`gh release view cell-992d30f0`), and each repacked file's equals the local build's.
 
 | Asset | Bytes | SHA-256 | Source |
 |---|---|---|---|
 | `cell_manifest.v2` | 4141 | `992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a94517367cb543e9ff8f1e01e` | GitHub's, equal to the local build's |
-| `MANIFEST.sha256` | 276 | `2205aa9cdb296c46b33322513ab798de5dc038549a785fae941b4c35e5cd1656` | local build (GitHub's current file is 278 B, `8b9e877f966cb4cb12a3932356439ee641b99e295191a04cd7cf2252dc2b9fd9`) |
-| `LAYOUT.txt` | 5990 | `64e8b4e21a86233e99e869952f93706ce3a0e0c263747338cb85ed5749b5871d` | local build |
-| `CELL.txt` | 386 | `3df9b0d404ca09e492bd508b4ba21790157591b5ad764e4cb3cbcc88f79febc9` | local build |
-| `cell-992d30f0....tar` (the 30 members) | 751566336 | `1c2bc996d8445f09b2419b89ed3bda598c5651f75e69deef0ee6ce816dfeeb7e` | local build |
-| `host-extras-992d30f0....tar` | 850321408 | `44e3013dc05656ee241bc22643f991f6194abe455d3a46c548d19a618940069f` | local build |
+| `MANIFEST.sha256` | 276 | `2205aa9cdb296c46b33322513ab798de5dc038549a785fae941b4c35e5cd1656` | GitHub's, equal to the local build's |
+| `LAYOUT.txt` | 5990 | `64e8b4e21a86233e99e869952f93706ce3a0e0c263747338cb85ed5749b5871d` | GitHub's, equal to the local build's |
+| `CELL.txt` | 386 | `3df9b0d404ca09e492bd508b4ba21790157591b5ad764e4cb3cbcc88f79febc9` | GitHub's, equal to the local build's |
+| `cell-992d30f0....tar` (the 30 members) | 751566336 | `1c2bc996d8445f09b2419b89ed3bda598c5651f75e69deef0ee6ce816dfeeb7e` | GitHub's, equal to the local build's |
+| `host-extras-992d30f0....tar` | 850321408 | `44e3013dc05656ee241bc22643f991f6194abe455d3a46c548d19a618940069f` | GitHub's, equal to the local build's |
 | `PARTS.sha256` | 248 | `e7c00c9cc741af36f4a01f82f8f71c2f9444b18c3d982aea25fbe53fee575381` | GitHub's |
 | `files.sha256` | 20395 | `dc00440ab18bd51680967055878605e8985985d01c26b8d5fe82f219c54b173d` | GitHub's |
 | `cell-992d30f0....tar.part-aa` | 1992294400 | `3f971b1b52487665d92b5d4caddeca34e5e9ef38bba548d0f4067653a1aebf14` | GitHub's |
@@ -111,7 +111,6 @@ Both passed; see [`android-cell-992d30f0`](../../engine/route_b/evidence/android
 
 ## Not done
 
-- `repack.sh --run` has not run: the cell tar, host-extras tar, `LAYOUT.txt` and `CELL.txt` are not on the release, and their digests here are from the local build, to be checked against GitHub's after the upload.
 - No iPhone 7, x86_64 emulator or arm32 run on this cell.
 - `audit_route_b_compiler.sh` and `verify_supported_state.sh` were not run; the release parts were not downloaded and hashed; the compiler's own `analysisVersion` was not read.
 - `DartSdkCompatibility.supportedCell` still names `96785ad1` on `main`; #473 moves it to `992d30f0` and merges with this PR.

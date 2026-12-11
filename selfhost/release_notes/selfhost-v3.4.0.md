@@ -18,10 +18,6 @@ TODO for the release-prep PR, before anything here is tagged:
   `31f6e6c4`), with its compose pins and upgrade note in the release-prep PR.
 - Merge #473 (`DartSdkCompatibility.supportedCell` to `992d30f0`) with this
   record; it merges with it.
-- After the owner's `repack.sh --run`, check the release assets of `cell-992d30f0`
-  (10 assets) against the digests in `SUPPORTED_STATE.yaml` (the cell tar, the
-  host-extras tar, `LAYOUT.txt`, `CELL.txt` and the new `MANIFEST.sha256` are the
-  local build's digests until then).
 - Write the order of steps 1 to 4 as in `selfhost-v3.3.0.md` for the final server
   and distribution tags.
 

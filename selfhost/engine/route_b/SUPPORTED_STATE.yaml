@@ -863,8 +863,8 @@ cells:
     qualified: >-
       Not run for this record: verify_supported_state.sh (it needs a bootstrapped checkout at the recorded selector and the minted overlay), audit_route_b_compiler.sh (the mint's own audit logs, not
       in this repository, were not read for this record), and a download and hash of the release's parts. The compiler archive's sha256 and its route_b_analyze.aot were read from the overlay
-      on ci-build. The release's parts and descriptor are GitHub's digests; the cell tar, host-extras, LAYOUT.txt, CELL.txt and the replacement MANIFEST.sha256 are the local repack build's digests
-      (repack.sh --run has not run) and are to be checked against GitHub's after the upload (see cell_distribution). tool/check_supported_state_record.sh was run (see the PR).
+      on ci-build. Every release digest is GitHub's (gh release view, after repack.sh --run on 2026-12-11), and the repacked files'
+      equal the local repack build's (see cell_distribution). tool/check_supported_state_record.sh was run (see the PR).
     proven: >-
       sealed cold bootstrap (0 additions), bootstrap_closure_guard (CLOSURE OK 273720ba -> 992d30f0, 2 artifacts, size and sha256), fresh sealed cold bootstrap (arm BOOT1 exit 0, after the certificate renewal),
       sealed release/patch discovery (check_rp_arms ok) and R12 arm A (exit 0, CHAIN_DONE 2026-12-11T02:14:54Z), then R12 arm B (exit 0, ARMB_DONE 2026-12-11T02:28:48Z), run with #471's
@@ -1736,14 +1736,15 @@ cell_distribution:
   cell_address: 992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a
   members: 30
   bundle: cell-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.tar
-  bundle_sha256: 1c2bc996d8445f09b2419b89ed3bda598c5651f75e69deef0ee6ce816dfeeb7e   # the LOCAL repack build's digest (repack.sh --build, not yet uploaded); to be checked against GitHub's after repack.sh --run
+  bundle_sha256: 1c2bc996d8445f09b2419b89ed3bda598c5651f75e69deef0ee6ce816dfeeb7e   # GitHub's digest (gh release view, 2026-12-11), equal to the local repack build's
   bundle_bytes: 751566336
-  layout_sha256: 64e8b4e21a86233e99e869952f93706ce3a0e0c263747338cb85ed5749b5871d   # the local build's LAYOUT.txt (5990 B); not yet on the release
+  layout_sha256: 64e8b4e21a86233e99e869952f93706ce3a0e0c263747338cb85ed5749b5871d   # LAYOUT.txt (5990 B); GitHub's digest, equal to the local build's
   descriptor_sha256: 992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a94517367cb543e9ff8f1e01e   # cell_manifest.v2 (4141 B); GitHub's digest equals the file in this repository
-  host_extras_sha256: 44e3013dc05656ee241bc22643f991f6194abe455d3a46c548d19a618940069f   # host-extras-<address>.tar, 850321408 B (the local build); additive, not addressed
+  host_extras_sha256: 44e3013dc05656ee241bc22643f991f6194abe455d3a46c548d19a618940069f   # host-extras-<address>.tar, 850321408 B; GitHub's digest, equal to the local build's; additive, not addressed
   # The cell tar, host-extras, LAYOUT.txt (5990 B), CELL.txt (386 B, 3df9b0d404ca09e492bd508b4ba21790157591b5ad764e4cb3cbcc88f79febc9) and the replacement MANIFEST.sha256 (276 B,
-  # 2205aa9cdb296c46b33322513ab798de5dc038549a785fae941b4c35e5cd1656) are the LOCAL repack build's digests, computed on the Mac (shasum -a 256, 2026-12-11); the build's hydrate check rebuilt the cell from them (57 files).
-  # repack.sh --run has NOT run: the release holds 6 of its 10 assets. After the owner's upload, check these against gh release view cell-992d30f0.
+  # 2205aa9cdb296c46b33322513ab798de5dc038549a785fae941b4c35e5cd1656) were computed from the local repack build on the Mac (shasum -a 256, 2026-12-11); the build's hydrate check rebuilt the cell from them (57 files).
+  # repack.sh --run uploaded them on 2026-12-11 (LAYOUT.txt, MANIFEST.sha256, cell_manifest.v2 and CELL.txt 03:59:47Z-03:59:49Z, the cell tar 04:03:45Z, host-extras 04:04:09Z); GitHub's digests for all
+  # six equal the local build's, and the release holds its 10 assets.
   # Release cell-992d30f0: createdAt 2026-12-11T00:48:08Z, publishedAt 2026-12-11T01:09:44Z, targets e35b64d2 (a commit of #471's branch), not a prerelease. GitHub's digests (gh release view, 2026-12-11):
   # cell-992d30f0....tar.part-aa (1992294400 B, sha256 3f971b1b52487665d92b5d4caddeca34e5e9ef38bba548d0f4067653a1aebf14), .part-ab (1298863616 B, sha256 cc1f75b80f273f6d06b8fe5653577677645a48b8ffdf808f4e886eef027eb9bd),
   # PARTS.sha256 (248 B) e7c00c9cc741af36f4a01f82f8f71c2f9444b18c3d982aea25fbe53fee575381, files.sha256 (20395 B) dc00440ab18bd51680967055878605e8985985d01c26b8d5fe82f219c54b173d,
@@ -1914,13 +1915,13 @@ cell_distribution:
     # tag: cell-e987fc45   # GitHub createdAt 2026-11-29T00:13:24Z, publishedAt 2026-11-29T00:31:34Z, targets 312e26d2 (#321's head), not a prerelease. The previous tag cell-c9208259 is still published.
     # c9208259's line, kept as written:
     # tag: cell-c9208259   # GitHub createdAt 2026-11-27T17:15:37Z, publishedAt 2026-11-27T17:29:13Z, targets 4a3adb1d (#313's head), not a prerelease. Was cell-83198f59 (createdAt 2026-11-27T00:07:37Z, publishedAt 2026-11-27T00:25:48Z, targets 6885b3fc, #307's head)
-    assets:   # the 10 assets the release holds once repack.sh --run has run; today gh release view cell-992d30f0 lists 6 (the two parts, cell_manifest.v2, files.sha256, MANIFEST.sha256, PARTS.sha256)
-      - cell-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.tar   # the 30 members (to be uploaded)
-      - host-extras-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.tar   # to be uploaded
+    assets:   # the 10 assets gh release view cell-992d30f0 lists after repack.sh --run (2026-12-11)
+      - cell-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.tar   # the 30 members
+      - host-extras-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.tar
       - cell_manifest.v2
-      - LAYOUT.txt   # to be uploaded
+      - LAYOUT.txt
       - MANIFEST.sha256   # replaced by the upload
-      - CELL.txt   # to be uploaded
+      - CELL.txt
       - cell-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.tar.part-aa   # the full 107-file overlay, in parts
       - cell-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.tar.part-ab
       - PARTS.sha256
