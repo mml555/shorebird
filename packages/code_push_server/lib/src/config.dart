@@ -73,8 +73,9 @@ class Config {
     '273720bac6c184009837cd4376f41b93a76ae7a1', // cell 992d30f0
   };
 
-  /// Upstream's per-patch asset limit: 5 MiB.
-  static const defaultPatchAssetMaxBytes = 5242880;
+  /// Upstream's per-patch asset limit: 100 MiB. Blob uploads and their
+  /// verification stream, so the limit does not size server memory.
+  static const defaultPatchAssetMaxBytes = 104857600;
 
   /// Environment variables from the MinIO era, mapped to what replaced them.
   /// MinIO is no longer maintained, so the object store is now any S3-compatible

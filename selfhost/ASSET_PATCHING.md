@@ -22,9 +22,9 @@ manifest plus content-addressed blobs. It is a different thing from this fork's 
 3. A manifest **per platform** (upstream has one per patch). The API gains an optional `platform`
    that upstream's single-platform calls do not need.
 4. Blobs are served from object storage by presigned URL, not proxied through the control plane.
-5. The per-patch limit is 5 MiB by default on the server ([Limits](#limits) says why it differs from the
-   CLI's 100 MiB fallback), configurable on the server (`PATCH_ASSET_MAX_BYTES`) and returned to the CLI, not a CLI
-   constant.
+5. The per-patch limit is 100 MiB by default on the server, the same as the CLI's fallback ([Limits](#limits)
+   says what bounds server memory), configurable on the server (`PATCH_ASSET_MAX_BYTES`) and returned to the CLI,
+   not a CLI constant.
 
 ## Contents
 
@@ -44,7 +44,7 @@ Everything below is upstream's #4555 (`shorebird_code_push_protocol`) except the
 ```json
 { "id": 7, "version": "1.0.0", "flutter_revision": "<sha>", "platforms": { "android": { "status": "active" } },
   "supports_assets": false,
-  "asset_max_bytes": 5242880 }
+  "asset_max_bytes": 104857600 }
 ```
 
 - `supports_assets` (bool, default false): in upstream `Release` and `CreatePatchResponse`.
@@ -366,7 +366,7 @@ Decision: **fall back to the server's own signed path.** On `STORAGE_BACKEND=fil
 already takes `offset` and `length`), and `manifest_url` is the `.../{platform}/manifest.json` route
 on the same signed prefix. So the URLs a device sees have the **same shape on both backends**; only
 what answers differs. That is also the behaviour the test suite exercises by default. The filesystem
-backend is the small-install and CI mode, where proxying a 5 MiB patch (the default cap) is not a load concern, so
+backend is the small-install and CI mode, where proxying a patch of up to 100 MiB (the default cap) is not a load concern, so
 decision 4's goal (keep bytes off the control plane) is met where it matters and waived where it
 costs more than it saves.
 
@@ -537,23 +537,34 @@ shouldBundleAssets = release.supportsAssets && assetManifest && !assetsOnly
 
 | Limit | Default | Where |
 |---|---|---|
-| `PATCH_ASSET_MAX_BYTES` | 5 MiB (5242880) | unique blob bytes per patch **per platform**; server config, returned as `Release.asset_max_bytes`; the CLI has no constant of its own except the fallback for a server that does not state one |
+| `PATCH_ASSET_MAX_BYTES` | 100 MiB (104857600) | unique blob bytes per patch **per platform**; server config, returned as `Release.asset_max_bytes`; the CLI has no constant of its own except the fallback for a server that does not state one |
 | `PATCH_ASSET_MAX_ENTRIES` | 5000 | keys per manifest |
 | `PATCH_ASSET_DEVICE_MAX_BYTES` | 4 x `PATCH_ASSET_MAX_BYTES` | sum over entries; the updater writes one file per key |
 | `PATCH_ASSET_PENDING_TTL` | 3600 s | the janitor's age for unreferenced blobs (the promote guard has no expiry and the plan is never cleared by time) |
 | `PATCH_ASSET_URL_TTL` | 3600 s | the path-signed `blob_base_url` |
 | `DOWNLOAD_URL_TTL` | 300 s (existing) | each presigned object URL minted by the blob redirect |
-| `MAX_UPLOAD_BYTES` | existing | a single blob is also bounded by it |
+| `MAX_UPLOAD_BYTES` | 512 MiB (existing) | a single blob is also bounded by it; its default is above the asset cap, so only an operator who sets it below `PATCH_ASSET_MAX_BYTES` notices |
 
-**Memory.** Blob downloads stream, but uploads and the commit-time hash check hold each blob in memory
-(`_collect` buffers the chunk body, `commitStaged` and `verify` read the object back whole, the S3 put hashes
-the whole payload). Raising `PATCH_ASSET_MAX_BYTES` therefore costs about 2-3 times that value in server
-memory per concurrent blob upload. That is why the server default stays at 5 MiB although upstream's CLI
-default became 100 MiB in #4618 (it was 5 MiB); the CLI's `defaultMaxAssetBytes` is only the fallback for a
-server that states no cap.
+**Memory.** Blob uploads and the commit-time hash check stream, so memory per upload does not grow with the
+blob. The request body is copied to a scratch file in the staging directory as it arrives (one read chunk in
+memory, the declared size enforced mid-stream), joined to the staged blob once the row is re-read, and then
+hashed by reading the stored object back as a stream (a file stream on the filesystem backend, a streaming GET
+on S3). On S3 the commit is one `PUT` signed with the real payload hash, read from the staged file twice (once to
+hash, once to send), so it needs no multipart upload and works on SeaweedFS, MinIO and AWS S3 alike, over HTTP
+or HTTPS. Disk is not bounded the same way: on the filesystem backend the commit is a copy, so the staged blob and the
+stored object are both on disk until the upload is discarded (about twice the blob, plus the scratch copy of the
+chunk being received), so keep the staging directory on the data volume or a volume with comparable free space.
+A body that sends nothing for two minutes fails with `408` (`upload_stalled`), and scratch files left by a crash
+are removed at the next start once an hour old. A chunk is limited to the bytes left after its offset, and a
+write to a blob whose commit is running in the same process is refused with `409`. This is why the server default now equals upstream's CLI default of 100 MiB (#4618); the CLI's
+`defaultMaxAssetBytes` is only the fallback for a server that states no cap. The release-artifact and symbol
+upload paths use the same streaming commit and verify, but still buffer each chunk body in memory, bounded by
+`MAX_UPLOAD_BYTES`.
 
 The CLI also bounds the decompressed `flutter_assets` of each archive, which it holds in memory: 64 times
-the cap the server states, or 320 MiB when the server states none. The ceiling covers the whole bundle, not
+the cap the server states, or 320 MiB when the server states none. With the server's default of 100 MiB that
+ceiling is 6.4 GiB. It is a ceiling, not an allocation (an archive allocates what it holds), and the CLI is
+version-pinned, so it is not changed here. The ceiling covers the whole bundle, not
 only the changed assets, and extraction runs before the cap checks, so a bundle over the ceiling fails
 extraction even when little changed. With no stated cap that is below the 400 MiB device cap (the 100 MiB
 fallback times 4), so a change set of 320 to 400 MiB made of duplicated blobs fails extraction rather than

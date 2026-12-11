@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:code_push_server/src/artifact_store.dart';
 import 'package:code_push_server/src/config.dart';
 import 'package:code_push_server/src/s3_client.dart';
 import 'package:crypto/crypto.dart';
@@ -246,6 +247,118 @@ void main() {
       expect(seen, everyElement(endsWith('signed')));
       expect(seen, isNot(contains(contains('UNSIGNED'))));
       expect(seen, contains('PUT /bkt/patch/1/a%20b signed'));
+    });
+
+    test(
+      'putObjectStream sends a streamed body signed with its real hash',
+      () async {
+        final data = List<int>.generate(200000, (i) => i % 253);
+        var opens = 0;
+        await client.putObjectStream(
+          'big',
+          open: () {
+            opens++;
+            return Stream.fromIterable([
+              data.sublist(0, 70000),
+              data.sublist(70000, 150000),
+              data.sublist(150000),
+            ]);
+          },
+          length: data.length,
+          sha256Hex: sha256.convert(data).toString(),
+        );
+        expect(opens, 1);
+        // The fake store rejects a body whose hash differs from the signed
+        // x-amz-content-sha256, so reaching here means they agreed.
+        expect(objects['/bkt/big'], data);
+        expect(seen, contains('PUT /bkt/big signed'));
+      },
+    );
+
+    test(
+      'S3ArtifactStore.putFile streams a staged file and verifies',
+      () async {
+        final tmp = Directory.systemTemp.createTempSync('cps_s3store');
+        addTearDown(() => tmp.deleteSync(recursive: true));
+        final store = S3ArtifactStore(client, tmp);
+        final data = List<int>.generate(150000, (i) => i % 241);
+        await store.stageSpooled(
+          'tok',
+          0,
+          await store.spoolChunk(Stream.value(data), max: data.length),
+        );
+        await store.commitStaged('tok', 'blob/tok');
+        expect(objects['/bkt/blob/tok'], data);
+        expect(
+          await store.verify(
+            'blob/tok',
+            sha256.convert(data).toString(),
+            data.length,
+            checkHash: true,
+          ),
+          isNull,
+        );
+        expect(
+          await store.verify(
+            'blob/tok',
+            sha256.convert([1]).toString(),
+            0,
+            checkHash: true,
+          ),
+          startsWith('hash mismatch'),
+        );
+      },
+    );
+
+    test(
+      'putObjectStream fails when the source is longer than declared',
+      () async {
+        final quickly = S3Client(
+          endpoint: Uri.parse('http://127.0.0.1:${server.port}'),
+          region: 'us-east-1',
+          accessKey: 'k',
+          secretKey: 's',
+          bucket: 'bkt',
+          maxAttempts: 1,
+        );
+        addTearDown(quickly.close);
+        await expectLater(
+          quickly.putObjectStream(
+            'k',
+            open: () => Stream.value([1, 2, 3, 4]),
+            length: 3,
+            sha256Hex: sha256.convert([1, 2, 3]).toString(),
+          ),
+          throwsA(isA<S3Exception>()),
+        );
+        expect(objects.containsKey('/bkt/k'), isFalse);
+      },
+    );
+
+    test('putObjectStream reads the source again on a retry', () async {
+      failures.add((503, '<Error/>'));
+      final quickly = S3Client(
+        endpoint: Uri.parse('http://127.0.0.1:${server.port}'),
+        region: 'us-east-1',
+        accessKey: 'k',
+        secretKey: 's',
+        bucket: 'bkt',
+        sleep: (d) async {},
+        random: Random(1),
+      );
+      addTearDown(quickly.close);
+      var opens = 0;
+      await quickly.putObjectStream(
+        'k',
+        open: () {
+          opens++;
+          return Stream.value([1, 2, 3]);
+        },
+        length: 3,
+        sha256Hex: sha256.convert([1, 2, 3]).toString(),
+      );
+      expect(opens, 2);
+      expect(objects['/bkt/k'], [1, 2, 3]);
     });
 
     Future<List<int>> read(String key, {int? offset, int? length}) async =>

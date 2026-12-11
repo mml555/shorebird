@@ -1,4 +1,5 @@
 // cspell:words bidiff
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -6096,14 +6097,43 @@ class Api {
     }
 
     _requireBlobPending(cur);
-    final chunk = await _collect(req.read(), max: blob.size);
-    if (cr.start + chunk.length > blob.size) throw _tooLarge(blob.size);
-    final again = await repo.assetBlobByToken(blob.token);
-    if (again != null && again.verified) return Response(HttpStatus.ok);
-    if (again == null || again.status != 'pending') {
+    // Spooled to a scratch file as it arrives: memory stays at one read chunk
+    // whatever the blob's size. The scratch file joins the staged bytes only
+    // after the row is re-read, as the buffered body used to.
+    final SpooledChunk chunk;
+    try {
+      chunk = await store.spoolChunk(
+        req.read(),
+        max: blob.size > cr.start ? blob.size - cr.start : 0,
+      );
+    } on SpoolLimitExceeded {
+      throw _tooLarge(blob.size);
+    } on TimeoutException {
+      throw DomainException(
+        HttpStatus.requestTimeout,
+        'upload_stalled',
+        'The upload body stopped arriving',
+      );
+    }
+    try {
+      if (cr.start + chunk.length > blob.size) throw _tooLarge(blob.size);
+      final again = await repo.assetBlobByToken(blob.token);
+      if (again != null && again.verified) {
+        await chunk.discard();
+        return Response(HttpStatus.ok);
+      }
+      if (again == null || again.status != 'pending') {
+        throw conflict('Upload token not reusable (a commit is running)');
+      }
+    } on Object {
+      await chunk.discard();
+      rethrow;
+    }
+    try {
+      await store.stageSpooled(blob.token, cr.start, chunk);
+    } on StagingBusy {
       throw conflict('Upload token not reusable (a commit is running)');
     }
-    await store.stageChunk(blob.token, cr.start, chunk);
     final received = store.stagedSize(blob.token);
     if (received < blob.size) {
       _audit(req)?.note(detail: {'complete': false, 'staged_bytes': received});
