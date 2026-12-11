@@ -1,0 +1,71 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-fbba2099/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-fbba2099/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/aot-tools.dill
+Cancelled Downloading aot-tools.dill...
+[HTTP] GET http://localhost:18290/api/v1/apps/eb48a32d-7905-6838-823f-10f0dc4feabf
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-fbba2099/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-fbba2099/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/aot-tools.dill
+Cancelled Downloading aot-tools.dill...
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-fbba2099/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-fbba2099/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+    --[no-]fatal-warnings                                   Causes the command to fail if warnings are sent to the console during its execution.
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+[        ] [        ] fatal: ref HEAD is not a symbolic ref
+[        ] [        ] fatal: ref HEAD is not a symbolic ref
+[        ] [        ] fatal: HEAD does not point to a branch
+[        ] Downloading http://127.0.0.1:18185/download.flutter.io/io/flutter/armeabi_v7a_release/1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/armeabi_v7a_release-1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.pom to ~/.gradle/.tmp/gradle_download13637221159975752655bin
+[        ] Downloading http://127.0.0.1:18185/download.flutter.io/io/flutter/flutter_embedding_release/1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/flutter_embedding_release-1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.pom to ~/.gradle/.tmp/gradle_download15392091955374326419bin
+[        ] Downloading http://127.0.0.1:18185/download.flutter.io/io/flutter/x86_64_release/1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/x86_64_release-1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.pom to ~/.gradle/.tmp/gradle_download10236747750490073150bin
+[        ] Downloading http://127.0.0.1:18185/download.flutter.io/io/flutter/arm64_v8a_release/1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/arm64_v8a_release-1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.pom to ~/.gradle/.tmp/gradle_download12327705904691398720bin
+[        ] Downloading http://127.0.0.1:18185/download.flutter.io/io/flutter/flutter_embedding_release/1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/flutter_embedding_release-1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.jar to ~/.gradle/.tmp/gradle_download323177045851197923bin
+[        ] Downloading http://127.0.0.1:18185/download.flutter.io/io/flutter/arm64_v8a_release/1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/arm64_v8a_release-1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.jar to ~/.gradle/.tmp/gradle_download12959006499437299998bin
+[        ] Downloading http://127.0.0.1:18185/download.flutter.io/io/flutter/armeabi_v7a_release/1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/armeabi_v7a_release-1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.jar to ~/.gradle/.tmp/gradle_download10897311559726841358bin
+[        ] Downloading http://127.0.0.1:18185/download.flutter.io/io/flutter/x86_64_release/1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/x86_64_release-1.0.0-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.jar to ~/.gradle/.tmp/gradle_download5966578027391751923bin
+    --[no-]fatal-warnings                                   Causes the command to fail if warnings are sent to the console during its execution.
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+[        ] [        ] fatal: ref HEAD is not a symbolic ref
+[        ] [        ] fatal: ref HEAD is not a symbolic ref
+[        ] [        ] fatal: HEAD does not point to a branch
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/aot-tools.dill
+Cancelled Downloading aot-tools.dill...
+Starting Downloading aot-tools.dill......
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/aot-tools.dill
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a/aot-tools.dill
+Cancelled Downloading aot-tools.dill...
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+Cancelled Downloading aot-tools.dill...
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: ref HEAD is not a symbolic ref
+[        ] fatal: HEAD does not point to a branch
+[HTTP] GET http://localhost:18290/api/v1/apps/eb48a32d-7905-6838-823f-10f0dc4feabf/releases
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-fbba2099/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)
+[HTTP] GET http://localhost:18290/api/v1/apps/eb48a32d-7905-6838-823f-10f0dc4feabf/releases
+[Process.run] git for-each-ref --contains 273720bac6c184009837cd4376f41b93a76ae7a1 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun/cli-fbba2099/bin/cache/flutter/273720bac6c184009837cd4376f41b93a76ae7a1)

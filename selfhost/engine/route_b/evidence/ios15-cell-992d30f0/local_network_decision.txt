@@ -1,0 +1,10 @@
+Dec 10 21:36:13.409534 UserEventAgent(com.apple.networkextension)[33] <Info>: Got local network blocked notification: pid: 1671, uuid: C0A42AAC-FBE2-37F3-A11C-847D0C86A42B, bundle_id: (null)
+Dec 10 21:36:13.421566 nehelper[142] <Info>: Local network preference not yet set, prompting for Untab (dev.selfhost.untab)
+Dec 10 22:15:33.580556 nehelper[142] <Info>: User responded with local network: 1
+Dec 10 22:15:33.622662 nehelper[142] <Debug>: Draining local network replies for SK85S6YZP9.dev.selfhost.untab with allowed: 1
+Dec 10 22:15:33.623344 nehelper[142] <Debug>: Drained 14 local network replies for SK85S6YZP9.dev.selfhost.untab
+Dec 10 21:36:13.853529 SpringBoard[250] <Notice>: Activation - Presenting <SBUserNotificationAlert: 0x772ac7e080; title: Allow “Untab” to find devices on local networks?;
+Dec 10 22:15:33.579684 SpringBoard[250] <Notice>: Will deactivate alertItem: <SBUserNotificationAlert: 0x772ac7e080; title: Allow “Untab” to find devices on local network
+Dec 10 22:15:33.587972 SpringBoard[250] <Notice>: Will deactivate alertItem: <SBUserNotificationAlert: 0x772ac7e080; title: Allow “Untab” to find devices on local network
+Dec 10 22:15:33.588046 SpringBoard[250] <Notice>: Deactivated alertItem: <SBUserNotificationAlert: 0x772ac7e080; title: Allow “Untab” to find devices on local networks?; 
+Dec 10 22:15:34.033173 SpringBoard[250] <Notice>: Deactivated alertItem: <SBUserNotificationAlert: 0x772ac7e080; title: Allow “Untab” to find devices on local networks?; 
