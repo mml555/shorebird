@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:code_push_server/src/config.dart';
 import 'package:code_push_server/src/s3_client.dart';
@@ -33,6 +32,19 @@ abstract class ArtifactStore {
   void discardStaged(String token);
   Future<void> put(String key, List<int> bytes);
 
+  /// Writes the contents of [file] to [key] without holding them in memory.
+  Future<void> putFile(String key, File file);
+
+  /// Copies [body] to a scratch file in the staging directory, never holding
+  /// more than one read chunk in memory. Throws [SpoolLimitExceeded] as soon
+  /// as more than [max] bytes have arrived. A failure leaves no scratch file.
+  /// Hand the result to [stageSpooled] or call [SpooledChunk.discard].
+  Future<SpooledChunk> spoolChunk(Stream<List<int>> body, {required int max});
+
+  /// Appends a [spoolChunk] result to the staged file for [token] at [offset],
+  /// with the semantics of [stageChunk], and consumes the scratch file.
+  Future<void> stageSpooled(String token, int offset, SpooledChunk chunk);
+
   /// Removes the object at [key]. Removing one that is already gone is not an
   /// error.
   Future<void> delete(String key);
@@ -51,6 +63,58 @@ abstract class ArtifactStore {
   /// when this backend cannot hand one out (the filesystem store: the control
   /// plane streams the bytes itself).
   Uri? presignGet(String key, Duration ttl) => null;
+}
+
+/// A request body that [ArtifactStore.spoolChunk] copied to disk.
+class SpooledChunk {
+  SpooledChunk(this.file, this.length);
+
+  final File file;
+  final int length;
+
+  /// Deletes the scratch file. Safe to call more than once.
+  Future<void> discard() async {
+    try {
+      if (file.existsSync()) await file.delete();
+    } on Object {
+      // Best effort: the caller's own outcome matters more.
+    }
+  }
+}
+
+/// Thrown by [ArtifactStore.spoolChunk] when the body is longer than allowed.
+class SpoolLimitExceeded implements Exception {
+  SpoolLimitExceeded(this.max);
+
+  final int max;
+
+  @override
+  String toString() => 'body exceeds $max bytes';
+}
+
+/// Like [verifyBytes], but reads [body] as a stream, so memory stays at one
+/// chunk however large the object is. The reasons are the same strings.
+Future<String?> verifyStream(
+  Stream<List<int>> body,
+  String expectedHash,
+  int expectedSize, {
+  required bool checkHash,
+}) async {
+  var length = 0;
+  final counted = body.map((c) {
+    length += c.length;
+    return c;
+  });
+  final String? actual = checkHash
+      ? (await sha256.bind(counted).first).toString()
+      : await counted.drain<String?>(null);
+  if (expectedSize > 0 && length != expectedSize) {
+    return 'size mismatch: got $length, expected $expectedSize';
+  }
+  if (actual != null && actual != expectedHash) {
+    return 'hash mismatch: got $actual, expected $expectedHash';
+  }
+  return null;
 }
 
 /// Verifies raw [bytes] against [expectedSize] and (when [checkHash])
@@ -83,11 +147,77 @@ mixin _DiskStaging {
   /// Persists committed bytes; implemented by each backend.
   Future<void> put(String key, List<int> bytes);
 
+  /// Persists a file's bytes without reading them whole; implemented by each
+  /// backend.
+  Future<void> putFile(String key, File file);
+
   File _stagingFile(String token) => File('${staging.path}/$token.partial');
 
   /// Commits the staged bytes for [token] to the store under [key].
   Future<void> commitStaged(String token, String key) async {
-    await put(key, await _stagingFile(token).readAsBytes());
+    await putFile(key, _stagingFile(token));
+  }
+
+  Future<SpooledChunk> spoolChunk(
+    Stream<List<int>> body, {
+    required int max,
+  }) async {
+    final rng = Random.secure();
+    final name = List<int>.generate(
+      8,
+      (_) => rng.nextInt(256),
+    ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final f = File('${staging.path}/spool-$name.chunk');
+    final sink = f.openWrite();
+    var length = 0;
+    try {
+      await for (final c in body) {
+        length += c.length;
+        if (length > max) throw SpoolLimitExceeded(max);
+        sink.add(c);
+        // Honour back-pressure: a fast client must not queue its body in the
+        // sink's buffer.
+        await sink.flush();
+      }
+      await sink.close();
+    } on Object {
+      try {
+        await sink.close();
+      } on Object {
+        // The original failure is the one to report.
+      }
+      await SpooledChunk(f, length).discard();
+      rethrow;
+    }
+    return SpooledChunk(f, length);
+  }
+
+  Future<void> stageSpooled(
+    String token,
+    int offset,
+    SpooledChunk chunk,
+  ) async {
+    final f = _stagingFile(token);
+    try {
+      if (offset == 0) {
+        await chunk.file.rename(f.path); // fresh: replaces any staged bytes
+        return;
+      }
+      final current = f.existsSync() ? f.lengthSync() : 0;
+      if (offset < current) {
+        final raf = await f.open(mode: FileMode.append);
+        await raf.truncate(offset);
+        await raf.close();
+      }
+      final out = f.openWrite(mode: FileMode.append);
+      try {
+        await out.addStream(chunk.file.openRead());
+      } finally {
+        await out.close();
+      }
+    } finally {
+      await chunk.discard();
+    }
   }
 
   Future<void> stageChunk(String token, int offset, List<int> bytes) async {
@@ -145,7 +275,18 @@ class FilesystemArtifactStore with _DiskStaging implements ArtifactStore {
   File _file(String key) => File('${_root.path}/$key');
 
   @override
-  Future<void> put(String key, List<int> bytes) async {
+  Future<void> put(String key, List<int> bytes) =>
+      _writeAtomic(key, (tmp) => tmp.writeAsBytes(bytes, flush: true));
+
+  @override
+  Future<void> putFile(String key, File file) => _writeAtomic(key, (tmp) async {
+    await file.copy(tmp.path);
+  });
+
+  Future<void> _writeAtomic(
+    String key,
+    Future<void> Function(File tmp) write,
+  ) async {
     final f = _file(key);
     await f.parent.create(recursive: true);
     // Write beside the target, then rename over it. A rename within one
@@ -155,7 +296,7 @@ class FilesystemArtifactStore with _DiskStaging implements ArtifactStore {
     // behind; [open] sweeps those.
     final tmp = File('${f.path}$_tmpMarker${_randomHex()}');
     try {
-      await tmp.writeAsBytes(bytes, flush: true);
+      await write(tmp);
       await tmp.rename(f.path);
     } on Object {
       try {
@@ -225,8 +366,12 @@ class FilesystemArtifactStore with _DiskStaging implements ArtifactStore {
     int expectedSize, {
     required bool checkHash,
   }) async {
-    final bytes = await _file(key).readAsBytes();
-    return verifyBytes(bytes, expectedHash, expectedSize, checkHash: checkHash);
+    return verifyStream(
+      _file(key).openRead(),
+      expectedHash,
+      expectedSize,
+      checkHash: checkHash,
+    );
   }
 
   @override
@@ -285,6 +430,20 @@ class S3ArtifactStore with _DiskStaging implements ArtifactStore {
   @override
   Future<void> put(String key, List<int> bytes) => _s3.putObject(key, bytes);
 
+  /// One PUT signed with the real payload hash, read from disk twice (once to
+  /// hash, once to send), so memory stays at one read chunk. The staged file
+  /// does not change while it is committed.
+  @override
+  Future<void> putFile(String key, File file) async {
+    final hash = (await sha256.bind(file.openRead()).first).toString();
+    await _s3.putObjectStream(
+      key,
+      open: file.openRead,
+      length: await file.length(),
+      sha256Hex: hash,
+    );
+  }
+
   @override
   Future<void> delete(String key) => _s3.deleteObject(key);
 
@@ -318,17 +477,12 @@ class S3ArtifactStore with _DiskStaging implements ArtifactStore {
     int expectedSize, {
     required bool checkHash,
   }) async {
-    final bytes = await _readAll(key);
-    return verifyBytes(bytes, expectedHash, expectedSize, checkHash: checkHash);
-  }
-
-  Future<List<int>> _readAll(String key) async {
-    final stream = await _s3.getObject(key);
-    final b = BytesBuilder();
-    await for (final chunk in stream) {
-      b.add(chunk);
-    }
-    return b.takeBytes();
+    return verifyStream(
+      await _s3.getObject(key),
+      expectedHash,
+      expectedSize,
+      checkHash: checkHash,
+    );
   }
 
   @override

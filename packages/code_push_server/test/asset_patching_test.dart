@@ -556,6 +556,43 @@ void main() {
       },
     );
 
+    test('a body longer than the declared size is a 413, not staged', () async {
+      final s = await seed();
+      final patch = await makePatch(s);
+      final (url, token) = await open(s, patch, logo);
+      final r = await send(
+        'PUT',
+        Uri.parse(url).path,
+        bytes: [...logo, 1],
+        headers: {
+          HttpHeaders.contentRangeHeader:
+              'bytes 0-${logo.length - 1}/${logo.length}',
+        },
+      );
+      expect(r.statusCode, 413);
+      expect(await codeOf(r), 'payload_too_large');
+      expect((await repo.assetBlobByToken(token))!.status, 'pending');
+      expect(store.stagedSize(token), 0);
+    });
+
+    test('a body shorter than the declared size waits for the rest', () async {
+      final s = await seed();
+      final patch = await makePatch(s);
+      final (url, token) = await open(s, patch, logo);
+      final r = await send(
+        'PUT',
+        Uri.parse(url).path,
+        bytes: logo.sublist(0, logo.length - 1),
+        headers: {
+          HttpHeaders.contentRangeHeader:
+              'bytes 0-${logo.length - 2}/${logo.length}',
+        },
+      );
+      expect(r.statusCode, 308);
+      expect(store.stagedSize(token), logo.length - 1);
+      expect((await repo.assetBlobByToken(token))!.status, 'pending');
+    });
+
     test(
       'a Content-Range total other than the declared size is refused',
       () async {

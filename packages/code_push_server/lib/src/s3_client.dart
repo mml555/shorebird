@@ -178,6 +178,32 @@ class S3Client {
     }
   }
 
+  /// Stores [length] bytes read from [open] without holding them in memory.
+  ///
+  /// The request is still signed with the real payload hash, [sha256Hex], so
+  /// every S3-compatible store accepts it over plain HTTP and HTTPS (an
+  /// `UNSIGNED-PAYLOAD` PUT is refused by some stores over HTTP). The caller
+  /// hashes the source in a first pass; [open] must return the same bytes each
+  /// time it is called, since a retry reads them again.
+  Future<void> putObjectStream(
+    String key, {
+    required Stream<List<int>> Function() open,
+    required int length,
+    required String sha256Hex,
+  }) async {
+    final res = await _send(
+      'PUT',
+      key,
+      bodyStream: open,
+      bodyLength: length,
+      bodyHash: sha256Hex,
+    );
+    final text = await _readText(res, 'PUT $key');
+    if (res.statusCode != 200) {
+      throw S3Exception('PUT $key', res.statusCode, text);
+    }
+  }
+
   /// Size in bytes. Throws [S3NotFoundException] when the object is missing.
   Future<int> statObject(String key) async {
     final res = await _send('HEAD', key);
@@ -285,6 +311,9 @@ class S3Client {
     String method,
     String? key, {
     List<int> body = const [],
+    Stream<List<int>> Function()? bodyStream,
+    int? bodyLength,
+    String? bodyHash,
     Map<String, String> headers = const {},
     String? label,
     bool retry = true,
@@ -299,7 +328,16 @@ class S3Client {
       final delay = _backoff(attempt);
       bool isLast() => attempt >= attempts || clock.elapsed + delay >= deadline;
       try {
-        final res = await _sendOnce(op, method, key, body, headers);
+        final res = await _sendOnce(
+          op,
+          method,
+          key,
+          body,
+          headers,
+          bodyStream: bodyStream,
+          bodyLength: bodyLength,
+          bodyHash: bodyHash,
+        );
         if (_retryableStatus(res.statusCode)) {
           if (isLast()) {
             throw S3Exception(
@@ -345,14 +383,18 @@ class S3Client {
     String method,
     String? key,
     List<int> body,
-    Map<String, String> headers,
-  ) async {
+    Map<String, String> headers, {
+    Stream<List<int>> Function()? bodyStream,
+    int? bodyLength,
+    String? bodyHash,
+  }) async {
     final url = objectUrl(key);
     final signed = signRequest(
       method: method,
       url: url,
       headers: headers,
       payload: body,
+      payloadHash: bodyHash,
       now: _clock(),
       accessKey: accessKey,
       secretKey: secretKey,
@@ -364,8 +406,13 @@ class S3Client {
       // Headers set above the signature are the ones signed, so send exactly
       // those, and let dart:io add only Host, which is part of the signature.
       signed.forEach(req.headers.set);
-      req.contentLength = body.length;
-      if (body.isNotEmpty) req.add(body);
+      if (bodyStream != null) {
+        req.contentLength = bodyLength!;
+        await req.addStream(bodyStream());
+      } else {
+        req.contentLength = body.length;
+        if (body.isNotEmpty) req.add(body);
+      }
       return await req.close().timeout(responseTimeout);
     } on SocketException catch (e) {
       throw S3Exception(op, 0, e.message);
@@ -481,6 +528,7 @@ Map<String, String> signRequest({
   required Uri url,
   required Map<String, String> headers,
   required List<int> payload,
+  String? payloadHash,
   required DateTime now,
   required String accessKey,
   required String secretKey,
@@ -493,7 +541,7 @@ Map<String, String> signRequest({
       '${two(utc.day)}';
   final amzDate =
       '${date}T${two(utc.hour)}${two(utc.minute)}${two(utc.second)}Z';
-  final payloadHash = sha256.convert(payload).toString();
+  final contentHash = payloadHash ?? sha256.convert(payload).toString();
 
   // dart:io writes Host as host[:port] with the port only when it is not the
   // scheme default, which is what S3 expects in the signature.
@@ -506,7 +554,7 @@ Map<String, String> signRequest({
   final all = <String, String>{
     for (final e in headers.entries) e.key.toLowerCase(): e.value.trim(),
     'host': host,
-    'x-amz-content-sha256': payloadHash,
+    'x-amz-content-sha256': contentHash,
     'x-amz-date': amzDate,
   };
   final names = all.keys.toList()..sort();
@@ -518,7 +566,7 @@ Map<String, String> signRequest({
     '', // no query string
     canonicalHeaders,
     signedHeaders,
-    payloadHash,
+    contentHash,
   ].join('\n');
 
   final scope = '$date/$region/s3/aws4_request';

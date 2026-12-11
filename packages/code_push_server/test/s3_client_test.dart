@@ -248,6 +248,58 @@ void main() {
       expect(seen, contains('PUT /bkt/patch/1/a%20b signed'));
     });
 
+    test(
+      'putObjectStream sends a streamed body signed with its real hash',
+      () async {
+        final data = List<int>.generate(200000, (i) => i % 253);
+        var opens = 0;
+        await client.putObjectStream(
+          'big',
+          open: () {
+            opens++;
+            return Stream.fromIterable([
+              data.sublist(0, 70000),
+              data.sublist(70000, 150000),
+              data.sublist(150000),
+            ]);
+          },
+          length: data.length,
+          sha256Hex: sha256.convert(data).toString(),
+        );
+        expect(opens, 1);
+        // The fake store rejects a body whose hash differs from the signed
+        // x-amz-content-sha256, so reaching here means they agreed.
+        expect(objects['/bkt/big'], data);
+        expect(seen, contains('PUT /bkt/big signed'));
+      },
+    );
+
+    test('putObjectStream reads the source again on a retry', () async {
+      failures.add((503, '<Error/>'));
+      final quickly = S3Client(
+        endpoint: Uri.parse('http://127.0.0.1:${server.port}'),
+        region: 'us-east-1',
+        accessKey: 'k',
+        secretKey: 's',
+        bucket: 'bkt',
+        sleep: (d) async {},
+        random: Random(1),
+      );
+      addTearDown(quickly.close);
+      var opens = 0;
+      await quickly.putObjectStream(
+        'k',
+        open: () {
+          opens++;
+          return Stream.value([1, 2, 3]);
+        },
+        length: 3,
+        sha256Hex: sha256.convert([1, 2, 3]).toString(),
+      );
+      expect(opens, 2);
+      expect(objects['/bkt/k'], [1, 2, 3]);
+    });
+
     Future<List<int>> read(String key, {int? offset, int? length}) async =>
         (await (await client.getObject(
           key,

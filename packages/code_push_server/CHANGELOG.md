@@ -6,6 +6,28 @@ All notable changes to `code_push_server` are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+Asset blob uploads and the commit-time hash check now stream, so the per-patch
+asset limit no longer sizes server memory. No migrations run, and no setting
+becomes mandatory or invalid. A default changes, so this is a minor version.
+
+### Changed
+
+- `PATCH_ASSET_MAX_BYTES` defaults to 100 MiB (104857600), was 5 MiB, the same
+  as the CLI's own fallback. A server that sets it keeps its value. The
+  per-platform device cap (`PATCH_ASSET_DEVICE_MAX_BYTES`, 4 x the byte cap)
+  follows, to 400 MiB, unless set. `Release.asset_max_bytes` reports the new
+  value, and a CLI extracts up to 64 times it (6.4 GiB) as a ceiling, not an
+  allocation. A blob upload also needs staging disk up to the blob's size.
+- An asset blob's request body is copied to a scratch file as it arrives
+  instead of being buffered, with the same size checks and error codes.
+- Committing a staged upload and verifying a stored object read the object as a
+  stream on both backends (every upload kind, not only asset blobs). On S3 the
+  commit is one `PUT` signed with the real payload hash, read from disk twice.
+- Release-artifact and symbol uploads still buffer each chunk body in memory,
+  up to `MAX_UPLOAD_BYTES`.
+
 ## 2.4.0 — 2026-12-11
 
 Turns asset patching on by default for a third Flutter revision. No migrations
