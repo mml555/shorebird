@@ -39,10 +39,19 @@ abstract class ArtifactStore {
   /// more than one read chunk in memory. Throws [SpoolLimitExceeded] as soon
   /// as more than [max] bytes have arrived. A failure leaves no scratch file.
   /// Hand the result to [stageSpooled] or call [SpooledChunk.discard].
-  Future<SpooledChunk> spoolChunk(Stream<List<int>> body, {required int max});
+  ///
+  /// A body that sends nothing for [idle] fails with a [TimeoutException], so a
+  /// stalled client does not pin a scratch file and a request forever.
+  Future<SpooledChunk> spoolChunk(
+    Stream<List<int>> body, {
+    required int max,
+    Duration idle = const Duration(minutes: 2),
+  });
 
   /// Appends a [spoolChunk] result to the staged file for [token] at [offset],
-  /// with the semantics of [stageChunk], and consumes the scratch file.
+  /// with the semantics of [stageChunk], and consumes the scratch file. Throws
+  /// [StagingBusy] when a commit or another write of [token] is running in
+  /// this process.
   Future<void> stageSpooled(String token, int offset, SpooledChunk chunk);
 
   /// Removes the object at [key]. Removing one that is already gone is not an
@@ -92,8 +101,42 @@ class SpoolLimitExceeded implements Exception {
   String toString() => 'body exceeds $max bytes';
 }
 
+/// Thrown when a staged file is being committed (or written) in this process
+/// and so must not be changed (or read) now.
+class StagingBusy implements Exception {
+  StagingBusy(this.token);
+
+  final String token;
+
+  @override
+  String toString() => 'staged upload $token is busy';
+}
+
+final _spoolName = RegExp(r'^spool-[0-9a-f]{16}\.chunk$');
+
+/// Removes scratch files from request bodies whose process died mid-upload and
+/// are older than [maxAge] (default 1 hour; the age check keeps a replica
+/// sharing the volume from losing a live upload).
+Future<void> sweepSpool(Directory staging, {Duration? maxAge}) async {
+  final cutoff = DateTime.now().subtract(maxAge ?? const Duration(hours: 1));
+  try {
+    await for (final e in staging.list(followLinks: false)) {
+      if (e is! File || !_spoolName.hasMatch(e.uri.pathSegments.last)) continue;
+      try {
+        if ((await e.lastModified()).isBefore(cutoff)) await e.delete();
+      } on FileSystemException {
+        // Gone already; the next start tries again.
+      }
+    }
+  } on FileSystemException {
+    // An unreadable directory must not stop the server.
+  }
+}
+
 /// Like [verifyBytes], but reads [body] as a stream, so memory stays at one
-/// chunk however large the object is. The reasons are the same strings.
+/// chunk however large the object is. The reasons are the same strings. A
+/// stream that ends early without an error reads as a size mismatch, as the
+/// buffered version did.
 Future<String?> verifyStream(
   Stream<List<int>> body,
   String expectedHash,
@@ -153,14 +196,23 @@ mixin _DiskStaging {
 
   File _stagingFile(String token) => File('${staging.path}/$token.partial');
 
+  /// Tokens whose staged file is being written or committed right now.
+  final _busy = <String>{};
+
   /// Commits the staged bytes for [token] to the store under [key].
   Future<void> commitStaged(String token, String key) async {
-    await putFile(key, _stagingFile(token));
+    if (!_busy.add(token)) throw StagingBusy(token);
+    try {
+      await putFile(key, _stagingFile(token));
+    } finally {
+      _busy.remove(token);
+    }
   }
 
   Future<SpooledChunk> spoolChunk(
     Stream<List<int>> body, {
     required int max,
+    Duration idle = const Duration(minutes: 2),
   }) async {
     final rng = Random.secure();
     final name = List<int>.generate(
@@ -171,7 +223,12 @@ mixin _DiskStaging {
     final sink = f.openWrite();
     var length = 0;
     try {
-      await for (final c in body) {
+      await for (final c in body.timeout(
+        idle,
+        onTimeout: (s) => s
+          ..addError(TimeoutException('upload body stalled', idle))
+          ..close(),
+      )) {
         length += c.length;
         if (length > max) throw SpoolLimitExceeded(max);
         sink.add(c);
@@ -198,6 +255,10 @@ mixin _DiskStaging {
     SpooledChunk chunk,
   ) async {
     final f = _stagingFile(token);
+    if (!_busy.add(token)) {
+      await chunk.discard();
+      throw StagingBusy(token);
+    }
     try {
       if (offset == 0) {
         await chunk.file.rename(f.path); // fresh: replaces any staged bytes
@@ -216,11 +277,13 @@ mixin _DiskStaging {
         await out.close();
       }
     } finally {
+      _busy.remove(token);
       await chunk.discard();
     }
   }
 
   Future<void> stageChunk(String token, int offset, List<int> bytes) async {
+    if (_busy.contains(token)) throw StagingBusy(token);
     final f = _stagingFile(token);
     if (offset == 0) {
       await f.writeAsBytes(bytes, flush: true); // fresh (truncate + write)
@@ -263,6 +326,7 @@ class FilesystemArtifactStore with _DiskStaging implements ArtifactStore {
     final staging = Directory('${cfg.dataDir}/staging')
       ..createSync(recursive: true);
     unawaited(sweepTempFiles(root));
+    unawaited(sweepSpool(staging));
     return FilesystemArtifactStore(root, staging);
   }
 
@@ -418,6 +482,7 @@ class S3ArtifactStore with _DiskStaging implements ArtifactStore {
     }
     final staging = Directory('${Directory.systemTemp.path}/cps_staging')
       ..createSync(recursive: true);
+    unawaited(sweepSpool(staging));
     return S3ArtifactStore(s3, staging);
   }
 
@@ -431,15 +496,27 @@ class S3ArtifactStore with _DiskStaging implements ArtifactStore {
   Future<void> put(String key, List<int> bytes) => _s3.putObject(key, bytes);
 
   /// One PUT signed with the real payload hash, read from disk twice (once to
-  /// hash, once to send), so memory stays at one read chunk. The staged file
-  /// does not change while it is committed.
+  /// hash, once to send), so memory stays at one read chunk. Writers of the
+  /// staged file are refused while it is committed ([StagingBusy]).
   @override
   Future<void> putFile(String key, File file) async {
-    final hash = (await sha256.bind(file.openRead()).first).toString();
+    // The length comes from the pass that hashes, so the two describe the same
+    // bytes; the send counts what it streams and fails if the file moved.
+    var length = 0;
+    final hash =
+        (await sha256
+                .bind(
+                  file.openRead().map((c) {
+                    length += c.length;
+                    return c;
+                  }),
+                )
+                .first)
+            .toString();
     await _s3.putObjectStream(
       key,
       open: file.openRead,
-      length: await file.length(),
+      length: length,
       sha256Hex: hash,
     );
   }

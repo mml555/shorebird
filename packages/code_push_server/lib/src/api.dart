@@ -1,3 +1,4 @@
+import 'dart:async';
 // cspell:words bidiff
 import 'dart:convert';
 import 'dart:io';
@@ -6101,9 +6102,18 @@ class Api {
     // after the row is re-read, as the buffered body used to.
     final SpooledChunk chunk;
     try {
-      chunk = await store.spoolChunk(req.read(), max: blob.size);
+      chunk = await store.spoolChunk(
+        req.read(),
+        max: blob.size > cr.start ? blob.size - cr.start : 0,
+      );
     } on SpoolLimitExceeded {
       throw _tooLarge(blob.size);
+    } on TimeoutException {
+      throw DomainException(
+        HttpStatus.requestTimeout,
+        'upload_stalled',
+        'The upload body stopped arriving',
+      );
     }
     try {
       if (cr.start + chunk.length > blob.size) throw _tooLarge(blob.size);
@@ -6119,7 +6129,11 @@ class Api {
       await chunk.discard();
       rethrow;
     }
-    await store.stageSpooled(blob.token, cr.start, chunk);
+    try {
+      await store.stageSpooled(blob.token, cr.start, chunk);
+    } on StagingBusy {
+      throw conflict('Upload token not reusable (a commit is running)');
+    }
     final received = store.stagedSize(blob.token);
     if (received < blob.size) {
       _audit(req)?.note(detail: {'complete': false, 'staged_bytes': received});

@@ -216,5 +216,68 @@ void main() {
       expect(File('${tmp.path}/artifacts/a/b').readAsBytesSync(), [4, 5, 6]);
       expect(src.existsSync(), isTrue);
     });
+
+    test('stageSpooled at an offset past the staged bytes appends', () async {
+      final c = await store.spoolChunk(Stream.value([7, 8]), max: 10);
+      await store.stageSpooled('gap', 5, c);
+      expect(store.stagedSize('gap'), 2);
+      expect(scratch(), isEmpty);
+    });
+
+    test('staging is refused while the token is being committed', () async {
+      await store.stageSpooled(
+        'busy',
+        0,
+        await store.spoolChunk(Stream.value([1, 2, 3]), max: 10),
+      );
+      final commit = store.commitStaged('busy', 'k/busy');
+      final c = await store.spoolChunk(Stream.value([9]), max: 10);
+      await expectLater(
+        store.stageSpooled('busy', 3, c),
+        throwsA(isA<StagingBusy>()),
+      );
+      await expectLater(
+        store.stageChunk('busy', 3, [9]),
+        throwsA(isA<StagingBusy>()),
+      );
+      await commit;
+      expect(File('${tmp.path}/artifacts/k/busy').readAsBytesSync(), [1, 2, 3]);
+      expect(scratch(), isEmpty, reason: 'the refused chunk is discarded');
+      // Free again once the commit is over.
+      await store.stageSpooled(
+        'busy',
+        3,
+        await store.spoolChunk(Stream.value([4]), max: 10),
+      );
+      expect(store.stagedSize('busy'), 4);
+    });
+
+    test('a stalled body times out and leaves no scratch file', () async {
+      final never = StreamController<List<int>>()..add([1]);
+      addTearDown(never.close);
+      await expectLater(
+        store.spoolChunk(
+          never.stream,
+          max: 10,
+          idle: const Duration(milliseconds: 50),
+        ),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(scratch(), isEmpty);
+    });
+
+    test('the sweep removes old scratch files only', () async {
+      final dir = '${tmp.path}/staging';
+      final old = File('$dir/spool-0123456789abcdef.chunk')
+        ..writeAsBytesSync([1]);
+      old.setLastModifiedSync(DateTime.now().subtract(const Duration(days: 1)));
+      final young = File('$dir/spool-fedcba9876543210.chunk')
+        ..writeAsBytesSync([1]);
+      final partial = File('$dir/tok.partial')..writeAsBytesSync([1]);
+      await sweepSpool(Directory(dir));
+      expect(old.existsSync(), isFalse);
+      expect(young.existsSync(), isTrue);
+      expect(partial.existsSync(), isTrue);
+    });
   });
 }

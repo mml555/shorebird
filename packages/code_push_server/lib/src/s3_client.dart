@@ -326,6 +326,9 @@ class S3Client {
       // Drawn up front, so a failure can tell whether the wait and the next
       // attempt would start after the deadline. If so this failure is final.
       final delay = _backoff(attempt);
+      // A streamed body can take long to send, so each attempt gets its own
+      // window rather than sharing one with the time spent uploading.
+      if (bodyStream != null && attempt > 1) clock.reset();
       bool isLast() => attempt >= attempts || clock.elapsed + delay >= deadline;
       try {
         final res = await _sendOnce(
@@ -408,7 +411,33 @@ class S3Client {
       signed.forEach(req.headers.set);
       if (bodyStream != null) {
         req.contentLength = bodyLength!;
-        await req.addStream(bodyStream());
+        var sent = 0;
+        try {
+          await req.addStream(
+            bodyStream().map((c) {
+              sent += c.length;
+              if (sent > bodyLength) {
+                throw S3Exception(op, 0, 'the source grew while uploading');
+              }
+              return c;
+            }),
+          );
+        } on S3Exception {
+          req.abort();
+          rethrow;
+        } on SocketException {
+          // A store that answers early (403, 400 EntityTooLarge) and closes
+          // makes the send fail; its answer is the real error.
+          final early = await req.done
+              .then<HttpClientResponse?>((r) => r, onError: (_) => null)
+              .timeout(const Duration(seconds: 1), onTimeout: () => null);
+          if (early != null) return early;
+          rethrow;
+        }
+        if (sent != bodyLength) {
+          req.abort();
+          throw S3Exception(op, 0, 'the source changed while uploading');
+        }
       } else {
         req.contentLength = body.length;
         if (body.isNotEmpty) req.add(body);
@@ -417,6 +446,9 @@ class S3Client {
     } on SocketException catch (e) {
       throw S3Exception(op, 0, e.message);
     } on HttpException catch (e) {
+      throw S3Exception(op, 0, e.message);
+    } on FileSystemException catch (e) {
+      // The source file of a streamed body went away (a discarded upload).
       throw S3Exception(op, 0, e.message);
     } on TimeoutException {
       // Cut the connection so a PUT that is still in flight cannot land after

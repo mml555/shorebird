@@ -19,7 +19,10 @@ becomes mandatory or invalid. A default changes, so this is a minor version.
   per-platform device cap (`PATCH_ASSET_DEVICE_MAX_BYTES`, 4 x the byte cap)
   follows, to 400 MiB, unless set. `Release.asset_max_bytes` reports the new
   value, and a CLI extracts up to 64 times it (6.4 GiB) as a ceiling, not an
-  allocation. A blob upload also needs staging disk up to the blob's size.
+  allocation. A blob upload also needs disk: about twice the blob on the
+  filesystem backend until its staged copy is discarded, plus a scratch file.
+- A blob upload body that stalls for two minutes fails with `408`
+  (`upload_stalled`); scratch files orphaned by a crash are swept at start.
 - An asset blob's request body is copied to a scratch file as it arrives
   instead of being buffered, with the same size checks and error codes.
 - Committing a staged upload and verifying a stored object read the object as a

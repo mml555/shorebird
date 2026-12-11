@@ -575,6 +575,25 @@ void main() {
       expect(store.stagedSize(token), 0);
     });
 
+    test('a chunk is limited to the bytes left after its offset', () async {
+      final s = await seed();
+      final patch = await makePatch(s);
+      final (url, token) = await open(s, patch, logo);
+      final left = logo.length - 4;
+      final r = await send(
+        'PUT',
+        Uri.parse(url).path,
+        bytes: List<int>.filled(left + 1, 1),
+        headers: {
+          HttpHeaders.contentRangeHeader:
+              'bytes 4-${logo.length}/${logo.length}',
+        },
+      );
+      expect(r.statusCode, 413);
+      expect(store.stagedSize(token), 0);
+      expect((await repo.assetBlobByToken(token))!.status, 'pending');
+    });
+
     test('a body shorter than the declared size waits for the rest', () async {
       final s = await seed();
       final patch = await makePatch(s);

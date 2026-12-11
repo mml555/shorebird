@@ -8605,8 +8605,13 @@ class _FlakyStore extends FilesystemArtifactStore {
   Future<void> Function()? afterPut;
 
   @override
-  Future<void> putFile(String key, File file) async =>
-      put(key, await file.readAsBytes());
+  Future<void> putFile(String key, File file) async {
+    if (failNextPut || alwaysFail) {
+      return put(key, await file.readAsBytes()); // the failing path
+    }
+    await super.putFile(key, file);
+    await afterPut?.call();
+  }
 
   /// Runs at the start of `verify`, after the caller's heartbeat.
   Future<void> Function()? beforeVerify;

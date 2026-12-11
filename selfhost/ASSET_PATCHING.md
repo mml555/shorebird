@@ -551,8 +551,12 @@ memory, the declared size enforced mid-stream), joined to the staged blob once t
 hashed by reading the stored object back as a stream (a file stream on the filesystem backend, a streaming GET
 on S3). On S3 the commit is one `PUT` signed with the real payload hash, read from the staged file twice (once to
 hash, once to send), so it needs no multipart upload and works on SeaweedFS, MinIO and AWS S3 alike, over HTTP
-or HTTPS. Staging needs disk for each in-flight blob (up to the cap, plus the scratch copy of the chunk being
-received). This is why the server default now equals upstream's CLI default of 100 MiB (#4618); the CLI's
+or HTTPS. Disk is not bounded the same way: on the filesystem backend the commit is a copy, so the staged blob and the
+stored object are both on disk until the upload is discarded (about twice the blob, plus the scratch copy of the
+chunk being received), so keep the staging directory on the data volume or a volume with comparable free space.
+A body that sends nothing for two minutes fails with `408` (`upload_stalled`), and scratch files left by a crash
+are removed at the next start once an hour old. A chunk is limited to the bytes left after its offset, and a
+write to a blob whose commit is running in the same process is refused with `409`. This is why the server default now equals upstream's CLI default of 100 MiB (#4618); the CLI's
 `defaultMaxAssetBytes` is only the fallback for a server that states no cap. The release-artifact and symbol
 upload paths use the same streaming commit and verify, but still buffer each chunk body in memory, bounded by
 `MAX_UPLOAD_BYTES`.
