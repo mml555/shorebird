@@ -44,8 +44,8 @@ anything and it adds risk (a changed release snapshot layout).
      release would not help the patch, and any layout change is a new risk to the proven "same release, same
      patch" contract (`routeBCompatibilityRevision`), so it would need a new cell and device run.
    - Behaviour: the flags are read only inside gen_snapshot (`runtime/vm/app_snapshot.cc`, `ReorderCluster`, run
-     only `if (base != nullptr)`; STATUS.md "Snapshot reference ordering" paragraph, line 112). The updater and
-     engine runtime do not read the order file.
+     only `if (base != nullptr)`; STATUS.md "Snapshot reference ordering" paragraph, line 112). I found no reader of the
+     order file in the updater or engine runtime (not searched exhaustively).
 3. **The non-Route-B iOS path (upstream's).**
    - `apple_patcher_mixin.dart` `linkAndBundlePatch` (about lines 215-255): `AotTools.usesLinker` selects the
      private AOT linker, which writes a `.vmcode` plus a link percentage; otherwise the raw AOT file is diffed with
