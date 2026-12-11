@@ -168,7 +168,7 @@ The `f4d110d2` binary has the same sha256 as the engine's own `out/android_relea
 - Keep `SHOREBIRD_SNAPSHOT_ORDER` off on the current engine (`7db2878e`, Dart `f4d110d2`): in this measurement it made 3
   of 5 patches larger, up to 22.6 times (unstripped; stripped not re-measured). The stripped `94e55234` data does not change this recommendation.
 - `07733a14` (`94e55234`) is a candidate to enable in a future engine, not yet a decision. In these five cells it was never
-  larger than plain and 0.425 of plain for one (a new class). Before enabling it needs: a broader measurement (more
+  larger than plain and 0.425 of plain for one (a new class). (The broader measurement below was made later on Dart `52375874`: see [`snapshot-order-e5b`](../snapshot-order-e5b/RESULT.md).) Before enabling it needs: a broader measurement (more
   apps and more edit kinds, including a multi-file change and a dependency bump, with repeats, and re-measuring `f4d110d2` on stripped libraries); `check_snapshot_order.sh --run` against that engine's gen_snapshot; and an Android
   device run of an ordered patch. Whether the CLI then sets the variable is the owner's call.
 
