@@ -16,16 +16,18 @@
 #   bootstrap_selfhost.sh --root DIR [--ref TAG|REV] [--repo URL] [--start-mirror]
 #                         [--android-debug-profile]
 #
-# --android-debug-profile also fetches the Android DEBUG and PROFILE Maven modules
-# (io/flutter/{flutter_embedding,arm64_v8a,armeabi_v7a,x86_64}_{debug,profile}, 24
-# files, about 580 MB) that `flutter build apk --debug` and `flutter run` need (--profile
-# resolves them too, but still fails later: its gen_snapshot is a stock one). They are not in the default download (release builds do not need them): the
-# cell release carries them only inside the full overlay, 3.3 GB in two parts, which
-# this flag downloads, checks against PARTS.sha256 and reads without unpacking the
-# rest. Each file is checked against files.sha256, then the version inside each
-# .pom and .maven-metadata.xml is set to the cell address (the release ships them
-# stamped with the engine build hash, which Gradle refuses). Needs about 4 GB of disk
-# while it runs; the parts stay in cell-dist (delete them after a successful run).
+# --android-debug-profile also fetches what Android DEBUG and PROFILE builds need
+# (`flutter build apk --debug|--profile`, `flutter run`): the Maven modules
+# io/flutter/{flutter_embedding,arm64_v8a,armeabi_v7a,x86_64}_{debug,profile} (24
+# files) and this cell's own android-{arm,arm64,x64}[-profile] engine zips (15
+# files, including the profile gen_snapshot), about 1 GB in all. They are not in the
+# default download (release builds do not need them): the cell release carries them
+# only inside the full overlay, 3.3 GB in two parts, which this flag downloads,
+# checks against PARTS.sha256 and reads without unpacking the rest. Each file is
+# checked against files.sha256; then the version inside each .pom and
+# .maven-metadata.xml is set to the cell address (the release ships them stamped
+# with the engine build hash, which Gradle refuses). Needs about 4 GB of disk while
+# it runs; the parts stay in cell-dist (delete them after a successful run).
 #
 # --start-mirror starts the artifact mirror (selfhost/cdn, Docker) over the
 # hydrated overlay on http://127.0.0.1:8085 and bootstraps the CLI through it.
@@ -156,7 +158,7 @@ else
 fi
 
 if [[ $DEBUG_PROFILE -eq 1 ]]; then
-  note "5b - the Android debug and profile Maven modules (--android-debug-profile)"
+  note "5b - the Android debug and profile Maven modules and engine zips (--android-debug-profile)"
   # Only the full overlay carries them. Names come from files.sha256, so nothing
   # outside the published list can be placed.
   mkdir -p "$DIST"
@@ -166,7 +168,8 @@ if [[ $DEBUG_PROFILE -eq 1 ]]; then
       || bad "could not download $f from $BASEURL"
   done
   DP_LIST="$DIST/android-debug-profile.names"
-  sed -nE 's#^[0-9a-f]{64}[[:space:]]+(download\.flutter\.io/io/flutter/[^/]+_(debug|profile)/.*)$#\1#p' \
+  sed -nE -e 's#^[0-9a-f]{64}[[:space:]]+(download\.flutter\.io/io/flutter/[^/]+_(debug|profile)/.*)$#\1#p' \
+          -e 's#^[0-9a-f]{64}[[:space:]]+(flutter_infra_release/flutter/[0-9a-f]{40}/android-(arm|arm64|x64)(-profile)?/(artifacts|symbols|linux-x64)\.zip)$#\1#p' \
     "$DIST/files.sha256" 2>/dev/null > "$DP_LIST"
   DP_SUMS="$DIST/android-debug-profile.sha256"
   grep -F -f "$DP_LIST" "$DIST/files.sha256" 2>/dev/null > "$DP_SUMS"
@@ -176,12 +179,17 @@ if [[ $DEBUG_PROFILE -eq 1 ]]; then
   # address the files sit under. Gradle refuses that ("inconsistent module
   # metadata found"), so after the check against files.sha256 the version in
   # those two kinds of file is rewritten to the cell address, as the release
-  # modules already are. The jars are not touched. Because of that, a placed
-  # file no longer matches files.sha256 byte for byte (except the jars): "already
-  # there" means the jars match and every .pom names the cell.
+  # modules already are. Nothing else is touched. Because of that, a placed
+  # .pom or .maven-metadata.xml no longer matches files.sha256 byte for byte:
+  # "already there" means every other file matches and every .pom names the cell.
+  # The list also holds the Android debug and profile ENGINE zips for this cell
+  # (android-{arm,arm64,x64}[-profile]/{artifacts,symbols,linux-x64}.zip, ours,
+  # not rewritten): without them the mirror hands a stock Flutter engine's
+  # profile gen_snapshot out under our hash, and `flutter build apk --profile`
+  # fails in the AOT step.
   dp_present() {
-    grep '\.jar$' "$DP_SUMS" > "$DP_SUMS.jars"
-    ( cd "$OVERLAY" 2>/dev/null && shasum -a 256 -c "$DP_SUMS.jars" >/dev/null 2>&1 ) || return 1
+    grep -v -E '\.(pom|maven-metadata\.xml)$' "$DP_SUMS" > "$DP_SUMS.untouched"
+    ( cd "$OVERLAY" 2>/dev/null && shasum -a 256 -c "$DP_SUMS.untouched" >/dev/null 2>&1 ) || return 1
     local f
     while read -r f; do
       case "$f" in *.pom) grep -q "<version>1\.0\.0-$CELL</version>" "$OVERLAY/$f" 2>/dev/null || return 1 ;; esac
@@ -190,7 +198,7 @@ if [[ $DEBUG_PROFILE -eq 1 ]]; then
   if [[ "$DP_N" -eq 0 ]]; then
     bad "files.sha256 lists no Android debug/profile modules"
   elif dp_present; then
-    ok "all $DP_N debug/profile files are already in the overlay (jars match files.sha256, poms carry $CELL)"
+    ok "all $DP_N debug/profile files are already in the overlay (all but the poms and maven-metadata match files.sha256, poms carry $CELL)"
   else
     PARTS=$(awk '{print $2}' "$DIST/PARTS.sha256" 2>/dev/null | tr '\n' ' ')
     for f in $PARTS; do
