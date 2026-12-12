@@ -515,17 +515,24 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
     final patchers = [
       for (final releaseType in releaseTypes) _resolvePatcher(releaseType),
     ];
+    _lastFlutterRevision = null;
+    _snapshotPubspecLock();
     // One invocation publishes one patch spanning every platform.
-    final List<PublishedPatch> published;
+    final List<PublishedPatch>? published;
     try {
       published = await _recordPatchRun(patchers);
     } finally {
+      _restorePubspecLockIfChanged();
       // Whatever ended the run (a refusal, a failed build, a dry run, a failed
       // publish, an exception), the temporary symbols directory goes with it.
       for (final patcher in patchers) {
         patcher.disposeTemporarySymbols();
       }
     }
+
+    // A dry run has checked every platform and published nothing; it
+    // reported its result where it stopped.
+    if (published == null) return ExitCode.success.code;
 
     final schedule = rolloutSchedule;
     if (isJsonMode) {
@@ -684,6 +691,71 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
   /// is known.
   ShorebirdEnv? _releaseShorebirdEnv;
 
+  /// The Flutter revision used by the previous build in this run, used to
+  /// clear cross-revision intermediates when switching Flutter versions.
+  String? _lastFlutterRevision;
+
+  /// Snapshot of `pubspec.lock` before builds run, so multi-Flutter runs do
+  /// not leave the working tree dirty.
+  File? _pubspecLockFile;
+  Uint8List? _originalPubspecLockBytes;
+
+  /// Removes build intermediates that can leak across Flutter revisions in a
+  /// single checkout: `.dart_tool/version`, `.dart_tool/flutter_build`,
+  /// `build/ios`, `build/macos/shorebird`, and top-level `build/out.*` /
+  /// `build/App.*` files.
+  @visibleForTesting
+  static void cleanForFlutterRevisionSwitch(Directory projectRoot) {
+    final pathsToDelete = [
+      p.join(projectRoot.path, '.dart_tool', 'version'),
+      p.join(projectRoot.path, '.dart_tool', 'flutter_build'),
+      p.join(projectRoot.path, 'build', 'ios'),
+      p.join(projectRoot.path, 'build', 'macos', 'shorebird'),
+    ];
+    for (final path in pathsToDelete) {
+      final type = FileSystemEntity.typeSync(path);
+      if (type == FileSystemEntityType.file ||
+          type == FileSystemEntityType.link) {
+        File(path).deleteSync();
+      } else if (type == FileSystemEntityType.directory) {
+        Directory(path).deleteSync(recursive: true);
+      }
+    }
+    final buildDir = Directory(p.join(projectRoot.path, 'build'));
+    if (buildDir.existsSync()) {
+      for (final entity in buildDir.listSync()) {
+        final baseName = p.basename(entity.path);
+        if (baseName.startsWith('out.') || baseName.startsWith('App.')) {
+          entity.deleteSync(recursive: true);
+        }
+      }
+    }
+  }
+
+  void _snapshotPubspecLock() {
+    _pubspecLockFile = null;
+    _originalPubspecLockBytes = null;
+    final projectRoot = shorebirdEnv.getFlutterProjectRoot();
+    if (projectRoot == null) return;
+    final lockFile = shorebirdEnv.getPubspecLockFile(cwd: projectRoot);
+    if (!lockFile.existsSync()) return;
+    _pubspecLockFile = lockFile;
+    _originalPubspecLockBytes = lockFile.readAsBytesSync();
+  }
+
+  void _restorePubspecLockIfChanged() {
+    final lockFile = _pubspecLockFile;
+    final originalBytes = _originalPubspecLockBytes;
+    if (lockFile == null || originalBytes == null) return;
+    if (!lockFile.existsSync() ||
+        !const ListEquality<int>().equals(
+          lockFile.readAsBytesSync(),
+          originalBytes,
+        )) {
+      lockFile.writeAsBytesSync(originalBytes);
+    }
+  }
+
   /// Records in each platform's build run that the patch stopped for
   /// [reason].
   void _failRuns(BuildRunFailureReason reason) {
@@ -711,7 +783,7 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
   ///
   /// Build history is best effort (it never changes the run's result), and a
   /// server that does not know the endpoint just means no record.
-  Future<List<PublishedPatch>> _recordPatchRun(List<Patcher> patchers) {
+  Future<List<PublishedPatch>?> _recordPatchRun(List<Patcher> patchers) {
     _inferredReleaseVersion = false;
     _diffStatuses.clear();
     _attemptedAssetBytes.clear();
@@ -830,10 +902,9 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
   /// platforms that happened to finish first.
   ///
   /// Returns what was published, one entry per platform, all naming the same
-  /// patch. A dry run does not return: it exits the process with success once
-  /// the patch has been checked.
+  /// patch, or `null` on `--dry-run`, once every platform has been checked.
   @visibleForTesting
-  Future<List<PublishedPatch>> createPatch(List<Patcher> patchers) async {
+  Future<List<PublishedPatch>?> createPatch(List<Patcher> patchers) async {
     // Preflight every platform before doing any work. Preconditions are
     // platform-specific (the Apple patchers require macOS), so patching
     // android+ios from a Linux CI runner must fail now, not after the Android
@@ -855,6 +926,15 @@ ${styleBold.wrap('Experimental')}. Implies --assets. Nothing is linked or interp
 
     final resolved = await _resolveRelease(patchers);
     final release = resolved.release;
+    if (_lastFlutterRevision != null &&
+        _lastFlutterRevision != release.flutterRevision) {
+      final projectRoot = shorebirdEnv.getFlutterProjectRoot();
+      if (projectRoot != null) {
+        cleanForFlutterRevisionSwitch(projectRoot);
+      }
+      _restorePubspecLockIfChanged();
+    }
+    _lastFlutterRevision = release.flutterRevision;
     _inferredReleaseVersion = resolved.inferredReleaseVersion;
     final releaseFlutterShorebirdEnv = _releaseShorebirdEnv = shorebirdEnv
         .copyWith(flutterRevisionOverride: release.flutterRevision);
@@ -1509,8 +1589,8 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
   /// settings, checks each against the release, and publishes them as one
   /// patch. Must run with the release's Flutter revision in scope.
   ///
-  /// A dry run exits the process with success once the patches are checked.
-  Future<List<PublishedPatch>> _buildAndPublishPatch({
+  /// Returns `null` on a dry run once the patches are checked.
+  Future<List<PublishedPatch>?> _buildAndPublishPatch({
     required List<Patcher> patchers,
     required AppMetadata app,
     required Release release,
@@ -1574,11 +1654,13 @@ Could not verify that gen_snapshot supports --load-obfuscation-map for Flutter r
       await assertMinLinkPercentage(patcher, namePlatform: patchers.length > 1);
     }
 
-    _exitIfDryRun(
+    if (_handleDryRun(
       patchers: patchers,
       release: release,
       assetPlans: assetPlans,
-    );
+    )) {
+      return null;
+    }
 
     await logPatchSummary(
       app: app,
@@ -2273,14 +2355,14 @@ To have signatures checked, remove `patch_verification` from shorebird.yaml (or 
     }
   }
 
-  /// Reports a successful check and exits with success if this is a dry run.
-  void _exitIfDryRun({
+  /// Reports a successful check and returns whether this is a dry run, which
+  /// stops here.
+  bool _handleDryRun({
     required List<Patcher> patchers,
     required Release release,
     Map<ReleasePlatform, AssetPatchPlan> assetPlans = const {},
   }) {
-    final dryRun = results['dry-run'] == true;
-    if (!dryRun) return;
+    if (results['dry-run'] != true) return false;
 
     if (isJsonMode) {
       // One platform keeps the single-platform shape; several are reported
@@ -2328,7 +2410,7 @@ To have signatures checked, remove `patch_verification` from shorebird.yaml (or 
         ..info('No issues detected.')
         ..info('The server may enforce additional checks.');
     }
-    throw ProcessExit(ExitCode.success.code);
+    return true;
   }
 
   /// What a dry run reports about [plan]: the keys, the bytes uploaded (unique
