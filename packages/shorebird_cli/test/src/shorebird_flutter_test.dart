@@ -56,6 +56,10 @@ void main() {
       );
     }
 
+    setUpAll(() {
+      registerFallbackValue(Directory(''));
+    });
+
     setUp(() {
       shorebirdRoot = Directory.systemTemp.createTempSync();
       flutterDirectory = Directory(p.join(shorebirdRoot.path, 'flutter'));
@@ -90,8 +94,12 @@ void main() {
         () => git.checkout(
           directory: any(named: 'directory'),
           revision: any(named: 'revision'),
+          branch: any(named: 'branch'),
         ),
       ).thenAnswer((_) async => {});
+      when(
+        () => git.currentBranch(directory: any(named: 'directory')),
+      ).thenAnswer((_) async => ShorebirdFlutter.flutterBranchName);
       when(
         () => git.fetch(directory: any(named: 'directory')),
       ).thenAnswer((_) async {});
@@ -1306,6 +1314,13 @@ origin/flutter_release/3.47.9''';
           ),
         );
         verifyNever(
+          () => git.checkout(
+            directory: any(named: 'directory'),
+            revision: any(named: 'revision'),
+            branch: any(named: 'branch'),
+          ),
+        );
+        verifyNever(
           () => process.run(
             any(),
             any(that: contains('precache')),
@@ -1416,6 +1431,7 @@ origin/flutter_release/3.47.9''';
           () => git.checkout(
             directory: any(named: 'directory'),
             revision: any(named: 'revision'),
+            branch: any(named: 'branch'),
           ),
         ).thenThrow(exception);
 
@@ -1434,6 +1450,125 @@ origin/flutter_release/3.47.9''';
           ),
         ).called(1);
       });
+
+      test(
+        'migrates an already-installed detached checkout to stable and '
+        'clears stale flutter.version.json',
+        () async {
+          createCheckout();
+          precacheStamp.createSync();
+          final versionFile =
+              File(
+                  p.join(
+                    targetDirectory.path,
+                    'bin',
+                    'cache',
+                    'flutter.version.json',
+                  ),
+                )
+                ..createSync(recursive: true)
+                ..writeAsStringSync('{"channel": "[user-branch]"}');
+          when(
+            () => git.currentBranch(directory: any(named: 'directory')),
+          ).thenThrow(
+            const ProcessException('git', ['symbolic-ref', 'HEAD'], '', 128),
+          );
+
+          await runWithOverrides(
+            () => shorebirdFlutter.installRevision(revision: revision),
+          );
+
+          verify(
+            () => git.checkout(
+              directory: targetDirectory.path,
+              revision: revision,
+              branch: ShorebirdFlutter.flutterBranchName,
+            ),
+          ).called(1);
+          expect(versionFile.existsSync(), isFalse);
+          verifyNever(
+            () => git.clone(
+              url: any(named: 'url'),
+              outputDirectory: any(named: 'outputDirectory'),
+              args: any(named: 'args'),
+            ),
+          );
+          verifyNever(
+            () => process.run(
+              'flutter',
+              any(that: contains('precache')),
+              workingDirectory: any(named: 'workingDirectory'),
+              environment: any(named: 'environment'),
+            ),
+          );
+        },
+      );
+
+      test(
+        'clears stale flutter.version.json on an already-installed stable '
+        'checkout without re-running checkout',
+        () async {
+          createCheckout();
+          precacheStamp.createSync();
+          final versionFile =
+              File(
+                  p.join(
+                    targetDirectory.path,
+                    'bin',
+                    'cache',
+                    'flutter.version.json',
+                  ),
+                )
+                ..createSync(recursive: true)
+                ..writeAsStringSync('{"channel": "[user-branch]"}');
+
+          await runWithOverrides(
+            () => shorebirdFlutter.installRevision(revision: revision),
+          );
+
+          verifyNever(
+            () => git.checkout(
+              directory: any(named: 'directory'),
+              revision: any(named: 'revision'),
+              branch: any(named: 'branch'),
+            ),
+          );
+          expect(versionFile.existsSync(), isFalse);
+        },
+      );
+
+      test(
+        'preserves flutter.version.json when already on stable with '
+        'channel stable',
+        () async {
+          createCheckout();
+          precacheStamp.createSync();
+          final versionFile =
+              File(
+                  p.join(
+                    targetDirectory.path,
+                    'bin',
+                    'cache',
+                    'flutter.version.json',
+                  ),
+                )
+                ..createSync(recursive: true)
+                ..writeAsStringSync('{"channel": "stable"}');
+
+          await runWithOverrides(
+            () => shorebirdFlutter.installRevision(revision: revision),
+          );
+
+          verifyNever(
+            () => git.checkout(
+              directory: any(named: 'directory'),
+              revision: any(named: 'revision'),
+              branch: any(named: 'branch'),
+            ),
+          );
+          expect(versionFile.existsSync(), isTrue);
+        },
+      );
 
       test('records the use of an already installed revision', () async {
         createCheckout();
@@ -1604,6 +1739,51 @@ origin/flutter_release/3.47.9''';
           ).called(1);
           expect(precacheStamp.existsSync(), isTrue);
         });
+
+        test(
+          'migrates a detached checkout to stable and clears stale '
+          'flutter.version.json before precaching',
+          () async {
+            final versionFile =
+                File(
+                    p.join(
+                      targetDirectory.path,
+                      'bin',
+                      'cache',
+                      'flutter.version.json',
+                    ),
+                  )
+                  ..createSync(recursive: true)
+                  ..writeAsStringSync('{"channel": "[user-branch]"}');
+            when(
+              () => git.currentBranch(directory: any(named: 'directory')),
+            ).thenThrow(
+              const ProcessException('git', ['symbolic-ref', 'HEAD'], '', 128),
+            );
+
+            await runWithOverrides(
+              () => shorebirdFlutter.installRevision(revision: revision),
+            );
+
+            verify(
+              () => git.checkout(
+                directory: targetDirectory.path,
+                revision: revision,
+                branch: ShorebirdFlutter.flutterBranchName,
+              ),
+            ).called(1);
+            expect(versionFile.existsSync(), isFalse);
+            verify(
+              () => process.run(
+                'flutter',
+                any(that: contains('precache')),
+                workingDirectory: targetDirectory.path,
+                environment: any(named: 'environment'),
+              ),
+            ).called(1);
+            expect(precacheStamp.existsSync(), isTrue);
+          },
+        );
       });
 
       test('clones and checks out away from the target directory', () async {
@@ -1632,7 +1812,11 @@ origin/flutter_release/3.47.9''';
         expect(p.basename(cloneDirectory), startsWith('$revision.'));
         expect(cloneDirectory, endsWith('.tmp'));
         verify(
-          () => git.checkout(directory: cloneDirectory, revision: revision),
+          () => git.checkout(
+            directory: cloneDirectory,
+            revision: revision,
+            branch: ShorebirdFlutter.flutterBranchName,
+          ),
         ).called(1);
         expect(Directory(cloneDirectory).existsSync(), isFalse);
         expect(targetDirectory.existsSync(), isTrue);
@@ -1995,6 +2179,7 @@ origin/flutter_release/3.47.9''';
             () => git.checkout(
               directory: any(named: 'directory'),
               revision: any(named: 'revision'),
+              branch: any(named: 'branch'),
             ),
           ).thenThrow(Exception('interrupted'));
         });
@@ -2023,6 +2208,7 @@ origin/flutter_release/3.47.9''';
             () => git.checkout(
               directory: any(named: 'directory'),
               revision: any(named: 'revision'),
+              branch: any(named: 'branch'),
             ),
           ).thenAnswer((_) async {
             // Publishing makes this process's rename onto it fail. The peer
@@ -2065,6 +2251,7 @@ origin/flutter_release/3.47.9''';
             () => git.checkout(
               directory: any(named: 'directory'),
               revision: any(named: 'revision'),
+              branch: any(named: 'branch'),
             ),
           ).thenAnswer((_) async {
             // The shell bootstrap clones into this path with --no-checkout,
@@ -2144,6 +2331,7 @@ origin/flutter_release/3.47.9''';
           () => git.checkout(
             directory: any(named: 'directory'),
             revision: any(named: 'revision'),
+            branch: any(named: 'branch'),
           ),
         ).thenThrow(exception);
 
@@ -2169,6 +2357,7 @@ origin/flutter_release/3.47.9''';
           () => git.checkout(
             directory: any(named: 'directory'),
             revision: revision,
+            branch: ShorebirdFlutter.flutterBranchName,
           ),
         ).called(1);
         verify(
