@@ -42,7 +42,7 @@ docker run -d --name code-push \
   -e TRUSTED_PROXIES=172.17.0.1 \
   -p 127.0.0.1:8080:8080 \
   -v code_push_data:/data \
-  ghcr.io/mml555/code-push-server:2.4.0
+  ghcr.io/mml555/code-push-server:2.5.0
 ```
 
 `TRUSTED_PROXIES` must be **your proxy's address as the container sees it**, not
@@ -77,7 +77,7 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   `.github/workflows/release_code_push_server.yaml` from the release tag and
   what the compose files reference.
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.4.0
+  docker pull ghcr.io/mml555/code-push-server:2.5.0
   ```
   Upgrading from 2.0.0: back up the database first. Going to 2.2.0 runs migrations 23–28 (2.1.0 added 23–25),
   which can't be undone, and a 2.0.0 replica restarted after them refuses to
@@ -147,15 +147,31 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
     backend and iOS asset patches were not run on it. See the 2.4.0 section of
     `packages/code_push_server/CHANGELOG.md`.
 
-  The supported cell is now `213c9dfe` (Flutter selector
-  `0fcf42b4b1d0b2f010ea016365e0d80e1c57845c`, 2026-12-13; it supersedes
-  `992d30f0`, which is not withdrawn). The 2.4.0 default above does not list
-  `0fcf42b4`. The Android asset run on the new cell passed
-  ([`android-cell-213c9dfe`](engine/route_b/evidence/android-cell-213c9dfe/RESULT.md)),
-  and #492 adds it to the default for the next server version. On a server
-  without it, set `PATCH_ASSET_FLUTTER_REVISIONS` to name it as well as the
-  three above before you cut a release on `213c9dfe`, or its asset patches are
-  withheld.
+  Upgrading from 2.4.0 to 2.5.0: no migration runs, no setting becomes
+  mandatory or invalid, and the schema is unchanged, so you can upgrade replicas
+  one at a time. Finish before cutting a release on cell `213c9dfe`: a 2.4.0
+  replica's default does not list its revision, so it withholds that release's
+  asset patches from the devices it answers. Three defaults change:
+  - **Asset patching is also on by default** for releases built on Flutter
+    revision `0fcf42b4b1d0b2f010ea016365e0d80e1c57845c` (cell `213c9dfe`,
+    2026-12-13; it supersedes `992d30f0`, which is not withdrawn), as well as
+    the three revisions above. An unset `PATCH_ASSET_FLUTTER_REVISIONS` lists
+    all four. A set value still replaces the default, so a list that adds a
+    revision must name all four. On the new cell it was proven on one Android
+    phone with the filesystem backend
+    ([`android-cell-213c9dfe`](engine/route_b/evidence/android-cell-213c9dfe/RESULT.md));
+    the S3 backend and iOS asset patches were not run on it.
+  - **`PATCH_ASSET_MAX_BYTES` defaults to 100 MiB**, was 5 MiB, and the
+    per-platform device cap (`PATCH_ASSET_DEVICE_MAX_BYTES`) follows it to
+    400 MiB unless set. A server that sets either keeps its value. Asset blob
+    uploads now stream to a scratch file instead of memory, so the limit no
+    longer sizes server memory, but each upload needs disk: on the filesystem
+    backend about twice the blob until its staged copy is discarded, plus the
+    scratch file.
+  - **A blob upload that stalls for two minutes fails** with `408`
+    (`upload_stalled`).
+
+  See the 2.5.0 section of `packages/code_push_server/CHANGELOG.md`.
 
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which
@@ -165,9 +181,9 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   uncomment the `build:` block above it).
 - **Mirror into your own registry** (air-gapped, or policy requires it):
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.4.0
-  docker tag  ghcr.io/mml555/code-push-server:2.4.0 registry.yourco.com/code-push-server:2.4.0
-  docker push registry.yourco.com/code-push-server:2.4.0
+  docker pull ghcr.io/mml555/code-push-server:2.5.0
+  docker tag  ghcr.io/mml555/code-push-server:2.5.0 registry.yourco.com/code-push-server:2.5.0
+  docker push registry.yourco.com/code-push-server:2.5.0
   ```
 
 ## Full environment variable contract
