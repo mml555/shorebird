@@ -1,0 +1,278 @@
+12-13 15:00:48.162  3113  3719 I dropbox_file_copy: [/data/tombstones/tombstone_26,4194304,SYSTEM_TOMBSTONE]
+12-13 15:01:27.968 17303 17303 E .assets.android: Unknown bits set in runtime_flags: 0x40000000
+12-13 15:01:27.968 17303 17303 I .assets.android: Using generational CollectorTypeCMC GC.
+12-13 15:01:27.973 17303 17303 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-13 15:01:27.975 17303 17303 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-13 15:01:27.975 17303 17303 W libc    : Access denied finding property "persist.vendor.sys.activitylog"
+12-13 15:01:27.975 17303 17303 I OneTrace: Mark active for pid=17303? true
+12-13 15:01:27.975 17303 17303 D cutils-dev: otrace_set_tracing_enabled? true tag:0
+12-13 15:01:27.976 17303 17303 D cutils-dev: properties changed in otrace_seq_number_changed!
+12-13 15:01:27.983 17303 17322 D OplusActivityManager: get AMS extension: android.os.BinderProxy@e22397f
+12-13 15:01:27.983 17303 17322 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-13 15:01:27.984 17303 17322 D SurfaceSyncGroup: preCreateSurfaceSyncGroupTimerThread
+12-13 15:01:27.984 17303 17322 I [3]     : [,wms send to client]
+12-13 15:01:27.985 17303 17303 D CompactWindowAppManager: initCompactApplicationInfo CompactMode: , NormalMode: 
+12-13 15:01:27.985 17303 17303 V Configuration: Updating configuration, locales updated from [] to [en_US]
+12-13 15:01:27.986 17303 17303 D OplusScrollToTopManager: setIsInWhiteList false
+12-13 15:01:27.986 17303 17303 D OplusViewDebugManager: OplusViewDebugManager Constructor android.view.debug.OplusViewDebugManager@6da1195 [mHasViewDebugProperty true] [mHasMsgDebugProperty false] [DEBUG false] [EXTRAINFOENABLE false] [LIGHT_OS false]
+12-13 15:01:27.996 17303 17303 W libc    : Access denied finding property "ro.odm.prev.product.name"
+12-13 15:01:27.997 17303 17303 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-13 15:01:27.997 17303 17303 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-13 15:01:27.999 17303 17303 D nativeloader: Configuring clns-9 for other apk /data/app/~~IQ43UM2dJSiaxdkWz250PA==/dev.selfhost.assets.android-7ufgqFVpwyyYnVwbL7DO0A==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~IQ43UM2dJSiaxdkWz250PA==/dev.selfhost.assets.android-7ufgqFVpwyyYnVwbL7DO0A==/lib/arm64:/data/app/~~IQ43UM2dJSiaxdkWz250PA==/dev.selfhost.assets.android-7ufgqFVpwyyYnVwbL7DO0A==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/dev.selfhost.assets.android
+12-13 15:01:28.000 17303 17303 I .assets.android: AssetManager2(0xb400007d257f5a28) locale list changing from [] to [en-US]
+12-13 15:01:28.002 17303 17303 V GraphicsEnvironment: Currently set values for:
+12-13 15:01:28.002 17303 17303 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-13 15:01:28.002 17303 17303 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-13 15:01:28.002 17303 17303 V GraphicsEnvironment: dev.selfhost.assets.android is not listed in per-application setting
+12-13 15:01:28.002 17303 17303 V GraphicsEnvironment: ANGLE allowlist from config: 
+12-13 15:01:28.002 17303 17303 V GraphicsEnvironment: dev.selfhost.assets.android is not listed in ANGLE allowlist or settings, returning default
+12-13 15:01:28.002 17303 17303 V GraphicsEnvironment: Updatable production driver is not supported on the device.
+12-13 15:01:28.003 17303 17303 D ResourcesManagerExtImpl: applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:-1
+12-13 15:01:28.005 17303 17303 D OplusGraphicsEvent: OplusGraphicsEventListener create now!
+12-13 15:01:28.006 17303 17303 D OplusGraphicsEvent: addEventListener success!
+12-13 15:01:28.006 17303 17303 E [UAH_CLIENT]: uahInit enter
+12-13 15:01:28.007 17303 17303 W .assets.android: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. This might not be intended. AIBinder_DeathRecipient_setOnUnlinked should be called first.
+12-13 15:01:28.008 17303 17303 I [UAH_CLIENT]: UahGetFeatureStatus enter
+12-13 15:01:28.010 17303 17303 I HWUI    : SupportApps size 0
+12-13 15:01:28.010 17303 17303 D ExtensionsLoader: createInstance(64bit) : createExtendedFactory
+12-13 15:01:28.011 17303 17303 D ExtensionsLoader: Opened libSchedAssistExtImpl.so
+12-13 15:01:28.011 17303 17303 E SchedAssist: open sharedFd failed with error=Permission denied
+12-13 15:01:28.011 17303 17303 E SchedAssist: open sharedFd failed with error=Permission denied
+12-13 15:01:28.011 17303 17303 E SchedAssist: open sharedFd failed with error=Permission denied
+12-13 15:01:28.011 17303 17344 D ExtensionsLoader: createInstance(64bit) : createExtendedFactory
+12-13 15:01:28.011 17303 17344 D ExtensionsLoader: Opened libSchedAssistExtImpl.so
+12-13 15:01:28.011 17303 17344 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+12-13 15:01:28.012 17303 17303 I .assets.android: AssetManager2(0xb400007d257f5d28) locale list changing from [] to [en-US]
+12-13 15:01:28.012 17303 17303 D ResourcesManagerExtImpl: applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: QUALCOMM build                   : bad34dcf83, I1064ae0a1f
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: Build Date                       : 11/28/25
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: OpenGL ES Shader Compiler Version: E031.41.03.64
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: Local Branch                     : 
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: Remote Branch                    : refs/tags/AU_LINUX_ANDROID_LA.VENDOR.13.2.0.11.00.00.856.062
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: Remote Branch                    : NONE
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: Reconstruct Branch               : NOTHING
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: Build Config                     : S P 14.1.4 AArch64
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: Driver Path                      : /vendor/lib64/egl/libGLESv2_adreno.so
+12-13 15:01:28.013 17303 17344 I AdrenoGLES-0: Driver Version                   : 0676.76.1
+12-13 15:01:28.014 17303 17303 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+12-13 15:01:28.015 17303 17344 I AdrenoGLES-0: PFP: 0x01740181, ME: 0x00000000
+12-13 15:01:28.016 17303 17303 E OplusPredictiveBackController:  NoSuchMethodException 
+12-13 15:01:28.016 17303 17303 D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+12-13 15:01:28.016 17303 17303 D OplusPredictiveBackController: initPredictiveBackConfig for dev.selfhost.assetsdemo.MainActivity@e8cb17c initPredictiveBackConfig mShouldInterceptKeyEvent false
+12-13 15:01:28.016 17303 17303 D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+12-13 15:01:28.016 17303 17303 D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+12-13 15:01:28.020 17303 17349 D nativeloader: Load /data/app/~~IQ43UM2dJSiaxdkWz250PA==/dev.selfhost.assets.android-7ufgqFVpwyyYnVwbL7DO0A==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~IQ43UM2dJSiaxdkWz250PA==/dev.selfhost.assets.android-7ufgqFVpwyyYnVwbL7DO0A==/base.apk): ok
+12-13 15:01:28.021 17303 17344 I AdrenoUtils: <ReadGpuID:407>: Reading chip ID through GSL
+12-13 15:01:28.029 17303 17358 D skia    : [SkFontMgr Android Parser] '/product/etc/fonts_customization.xml' could not be opened
+12-13 15:01:28.029 17303 17303 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+12-13 15:01:28.029 17303 17303 I flutter : [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /data/user/0/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-13 15:01:28.024 17303 17303 I auditd  : type=1400 audit(0.0:14994): avc:  granted  { execute } for  comm=".assets.android" path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=604006 scontext=u:r:untrusted_app:s0:c132,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c132,c257,c512,c768 tclass=file app=dev.selfhost.assets.android
+12-13 15:01:28.024 17303 17303 W .assets.android: type=1400 audit(0.0:14994): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=604006 scontext=u:r:untrusted_app:s0:c132,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c132,c257,c512,c768 tclass=file app=dev.selfhost.assets.android
+12-13 15:01:28.030 17303 17344 D ExtensionsLoader: createInstance(64bit) : createExtendedFactory
+12-13 15:01:28.030 17303 17344 D ExtensionsLoader: Opened libeglextimpl.so
+12-13 15:01:28.030 17303 17344 D PreCache: [IPreCacheRus]loadRUSConfigs#102 failed to transact: -22 prc:dev.selfhost.assets.android
+12-13 15:01:28.032 17303 17303 I .assets.android: AssetManager2(0xb400007cd88d3628) locale list changing from [] to [en-US]
+12-13 15:01:28.035 17303 17303 I flutter : updater::updater: [shorebird] Reporting launch start.
+12-13 15:01:28.028 17303 17303 I auditd  : type=1400 audit(0.0:14995): avc:  granted  { execute } for  comm=".assets.android" path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=604006 scontext=u:r:untrusted_app:s0:c132,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c132,c257,c512,c768 tclass=file app=dev.selfhost.assets.android
+12-13 15:01:28.028 17303 17303 W .assets.android: type=1400 audit(0.0:14995): avc:  granted  { execute } for  path="/data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode" dev="dm-75" ino=604006 scontext=u:r:untrusted_app:s0:c132,c257,c512,c768 tcontext=u:object_r:app_data_file:s0:c132,c257,c512,c768 tclass=file app=dev.selfhost.assets.android
+12-13 15:01:28.041 17303 17303 I flutter : updater::updater: [shorebird] Reporting launch paused.
+12-13 15:01:28.043 17303 17303 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
+12-13 15:01:28.044 17303 17303 I flutter : updater::updater: [shorebird] Reporting launch resumed.
+12-13 15:01:28.046 17303 17359 D colorx  : VulkanExtImpl Init
+12-13 15:01:28.046 17303 17359 D vulkan  : searching for layers in '/data/app/~~IQ43UM2dJSiaxdkWz250PA==/dev.selfhost.assets.android-7ufgqFVpwyyYnVwbL7DO0A==/lib/arm64'
+12-13 15:01:28.047 17303 17359 D vulkan  : searching for layers in '/data/app/~~IQ43UM2dJSiaxdkWz250PA==/dev.selfhost.assets.android-7ufgqFVpwyyYnVwbL7DO0A==/base.apk!/lib/arm64-v8a'
+12-13 15:01:28.047 17303 17359 D colorx  : I can't find colorx layer , let's enumerate colorx layers first.
+12-13 15:01:28.050 17303 17303 I flutter : updater::updater: [shorebird] Reporting successful launch.
+12-13 15:01:28.051 17303 17303 I flutter : updater::updater: [shorebird] Launch success for patch 1: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+12-13 15:01:28.051 17303 17364 I flutter : updater::network: [shorebird] Sending patch check request: app_id: 28b89c7e-6da1-e385-7800-295773496d7e, channel: stable, release_version: 1.0.0+1, host_bundle_id: dev.selfhost.assets.android, platform: android, arch: aarch64, current_patch_number: Some(1)
+12-13 15:01:28.051 17303 17303 I oplus.android.OplusFrameworkFactoryImpl: Unknow feature:IOplusTextViewRTLUtilForUG
+12-13 15:01:28.052 17303 17359 I AdrenoVK-0: ===== BEGIN DUMP OF OVERRIDDEN SETTINGS =====
+12-13 15:01:28.052 17303 17359 I AdrenoVK-0: ===== END DUMP OF OVERRIDDEN SETTINGS =====
+12-13 15:01:28.053 17303 17303 D OplusInputMethodUtil: init sDebug to false, init sDebugIme to false, init sAlwaysOn to false
+12-13 15:01:28.053 17303 17303 D OplusInputMethodUtil: updateDebugToClass InputMethodManager.DEBUG = false
+12-13 15:01:28.053 17303 17303 D OplusInputMethodUtil: updateDebugToClass ImeFocusController.DEBUG = false
+12-13 15:01:28.053 17303 17303 D OplusInputMethodUtil: updateDebugToClass OnBackInvokedDispatcher.DEBUG = false
+12-13 15:01:28.053 17303 17303 D OplusInputMethodUtil: updateDebugToClass InsetsController.DEBUG = false
+12-13 15:01:28.053 17303 17303 D OplusInputMethodUtil: updateDebugToClass BaseInputConnection.DEBUG = false
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: QUALCOMM build          : bad34dcf83, I1064ae0a1f
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Build Date              : 11/28/25
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Shader Compiler Version : E031.41.03.64
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Local Branch            : 
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Remote Branch           : refs/tags/AU_LINUX_ANDROID_LA.VENDOR.13.2.0.11.00.00.856.062
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Remote Branch           : NONE
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Reconstruct Branch      : NOTHING
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Build Config            : S P 14.1.4 AArch64
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Driver Path             : /vendor/lib64/hw/vulkan.adreno.so
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Driver Version          : 0676.76.1
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: PFP                     : 0x01740181
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: ME                      : 0x00000000
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Application Name    : Impeller
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Application Version : 0x00400000
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Engine Name         : Impeller
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Engine Version      : 0x00800000
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Api Version         : 0x00401000
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.061 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.062 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.063 17303 17303 D CompatChangeReporter: Compat change id reported: 377864165; UID 10388; state: ENABLED
+12-13 15:01:28.064 17303 17303 D OplusWindowManager: get WMS extension: android.os.BinderProxy@aecfd3f
+12-13 15:01:28.065 17303 17303 I wm_on_create_called: [157675900,dev.selfhost.assetsdemo.MainActivity,performCreate,49]
+12-13 15:01:28.065 17303 17303 I wm_on_start_called: [157675900,dev.selfhost.assetsdemo.MainActivity,handleStartActivity,0]
+12-13 15:01:28.065 17303 17303 D ActivityThread: ComponentInfo{dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity} checkFinished=false 2
+12-13 15:01:28.065 17303 17303 D ResourcesManagerExtImpl: applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-13 15:01:28.065 17303 17303 I wm_on_resume_called: [157675900,dev.selfhost.assetsdemo.MainActivity,RESUME_ACTIVITY,0]
+12-13 15:01:28.068 17303 17303 D WindowManager: Add to mViews: com.android.internal.policy.DecorView{c03aa4 I.E...... R.....ID 0,0-0,0 alpha=1.0 viewInfo = }[MainActivity],pkg= dev.selfhost.assets.android
+12-13 15:01:28.068 17303 17344 D ExtensionsLoader: createInstance(64bit) : createExtendedFactory
+12-13 15:01:28.069 17303 17344 D ExtensionsLoader: Opened libhwuiextimpl.so
+12-13 15:01:28.069 17303 17344 D skia    : setRusSupported enable 0
+12-13 15:01:28.070 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.070 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.070 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.070 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.070 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.070 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.070 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3b9ff250 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.070 17303 17359 I AdrenoVK-0: Unknown struct with type 0x3ba17508 provided to vkGetPhysicalDeviceFeatures2
+12-13 15:01:28.073 17303 17359 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-13 15:01:28.074 17303 17303 D ViewRootImplExtImpl: onDisplayChanged -1 for VRI android.view.ViewRootImpl@8185d10
+12-13 15:01:28.075 17303 17303 I flutter : shape:code=C2
+12-13 15:01:28.076 17303 17364 I flutter : updater::updater: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([2]) }
+12-13 15:01:28.076 17303 17303 D ResourcesManagerExtImpl: applyConfigurationToAppResourcesLocked app.getDisplayId() return callback.displayId:0
+12-13 15:01:28.076 17303 17303 I wm_on_top_resumed_gained_called: [157675900,dev.selfhost.assetsdemo.MainActivity,topStateChangedWhenResumed]
+12-13 15:01:28.076 17303 17303 I flutter : shape:asset=hello from patch a1
+12-13 15:01:28.076 17303 17364 I flutter : updater::updater: [shorebird] Update thread finished with status: No update
+12-13 15:01:28.078 17303 17303 I flutter : shape:blob=262144 20d3effbc34432ed
+12-13 15:01:28.079 17303 17303 E OplusBracketLog: [OplusViewMirrorManager] updateHostViewRootIfNeeded, not support android.view.ViewRootImpl@8185d10
+12-13 15:01:28.079 17303 17303 I WindowExtensionsImpl: Initializing Window Extensions, vendor API level=9, activity embedding enabled=true
+12-13 15:01:28.081 17303 17303 I SurfaceView: 253090564 onAttachedToWindow
+12-13 15:01:28.082 17303 17303 D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+12-13 15:01:28.082 17303 17303 D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+12-13 15:01:28.082 17303 17303 D OplusPredictiveBackController: should not HookOnBackInvokedCallbackEnabled for application dev.selfhost.assetsdemo.MainActivity@e8cb17c sdk: 36
+12-13 15:01:28.082 17303 17303 D WindowOnBackDispatcher:  predictive settings is disabled for dev.selfhost.assets.android
+12-13 15:01:28.082 17303 17303 D ViewRootImplExtImpl: wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=0, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1116, 2484), relayoutAsync=false, flags=0, newFlags=1302331392, title=dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity
+12-13 15:01:28.087 17303 17303 D VRI[MainActivity]: relayoutWindow result, sizeChanged:true, surfaceControlChanged:true, transformHintChanged:false, mSurfaceSize:Point(1116, 2484), mLastSurfaceSize:Point(0, 0), mWidth:-1, mHeight:-1, requestedWidth:1116, requestedHeight:2484, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1116,2484] display=[0,0][1116,2484] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+12-13 15:01:28.087 17303 17303 W VRI[MainActivity]: updateBlastSurfaceIfNeeded, surfaceSize:Point(1116, 2484), lastSurfaceSize:Point(0, 0), format:-3, blastBufferQueue:null
+12-13 15:01:28.087 17303 17303 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-13 15:01:28.087 17303 17303 D BufferQueueConsumer: [](id:439700000000,api:0,p:-1,c:17303) connect: controlledByApp=false
+12-13 15:01:28.087 17303 17303 D BufferQueueConsumer: [VRI[MainActivity]#0(BLAST Consumer)0](id:439700000000,api:0,p:-1,c:17303) setMaxAcquiredBufferCount: 2
+12-13 15:01:28.087 17303 17303 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-13 15:01:28.088 17303 17344 D HWUI    : createSurface new attribs array
+12-13 15:01:28.089 17303 17303 E OplusDisplayModeManager: has been initialized.
+12-13 15:01:28.089 17303 17303 I surfaceview_layout: [SV[253090564 MainActivity],4,1116,2484,-2,layout,1,0,1]
+12-13 15:01:28.090 17303 17344 D libEGL  : this is from skia gles
+12-13 15:01:28.090 17303 17344 D BufferQueueProducer: [VRI[MainActivity]#0(BLAST Consumer)0](id:439700000000,api:1,p:17303,c:17303) connect: api=1 producerControlledByApp=true
+12-13 15:01:28.091 17303 17303 D SurfaceView: 253090564, SurfaceView[dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity], layerid: 97294 createBlastSurfaceControls
+12-13 15:01:28.092 17303 17303 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-13 15:01:28.092 17303 17303 D BufferQueueConsumer: [](id:439700000001,api:0,p:-1,c:17303) connect: controlledByApp=false
+12-13 15:01:28.092 17303 17303 D BufferQueueConsumer: [f15db04 SurfaceView[dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity]#1(BLAST Consumer)1](id:439700000001,api:0,p:-1,c:17303) setMaxAcquiredBufferCount: 2
+12-13 15:01:28.092 17303 17303 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-13 15:01:28.093 17303 17303 I SurfaceView: 253090564 visibleChanged -- surfaceCreated 
+12-13 15:01:28.093 17303 17303 I surfaceview_callback: [SV[253090564 MainActivity],surfaceCreated]
+12-13 15:01:28.095 17303 17303 I surfaceview_callback: [SV[253090564 MainActivity],surfaceChanged -- format=4 w=1116 h=2484]
+12-13 15:01:28.095 17303 17303 I surfaceview_callback: [SV[253090564 MainActivity],surfaceRedrawNeeded]
+12-13 15:01:28.095 17303 17303 D SurfaceView: 253090564 handleSyncNoBuffer
+12-13 15:01:28.095 17303 17303 I viewroot_draw_event: [VRI[MainActivity],Canceling draw. cancelDueToPreDrawListener=true cancelDueToSync=false]
+12-13 15:01:28.095 17303 17303 W VRI[MainActivity]: performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_p6
+12-13 15:01:28.099 17303 17303 W VRI[MainActivity]: performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_p6
+12-13 15:01:28.099 17303 17303 W VRI[MainActivity]: handleResized, msg:, frameChanged:false, configChanged:false, displayChanged:false, attachedFrameChanged:false, compatScaleChanged:false, pendingDragResizing=false
+12-13 15:01:28.099 17303 17303 I DynamicFramerate [FRTCConfigManager]: initFrameRateConfig: 
+12-13 15:01:28.099 17303 17303 I DynamicFramerate [FRTCConfigManager]: 	levelsFor120hz: [120, 60]
+12-13 15:01:28.099 17303 17303 I DynamicFramerate [FRTCConfigManager]: 	thresholdsFor120hz: [200]
+12-13 15:01:28.099 17303 17303 I DynamicFramerate [FRTCConfigManager]: 	levelsFor90hz: [90]
+12-13 15:01:28.099 17303 17303 I DynamicFramerate [FRTCConfigManager]: 	thresholdsFor90hz: []
+12-13 15:01:28.099 17303 17303 I DynamicFramerate [FRTCConfigManager]: FRTCConfigManager: FRTC_CAPABILITY = 120, package name = dev.selfhost.assets.android, WINDOW_ANIMATION_SPEED_RATE = 10, SCROLL_ANIMATION_SPEED_RATE = 20, PACKAGE_ENABLE = false
+12-13 15:01:28.099 17303 17303 I DynamicFramerate [DynamicFrameRateController]: init info: mPackageName = dev.selfhost.assets.android, mIsEnabled = false
+12-13 15:01:28.101 17303 17303 D WindowLayoutComponentImpl: app addWindowLayoutInfoListener activity:dev.selfhost.assetsdemo.MainActivity@e8cb17c consumer :cc@8440e46
+12-13 15:01:28.101 17303 17303 D WindowLayoutComponentImpl: Register WindowLayoutInfoListener on Context=dev.selfhost.assetsdemo.MainActivity@e8cb17c, of which baseContext=android.app.ContextImpl@1779807
+12-13 15:01:28.106 17303 17303 D ViewRootImplExtImpl: wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=343, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1116, 2484), relayoutAsync=false, flags=0, newFlags=1302342368, title=dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity
+12-13 15:01:28.110 17303 17303 D VRI[MainActivity]: relayoutWindow result, sizeChanged:false, surfaceControlChanged:false, transformHintChanged:false, mSurfaceSize:Point(1116, 2484), mLastSurfaceSize:Point(1116, 2484), mWidth:1116, mHeight:2484, requestedWidth:1116, requestedHeight:2484, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1116,2484] display=[0,0][1116,2484] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+12-13 15:01:28.110 17303 17303 W VRI[MainActivity]: updateBlastSurfaceIfNeeded, surfaceSize:Point(1116, 2484), lastSurfaceSize:Point(1116, 2484), format:-3, blastBufferQueue:android.graphics.BLASTBufferQueue@ca80d34
+12-13 15:01:28.111 17303 17303 W VRI[MainActivity]: performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_p6
+12-13 15:01:28.120 17303 17303 D SurfaceView: 253090564 finishedDrawing
+12-13 15:01:28.120 17303 17303 D SurfaceView: 253090564 performDrawFinished mAttachedToWindow true
+12-13 15:01:28.120 17303 17303 I surfaceview_callback: [SV[253090564 MainActivity],surfaceRedrawNeeded implemented]
+12-13 15:01:28.122 17303 17303 I viewroot_draw_event: [VRI[MainActivity],Draw frame after cancel]
+12-13 15:01:28.122 17303 17303 I SurfaceControl:  setExtendedRangeBrightness sc=Surface(name=dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity)/@0x352c8a0,currentBufferRatio=1.0,desiredRatio=1.0
+12-13 15:01:28.122 17303 17303 D SurfaceView: 253090564 dispatchDraw mDrawFinished true isAboveParent false (mPrivateFlags & PFLAG_SKIP_DRAW) 128
+12-13 15:01:28.122 17303 17303 D SurfaceView: 253090564 clearSurfaceViewPort mCornerRadius 0.0
+12-13 15:01:28.126 17303 17344 D BLASTBufferQueue: [VRI[MainActivity]#0](f:0,a:1) acquireNextBufferLocked size=1116x2484 mFrameNumber=1 applyTransaction=true mTimestamp=2138157242081437(auto) mPendingTransactions.size=0 graphicBufferId=74315819122693 transform=0
+12-13 15:01:28.126 17303 17344 D VRI[MainActivity]: Received frameCommittedCallback lastAttemptedDrawFrameNum=1 didProduceBuffer=true syncBuffer=false
+12-13 15:01:28.126 17303 17344 D ExtensionsLoader: createInstance(64bit) : createExtendedFactory
+12-13 15:01:28.127 17303 17344 D ExtensionsLoader: Opened libSchedAssistExtImpl.so
+12-13 15:01:28.127 17303 17303 D VRI[MainActivity]: draw finished. seqId=0
+12-13 15:01:28.127 17303 17303 I viewroot_draw_event: [VRI[MainActivity],reportDrawFinished seqId=0]
+12-13 15:01:28.130 17303 17381 E SurfaceComposerClient: Could not call release buffer callback, buffer not found bufferId:74315819122692 framenumber:101
+12-13 15:01:28.157 17303 17303 D VRI[MainActivity]: onFocusEvent true
+12-13 15:01:28.160 17303 17303 D InsetsController: hide(ime(), fromIme=false)
+12-13 15:01:28.160 17303 17303 I ImeTracker: dev.selfhost.assets.android:10896ede: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-13 15:01:29.162 17303 17370 D OplusScrollToTopManager: dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity,This com.android.internal.policy.DecorView{c03aa4 V.E...... R....... 0,0-1116,2484 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+12-13 15:01:33.710 17303 17409 D ProfileInstaller: Installing profile for dev.selfhost.assets.android
+12-13 15:01:44.080 17303 17303 I flutter : shape:crash=triggering abort
+12-13 15:01:44.083 17303 17303 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 17303 (.assets.android), pid 17303 (.assets.android)
+12-13 15:01:44.169 17446 17446 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-13 15:01:44.169  1265  1265 I tombstoned: received crash request for pid 17303
+12-13 15:01:44.171 17446 17446 I crash_dump64: performing dump of process 17303 (target tid = 17303)
+12-13 15:01:44.284 17446 17446 F DEBUG   : Process name is dev.selfhost.assets.android, uid is 10388, not key_process
+12-13 15:01:44.284 17446 17446 F DEBUG   : keyProcess: 0
+12-13 15:01:44.284 17446 17446 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-13 15:01:44.284 17446 17446 F DEBUG   : Build fingerprint: 'OnePlus/CPH2551/OP5973L1:16/BP2A.250605.015/T.R4T3.39d0968-17b17ea-17b17e8:user/release-keys'
+12-13 15:01:44.284 17446 17446 F DEBUG   : Revision: '0'
+12-13 15:01:44.284 17446 17446 F DEBUG   : ABI: 'arm64'
+12-13 15:01:44.284 17446 17446 F DEBUG   : Timestamp: 2026-12-13 15:01:44.176899990-0500
+12-13 15:01:44.284 17446 17446 F DEBUG   : Process uptime: 17s
+12-13 15:01:44.284 17446 17446 F DEBUG   : Cmdline: dev.selfhost.assets.android
+12-13 15:01:44.284 17446 17446 F DEBUG   : pid: 17303, tid: 17303, name: .assets.android  >>> dev.selfhost.assets.android <<<
+12-13 15:01:44.284 17446 17446 F DEBUG   : uid: 10388
+12-13 15:01:44.284 17446 17446 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-13 15:01:44.284 17446 17446 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-13 15:01:44.284 17446 17446 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-13 15:01:44.284 17446 17446 F DEBUG   :     x0  0000000000000000  x1  0000000000004397  x2  0000000000000006  x3  0000007ff986b150
+12-13 15:01:44.284 17446 17446 F DEBUG   :     x4  0000007a00075f11  x5  0000007a00075f11  x6  0000007a00075f11  x7  0000007a0007deb1
+12-13 15:01:44.284 17446 17446 F DEBUG   :     x8  00000000000000f0  x9  4651a893d3321b5a  x10 000000ff00000020  x11 0000000000000000
+12-13 15:01:44.284 17446 17446 F DEBUG   :     x12 0000000000000001  x13 0000000000000000  x14 0000000000000005  x15 0000007ff986b200
+12-13 15:01:44.284 17446 17446 F DEBUG   :     x16 0000007dbff51818  x17 0000007dbff38f40  x18 0000007df290c000  x19 0000000000004397
+12-13 15:01:44.284 17446 17446 F DEBUG   :     x20 0000000000004397  x21 00000000ffffffff  x22 0000007a00008081  x23 b400007cddcc5000
+12-13 15:01:44.284 17446 17446 F DEBUG   :     x24 0000007a00008081  x25 0000007ff908f000  x26 b400007cddcc5000  x27 0000007a00280080
+12-13 15:01:44.284 17446 17446 F DEBUG   :     x28 000000080000007a  x29 0000007ff986b1d0
+12-13 15:01:44.284 17446 17446 F DEBUG   :     lr  0000007dbfed38a8  sp  0000007ff986b150  pc  0000007dbfed38cc  pst 0000000000001000
+12-13 15:01:44.284 17446 17446 F DEBUG   : 2 total frames
+12-13 15:01:44.284 17446 17446 F DEBUG   : backtrace:
+12-13 15:01:44.284 17446 17446 F DEBUG   :   NOTE: Function names and BuildId information is missing for some frames due
+12-13 15:01:44.284 17446 17446 F DEBUG   :   NOTE: to unreadable libraries. For unwinds of apps, only shared libraries
+12-13 15:01:44.284 17446 17446 F DEBUG   :   NOTE: found under the lib/ directory are readable.
+12-13 15:01:44.284 17446 17446 F DEBUG   :   NOTE: On this device, run setenforce 0 to make the libraries readable.
+12-13 15:01:44.284 17446 17446 F DEBUG   :   NOTE: Unreadable libraries:
+12-13 15:01:44.284 17446 17446 F DEBUG   :   NOTE:   /data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-13 15:01:44.284 17446 17446 F DEBUG   :       #00 pc 00000000000898cc  /apex/com.android.runtime/lib64/bionic/libc.so (abort+160) (BuildId: f0468d2d3a31c553a7103b6114f35dc6)
+12-13 15:01:44.284 17446 17446 F DEBUG   :       #01 pc 000000000025f984  /data/data/dev.selfhost.assets.android/files/shorebird_updater/patches/1/dlc.vmcode
+12-13 15:01:44.294  1265  1265 E tombstoned: Tombstone written to: tombstone_27
+12-13 15:01:44.349  3113  3719 I dropbox_file_copy: [/data/tombstones/tombstone_27,4194304,SYSTEM_TOMBSTONE]

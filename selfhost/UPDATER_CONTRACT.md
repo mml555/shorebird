@@ -88,9 +88,9 @@ Citations are `library/src/<file>.rs` plus the function or type, against the ven
 
 ## Provenance / version pinning
 
-- **Updater source pinned to:** `d19ecdf6f01967767f279c0f57bfc60364d8b907`
-  (mml555/updater, the merge of its PR #23: upstream #482 to #485, a short cached patch is downloaded again, serde_json 1.0.157;
-  was `bbe1111c9feb` until 2026-12-10), fetched from mml555/updater by `tool/fetch_updater.sh` (since 2026-12-08 there is no `vendor/updater`). `selfhost/compatibility.yaml` `updater_revision: d19ecdf6f019`
+- **Updater source pinned to:** `bfb0b2bb783648a07cf8ee7612686c447e7f00d4`
+  (mml555/updater #2: upstream crash stack walking, the ports of upstream #488, #492 and #490, and #486;
+  was `d19ecdf6f019` until 2026-12-13, and `bbe1111c9feb` until 2026-12-10), fetched from mml555/updater by `tool/fetch_updater.sh` (since 2026-12-08 there is no `vendor/updater`). `selfhost/compatibility.yaml` `updater_revision: bfb0b2bb7836`
   is the pin and must equal SUPPORTED_STATE.yaml's; `tool/check_updater_pin.sh` fails CI when
   they differ or the commit is not in mml555/updater. Most of this file's body was read against earlier pins:
   `87c198d30f875a3da317d70935e1025dc13064dd` (branch `route-b-ca91f4b3`, upstream

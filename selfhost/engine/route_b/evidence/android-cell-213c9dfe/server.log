@@ -1,0 +1,16 @@
+code_push_server listening on 18390
+  public base url : http://localhost:18390
+  database        : sqlite (~/Developer/shorebird-wt/devrun/android-cell-213c9dfe/data/code_push.db)
+  artifacts       : files (~/Developer/shorebird-wt/devrun/android-cell-213c9dfe/data/artifacts)
+  jwt issuer      : http://localhost:18390
+POST /api/v1/patches/check -> 200 (8ms) [req_400dda61156d26d4765484e635818c13]
+POST /api/v1/patches/check -> 200 (1ms) [req_6db92e7a42ed0d1c17f6fb23df9327dc]
+patches/crashes bytes=609
+POST /api/v1/patches/crashes -> 200 (15ms) [req_b541d78f734dbace510e113119ac0c5a]
+POST /api/v1/patches/check -> 200 (2ms) [req_cf7953e9f7c875bbbb191d5b09533df0]
+POST /api/v1/patches/check -> 200 (3ms) [req_99eb53a17c6adb5eeb8ff853cad13728]
+POST /api/v1/patches/check -> 200 (2ms) [req_bd64c7115d34a6ca17e46bc0af58b27c]
+patches/crashes bytes=301
+POST /api/v1/patches/crashes -> 200 (5ms) [req_244a62bfa2d1c451f831571465624391]
+POST /api/v1/patches/check -> 200 (1ms) [req_630ce06ca6a87179f02dfd5efcf59122]
+shutting down signal=SIGTERM

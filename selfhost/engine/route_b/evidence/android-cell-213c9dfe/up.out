@@ -1,0 +1,10 @@
+Connection to 127.0.0.1 port 18385 [tcp/*] succeeded!
+Connection to 127.0.0.1 port 18388 [tcp/*] succeeded!
+descriptor 200 4141
+bootstrap exit=0
+Flutter • revision 0fcf42b4b1d0b2f010ea016365e0d80e1c57845c
+Engine • revision 213c9dfe0c66a2a78f845686ac85998ec7c9d903
+18390
+adb reverse tcp:18390 ok
+UP_DONE
+up exit=0

@@ -104,9 +104,11 @@ ignorePaths:
     "selfhost/evidence/g15/**/{g15_receipt*,r_before,r_after}",
     # Route B device-run captures: the steps/up transcripts and the CLI log
     # excerpts that harness/bin/*.sh writes (logcat, Gradle and adb output,
-    # base64 fragments). The RESULT.md and the harness scripts beside them
-    # stay checked. TOO BROAD IF: someone hand-writes notes into one.
-    "selfhost/engine/route_b/evidence/*/{steps*.out,up.out,*_excerpt.txt}",
+    # base64 fragments), plus the raw logcat dumps and the crash and
+    # debug/profile transcripts (crash*.out, dp.out) of the Android runs. The
+    # RESULT.md and the harness scripts beside them stay checked. TOO BROAD IF:
+    # someone hand-writes notes into one.
+    "selfhost/engine/route_b/evidence/*/{steps*.out,up.out,dp.out,crash*.out,*_excerpt.txt,*logcat*.txt,crash*_*.txt}",
     # P6 device syslog excerpts and OS crash reports, captured verbatim.
     "selfhost/evidence/p6-signing/*syslog*.txt",
     "selfhost/evidence/p6-signing/crash_reports/**",
@@ -401,6 +403,13 @@ overrides:
     # cspell:disable-next-line
     ignoreWords: [KEYGUARD, Keyguard, NUMS, dumpsys, keyevent, keyguard, pubadd, unlaunchable, verif, resolv, debuggi]
   - filename: "selfhost/engine/route_b/evidence/ios15-cell-992d30f0/**"
+    # cspell:disable-next-line
+    ignoreWords: [DCTL, networkextension]
+  # The cell 213c9dfe runs: the harness and log vocabulary of the 992d30f0 runs.
+  - filename: "selfhost/engine/route_b/evidence/android-cell-213c9dfe/**"
+    # cspell:disable-next-line
+    ignoreWords: [KEYGUARD, Keyguard, NUMS, dumpsys, keyevent, keyguard, pubadd, unlaunchable, verif, resolv, debuggi]
+  - filename: "selfhost/engine/route_b/evidence/ios15-cell-213c9dfe/**"
     # cspell:disable-next-line
     ignoreWords: [DCTL, networkextension]
   # The cell e6e7c334 x86_64 emulator run: the same harness, the emulator's CPU-variant and loader lines, and temp-dir names in the release log.
@@ -1187,6 +1196,7 @@ words:
   - sideloading
   - signup
   - SIGSEGV
+  - SIGABRT
   - SIGSTOP
   - spikeapp
   - spoofable # X-Forwarded-For discussion in selfhost/INTEGRATION.md

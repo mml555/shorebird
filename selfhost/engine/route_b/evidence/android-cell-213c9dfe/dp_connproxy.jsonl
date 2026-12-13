@@ -1,0 +1,12 @@
+{"t": 1797191439.261535, "kind": "CONNECT", "host": "dl.google.com", "port": "443", "proc": "Python java"}
+{"t": 1797191439.268339, "kind": "CONNECT", "host": "dl.google.com", "port": "443", "proc": "Python java"}
+{"t": 1797191439.6582751, "kind": "CONNECT", "host": "repo.maven.apache.org", "port": "443", "proc": "Python java"}
+{"t": 1797191439.658611, "kind": "CONNECT", "host": "repo.maven.apache.org", "port": "443", "proc": "Python java"}
+{"t": 1797191573.057662, "kind": "CONNECT", "host": "dl.google.com", "port": "443", "proc": "Python java"}
+{"t": 1797191573.082796, "kind": "CONNECT", "host": "dl.google.com", "port": "443", "proc": "Python java"}
+{"t": 1797191573.5164, "kind": "CONNECT", "host": "repo.maven.apache.org", "port": "443", "proc": "Python java"}
+{"t": 1797191573.5174148, "kind": "CONNECT", "host": "repo.maven.apache.org", "port": "443", "proc": "Python java"}
+{"t": 1797191608.217234, "kind": "CONNECT", "host": "dl.google.com", "port": "443", "proc": "Python java"}
+{"t": 1797191608.2176561, "kind": "CONNECT", "host": "dl.google.com", "port": "443", "proc": "Python java"}
+{"t": 1797191608.5621178, "kind": "CONNECT", "host": "repo.maven.apache.org", "port": "443", "proc": "Python java"}
+{"t": 1797191608.5624378, "kind": "CONNECT", "host": "repo.maven.apache.org", "port": "443", "proc": "Python java"}

@@ -1,0 +1,43 @@
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+[shorebird] Downloaded patch to: "/private/var/mobile/Containers/Data/Application/53E54936-127F-417E-A26A-E02583C33784/Library/Application Support/shorebird/shorebird_updater/downloads/1" (3722 bytes)
+[shorebird] Downloading patch 1 for app 8662e6e1-4a3b-377c-d94a-c74bcfb27e83 (version 1.0.0+91)
+[shorebird] Downloading patch from: http://<mac-lan-ip>:18291/download/40f7c249655608c61827021c9b46d745?exp=1797190845&sig=REDACTED
+[shorebird] Inflating patch from "/private/var/mobile/Containers/Data/Application/53E54936-127F-417E-A26A-E02583C33784/Library/Application Support/shorebird/shorebird_updater/downloads/1" (3722 bytes)
+[shorebird] Patch 1 successfully downloaded. It will be launched when the app next restarts.
+[shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("8f2452cb60a225f2234a007ab992ed17aad7869914a82acb432b2aba569a6303"), download_url: Some("http://<mac-lan-ip>:18291/download/40f7c249655608c61827021c9b46d745?exp=1797190845&sig=REDACTED"), hash_signature: Some("gnWiXT/9pJbOyY9/6+MmkJskxVru+FXfbPQYxlAFOoYer+9oDbShZmWCdJilE2AwVutMz40A1/LdqqTbAXwB2GdoaEtUxFOMcjnYOpJ7EMuCeFpunL/SHewvk1Y9iR3XIREVBqVPI8uaxbQiwjhgbFg3OKYUfn3DLt55VluLYKGxJ+lzu0dn4bW0jVolFAJjOdPQJVOg5tHA7yuCMVnwKNHT16nvguVrM+Rp1behzN9GcMZTZiYAgub7K8fdtJeYUWQCVMxvKCyiVlm5UK8ejRaq1nbOA7bZSmz/bqdN5SV10WPmPJ5GNSVjGoXA5nMQZx65GkwSDbqUvB4LK0Ig6Q=="), asset_manifest: None, kind: Code }), rolled_back_patch_numbers: Some([]) }
+[shorebird] Patch signature is valid
+[shorebird] Patch successfully applied to "/private/var/mobile/Containers/Data/Application/53E54936-127F-417E-A26A-E02583C33784/Library/Application Support/shorebird/shorebird_updater/patches/1/dlc.vmcode". patch_file=3722b base_size=2866433b decompressed=7861b base_read=0b base_last_seek_pos=0 base_seeks=1 output_written=7849b
+[shorebird] Prepared boot of the base release.
+[shorebird] Preparing next boot.
+[shorebird] Reporting successful launch.
+[shorebird] Sending patch check request: app_id: 8662e6e1-4a3b-377c-d94a-c74bcfb27e83, channel: stable, release_version: 1.0.0+91, host_bundle_id: dev.selfhost.untab, platform: ios, arch: aarch64, current_patch_number: None
+[shorebird] Update thread finished with status: Update installed
+[shorebird] Verifying patch signature...
+flutter: shape:const=KT1
+flutter: shape:count=1
+flutter: shape:count=2
+flutter: shape:count=3
+flutter: shape:detail=D1
+flutter: shape:done=START-DONE
+flutter: shape:events=0
+flutter: shape:future-builder=FB1 G1
+flutter: shape:future-builder=FB1 null
+flutter: shape:generic=F1
+flutter: shape:greeting=G1
+flutter: shape:home-build=H1 0
+flutter: shape:home-build=H1 1
+flutter: shape:home-build=H1 2
+flutter: shape:home-build=H1 3
+flutter: shape:init=I1
+flutter: shape:label=L1
+flutter: shape:level=hi1
+flutter: shape:mood=M1
+flutter: shape:poly=circle1
+flutter: shape:poly=square1
+flutter: shape:result=ok 7
+flutter: shape:route=R1 /detail
+flutter: shape:stamp=2026-11-15
+flutter: shape:stars=***
+flutter: shape:static=S1
+flutter: shape:tally=K1 3 |||

@@ -1,0 +1,7 @@
+App installed:
+• bundleID: dev.selfhost.untab
+• installationURL: file:///private/var/containers/Bundle/Application/A05A9F5C-28E7-418D-A755-87ED5935757E/Runner.app/
+• launchServicesIdentifier: unknown
+• databaseUUID: 2CB66B59-5909-47C2-8CA0-5F3691C3BE6F
+• databaseSequenceNumber: 1976
+• options: 

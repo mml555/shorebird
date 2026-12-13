@@ -1,0 +1,25 @@
+12-13 14:57:46.123 15166 15264 D FlutterJNI: Beginning load of flutter...
+12-13 14:57:46.136 15166 15264 D nativeloader: Load /data/app/~~bdKVabXRcVKMXD6BGrDcnA==/dev.selfhost.assets.android-jXi2LxNOj2iVCMwP_cSc4A==/base.apk!/lib/arm64-v8a/libflutter.so using class loader ns clns-9 (caller=/data/app/~~bdKVabXRcVKMXD6BGrDcnA==/dev.selfhost.assets.android-jXi2LxNOj2iVCMwP_cSc4A==/base.apk): ok
+12-13 14:57:46.138 15166 15264 D FlutterJNI: flutter (null) was loaded normally!
+12-13 14:57:46.359 15166 15265 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/kernel_blob.bin
+12-13 14:57:46.360 15166 15265 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/vm_snapshot_data
+12-13 14:57:46.399 15166 15265 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/isolate_snapshot_data
+12-13 14:57:46.401 15166 15166 D FlutterJNI: shorebird.yaml: app_id: 28b89c7e-6da1-e385-7800-295773496d7e
+12-13 14:57:46.401 15166 15166 D FlutterJNI: base_url: http://localhost:18390
+12-13 14:57:46.401 15166 15166 D FlutterJNI: crash_reporting: true
+12-13 14:57:46.403 15166 15166 W IntentUtils: Intent verification failed: The intent Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x30000000 xflg=0x4 cmp=dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity (has extras) mCallingUid=2000 } (with extras: [enable-checked-mode, enable-dart-profiling, verify-entry-points]) sent to dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity was not sent by this app. This intent will be IGNORED in release builds to prevent security vulnerabilities. If this launch was internal, see https://docs.fl
+12-13 14:57:46.441 15166 15335 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-13 14:57:46.506 15166 15342 I flutter : The Dart VM service is listening on http://127.0.0.1:42479/<token>=/
+12-13 14:57:46.542 15166 15166 I .assets.android: hiddenapi: Accessing hidden method Landroid/view/accessibility/AccessibilityNodeInfo;->getSourceNodeId()J (runtime_flags=0, domain=platform, api=unsupported,test-api) from Lio/flutter/view/AccessibilityViewEmbedder$ReflectionAccessors; (domain=app, TargetSdkVersion=36) using reflection: allowed
+12-13 14:57:46.542 15166 15166 I .assets.android: hiddenapi: Accessing hidden method Landroid/view/accessibility/AccessibilityRecord;->getSourceNodeId()J (runtime_flags=0, domain=platform, api=unsupported) from Lio/flutter/view/AccessibilityViewEmbedder$ReflectionAccessors; (domain=app, TargetSdkVersion=36) using reflection: allowed
+12-13 14:57:46.542 15166 15166 I .assets.android: hiddenapi: Accessing hidden field Landroid/view/accessibility/AccessibilityNodeInfo;->mChildNodeIds:Landroid/util/LongArray; (runtime_flags=0, domain=platform, api=unsupported) from Lio/flutter/view/AccessibilityViewEmbedder$ReflectionAccessors; (domain=app, TargetSdkVersion=36) using reflection: allowed
+12-13 14:57:46.542 15166 15166 I .assets.android: hiddenapi: Accessing hidden method Landroid/util/LongArray;->get(I)J (runtime_flags=0, domain=platform, api=unsupported) from Lio/flutter/view/AccessibilityViewEmbedder$ReflectionAccessors; (domain=app, TargetSdkVersion=36) using reflection: allowed
+12-13 14:57:46.549 15166 15166 D FlutterRenderer: Width is zero. 0,0
+12-13 14:57:46.668 15166 15166 I flutter : shape:code=C3
+12-13 14:57:46.696 15166 15166 I flutter : shape:asset=hello from patch a1
+12-13 14:57:46.753 15166 15166 I flutter : shape:blob=393216 55390ba669f6594a
+12-13 14:57:46.776 15166 15166 D FlutterRenderer: Width is zero. 0,0
+12-13 14:57:46.787 15166 15166 D FlutterJNI: Sending viewport metrics to the engine.
+12-13 14:57:46.801 15166 15166 W VRI[MainActivity]: performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+12-13 14:57:47.252 15166 15166 D FlutterJNI: Sending viewport metrics to the engine.
+12-13 14:57:47.259 15166 15166 D FlutterJNI: Sending viewport metrics to the engine.
