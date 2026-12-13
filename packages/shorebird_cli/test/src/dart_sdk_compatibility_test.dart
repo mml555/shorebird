@@ -78,8 +78,8 @@ void main() {
         }
       });
 
-      test('is true for the engine and cell with Dart 52375874', () {
-        for (final engine in ['c15dd1de', '992d30f0']) {
+      test('is true for the engines and cells with Dart 52375874', () {
+        for (final engine in ['c15dd1de', '992d30f0', '6940024c', '213c9dfe']) {
           expect(has('${engine}0000000000000000000000000000000'), isTrue);
         }
       });
@@ -165,6 +165,9 @@ void main() {
           '992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a',
           '992d30f0',
           'c15dd1de',
+          '213c9dfe0c66a2a78f845686ac85998ec7c9d903',
+          '213c9dfe',
+          '6940024c',
           '7db2878e',
           '1234567890abcdef1234567890abcdef12345678',
         ]) {
@@ -217,10 +220,12 @@ void main() {
         );
       });
 
-      test('pairs the Flutter 3.50.2 engine and cell with Dart 52375874', () {
+      test('pairs the Flutter 3.50.2 engines and cells with Dart 52375874', () {
         for (final engine in [
           'c15dd1de258307af4f5c6523bf9f0b11ea33cc32',
           '992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a',
+          '6940024c4aecd33c3818ba7c1880d23ad62f92de',
+          '213c9dfe0c66a2a78f845686ac85998ec7c9d903',
         ]) {
           when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(engine);
           writeSdkRevision('52375874b0e4074147b0bdf08f499f2cb5ec51bd');
