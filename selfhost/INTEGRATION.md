@@ -165,8 +165,9 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
     per-platform device cap (`PATCH_ASSET_DEVICE_MAX_BYTES`) follows it to
     400 MiB unless set. A server that sets either keeps its value. Asset blob
     uploads now stream to a scratch file instead of memory, so the limit no
-    longer sizes server memory, but each upload needs disk: on the filesystem
-    backend about twice the blob until its staged copy is discarded, plus the
+    longer sizes server memory, but each upload needs free disk in the
+    server's staging directory, on its data volume: on the filesystem backend
+    about twice the blob until its staged copy is discarded, plus the
     scratch file.
   - **A blob upload that stalls for two minutes fails** with `408`
     (`upload_stalled`).

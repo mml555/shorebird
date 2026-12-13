@@ -30,7 +30,7 @@ git push fork code_push_server-v2.5.0
 docker manifest inspect ghcr.io/mml555/code-push-server:2.5.0
 ```
 
-4. Create the distribution tag on the same merge commit on the merge commit (or a later `main` commit),
+4. Create the distribution tag on the same merge commit (or a later `main` commit),
    push it, and publish the GitHub release with the same text:
 
 ```sh
@@ -63,8 +63,10 @@ that, as far as the evidence shows:
   asset patching is also on by default for the new cell's Flutter revision; the
   per-patch asset limit (`PATCH_ASSET_MAX_BYTES`) defaults to 100 MiB, was
   5 MiB; and a blob upload that stalls for two minutes fails with `408`. A
-  bigger limit lets through an upload that 2.4.0 refused; it refuses nothing
-  2.4.0 accepted, except an upload that stalls.
+  bigger limit lets through an upload that 2.4.0 refused. Asset blob uploads now
+  need free disk in the server's staging directory (on its data volume) instead
+  of memory, so a server whose data volume is nearly full can refuse an asset
+  upload that 2.4.0 took.
 - A new release builds on engine `6940024c` (Flutter 3.50.2, Dart `52375874`).
   The updater moves from `d19ecdf6` to `bfb0b2bb`.
 
@@ -98,7 +100,8 @@ What was run on the new cell `213c9dfe`:
   the closure guard, a sealed cold bootstrap, release and patch artifact
   discovery (`check_rp_arms` ok), R12 arm A and arm B passed, in one run with no
   resume. Every request count (boot 7, discovery 36, arm A 39, arm B 39, none to
-  `/gcs/`) equals `992d30f0`'s. The chain ran CLI `ca2864b6`, the head of #490. It does not run the
+  `/gcs/`) equals `992d30f0`'s, file by file (the record's "Request counts
+  against `992d30f0`" table; counts only, not the URIs). The chain ran CLI `ca2864b6`, the head of #490. It does not run the
   darwin compiler or a device.
 - **Android**, 2026-12-13, OnePlus CPH2551, Android 16
   ([`android-cell-213c9dfe`](../engine/route_b/evidence/android-cell-213c9dfe/RESULT.md)):
@@ -119,14 +122,17 @@ What was not shown:
   and `packages/code_push_server` trees (`git rev-parse`), so nothing was re-run
   at the merge.
 - The server `2.5.0` image was not run. The Android run ran `code_push_server`
-  from the CLI checkout's source (the tree before #492, with
-  `PATCH_ASSET_FLUTTER_REVISIONS` set by hand to `0fcf42b4`); `2.5.0` adds
-  #492's default and the version.
+  from the CLI checkout's source, which already has #483's streamed uploads
+  and 100 MiB default (`SUPPORTED_STATE.yaml`, `lineage.cli_revision`), with
+  `PATCH_ASSET_FLUTTER_REVISIONS` set by hand to `0fcf42b4`. Only #492's default
+  and the version bump were not run. The record does not keep the server's
+  asset upload lines.
 - Debug and profile builds: the mirror serves this cell's debug and profile
   Maven poms with the engine's version in them, not the cell's, so Gradle
   refuses them. The Android run rewrote them in flight, as
-  `bootstrap_selfhost.sh --android-debug-profile` does for its own copy. Cells
-  minted after #491 are stamped; `213c9dfe` is not.
+  `bootstrap_selfhost.sh --android-debug-profile` does for its own copy. Since
+  #491, `stage_mint.sh` stamps the cell's version into those poms when it
+  mints a cell; `213c9dfe` was minted before #491 and is not stamped.
 - No iPhone 7 or x86_64 emulator run. iOS asset patches and the S3 backend were
   not run.
 - `verify_supported_state.sh` was not run, the release parts were not
