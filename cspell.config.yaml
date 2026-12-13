@@ -403,6 +403,13 @@ overrides:
   - filename: "selfhost/engine/route_b/evidence/ios15-cell-992d30f0/**"
     # cspell:disable-next-line
     ignoreWords: [DCTL, networkextension]
+  # The cell 213c9dfe runs: the harness and log vocabulary of the 992d30f0 runs.
+  - filename: "selfhost/engine/route_b/evidence/android-cell-213c9dfe/**"
+    # cspell:disable-next-line
+    ignoreWords: [KEYGUARD, Keyguard, NUMS, dumpsys, keyevent, keyguard, pubadd, unlaunchable, verif, resolv, debuggi]
+  - filename: "selfhost/engine/route_b/evidence/ios15-cell-213c9dfe/**"
+    # cspell:disable-next-line
+    ignoreWords: [DCTL, networkextension]
   # The cell e6e7c334 x86_64 emulator run: the same harness, the emulator's CPU-variant and loader lines, and temp-dir names in the release log.
   - filename: "selfhost/engine/route_b/evidence/android-x64-cell-e6e7c334/**"
     ignoreWords: [Bcrz, DQJL, Davey, Gralloc, KEYGUARD, Keyguard, NUMS, RRNS, Ujses, andr, andro, androi, artifa, clns, dataspace, debugsymbols, downloa, dumpsys, goldmont, jdwp, kabylake, keyevent, keyguard, libappsdh, libappsk, nativeloader, objcopy, opsec, pubadd, sandybridge, scontext, silvermont, sysdir, tclass, tcontext, tremont, unlaunchable, verif, vmfjjh, zuol]
@@ -1187,6 +1194,7 @@ words:
   - sideloading
   - signup
   - SIGSEGV
+  - SIGABRT
   - SIGSTOP
   - spikeapp
   - spoofable # X-Forwarded-For discussion in selfhost/INTEGRATION.md

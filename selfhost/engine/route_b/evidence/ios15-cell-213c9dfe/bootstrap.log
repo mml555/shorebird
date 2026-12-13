@@ -1,0 +1,15 @@
+[Process.run] git for-each-ref --contains 0fcf42b4b1d0b2f010ea016365e0d80e1c57845c --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun-ios-213c9dfe/bin/cache/flutter/0fcf42b4b1d0b2f010ea016365e0d80e1c57845c)
+Exited with code 0
+Shorebird 1.6.144+selfhost.1 • git@github.com:shorebirdtech/shorebird.git
+Flutter • revision 0fcf42b4b1d0b2f010ea016365e0d80e1c57845c
+Engine • revision 213c9dfe0c66a2a78f845686ac85998ec7c9d903
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun-ios-213c9dfe/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

@@ -147,6 +147,16 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
     backend and iOS asset patches were not run on it. See the 2.4.0 section of
     `packages/code_push_server/CHANGELOG.md`.
 
+  The supported cell is now `213c9dfe` (Flutter selector
+  `0fcf42b4b1d0b2f010ea016365e0d80e1c57845c`, 2026-12-13; it supersedes
+  `992d30f0`, which is not withdrawn). The 2.4.0 default above does not list
+  `0fcf42b4`. The Android asset run on the new cell passed
+  ([`android-cell-213c9dfe`](engine/route_b/evidence/android-cell-213c9dfe/RESULT.md)),
+  and #492 adds it to the default for the next server version. On a server
+  without it, set `PATCH_ASSET_FLUTTER_REVISIONS` to name it as well as the
+  three above before you cut a release on `213c9dfe`, or its asset patches are
+  withheld.
+
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which
   names one server version at a time.
