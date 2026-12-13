@@ -16,6 +16,9 @@ per mint (`mint.env.example` documents each variable).
 - No script overwrites a file with different bytes. Installs on ci-build stop on a mismatch.
   One exception: `repack.sh --run` uploads with `--clobber`. It replaces `MANIFEST.sha256` (which covered the full
   tar) and the cell tar parts on the `cell-<A8>` release with the repacked ones.
+  Cells minted before `stage_mint.sh` stamped the Maven extras (213c9dfe and older) carry the debug/profile
+  `.pom` and `.maven-metadata.xml` files with the engine build hash inside. Re-minting such an address now gives
+  those files different bytes, so its install on ci-build stops on the mismatch: mint a new address instead.
 - `rsync --delete` is used in one place only: `publish_engine.sh --pull-linux` into `$LINUX_HALF`, which the script
   owns (it refuses a non-empty directory without its `.mint-linux-half` marker). Nothing else deletes.
 - Mac tars are made with `COPYFILE_DISABLE=1` and checked for AppleDouble (`._*`) entries.

@@ -66,11 +66,12 @@ echo "DRY_ADDRESS $A (fallback $FB, engine $E, helpers $HELPERS_SHA)"
 H=$(v2_transaction "$STAGE" "$POLICY" "$CELL" "$FB" "$OV" "$EV"); rc=$?
 echo "MINT rc=$rc address=$H"; [[ $rc == 0 && "$H" == "$A" ]] || { echo "STOP: mint failed or address drift"; exit 1; }
 # Extras: engine files that are not cell members, copied under the A path (same bytes, except the Maven
-# .pom and .maven-metadata.xml, whose version is set to the cell address below).
-# An extra whose bytes embed the engine hash is not rewritten: the host-extras list names only files that do not.
+# .pom and .maven-metadata.xml, whose version is set to the cell address below). No other extra is rewritten:
+# the host-extras list names only files that do not embed the engine hash.
 D=$OUT/dist; mkdir -p "$D" "$OUT/ci-stage" "$OUT/extras-tree"
 ( cd "$OV" && find . -type f | sed 's#^\./##' | sort ) > "$OUT/members.names"
-( cd "$ENGINE_OV" && find . -type f | sed 's#^\./##' | sort ) | while read -r p; do
+# Process substitution, not a pipe: the loop runs in this shell, so its STOP lines stop the script.
+while IFS= read -r p; do
   q=${p//$E/$H}; grep -qxF "$q" "$OUT/members.names" && continue
   mkdir -p "$OUT/extras-tree/$(dirname "$q")"
   case "$q" in
@@ -78,12 +79,15 @@ D=$OUT/dist; mkdir -p "$D" "$OUT/ci-stage" "$OUT/extras-tree"
     # .pom and .maven-metadata.xml name the engine build hash inside (1.0.0-$E) under a 1.0.0-$H path, and Gradle
     # refuses that ("inconsistent module metadata found"). Set the version to the cell address, as the members'
     # poms are, so the cell overlay, the full-overlay parts and the files.sha256 that bootstrap checks all agree.
+    # Every token is set, not only the project's own <version>: any io.flutter module a pom could depend on at
+    # 1.0.0-$E is served under 1.0.0-$H too (bootstrap_selfhost.sh --android-debug-profile does the same).
     download.flutter.io/*.pom|download.flutter.io/*.maven-metadata.xml)
-      sed "s|1\.0\.0-$E|1.0.0-$H|g" "$ENGINE_OV/$p" > "$OUT/extras-tree/$q" || { echo "STOP: could not stamp $q"; exit 1; }
+      sed "s|1\.0\.0-$E|1.0.0-$H|g" "$ENGINE_OV/$p" > "$OUT/extras-tree/$q" \
+        || { rm -f "$OUT/extras-tree/$q"; echo "STOP: could not stamp $q"; exit 1; }
       ! grep -q "$E" "$OUT/extras-tree/$q" || { echo "STOP: $q still names engine $E after stamping"; exit 1; } ;;
     *) cp -p "$ENGINE_OV/$p" "$OUT/extras-tree/$q" ;;
   esac
-done
+done < <( cd "$ENGINE_OV" && find . -type f | sed 's#^\./##' | sort )
 ( cd "$OUT/extras-tree" && find . -type f | sed 's#^\./##' | sort > "$OUT/extras.names" )
 cp -Rp "$OUT/extras-tree/." "$OV/"          # cell overlay = members + extras
 [[ -z "$(find "$OV" -name '._*' -print -quit)" ]] && echo "no AppleDouble files in the cell overlay" || { echo "STOP: AppleDouble (._*) files in $OV"; exit 1; }
