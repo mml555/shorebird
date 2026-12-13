@@ -202,7 +202,7 @@
 [   +3 ms] ExtensionDevices polling active tool extension devices...
 [   +2 ms] ExtensionDevices found 0 active device extensions.
 [  +28 ms] List of devices attached
-           <serial>               device usb:34734080X product:CPH2551 model:CPH2551 device:OP5973L1 transport_id:112
+           <serial>               device usb:<port> product:CPH2551 model:CPH2551 device:OP5973L1 transport_id:<n>
 [   +4 ms] ~/Library/Android/sdk/platform-tools/adb -s <serial> shell getprop
 [  +89 ms] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
 [        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.

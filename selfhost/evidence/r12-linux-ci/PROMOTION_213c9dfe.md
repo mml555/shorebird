@@ -21,7 +21,7 @@ The selector `0fcf42b4` was read with `gh api` (2026-12-13):
 - commit date 2026-12-13T07:43:19Z, tree `9e18b132563775d5b88297b345efe658529534f2`, parent the engine commit `6940024c`;
 - the commit's file list is `bin/internal/engine.version` alone.
 
-It is selected by PR mml555/shorebird #490 (head `ca2864b686a183dff34dfa8bd1031daf4afe0a0f`), which sets `bin/internal/flutter.version` to `0fcf42b4`, adds the `6940024c` and `213c9dfe` pairings to `DartSdkCompatibility`, and carries the Caddyfile, `check_protection_matchers.py`, `experimental_hashes.map` and the cell descriptor. **#490 is not merged when this is written.** The CLI under test was `ca2864b6`, the head of #490 (`R12_REPO_SHA` in the workspace's `env.r12`; `armA.log` lines 63 and 64 show it checked out). Its trees are `packages/shorebird_cli` `48826d90`, `bin/internal` `b7e3013f` and `packages/code_push_server` `d2623c3a`. The record's `cli_revision` names this commit; once #490 merges, re-pin it to the merge commit (same CLI trees).
+It is selected by PR mml555/shorebird #490 (head `ca2864b686a183dff34dfa8bd1031daf4afe0a0f`), which sets `bin/internal/flutter.version` to `0fcf42b4`, adds the `6940024c` and `213c9dfe` pairings to `DartSdkCompatibility`, and carries the Caddyfile, `check_protection_matchers.py`, `experimental_hashes.map` and the cell descriptor. #490 merged on 2026-12-13 as `c5d1d1d0`, whose CLI trees equal its head's. The CLI under test was `ca2864b6`, the head of #490 (`R12_REPO_SHA` in the workspace's `env.r12`; `armA.log` lines 63 and 64 show it checked out). Its trees are `packages/shorebird_cli` `48826d90`, `bin/internal` `b7e3013f` and `packages/code_push_server` `d2623c3a`. The record's `cli_revision` names this commit; once #490 merges, re-pin it to the merge commit (same CLI trees).
 
 ## What was minted
 
@@ -110,4 +110,3 @@ The earlier cells' runs are on different engines and are not evidence for this o
 - The server's `PATCH_ASSET_FLUTTER_REVISIONS` default does not list `0fcf42b4`. Adding it is a server change, made after an Android asset run on this cell.
 - `PolicyEpoch.b` and `epoch_b_progress.sh` do not count updater `bfb0b2bb`.
 - `engine_updater_evidence_guard.sh --require-engine` was not run for this record.
-- #490 is not merged: `cli_revision` is not yet an ancestor of `main`.
