@@ -1,3 +1,4 @@
+# cspell:words mkfifo fpid
 # Cell 213c9dfe Android debug and profile: `flutter run --debug` and `flutter run --profile` on the OnePlus,
 # Mac host, through the ci-build mirror (Maven debug/profile modules, the cell's own debug/profile engine zips).
 # Run after steps.sh and down.sh: it starts its own origin proxy and connect logger and stops them at the end.
