@@ -61,16 +61,17 @@ class Config {
            patchAssetDeviceMaxBytes ?? 4 * patchAssetMaxBytes;
 
   /// The Flutter revisions asset patching is on for when
-  /// `PATCH_ASSET_FLUTTER_REVISIONS` is unset: cells `314f80c5`, `96785ad1`
-  /// and `992d30f0`, whose updaters read a patch's assets root (device
-  /// records under
+  /// `PATCH_ASSET_FLUTTER_REVISIONS` is unset: cells `314f80c5`, `96785ad1`,
+  /// `992d30f0` and `213c9dfe`, whose updaters read a patch's assets root
+  /// (device records under
   /// selfhost/engine/route_b/evidence/asset-patching-android-*-314f80c5,
-  /// android-cell-96785ad1 and android-cell-992d30f0). Not `654a8fe2` (cell
-  /// `70f295fa`): its updater reads the wrong root.
+  /// android-cell-96785ad1, android-cell-992d30f0 and android-cell-213c9dfe).
+  /// Not `654a8fe2` (cell `70f295fa`): its updater reads the wrong root.
   static const defaultPatchAssetFlutterRevisions = {
     '928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3', // cell 314f80c5
     '31f6e6c4a296ff8459ef0256289a37c31870c010', // cell 96785ad1
     '273720bac6c184009837cd4376f41b93a76ae7a1', // cell 992d30f0
+    '0fcf42b4b1d0b2f010ea016365e0d80e1c57845c', // cell 213c9dfe
   };
 
   /// Upstream's per-patch asset limit: 100 MiB. Blob uploads and their
