@@ -15,8 +15,8 @@ becomes mandatory or invalid. A default changes, so this is a minor version.
 ### Changed
 
 - Asset patching is also on by default for releases built on Flutter revision
-  `0fcf42b4b1d0b2f010ea016365e0d80e1c57845c` (cell `213c9dfe`, Flutter 3.50.2), as well as the
-  three revisions before it. An unset `PATCH_ASSET_FLUTTER_REVISIONS` now
+  `0fcf42b4b1d0b2f010ea016365e0d80e1c57845c` (cell `213c9dfe`, Flutter
+  3.50.2), as well as the three revisions before it. An unset `PATCH_ASSET_FLUTTER_REVISIONS` now
   lists four; a set value still replaces the default, so a list that adds a
   revision must name all four. On the new cell it was proven on one Android
   phone with the filesystem backend; the S3 backend and iOS asset patches have
