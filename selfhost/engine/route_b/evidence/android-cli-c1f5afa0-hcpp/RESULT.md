@@ -24,7 +24,7 @@ Flutter's downloads went through the forwarding relay of the cell 213c9dfe Andro
 | local `stable` branch (CLI c1f5afa0) | `stable` | none ([`build_stable.txt`](build_stable.txt)) |
 | detached (CLI before #4644) | `[user-branch]` | `true` ([`build_detached.txt`](build_detached.txt)) |
 
-flutter_tools passed Gradle `-Penable-hcpp=false` on the branch and `-Penable-hcpp=true` detached. With `false` and no explicit flag, the Gradle plugin adds no manifest task, so it writes nothing, never `false`. Each build excerpt above records the argument it got. The branch state is shown by the channel line; the script's `branch=` echo was not saved.
+flutter_tools passed Gradle the property `enable-hcpp=false` (with `-P`) on the branch and `enable-hcpp=true` detached. With `false` and no explicit flag, the Gradle plugin adds no manifest task, so it writes nothing, never `false`. Each build excerpt above records the argument it got. The branch state is shown by the channel line; the script's `branch=` echo was not saved.
 
 The APKs run cell `213c9dfe`, which is built over engine `6940024c`; the engine source read here is at `6940024c`. The APK's `libflutter.so` was not inspected. In that source, `FlutterEngineFlags.ENABLE_HCPP` passes `--enable-hcpp-and-surface-control` only when the entry is set. With no entry, HCPP is off.
 

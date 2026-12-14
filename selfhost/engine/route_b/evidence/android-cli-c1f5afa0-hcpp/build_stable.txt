@@ -1,4 +1,4 @@
 Flutter 3.50.2-0.0.pre-571 • channel stable
 ✓ Built build/app/outputs/flutter-apk/app-release.apk (46.2MB)
-Gradle argument from flutter_tools (build log): -Penable-hcpp=false; log lines naming the enableHcppInManifest task: 0
+Gradle property from flutter_tools (build log, passed with -P): enable-hcpp=false; log lines naming the enableHcppInManifest task: 0
 EnableHcpp entries in the APK AndroidManifest.xml (aapt2 dump xmltree): 0
