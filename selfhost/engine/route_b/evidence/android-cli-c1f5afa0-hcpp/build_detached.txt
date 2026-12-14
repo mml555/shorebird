@@ -1,0 +1,6 @@
+Flutter 3.50.2-0.0.pre-571 • channel [user-branch]
+✓ Built build/app/outputs/flutter-apk/app-release.apk (46.2MB)
+Gradle property from flutter_tools (build log, passed with -P): enable-hcpp=true; log lines naming the enableHcppInManifest task: 6
+EnableHcpp entries in the APK AndroidManifest.xml (aapt2 dump xmltree): 1
+A: http://schemas.android.com/apk/res/android:name(0x01010003)="io.flutter.embedding.android.EnableHcpp" (Raw: "io.flutter.embedding.android.EnableHcpp")
+A: http://schemas.android.com/apk/res/android:value(0x01010024)=true
