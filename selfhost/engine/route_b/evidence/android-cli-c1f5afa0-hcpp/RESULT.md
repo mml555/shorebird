@@ -8,7 +8,7 @@ Upstream #4644, ported in #497, puts the cached Flutter checkout on a local `sta
 
 ## What ran
 
-[`run.sh`](run.sh) did the following:
+[`run.sh`](run.sh) did the following. It is a record of what ran, with this Mac's paths, not a reproducer:
 1. It bootstrapped `fork/main` `19b80239` fresh ([`bootstrap.txt`](bootstrap.txt)). The CLI trees are the same as at `c1f5afa0`. It printed Flutter `0fcf42b4` and engine `213c9dfe`.
 2. It created a fresh `flutter create` app and ran `flutter build apk --release` twice with the Flutter that the CLI installed:
    - first on the local `stable` branch that the CLI leaves;
@@ -24,7 +24,9 @@ Flutter's downloads went through the forwarding relay of the cell 213c9dfe Andro
 | local `stable` branch (CLI c1f5afa0) | `stable` | none ([`build_stable.txt`](build_stable.txt)) |
 | detached (CLI before #4644) | `[user-branch]` | `true` ([`build_detached.txt`](build_detached.txt)) |
 
-In engine `6940024c`, `FlutterEngineFlags.ENABLE_HCPP` passes `--enable-hcpp-and-surface-control` only when the entry is set. With no entry, HCPP is off.
+flutter_tools passed Gradle `-Penable-hcpp=false` on the branch and `-Penable-hcpp=true` detached. With `false` and no explicit flag, the Gradle plugin adds no manifest task, so it writes nothing, never `false`. Each build excerpt above records the argument it got. The branch state is shown by the channel line; the script's `branch=` echo was not saved.
+
+The APKs run cell `213c9dfe`, which is built over engine `6940024c`; the engine source read here is at `6940024c`. The APK's `libflutter.so` was not inspected. In that source, `FlutterEngineFlags.ENABLE_HCPP` passes `--enable-hcpp-and-surface-control` only when the entry is set. With no entry, HCPP is off.
 
 So before the port, a release built through the CLI turned HCPP on in every Android app. It now stays off, as on upstream stable. The framework version is `3.50.2-0.0.pre-571` both ways.
 
