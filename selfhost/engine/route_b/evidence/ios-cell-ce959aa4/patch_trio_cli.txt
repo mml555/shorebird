@@ -48,7 +48,7 @@ reported success.
 [route-b] compiled _HomeState._increment -> ~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b/replacement_1.bytecode
 [route-b] compiled _HomeState._start -> ~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b/replacement_2.bytecode
 [route-b] packed 7843 bytes for release 2437050471d06b729289f368282eb90d at ~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b/patch.sbrbptch
-[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b_base ~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b/patch.sbrbptch /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/V7068j/diff.patch
+[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b_base ~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b/patch.sbrbptch /var/folders/<tmp>/T/V7068j/diff.patch
 Exited with code 0
 
 stdout:

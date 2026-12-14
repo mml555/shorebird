@@ -50,7 +50,7 @@ None of the release assets was downloaded and hashed for this record. The chain'
 
 ## Gates
 
-`chain.log` (104 lines) ran from 2026-12-14T17:13:49Z to `CHAIN_DONE` 17:43:58Z (line 104). Arm B ran as a fresh container on arm A's control plane, from 17:47:14Z to 17:57:59Z (`ARMB_DONE` 17:58:23Z, `armB.log` line 167). The evidence is in [`promotion-ce959aa4/`](promotion-ce959aa4/) (copied from ci-build: the same file set as `promotion-213c9dfe/`, except that arm B's log is `armB.log` and there is no `armB_go.log`; no private key or password was found in it).
+`chain.log` (104 lines) ran from 2026-12-14T17:13:49Z to `CHAIN_DONE` 17:43:58Z (line 104). Arm B ran as a fresh container on arm A's control plane, from 17:47:14Z to 17:57:59Z (`ARMB_DONE` 17:58:23Z, `armB.log` line 167). The evidence is in [`promotion-ce959aa4/`](promotion-ce959aa4/) (copied from ci-build: the same file set as `promotion-213c9dfe/` except `armB_go.log`, which this run did not write; no private key or password was found in it).
 
 | # | Gate | Result | Evidence |
 |---|---|---|---|
@@ -81,7 +81,7 @@ The request counts are the access logs' `handled request` lines, counted by `sta
 
 Every count is equal. Every non-200 is a 502 on `GET /`, the harness's probe. The per-request URIs were not compared between the two sets, only the counts. Bootstrap discovery added 0 closure rows.
 
-What does differ from `213c9dfe`, none of it in the counts: the closure rows' digests and the proxy mapping (the Dart SDK zip is 227535541 B here and 227534536 B there; `engine_stamp.json` is 246 B in both; the mapping's manifest digest is `e49f3908...`, was `45ececb2...`, and it names upstream engine `95122026`, was `243fd893`), and the version string (`3.50.2-0.0.pre-584` here, `pre-571` there).
+What does differ from `213c9dfe`, none of it in the counts: the closure rows' digests and the proxy mapping (the Dart SDK zip is 227535541 B here and 227534536 B there; `engine_stamp.json` is 246 B in both; the mapping's manifest digest is `e49f3908...`, was `45ececb2...`, and it names upstream engine `95122026`, was `243fd893`), the version string (`3.50.2-0.0.pre-584` here, `pre-571` there), and the channel: each arm's `bootstrap.log` line 13 says `channel stable` here and `channel [user-branch]` there. The CLI now checks Flutter out on branch `stable` (the upstream #4644 port, #497), which is also why release builds pass HCPP off.
 
 The Linux chain does not run the darwin compiler archive. It shows that the new descriptor, its selector and the Dart SDK bootstrap and run the same way as the earlier cells'; it does not exercise the compiler or any device.
 
@@ -100,7 +100,7 @@ The earlier cells' runs are on different engines and are not evidence for this o
 
 ## Record checks
 
-`tool/check_supported_state_record.sh` and `tool/check_updater_pin.sh` are run on this record's final text; see the commit's report for the results. `verify_supported_state.sh` was not run for this record (it needs a bootstrapped checkout at the recorded selector and the minted overlay; neither is in this worktree).
+`tool/check_supported_state_record.sh` (`ok (cli 2c5ded30 -> selector 6dd819cb -> cell ce959aa4)`), `tool/check_updater_pin.sh` and `tool/check_yaml_parses.py` pass on this record's final text (run on the Mac, 2026-12-14). `verify_supported_state.sh` was not run for this record (it needs a bootstrapped checkout at the recorded selector and the minted overlay; neither is in this worktree).
 
 ## Not done
 

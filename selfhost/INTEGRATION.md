@@ -149,7 +149,7 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
 
   Upgrading from 2.4.0 to 2.5.0: no migration runs, no setting becomes
   mandatory or invalid, and the schema is unchanged, so you can upgrade replicas
-  one at a time. Finish before cutting a release on cell `213c9dfe`: a 2.4.0
+  one at a time. (Written when `213c9dfe` was the supported cell.) Finish before cutting a release on cell `213c9dfe`: a 2.4.0
   replica's default does not list its revision, so it withholds that release's
   asset patches from the devices it answers. Three defaults change:
   - **Asset patching is also on by default** for releases built on Flutter

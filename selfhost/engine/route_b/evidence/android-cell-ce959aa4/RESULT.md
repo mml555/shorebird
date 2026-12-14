@@ -42,7 +42,7 @@ Patch numbers on the server: patch 1 and patch 2 (`patch_numbers.txt`); `rollbac
 
 ## Snapshot ordering and assets
 
-- The release build ran gen_snapshot with `--print_ref_order_to=.../App.ref.link` per ABI (`release_ordering_lines.txt`, 12 lines, 24 occurrences).
+- The release build ran gen_snapshot with `--print_ref_order_to=.../App.ref.link` per ABI (`release_ordering_lines.txt`, 12 lines).
 - Both patch builds logged one `Ref order:` line per ABI: `11802 of 11802`, `11804 of 11804`, `11818 of 11818` objects found in the `--base_ref_order` file (`patch_a1.log`, `patch_a2.log`). The previous cell's run had `11801`, `11803`, `11817`.
 - Patch sizes (CLI `Platform: Android` line): patch 1 arm32 5.08 KB, arm64 5.11 KB, x86_64 5.10 KB; patch 2 arm32 1.79 KB, arm64 1.76 KB, x86_64 1.75 KB. `patch_a1.log`: `Assets: 1 changed (20 B)`; `patch_a2.log`: `Assets: 2 changed (384.02 KB)`.
 
@@ -75,8 +75,8 @@ So HCPP was off in the release build, in both patch builds, and on the phone. An
 `flutter run --debug` and `flutter run --profile` (`harness/bin/dp.sh`, `dp.out`) were run from the Mac against the phone, after the steps above, through the same ci-build mirror (`harness/bin/dp_origin.py`, a variant of the recording proxy). The app built from the source tree is the one patch 2 was made from, so it shows C3 and `hello from patch a1`; debug and profile builds do not take patches, so this says nothing about patching.
 
 - **Both built, installed and ran.** `dp_debug.log`: `Built build/app/outputs/flutter-apk/app-debug.apk`, `Installing ... (completed in 5.3s)`, exit code 0. `dp_profile.log`: `Built ... app-profile.apk (24.1MB)`, `Installing ... (completed in 9.5s)`, exit code 0. `dp.out`: `=== debug: ready=1`, `=== profile: ready=1`.
-- **Screenshots:** `shots/dp_debug.png` and `shots/dp_profile.png` show `C3` and `hello from patch a1`.
-- **Artifacts came from the cell's address path.** `dp_origin.jsonl` has 8 requests, all 200, all under `io/flutter/.../1.0.0-ce959aa4a15befaa042051b4ad849cb790004ced/`. The mirror serves this cell's debug and profile poms stamped with the cell address (the PR #491 fix, applied when the cell was minted), so `dp_origin.py` did not need to rewrite them. A `maven-metadata.xml` request would get a 404; Gradle did not make one.
+- **Screenshots:** `shots/dp_debug.png` and `shots/dp_profile.png` show `C3` and `hello from patch a1` (debug with the DEBUG banner). They are cropped to the app: the phone's status bar and its notification icons are removed.
+- **Artifacts came from the cell's address path.** `dp_origin.jsonl` has 8 requests, all 200, all under `io/flutter/.../1.0.0-ce959aa4a15befaa042051b4ad849cb790004ced/`. The mirror serves this cell's debug and profile poms stamped with the cell address (the PR #491 fix, applied when the cell was minted; `poms_served.txt` shows the four poms fetched from the mirror after the run, each `<version>1.0.0-ce959aa4...`), so `dp_origin.py` did not need to rewrite them. A `maven-metadata.xml` request would get a 404; Gradle did not make one.
 - **Not checked:** that the profile `gen_snapshot` is the cell's own (it was compared by hash on the `213c9dfe` run, not on this one), and the engine build on the phone.
 
 ## Differences from the previous run

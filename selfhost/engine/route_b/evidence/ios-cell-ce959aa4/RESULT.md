@@ -4,13 +4,13 @@
 
 **Result: PASS.** The iPhone 7 run of cell 992d30f0 ([`ios-cell-992d30f0`](../ios-cell-992d30f0/RESULT.md)) was repeated for the new cell `ce959aa4a15befaa042051b4ad849cb790004ced` (Flutter 3.50.3, engine `ba2cd5ea`, Dart `c98d121f`) on the same phone (iPhone 7, iOS 15.8.8), with the supported CLI pin `2c5ded30`. Every step gave the outcome of the earlier iPhone 7 runs:
 - The release was VERIFIED against the published cell.
-- The combo, `refuse_const` and `refuse_field` patches were refused (exit 70, nothing uploaded).
+- The combo, `refuse_const` and `refuse_field` patches were refused (exit 70, nothing uploaded; `steps.out` lines 65, 303 and 311).
 - A signed 3-target patch published as patch 1, and the phone ran it (`applied 3/3`) on two launches.
 - Rolling the patch back returned the phone to the release.
 
 iOS was checked on the iPhone 7 only. There was no iPhone 15 run for this cell (`213c9dfe` had one: [`ios15-cell-213c9dfe`](../ios15-cell-213c9dfe/RESULT.md)).
 
-Times are the Mac's clock (EST) on 2026-12-14. `up.sh` finished at 13:37:54, the release was installed at 13:39:46, the first launch was at 13:39:51 (`boot_release.txt`), and the steps finished at 13:51:24. `run.out`: `RC up 0`, `RC release 0`, `RC steps 0`, `ALL_DONE`. No step was retried.
+Times are the Mac's clock (EST) on 2026-12-14. `up.sh` finished at 13:37:54, the release was installed at 13:39:46, the first launch was at 13:39:51 (`boot_release.txt`), and the steps finished at 13:51:24 (the first, second and fourth are the modification times of `up.out`, `release.out` and `steps.out`, in `file_times.txt`). `run.out`: `RC up 0`, `RC release 0`, `RC steps 0`, `ALL_DONE`. No step was retried.
 
 **One earlier attempt failed before the build finished.** The Mac's disk filled (`FileSystemException ... No space left on device`, errno 28). After space was freed, the run was started again and passed with no retries. The failed attempt's logs are not kept in this folder.
 
@@ -35,11 +35,11 @@ Times are the Mac's clock (EST) on 2026-12-14. `up.sh` finished at 13:37:54, the
 | Step | Edit | Result | On the device |
 |---|---|---|---|
 | `boot_release`, `boot_release2` | none | ran | `no active patch` |
-| `combo` | `Iterable.map`, `toList` | **refused**, exit 70, nothing uploaded (`_HomeState._start` calls `Iterable.map`; "The whole patch is refused ... Nothing was uploaded.") | `combo_*`: still no active patch |
-| `trio` | `p03` + `p16` + `p29` + `p07` | **published as patch 1**, signed, exit 0, `Platform: iOS [arm64 (3.63 KB)]` | below |
-| `refuse_const` | `kTitle` constant | **refused**, exit 70 (`kTitle`, "1 of 2 changed members") | |
-| `refuse_field` | `_HomeState` field initializer | **refused**, exit 70 (`_HomeState.new`, "1 of 1 changed members") | |
-| rollback of patch 1 | | exit 0, `Rolled back: yes` (`rollback.log`) | below |
+| `combo` | `Iterable.map`, `toList` | **refused**, exit 70 (`steps.out:65`), nothing uploaded (`_HomeState._start` calls `Iterable.map`; "The whole patch is refused ... Nothing was uploaded.") | `combo_*`: still no active patch |
+| `trio` | `p03` + `p16` + `p29` + `p07` | **published as patch 1**, signed, exit 0 (`steps.out:171`), `Platform: iOS [arm64 (3.63 KB)]` | below |
+| `refuse_const` | `kTitle` constant | **refused**, exit 70 (`steps.out:303`; `kTitle`, "1 of 2 changed members") | |
+| `refuse_field` | `_HomeState` field initializer | **refused**, exit 70 (`steps.out:311`; `_HomeState.new`, "1 of 1 changed members") | |
+| rollback of patch 1 | | exit 0 (`steps.out:319`), `Rolled back: yes` (`rollback.log`) | below |
 
 | Launch | `applied 3/3` | `current_patch_number` | Shapes |
 |---|---|---|---|

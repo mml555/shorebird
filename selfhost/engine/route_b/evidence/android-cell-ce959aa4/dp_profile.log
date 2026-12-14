@@ -202,7 +202,7 @@
 [   +4 ms] ExtensionDevices polling active tool extension devices...
 [   +3 ms] ExtensionDevices found 0 active device extensions.
 [  +32 ms] List of devices attached
-           <serial>               device usb:34734080X product:CPH2551 model:CPH2551 device:OP5973L1 transport_id:120
+           <serial>               device usb:<port> product:CPH2551 model:CPH2551 device:OP5973L1 transport_id:120
 [   +3 ms] ~/Library/Android/sdk/platform-tools/adb -s <serial> shell getprop
 [ +106 ms] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
 [        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
@@ -288,7 +288,7 @@
 [ +228 ms] [
 [... Apple device list JSON removed ...]
 [   +7 ms] executing: /usr/bin/arch -arm64e xcrun devicectl --version
-[ +245 ms] executing: /usr/bin/arch -arm64e xcrun devicectl list devices --timeout 5 --json-output /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.2BkjUi/core_devices.9qIHRr/core_device_list.json
+[ +245 ms] executing: /usr/bin/arch -arm64e xcrun devicectl list devices --timeout 5 --json-output /var/folders/<tmp>/T/flutter_tools.2BkjUi/core_devices.9qIHRr/core_device_list.json
 [        ] > Configure project :gradle
 [        ] Evaluating project ':gradle' using build file '~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc/packages/flutter_tools/gradle/build.gradle.kts'.
 [   +1 ms] Resolved plugin [id: 'org.gradle.java-gradle-plugin']
@@ -347,7 +347,7 @@
 [        ] Skipping task ':gradle:jar' as it is up-to-date.
 [  +76 ms] [
 [... Apple device list JSON removed ...]
-[   +1 ms] executing: /usr/bin/arch -arm64e xcrun devicectl list devices --timeout 5 --json-output /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.2BkjUi/core_devices.MyiiCS/core_device_list.json
+[   +1 ms] executing: /usr/bin/arch -arm64e xcrun devicectl list devices --timeout 5 --json-output /var/folders/<tmp>/T/flutter_tools.2BkjUi/core_devices.MyiiCS/core_device_list.json
 [ +113 ms] Settings evaluated using settings file '~/Developer/shorebird-wt/devrun/android-cell-ce959aa4/work/assetsdemo/android/settings.gradle.kts'.
 [        ] Projects loaded. Root project using build file '~/Developer/shorebird-wt/devrun/android-cell-ce959aa4/work/assetsdemo/android/build.gradle.kts'.
 [        ] Included projects: [root project 'android', project ':app']

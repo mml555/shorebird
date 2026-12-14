@@ -162,7 +162,7 @@ Usage: flutter build appbundle [arguments]
 
 Run "flutter help" to see global options.
 
-[Process.start] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc/bin/flutter build appbundle --release --target-platform=android-arm,android-arm64,android-x64 --shorebird-trace=~/Developer/shorebird-wt/devrun/android-cell-ce959aa4/work/assetsdemo/build/shorebird/debug/build-trace-android.json --split-debug-info=/var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_symbols_3ZWgKj --verbose
+[Process.start] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc/bin/flutter build appbundle --release --target-platform=android-arm,android-arm64,android-x64 --shorebird-trace=~/Developer/shorebird-wt/devrun/android-cell-ce959aa4/work/assetsdemo/build/shorebird/debug/build-trace-android.json --split-debug-info=/var/folders/<tmp>/T/shorebird_symbols_3ZWgKj --verbose
 [   +1 ms] executing: [~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc/] git -c log.showSignature=false log -n 1 --pretty=format:%H
 [   +8 ms] Exit code 0 from: git -c log.showSignature=false log -n 1 --pretty=format:%H
 [        ] 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc
@@ -2421,22 +2421,22 @@ Starting Downloading release artifact 3/3...
 Downloading release artifact 3/3 (17%)...
 Done Downloading release artifact 3/3 (100%)
 Starting Creating patch artifacts...
-Creating artifact for /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsSttxqI/armeabi-v7a/libapp.so
-[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/release_artifacts/1-a9e7cce56ab9ebce6ba3e16fc473bfad5a2a213f44776e8468dc3b3e7a330066 /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsSttxqI/armeabi-v7a/libapp.so /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/zS1VJy/diff.patch
+Creating artifact for /var/folders/<tmp>/T/shorebird_aab_libappsSttxqI/armeabi-v7a/libapp.so
+[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/release_artifacts/1-a9e7cce56ab9ebce6ba3e16fc473bfad5a2a213f44776e8468dc3b3e7a330066 /var/folders/<tmp>/T/shorebird_aab_libappsSttxqI/armeabi-v7a/libapp.so /var/folders/<tmp>/T/zS1VJy/diff.patch
 Exited with code 0
 
 stdout:
 Completed in 496.390417ms
 
-Creating artifact for /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsSttxqI/arm64-v8a/libapp.so
-[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/release_artifacts/2-188851419b0d89853c1b3f63ef726f8ed529d176944ec2d6784ad2995a9feb13 /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsSttxqI/arm64-v8a/libapp.so /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/FzohIT/diff.patch
+Creating artifact for /var/folders/<tmp>/T/shorebird_aab_libappsSttxqI/arm64-v8a/libapp.so
+[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/release_artifacts/2-188851419b0d89853c1b3f63ef726f8ed529d176944ec2d6784ad2995a9feb13 /var/folders/<tmp>/T/shorebird_aab_libappsSttxqI/arm64-v8a/libapp.so /var/folders/<tmp>/T/FzohIT/diff.patch
 Exited with code 0
 
 stdout:
 Completed in 298.743292ms
 
-Creating artifact for /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsSttxqI/x86_64/libapp.so
-[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/release_artifacts/3-4232766e0464ebaa2e11d9fa32e568d23cbd8f6a70f9b03d80688c950f82b492 /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/shorebird_aab_libappsSttxqI/x86_64/libapp.so /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/PqxxLq/diff.patch
+Creating artifact for /var/folders/<tmp>/T/shorebird_aab_libappsSttxqI/x86_64/libapp.so
+[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/artifacts/patch/patch ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/release_artifacts/3-4232766e0464ebaa2e11d9fa32e568d23cbd8f6a70f9b03d80688c950f82b492 /var/folders/<tmp>/T/shorebird_aab_libappsSttxqI/x86_64/libapp.so /var/folders/<tmp>/T/PqxxLq/diff.patch
 Exited with code 0
 
 stdout:

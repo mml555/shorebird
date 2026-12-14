@@ -1,0 +1,57 @@
+# The debug/profile poms as the ci-build mirror serves them, fetched 2026-12-14 after the run (curl, the same paths dp_origin.jsonl shows)
+== arm64_v8a_debug: HTTP 200
+  <artifactId>arm64_v8a_debug</artifactId>
+  <version>1.0.0-ce959aa4a15befaa042051b4ad849cb790004ced</version>
+== flutter_embedding_debug: HTTP 200
+  <artifactId>flutter_embedding_debug</artifactId>
+  <version>1.0.0-ce959aa4a15befaa042051b4ad849cb790004ced</version>
+      <artifactId>lifecycle-common</artifactId>
+      <version>2.7.0</version>
+      <artifactId>lifecycle-common-java8</artifactId>
+      <version>2.7.0</version>
+      <artifactId>lifecycle-process</artifactId>
+      <version>2.7.0</version>
+      <artifactId>lifecycle-runtime</artifactId>
+      <version>2.7.0</version>
+      <artifactId>fragment</artifactId>
+      <version>1.7.1</version>
+      <artifactId>annotation</artifactId>
+      <version>1.8.1</version>
+      <artifactId>tracing</artifactId>
+      <version>1.2.0</version>
+      <artifactId>core</artifactId>
+      <version>1.13.1</version>
+      <artifactId>window-java</artifactId>
+      <version>1.2.0</version>
+      <artifactId>relinker</artifactId>
+      <version>1.4.5</version>
+      <artifactId>exifinterface</artifactId>
+      <version>1.4.1</version>
+== arm64_v8a_profile: HTTP 200
+  <artifactId>arm64_v8a_profile</artifactId>
+  <version>1.0.0-ce959aa4a15befaa042051b4ad849cb790004ced</version>
+== flutter_embedding_profile: HTTP 200
+  <artifactId>flutter_embedding_profile</artifactId>
+  <version>1.0.0-ce959aa4a15befaa042051b4ad849cb790004ced</version>
+      <artifactId>lifecycle-common</artifactId>
+      <version>2.7.0</version>
+      <artifactId>lifecycle-common-java8</artifactId>
+      <version>2.7.0</version>
+      <artifactId>lifecycle-process</artifactId>
+      <version>2.7.0</version>
+      <artifactId>lifecycle-runtime</artifactId>
+      <version>2.7.0</version>
+      <artifactId>fragment</artifactId>
+      <version>1.7.1</version>
+      <artifactId>annotation</artifactId>
+      <version>1.8.1</version>
+      <artifactId>tracing</artifactId>
+      <version>1.2.0</version>
+      <artifactId>core</artifactId>
+      <version>1.13.1</version>
+      <artifactId>window-java</artifactId>
+      <version>1.2.0</version>
+      <artifactId>relinker</artifactId>
+      <version>1.4.5</version>
+      <artifactId>exifinterface</artifactId>
+      <version>1.4.1</version>
