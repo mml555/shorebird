@@ -96,6 +96,9 @@ class DartSdkCompatibility {
     // Flutter 3.50.2 engine 6940024c and the cell 213c9dfe minted over it (Dart 52375874). selfhost/cdn/experimental_hashes.map.
     '6940024c': '52375874',
     '213c9dfe': '52375874',
+    // Flutter 3.50.3 engine ba2cd5ea and the cell ce959aa4 minted over it (Dart c98d121f). selfhost/cdn/experimental_hashes.map.
+    'ba2cd5ea': 'c98d121f',
+    'ce959aa4': 'c98d121f',
   };
 
   /// Engines and cells that were published and must never be built against,
@@ -129,10 +132,13 @@ class DartSdkCompatibility {
   /// unfixed form in `f4d110d2` made patches bigger for most edit kinds, so it
   /// is not listed. A later Dart is added here once it has the same fix:
   /// `52375874` is `07733a14` with stock Dart 3.14.2 merged in
-  /// (dart-sdk-shorebird-lineage #15), checked by `check_snapshot_order.sh`.
+  /// (dart-sdk-shorebird-lineage #15), checked by `check_snapshot_order.sh`,
+  /// and `c98d121f` is `52375874` with stock Dart 3.14.3 merged in (#16),
+  /// checked the same way.
   static const snapshotOrderDartSdkRevisions = <String>{
     '07733a14',
     '52375874',
+    'c98d121f',
   };
 
   /// Whether the engine currently selected by `bin/internal/engine.version`

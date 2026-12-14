@@ -148,6 +148,8 @@ Set `MINT_ENV=<your env file>` in your shell first. Every script prints a plan w
 | `selfhost/engine/route_b/cell_manifests/<A>.v2` | Copy `$OUT/dist/cell_manifest.v2`. |
 
 Two edits stay by hand: add E8 and A8 to the two short-hash comments in the Caddyfile.
+When the cell has a new Dart, also add its 8 hex to `snapshotOrderDartSdkRevisions` in
+`dart_sdk_compatibility.dart` once `check_snapshot_order.sh` has passed for it, or the CLI stops asking for snapshot ordering.
 Run `dart test test/src/dart_sdk_compatibility_test.dart` in `packages/shorebird_cli` for the Dart table.
 
 `install_on_ci.sh` makes the same Caddyfile, checker and map edits on ci-build, in its own copy of `selfhost/cdn`.
