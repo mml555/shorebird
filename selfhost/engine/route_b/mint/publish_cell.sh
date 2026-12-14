@@ -35,8 +35,15 @@ done
 gh api "repos/$CELL_REPO/commits/$CLI" -q .sha >/dev/null || die "$CLI is not on $CELL_REPO"
 gh api "repos/$CELL_REPO/contents/selfhost/engine/route_b/cell_manifests/$A.v2?ref=$CLI" -q .sha >/dev/null \
   || die "$CLI has no selfhost/engine/route_b/cell_manifests/$A.v2 (it must name the cell)"
-if gh release view "cell-$A8" -R "$CELL_REPO" >/dev/null 2>&1; then die "release cell-$A8 already exists on $CELL_REPO"; fi
-if gh api "repos/$ENGINE_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then die "tag $TAG already exists on $ENGINE_REPO"; fi
+REL_STATE=$(release_state "$CELL_REPO" "cell-$A8")
+[[ $REL_STATE != published ]] || die "release cell-$A8 already exists on $CELL_REPO"
+if gh api "repos/$ENGINE_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+  # A run that stopped while uploading leaves a draft release and the selector tag it already pushed.
+  [[ $REL_STATE == draft ]] || die "tag $TAG already exists on $ENGINE_REPO"
+  [[ "$(git -C "$C" ls-remote "$SELECTOR_REMOTE" "refs/tags/$TAG^{}" | cut -f1)" == "$SEL" ]] \
+    || die "tag $TAG on $ENGINE_REPO does not point at the selector $SEL"
+  echo "release cell-$A8 is a draft and tag $TAG points at the selector: resuming"
+fi
 # A local tag left by an earlier run that failed at the push is reused if it points at the selector.
 if git -C "$C" rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
   [[ "$(git -C "$C" rev-parse "refs/tags/$TAG^{commit}")" == "$SEL" ]] || die "local tag $TAG in $C points elsewhere than the selector $SEL; delete it (git -C $C tag -d $TAG)"
@@ -77,8 +84,8 @@ split -b 1900m "$D/cell-$A.tar" "$P/cell-$A.tar.part-"
 git -C "$C" push --no-verify "$SELECTOR_REMOTE" "refs/heads/$BR"
 git -C "$C" rev-parse -q --verify "refs/tags/$TAG" >/dev/null || git -C "$C" tag -a "$TAG" "$SEL" -m "Flutter SDK revision selecting cell $A8 ($CELL) over engine $E8. engine.version = $A."
 git -C "$C" push --no-verify "$SELECTOR_REMOTE" "refs/tags/$TAG"
-gh release create "cell-$A8" -R "$CELL_REPO" --target "$CLI" --latest=false --title "Cell $A8 - $CELL over engine $E8 (Flutter $FLUTTER_LINE)" \
-  --notes "Cell $A over engine $E, fallback $FB (Shorebird $FB_BRANCH). Selector $SEL on $BR (tag $TAG). The tar is in parts (GitHub's 2 GiB asset limit): cat cell-$A.tar.part-* > cell-$A.tar, then shasum -a 256 -c MANIFEST.sha256. See cell_manifest.v2." \
+publish_release "$CELL_REPO" "cell-$A8" "$CLI" "Cell $A8 - $CELL over engine $E8 (Flutter $FLUTTER_LINE)" \
+  "Cell $A over engine $E, fallback $FB (Shorebird $FB_BRANCH). Selector $SEL on $BR (tag $TAG). The tar is in parts (GitHub's 2 GiB asset limit): cat cell-$A.tar.part-* > cell-$A.tar, then shasum -a 256 -c MANIFEST.sha256. See cell_manifest.v2." \
   "$P/cell-$A.tar.part-"* "$P/PARTS.sha256" "$D/cell_manifest.v2" "$D/files.sha256" "$D/MANIFEST.sha256"
 T=$CI_TMP/cell-$A8
 { echo "E=$E"; echo "FB=$FB"; echo "FLUTTER_LINE=$FLUTTER_LINE"; echo "CONTAINER=$CONTAINER"; echo "CI_CDN=$CI_CDN"; echo "CELL_AFTER=$AFTER"; } > "$ST/remote.env"
