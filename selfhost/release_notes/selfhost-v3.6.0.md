@@ -1,3 +1,5 @@
+<!-- cspell:words riscv -->
+
 # selfhost-v3.6.0
 
 The annotated tag message and the GitHub release text for `selfhost-v3.6.0`.
@@ -45,8 +47,8 @@ gh release create selfhost-v3.6.0 -R mml555/shorebird --verify-tag \
 
 The version is 3.6.0, not 4.0.0, by the rule `selfhost-v3.0.0` to
 `selfhost-v3.5.0` used: a major version when upgrading can make something that
-worked stop working without a change on your side. Nothing in this release does
-that, as far as the evidence shows:
+worked stop working without a change on your side. We found nothing in this
+release that does, with one change to weigh, the Android HCPP default (below):
 
 - Apps already released on `213c9dfe` or an earlier cell are not touched. Their
   patches are analyzed by the compiler of the cell the release was built on, and
@@ -60,16 +62,33 @@ that, as far as the evidence shows:
   revision.
 - A new release builds on engine `ba2cd5ea` (Flutter 3.50.3, Dart 3.14.3
   `c98d121f`, was 3.14.2 `52375874`). The updater is unchanged.
-- **A new Android release turns Hybrid Composition++ (HCPP) off.** The CLI now
-  checks Flutter out on a local `stable` branch (upstream #4644), so
-  `flutter_tools` uses stable's defaults, where HCPP is off. Under
-  `selfhost-v3.5.0` the checkout was detached, `flutter_tools` used master's
-  defaults, and a release turned HCPP on. Off is what upstream Shorebird and
-  stock stable Flutter build, so this is treated as a fix, not a break. It
-  changes how a new release composites Android platform views (maps, web views,
-  ads); an app that shows them should check one release before rolling out.
-  Apps already released keep the setting they were built with: a patch cannot
-  change it. An app that sets `EnableHcpp` in its own manifest was not tried.
+- **Flutter's feature defaults move from master's to stable's.** The CLI now
+  checks Flutter out on a local `stable` branch (upstream #4644). Under
+  `selfhost-v3.5.0` the checkout was detached, so `flutter_tools` reported
+  channel `[user-branch]` and used master's feature defaults. In
+  `packages/flutter_tools/lib/src/features.dart` at selector `6dd819cb`, six
+  flags differ between master and stable:
+  - **`hcpp` (Hybrid Composition++):** on for master, off for stable. A new
+    Android release built with this CLI has HCPP off; one built with
+    `selfhost-v3.5.0`'s CLI had it on. Off is what upstream Shorebird and stock
+    stable Flutter build, so this is treated as a fix, not a break. It changes
+    how a new release composites Android platform views (maps, web views,
+    ads). No app was found that HCPP off breaks, but none that shows platform
+    views was tried: check one release of such an app before rolling it out.
+    An app that sets `EnableHcpp` in its own manifest was not tried.
+  - **`riscv64`:** on by default for master, available but off for stable. It
+    concerns the riscv64 architecture, which no iOS or Android build uses.
+  - **Fuchsia, Dart data assets, desktop windowing and tool extensions:**
+    available on master only. They were off by default before too; an install
+    that turned one on with `flutter config` loses it. None is used by an iOS
+    or Android Shorebird build.
+
+  Apps already released keep the HCPP setting they were built with. It is an
+  entry in the release's Android manifest, and a patch carries Dart code and
+  assets, not the manifest, so a patch should leave it alone. **Patching a
+  release built with HCPP on was not run** (the HCPP record,
+  `android-cli-c1f5afa0-hcpp`, checked release builds only; the `ce959aa4`
+  Android run patched a release built with HCPP off).
 
 # What this release is
 
@@ -131,15 +150,20 @@ What was not shown:
 - The server `2.6.0` image was not run. The Android run ran `code_push_server`
   from the CLI checkout's source, before #510, with
   `PATCH_ASSET_FLUTTER_REVISIONS` set by hand to `6dd819cb`. Only #510's default
-  and the version bump were not run.
+  and the version bump were not run: the default has only #510's unit tests.
 - No iPhone 15 run (`213c9dfe` had one), and no x86_64 emulator run. iOS asset
   patches and the S3 backend were not run.
+- The iPhone 7 run collected no crash reports, ran no forged patches, and ran
+  the server without `PRODUCTION=true`, so production-only checks were not
+  exercised on iOS. The Android run did not check that the profile
+  `gen_snapshot` is the cell's own.
 - The engine host test `impeller_gles_without_surface_unittests` was not run for
   this engine. The review of mml555/shorebird-flutter #44 named it as the test
   most likely to notice an interaction with the merge.
 - Upstream flutter#438's `FlutterMacOS.framework.zip` overrides are not ported
   (#506). Nothing downloads those three files.
-- `verify_supported_state.sh` was not run, the release parts were not
+- `verify_supported_state.sh` and `engine_updater_evidence_guard.sh
+  --require-engine` were not run, the release parts were not
   downloaded and hashed, and the compiler's own `analysisVersion` was not read.
   `PolicyEpoch.b` does not count the updater `bfb0b2bb` yet (the owner's
   decision).
@@ -152,8 +176,10 @@ What was not shown:
   `cell-ce959aa4`. `213c9dfe` is superseded, not withdrawn.
 - **Flutter is checked out on a local `stable` branch (upstream #4644, #497).**
   New installs check out with `git checkout -B stable <rev>`; existing installs
-  move to `stable` on next use. `flutter_tools` now reports channel `stable`,
-  not `[user-branch]`, and uses stable's feature defaults; see the HCPP note
+  move to `stable` on next use and drop a stale `bin/cache/flutter.version.json`.
+  The CLI's own checkout does the same (`bin/internal/shared.sh`,
+  `bin/shorebird.ps1`). `flutter_tools` now reports channel `stable`, not
+  `[user-branch]`, and uses stable's feature defaults; see the note on them
   above.
 - **Patches that ship executable files as assets are no longer refused
   (upstream #4652, #497).** Upstream removed this check, and so does this fork,
@@ -161,8 +187,12 @@ What was not shown:
 - **Better iOS crash symbol names (upstream #4623, #497).** Mach-O dSYM
   subprograms are named through `DW_AT_abstract_origin` and
   `DW_AT_specification`.
-- **Multi-Flutter patch builds are isolated, and `--dry-run` works across
-  targets (upstream #4646, #498).**
+- **Patch builds clean up after themselves (upstream #4646, #498).** A patch
+  build now restores the app's `pubspec.lock` if the build changed it (also
+  after a failed build), and removes stale Apple supplement files from an
+  earlier build. This fork publishes one patch for every platform, so
+  upstream's per-target dry-run changes do not apply; `--dry-run` output is
+  unchanged.
 - **Debug and profile Android builds need no pom rewrite on this cell.** The
   mirror serves its debug and profile Maven poms stamped with the cell's
   version, since the cell was minted after #491.
