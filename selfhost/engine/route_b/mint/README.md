@@ -156,8 +156,8 @@ The repo PR keeps the repo in step with ci-build.
 ## What a failure leaves behind
 
 - `install_on_ci.sh` keeps `.bak.<time>` copies of the Caddyfile, checker and map. If validation fails it restores all three and restarts the container on them, also if the checker or the restart fails.
-- A stopped `publish_*.sh --run` can leave a GitHub release or tag behind. Both scripts refuse to start over an existing one.
-  Delete or finish it by hand.
+- A release is made as a draft and published only once every asset is up and matches its local sha256. Each upload is tried up to four times. A `publish_*.sh --run` stopped during the uploads leaves a draft: run it again and it resumes, keeping the assets already up (and, for `publish_cell.sh`, the selector tag it pushed, if it points at the selector). Both scripts refuse to start over a published release.
+  A stop after the release is published (in the ci-build install) is finished by hand, and so is a selector tag pushed with no release left.
 - `stage_mint.sh --run` deletes the earlier `dist`, `ci-stage` and `extras-tree` in `$OUT` and makes new ones. A dry run
   deletes only its own scratch (`stage`, `ov-mint`, `evidence`), so it is safe between `--run` and `publish_cell.sh`.
   Do not run `stage_mint.sh --run` again between `--run` and `publish_cell.sh --run` unless you mean to mint again.

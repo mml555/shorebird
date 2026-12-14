@@ -10,6 +10,43 @@ say() { printf '== %s\n' "$*"; }
 die() { echo "STOP: $*" >&2; exit 1; }
 hex40() { [[ ${2:-} =~ ^[0-9a-f]{40}$ ]] || die "$1 must be 40 lowercase hex characters (got '${2:-}')"; }
 
+# GitHub releases. A release is created as a draft, its assets are uploaded one at a time, each retried
+# and checked against its local sha256 (GitHub's asset digest), and only then is it published. A stopped
+# run leaves a draft: running the script again resumes it, keeping the assets already up with the right
+# digest. --clobber replaces only an asset whose digest is wrong (a broken upload) on that draft.
+# A published release is never changed here.
+release_find() { # <repo> <tag>: prints "<id> <draft>" of the release with that tag, or nothing
+  gh api "repos/$1/releases" --paginate -q ".[] | select(.tag_name==\"$2\") | \"\\(.id) \\(.draft)\"" | head -1 \
+    || die "could not list the releases of $1"
+}
+release_state() { # <repo> <tag>: prints none, draft or published
+  local r; r=$(release_find "$1" "$2") || return 1
+  case ${r#* } in true) echo draft;; false) echo published;; *) echo none;; esac
+}
+publish_release() { # <repo> <tag> <target> <title> <notes> <file>...
+  local repo=$1 tag=$2 target=$3 title=$4 notes=$5; shift 5
+  local st; st=$(release_state "$repo" "$tag") || die "could not read the releases of $repo"
+  case $st in
+    published) die "release $tag already exists on $repo";;
+    draft) echo "release $tag on $repo is a draft left by an earlier run: resuming its uploads";;
+    none) gh release create "$tag" -R "$repo" --draft --target "$target" --latest=false --title "$title" --notes "$notes" >/dev/null;;
+  esac
+  local id f n want have try
+  id=$(release_find "$repo" "$tag"); id=${id%% *}; [[ -n $id ]] || die "release $tag on $repo was not created"
+  for f in "$@"; do
+    n=$(basename "$f"); want=sha256:$(shasum -a 256 "$f" | cut -d' ' -f1)
+    for try in 1 2 3 4 5; do
+      have=$(gh api "repos/$repo/releases/$id/assets" --paginate -q ".[] | select(.name==\"$n\" and .state==\"uploaded\") | .digest" 2>/dev/null || true)
+      if [[ $have == "$want" ]]; then echo "ok   $n"; break; fi
+      [[ $try != 5 ]] || die "$n did not upload to $tag after 4 tries. The release stays a draft: run the script again to resume."
+      echo "up   $n (try $try)"
+      gh release upload "$tag" -R "$repo" --clobber "$f" || echo "     upload of $n failed"
+    done
+  done
+  gh release edit "$tag" -R "$repo" --draft=false --latest=false >/dev/null
+  echo "published $tag on $repo: $# assets, each matching its local sha256"
+}
+
 # Read the env file and set the defaults. Sets E8, OUT, IN and the other derived values.
 load_env() {
   [[ -n ${MINT_ENV:-} ]] || die "set MINT_ENV=<path to your mint env file> (copy mint.env.example)"

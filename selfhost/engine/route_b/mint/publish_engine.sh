@@ -62,7 +62,8 @@ if [[ $MODE == run ]]; then
   ( cd "$OUT/engine" && shasum -a 256 -c --quiet SHA256SUMS ) || die "$OUT/engine/SHA256SUMS does not verify"
   echo "publishing the build of $(cat "$OUT/engine/BUILT")"
   [[ "$(cat "$OUT/engine/BUILT.engine")" == "$E" ]] || die "$OUT/engine was built for $(cat "$OUT/engine/BUILT.engine"), not $E"
-  if gh release view "engine-$E" -R "$ENGINE_REPO" >/dev/null 2>&1; then die "release engine-$E already exists on $ENGINE_REPO"; fi
+  REL_STATE=$(release_state "$ENGINE_REPO" "engine-$E") || die "could not read the releases of $ENGINE_REPO"
+  [[ $REL_STATE != published ]] || die "release engine-$E already exists on $ENGINE_REPO"
   # The stages above can be newer than this tar: check the Dart SDK zips that will actually be published.
   say "Dart SDK zips in overlay-$E.tar must say $DART"
   python3 -I - "$DART" "$OUT/engine/overlay-$E.tar" <<'PY' || die "overlay-$E.tar holds a Dart SDK zip that does not say $DART: run --build again"
@@ -136,8 +137,8 @@ split -b 1900m "$OUT/engine/overlay-$E.tar" "$OUT/engine/parts/overlay-$E.tar.pa
 ( cd "$OUT/engine/parts" && [[ "$(cat overlay-"$E".tar.part-* | shasum -a 256 | cut -d' ' -f1)" == "$(grep " overlay-$E.tar\$" ../SHA256SUMS | cut -d' ' -f1)" ]] ) || die "rejoined parts differ from the tar"
 ( cd "$OUT/engine/parts" && shasum -a 256 overlay-"$E".tar.part-* > PARTS.sha256 && cat PARTS.sha256 )
 say "release engine-$E on $ENGINE_REPO"
-gh release create "engine-$E" -R "$ENGINE_REPO" --target "$E" --latest=false --title "Engine $E8 (Flutter $FLUTTER_LINE) overlay" \
-  --notes "Overlay for engine $E: Mac and Linux halves merged. The tar is in parts (GitHub's 2 GiB asset limit): cat overlay-$E.tar.part-* > overlay-$E.tar, then shasum -a 256 -c SHA256SUMS. Install on a mirror with install_on_ci.sh engine; map line fallback $FB (Shorebird $FB_BRANCH). Built on macOS (darwin half) and ci-build (linux half); see download.shorebird.dev/shorebird/$E/PROVENANCE.txt in the tar." \
+publish_release "$ENGINE_REPO" "engine-$E" "$E" "Engine $E8 (Flutter $FLUTTER_LINE) overlay" \
+  "Overlay for engine $E: Mac and Linux halves merged. The tar is in parts (GitHub's 2 GiB asset limit): cat overlay-$E.tar.part-* > overlay-$E.tar, then shasum -a 256 -c SHA256SUMS. Install on a mirror with install_on_ci.sh engine; map line fallback $FB (Shorebird $FB_BRANCH). Built on macOS (darwin half) and ci-build (linux half); see download.shorebird.dev/shorebird/$E/PROVENANCE.txt in the tar." \
   "$OUT/engine/parts/overlay-$E.tar.part-"* "$OUT/engine/parts/PARTS.sha256" "$OUT/engine/overlay-$E.txt" "$OUT/engine/experimental_hashes-$E.map" "$OUT/engine/engine_stamp-$E.json" "$OUT/engine/SHA256SUMS"
 say "ci-build install"
 T=$CI_TMP/engine-$E8
