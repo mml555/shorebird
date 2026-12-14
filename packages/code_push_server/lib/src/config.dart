@@ -62,16 +62,18 @@ class Config {
 
   /// The Flutter revisions asset patching is on for when
   /// `PATCH_ASSET_FLUTTER_REVISIONS` is unset: cells `314f80c5`, `96785ad1`,
-  /// `992d30f0` and `213c9dfe`, whose updaters read a patch's assets root
-  /// (device records under
+  /// `992d30f0`, `213c9dfe` and `ce959aa4`, whose updaters read a patch's
+  /// assets root (device records under
   /// selfhost/engine/route_b/evidence/asset-patching-android-*-314f80c5,
-  /// android-cell-96785ad1, android-cell-992d30f0 and android-cell-213c9dfe).
+  /// android-cell-96785ad1, android-cell-992d30f0, android-cell-213c9dfe and
+  /// android-cell-ce959aa4).
   /// Not `654a8fe2` (cell `70f295fa`): its updater reads the wrong root.
   static const defaultPatchAssetFlutterRevisions = {
     '928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3', // cell 314f80c5
     '31f6e6c4a296ff8459ef0256289a37c31870c010', // cell 96785ad1
     '273720bac6c184009837cd4376f41b93a76ae7a1', // cell 992d30f0
     '0fcf42b4b1d0b2f010ea016365e0d80e1c57845c', // cell 213c9dfe
+    '6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc', // cell ce959aa4
   };
 
   /// Upstream's per-patch asset limit: 100 MiB. Blob uploads and their
