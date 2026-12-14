@@ -501,8 +501,9 @@ the manifest, as upstream.
 
 The CLI does not inspect what an asset contains: any changed `flutter_assets` file ships, on the manifest
 path and the sidecar path alike, including files that are native code or bytecode (`.so`, `.dex`, an ELF or
-Mach-O image). Devices store these as data and Shorebird never loads them as code, but they still reach
-devices without store review, so whether an app may ship such a file over the air is the app's own call
+Mach-O image). The updater installs them as files under the patch's assets root and the engine reads
+them through the asset resolver; neither loads one as code. An app's own code can still load such a file,
+and it reaches devices without store review, so whether an app may ship such a file over the air is the app's own call
 under its store's rules. Upstream #4639 added a refusal and upstream #4652 removed it; this fork followed
 both.
 
