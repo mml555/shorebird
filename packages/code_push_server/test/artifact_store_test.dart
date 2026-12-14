@@ -230,16 +230,22 @@ void main() {
         0,
         await store.spoolChunk(Stream.value([1, 2, 3]), max: 10),
       );
-      final commit = store.commitStaged('busy', 'k/busy');
+      // Spool first: awaiting it after the commit starts lets a fast commit
+      // finish before the writes below, and then nothing is busy. Both
+      // writes check the busy mark when called, so call them before any
+      // await.
       final c = await store.spoolChunk(Stream.value([9]), max: 10);
-      await expectLater(
-        store.stageSpooled('busy', 3, c),
-        throwsA(isA<StagingBusy>()),
-      );
-      await expectLater(
-        store.stageChunk('busy', 3, [9]),
-        throwsA(isA<StagingBusy>()),
-      );
+      final commit = store.commitStaged('busy', 'k/busy');
+      await Future.wait([
+        expectLater(
+          store.stageSpooled('busy', 3, c),
+          throwsA(isA<StagingBusy>()),
+        ),
+        expectLater(
+          store.stageChunk('busy', 3, [9]),
+          throwsA(isA<StagingBusy>()),
+        ),
+      ]);
       await commit;
       expect(File('${tmp.path}/artifacts/k/busy').readAsBytesSync(), [1, 2, 3]);
       expect(scratch(), isEmpty, reason: 'the refused chunk is discarded');
