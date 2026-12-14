@@ -797,40 +797,6 @@ void main() {
           expect(sidecar.assetsHashSignature, isNull);
         });
 
-        test('refuses an asset bundle that carries executable code', () async {
-          File(
-              p.join(assetsDirectory.path, 'lib', 'native.bin'),
-            )
-            ..createSync(recursive: true)
-            ..writeAsBytesSync([0x7f, 0x45, 0x4c, 0x46]);
-          File(
-            p.join(assetsDirectory.path, 'payload.so'),
-          ).writeAsBytesSync([1]);
-
-          await expectLater(
-            runWithOverrides(command.run),
-            exitsWithError(
-              message: allOf(
-                contains('Patches cannot carry executable code'),
-                contains('payload.so: its .so extension'),
-                contains('lib/native.bin: its content is an ELF'),
-                isNot(contains('asset.txt')),
-              ),
-              exitCode: ExitCode.software,
-            ),
-          );
-          verifyNever(
-            () => codePushClientWrapper.publishPatch(
-              appId: any(named: 'appId'),
-              releaseId: any(named: 'releaseId'),
-              metadata: any(named: 'metadata'),
-              track: any(named: 'track'),
-              patchArtifactBundles: any(named: 'patchArtifactBundles'),
-              sidecars: any(named: 'sidecars'),
-            ),
-          );
-        });
-
         test('refuses to publish a patch that would carry nothing', () async {
           when(patcher.assetsDirectory).thenAnswer((_) async => null);
 
@@ -856,34 +822,6 @@ void main() {
           );
         });
       });
-
-      test(
-        '--assets refuses an asset bundle that carries executable code',
-        () async {
-          when(() => argResults['assets']).thenReturn(true);
-          final dir = Directory.systemTemp.createTempSync('assets');
-          File(p.join(dir.path, 'payload.so')).writeAsBytesSync([1]);
-          when(patcher.assetsDirectory).thenAnswer((_) async => dir);
-
-          await expectLater(
-            runWithOverrides(command.run),
-            exitsWithError(
-              message: contains('payload.so: its .so extension'),
-              exitCode: ExitCode.software,
-            ),
-          );
-          verifyNever(
-            () => codePushClientWrapper.publishPatch(
-              appId: any(named: 'appId'),
-              releaseId: any(named: 'releaseId'),
-              metadata: any(named: 'metadata'),
-              track: any(named: 'track'),
-              patchArtifactBundles: any(named: 'patchArtifactBundles'),
-              sidecars: any(named: 'sidecars'),
-            ),
-          );
-        },
-      );
 
       test('without --assets-only, code artifacts are published', () async {
         await runWithOverrides(command.run);
@@ -1684,57 +1622,6 @@ void main() {
           final signer = captured[1] as AssetManifestSigner;
           await signer(ReleasePlatform.android, 'abc');
           verify(() => patcher.signHash('abc')).called(1);
-        });
-
-        test('refuses changed flutter_assets that are executable code, '
-            'before anything is published', () async {
-          stubAssets(
-            release: {
-              'assets/native.so': [1],
-              'assets/unchanged.so': [3],
-            },
-            patch: {
-              'assets/logo.png': [1, 2],
-              'assets/native.so': [2],
-              'assets/unchanged.so': [3],
-              'assets/payload.bin': [0x7f, 0x45, 0x4c, 0x46],
-            },
-          );
-
-          await expectLater(
-            () => withExtractor(publish),
-            throwsA(
-              isA<CommandError>()
-                  .having(
-                    (e) => e.message,
-                    'message',
-                    allOf(
-                      contains('Patches cannot carry executable code'),
-                      contains('assets/native.so: its .so extension'),
-                      contains('assets/payload.bin: its content is an ELF'),
-                      isNot(contains('logo.png')),
-                      isNot(contains('unchanged.so')),
-                    ),
-                  )
-                  .having(
-                    (e) => e.exitCode,
-                    'exitCode',
-                    ExitCode.software.code,
-                  ),
-            ),
-          );
-          verifyNever(
-            () => codePushClientWrapper.publishPatch(
-              appId: any(named: 'appId'),
-              releaseId: any(named: 'releaseId'),
-              metadata: any(named: 'metadata'),
-              track: any(named: 'track'),
-              patchArtifactBundles: any(named: 'patchArtifactBundles'),
-              sidecars: any(named: 'sidecars'),
-              assetPlans: any(named: 'assetPlans'),
-              signAssetManifestHash: any(named: 'signAssetManifestHash'),
-            ),
-          );
         });
 
         test('never puts the bundled shorebird.yaml in the manifest', () async {

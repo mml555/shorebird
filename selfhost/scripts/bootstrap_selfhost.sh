@@ -312,7 +312,8 @@ else
   if [[ ! -d "$FD/.git" ]]; then
     git clone --quiet --filter=tree:0 --no-checkout \
       "${SHOREBIRD_FLUTTER_GIT_URL:-https://github.com/mml555/shorebird-flutter.git}" "$FD" 2>/dev/null
-    git -C "$FD" -c advice.detachedHead=false checkout --quiet "$SELECTOR" 2>/dev/null
+    # On a local `stable` branch, as the CLI checks it out (upstream #4644).
+    git -C "$FD" checkout --quiet -B stable "$SELECTOR" 2>/dev/null
   fi
   [[ "$(git -C "$FD" rev-parse HEAD 2>/dev/null)" == "$SELECTOR" ]] \
     && ok "the Flutter selector fetched and checked out" || bad "could not fetch the selector"
