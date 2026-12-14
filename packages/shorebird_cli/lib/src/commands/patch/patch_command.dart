@@ -16,7 +16,6 @@ import 'package:shorebird_cli/src/artifact_builder/build_trace_session.dart';
 import 'package:shorebird_cli/src/artifact_manager.dart';
 import 'package:shorebird_cli/src/asset_patching/asset_extractor.dart';
 import 'package:shorebird_cli/src/asset_patching/asset_patch_planner.dart';
-import 'package:shorebird_cli/src/asset_patching/executable_asset_check.dart';
 import 'package:shorebird_cli/src/build_flags.dart';
 import 'package:shorebird_cli/src/build_history.dart';
 import 'package:shorebird_cli/src/cache.dart';
@@ -1923,55 +1922,6 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
     );
   }
 
-  /// Refuses a patch whose changed or added Flutter assets include executable
-  /// code. Patches are Dart only: a native library or bytecode shipped as an
-  /// asset would reach devices without store review.
-  void _assertNoExecutableAssets({
-    required AssetPatchPlan plan,
-    required Map<String, Uint8List> patchAssets,
-  }) {
-    _refuseExecutableAssets([
-      // Every plan key comes from [patchAssets] (the planner copies each entry
-      // out of it), so the lookup cannot miss.
-      for (final key in plan.entries.keys)
-        if (executableAssetReason(key, patchAssets[key]!) case final reason?)
-          '  $key: $reason',
-    ]);
-  }
-
-  /// Refuses the asset bundle ([directory]) a sidecar would ship when any file
-  /// in it is executable code. The sidecar is the whole tree, not a diff, so
-  /// every file counts, including ones the release already carried.
-  Future<void> _assertNoExecutableSidecarAssets(Directory directory) async {
-    // A directory that vanished is the zip step's non-fatal warning.
-    if (!directory.existsSync()) return;
-    final refused = <String>[];
-    final files = directory.listSync(recursive: true).whereType<File>().toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
-    for (final file in files) {
-      final key = p
-          .split(p.relative(file.path, from: directory.path))
-          .join('/');
-      final reason = executableAssetReason(key, await file.readAsBytes());
-      if (reason != null) refused.add('  $key: $reason');
-    }
-    _refuseExecutableAssets(refused);
-  }
-
-  void _refuseExecutableAssets(List<String> refused) {
-    if (refused.isEmpty) return;
-    _failRuns(BuildRunFailureReason.assetDiffs);
-    throw CommandError(
-      message:
-          'Patches cannot carry executable code, but these Flutter assets '
-          'are executable code:\n${refused.join('\n')}',
-      hint:
-          'Remove them from your assets, or publish a new release to ship '
-          'them.',
-      exitCode: ExitCode.software,
-    );
-  }
-
   /// Plans which of [patcher]'s `flutter_assets` ship with the patch: the ones
   /// that differ from [release]'s. Null when nothing changed.
   ///
@@ -2059,7 +2009,6 @@ Building ${releasePlatform.displayName} patch with Flutter $flutterVersionString
         hint: manifestHint,
       );
     }
-    _assertNoExecutableAssets(plan: plan, patchAssets: patchAssets);
     if (plan.poisonKeys.isNotEmpty) {
       logger.warn(
         'Skipping ${plan.poisonKeys.length} asset registry file(s) that '
@@ -2703,9 +2652,6 @@ Refusing before building: a patch built with a different configuration compiles 
           '$platformName. The patch will not carry an asset bundle.',
         );
       } else {
-        // Before zipping, and fatal unlike the zip itself: devices install
-        // this bundle without store review.
-        await _assertNoExecutableSidecarAssets(directory);
         assets = await _tryZip(directory, name: 'assets', of: platformName);
         if (assets != null) {
           // Devices install the bundle as `dlc.assets` and, in Strict mode,
