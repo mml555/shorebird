@@ -26,13 +26,16 @@ release_state() { # <repo> <tag>: prints none, draft or published
 publish_release() { # <repo> <tag> <target> <title> <notes> <file>...
   local repo=$1 tag=$2 target=$3 title=$4 notes=$5; shift 5
   local st; st=$(release_state "$repo" "$tag") || die "could not read the releases of $repo"
+  local id f n want have try
   case $st in
     published) die "release $tag already exists on $repo";;
-    draft) echo "release $tag on $repo is a draft left by an earlier run: resuming its uploads";;
-    none) gh release create "$tag" -R "$repo" --draft --target "$target" --latest=false --title "$title" --notes "$notes" >/dev/null;;
+    draft) echo "release $tag on $repo is a draft left by an earlier run: resuming its uploads"
+      id=$(release_find "$repo" "$tag") || die "could not read the releases of $repo"; id=${id%% *};;
+    # The id comes from the create call: the release list can lag a new draft by a few seconds.
+    none) id=$(gh api -X POST "repos/$repo/releases" -f tag_name="$tag" -f target_commitish="$target" -f name="$title" \
+      -f body="$notes" -F draft=true -f make_latest=false -q .id) || die "could not create release $tag on $repo";;
   esac
-  local id f n want have try
-  id=$(release_find "$repo" "$tag"); id=${id%% *}; [[ -n $id ]] || die "release $tag on $repo was not created"
+  [[ $id =~ ^[0-9]+$ ]] || die "no id for release $tag on $repo (got '$id')"
   for f in "$@"; do
     n=$(basename "$f"); want=sha256:$(shasum -a 256 "$f" | cut -d' ' -f1)
     for try in 1 2 3 4 5; do
