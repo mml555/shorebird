@@ -6,8 +6,8 @@ Dates are 2026-12-14, UTC. The chain is `selfhost/TOOLCHAIN_PROMOTION.md`. It ra
 This is a new engine on the next Flutter line (3.50.3), and the cell supersedes `213c9dfe`. `213c9dfe` is superseded, **not withdrawn**: it has no defect and stays published; releases cut on it keep working.
 
 - engine `ba2cd5ea102580a25144f170e216d4b83d2966d2` (mml555/shorebird-flutter `selfhost/engine-next`, #44, merged 2026-12-14T05:20:08Z), was `6940024c` (Flutter 3.50.3, was 3.50.2). The release `engine-ba2cd5ea...` was published 2026-12-14T16:48:06Z with 7 assets;
-- Dart `c98d121f5b75b355939f4d761f4da6d77a21cd68` (Dart 3.14.3), was `52375874`. It is stock Dart 3.14.3 merged into `52375874` (mml555/dart-sdk-shorebird-lineage #16, which adds upstream commit `f1cd837b`). The mint's Dart SDK zips all say `c98d121f`. The engine's DEPS lines were not re-read for this record: the `gh api` grep for them printed nothing. The value rests on PR #509, `mint.env` and the mint notes;
-- updater `bfb0b2bb783648a07cf8ee7612686c447e7f00d4`, unchanged (per PR #509 and the mint's `mint.env`; not re-read from DEPS, see above);
+- Dart `c98d121f5b75b355939f4d761f4da6d77a21cd68` (Dart 3.14.3), was `52375874`. It is stock Dart 3.14.3 merged into `52375874` (mml555/dart-sdk-shorebird-lineage #16, which adds upstream commit `f1cd837b`). The mint's Dart SDK zips all say `c98d121f`. The engine's `DEPS` says the same: `dart_sdk_revision` `c98d121f…` (read with `gh api` 2026-12-14). The value rests on PR #509, `mint.env` and the mint notes;
+- updater `bfb0b2bb783648a07cf8ee7612686c447e7f00d4`, unchanged (per PR #509 and the mint's `mint.env`; the engine's `DEPS` `updater_rev`, read with `gh api` 2026-12-14);
 - fallback engine `4eedb81e060082317769f309723cf7950b8571a3` (Shorebird `flutter_release/3.50.3`), was `c18c60ef`;
 - helpers `e232864b21fabf3f559b034318ce1e70638fa172`;
 - the compiler archive `route-b-compiler-darwin-arm64.zip` is this cell's own.
@@ -106,9 +106,8 @@ The earlier cells' runs are on different engines and are not evidence for this o
 
 - No iPhone 15 or x86_64 emulator run on this cell. iOS asset patches and the S3 backend were not run.
 - `verify_supported_state.sh` was not run; the release parts were not downloaded and hashed; the compiler's own `analysisVersion` was not read here (the mint's `audit.log` was read).
-- The engine DEPS lines for Dart and updater were not re-read (see above).
 - The server's `PATCH_ASSET_FLUTTER_REVISIONS` default (server 2.5.0) does not list `6dd819cb`. PR #510 adds it; until a server with it ships, name it in the variable. The Android asset run set the variable by hand.
 - `PolicyEpoch.b` and `epoch_b_progress.sh` do not count updater `bfb0b2bb`.
 - `engine_updater_evidence_guard.sh --require-engine` was not run for this record.
-- The engine's host test `impeller_gles_without_surface_unittests` was reported as not run for this engine by the minting run; this record could not find that in any log it holds, and issue #506 is about the `FlutterMacOS.framework.zip` port, not about this test. Treat it as not checked.
+- The engine host test `impeller_gles_without_surface_unittests` was not run for engine `ba2cd5ea`. The review of mml555/shorebird-flutter #44 (comment 7688209584) named it as the test most likely to notice an interaction with the 3.50.3 merge. Not checked.
 - The `FlutterMacOS.framework.zip` overrides from upstream flutter#438 are not ported (#506).
