@@ -1,0 +1,53 @@
+=== debug: ready=1 app_pid=397
+[        ] Resolve mutations for :gradle:checkKotlinGradlePluginConfigurationErrors (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:checkKotlinGradlePluginConfigurationErrors (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :gradle:checkKotlinGradlePluginConfigurationErrors SKIPPED
+[        ] Skipping task ':gradle:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+[  +30 ms] Error: Browsing on the local area network for <other-phone>. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+[        ] Error: Browsing on the local area network for iPhone. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+[   +9 ms] Error: Browsing on the local area network for <other-phone>. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+[        ] Error: Browsing on the local area network for iPhone. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+[  +98 ms] Tasks to be executed: [task ':app:DebugMinSdkCheck', task ':app:checkKotlinGradlePluginConfigurationErrors', task ':app:validateCompileSdkVersion', task ':app:preBuild', task ':app:preDebugBuild', task ':app:g
+[        ] Resolve mutations for :app:checkKotlinGradlePluginConfigurationErrors (Thread[#453,included builds,5,main]) started.
+[        ] :app:checkKotlinGradlePluginConfigurationErrors (Thread[#453,included builds,5,main]) started.
+[        ] > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+[        ] Skipping task ':app:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/308794041aeaef02453ef93b7502f386/transformed/lifecycle-viewmodel-2.7.0/AndroidManifest.xml
+1.0.0-ce959aa4a15befaa042051b4ad849cb790004ced
+12-14 13:28:22.446   397   397 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-14 13:28:22.468   397   416 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-14 13:28:22.565   397   397 E OplusPredictiveBackController:  NoSuchMethodException 
+12-14 13:28:22.575   397   457 D FlutterJNI: Beginning load of flutter...
+12-14 13:28:22.590   397   457 D nativeloader: Load /data/app/~~lKUMTPEI2QiRvaO17sStXw==/dev.selfhost.assets.android-XRfdR4aVa3XNVFfLuQGO7Q==/base.apk!/lib/arm64-v8a/libflutter.so using class loader n
+12-14 13:28:22.592   397   457 D FlutterJNI: flutter (null) was loaded normally!
+12-14 13:28:22.814   397   459 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/kernel_blob.bin
+12-14 13:28:22.815   397   459 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/vm_snapshot_data
+--- gen_snapshot/engine zips fetched for debug:
+=== profile: ready=1 app_pid=1966
+[        ] Resolve mutations for :gradle:checkKotlinGradlePluginConfigurationErrors (Thread[#563,Execution worker,5,main]) started.
+[        ] :gradle:checkKotlinGradlePluginConfigurationErrors (Thread[#563,Execution worker,5,main]) started.
+[        ] > Task :gradle:checkKotlinGradlePluginConfigurationErrors SKIPPED
+[        ] Skipping task ':gradle:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+[  +36 ms] Error: Browsing on the local area network for <other-phone>. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+[  +10 ms] Error: Browsing on the local area network for iPhone. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+[   +8 ms] Error: Browsing on the local area network for <other-phone>. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+[        ] Error: Browsing on the local area network for iPhone. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+[  +64 ms] Tasks to be executed: [task ':app:ProfileMinSdkCheck', task ':app:checkKotlinGradlePluginConfigurationErrors', task ':app:validateCompileSdkVersion', task ':app:preBuild', task ':app:preProfileBuild', task ':a
+[        ] Resolve mutations for :app:checkKotlinGradlePluginConfigurationErrors (Thread[#562,included builds,5,main]) started.
+[        ] :app:checkKotlinGradlePluginConfigurationErrors (Thread[#562,included builds,5,main]) started.
+[        ] > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+[        ] Skipping task ':app:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/308794041aeaef02453ef93b7502f386/transformed/lifecycle-viewmodel-2.7.0/AndroidManifest.xml
+1.0.0-ce959aa4a15befaa042051b4ad849cb790004ced
+12-14 13:29:49.901  1966  1966 D OplusActivityThreadExtImpl: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.SupressionGC [int, int]
+12-14 13:29:49.916  1966  1993 D OplusAppHeapManager: java.lang.NoSuchMethodException: dalvik.system.VMRuntime.updateProcessValue [int, int, int]
+12-14 13:29:50.057  1966  1966 E OplusPredictiveBackController:  NoSuchMethodException 
+12-14 13:29:50.072  1966  2067 D nativeloader: Load /data/app/~~jP8_uuTXx9DSz02n_Tou7w==/dev.selfhost.assets.android-MF3wY7lAxLhGzuJjOouIbA==/base.apk!/lib/arm64-v8a/libflutter.so using class loader n
+12-14 13:29:50.084  1966  1966 W IntentUtils: Intent verification failed: The intent Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x30000000 xflg=0x4 cmp=dev.self
+12-14 13:29:50.118  1966  2077 I flutter : The Dart VM service is listening on http://127.0.0.1:42659/<token>=/
+12-14 13:29:50.132  1966  2069 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-14 13:29:50.136  1966  1966 I .assets.android: hiddenapi: Accessing hidden method Landroid/view/accessibility/AccessibilityNodeInfo;->getSourceNodeId()J (runtime_flags=0, domain=platform, api=unsup
+--- gen_snapshot/engine zips fetched for profile:
+DP_DONE
+bin/dp.sh: line 10: 26452 Terminated: 15          nohup python3 -I bin/dp_origin.py 18385 http://10.0.0.41:8085 $L/dp_origin.jsonl > $L/dp_origin.out 2>&1
+bin/dp.sh: line 10: 26453 Terminated: 15          nohup python3 -I bin/connproxy.py 18388 $L/dp_connproxy.jsonl > $L/dp_connproxy.out 2>&1

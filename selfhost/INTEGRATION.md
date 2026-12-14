@@ -174,6 +174,8 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
 
   See the 2.5.0 section of `packages/code_push_server/CHANGELOG.md`.
 
+  The supported cell is now `ce959aa4` (Flutter selector `6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc`, 2026-12-14; it supersedes `213c9dfe`, which is not withdrawn). Server 2.5.0's default does not list `6dd819cb`. The Android asset run on the new cell passed ([`android-cell-ce959aa4`](engine/route_b/evidence/android-cell-ce959aa4/RESULT.md)), and #510 adds it to the default for the next server version. Until a server with #510 ships, set `PATCH_ASSET_FLUTTER_REVISIONS` to name it plus the four defaults before you cut a release on `ce959aa4`, or its asset patches are withheld.
+
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which
   names one server version at a time.
