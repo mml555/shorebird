@@ -1,0 +1,54 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/ce959aa4a15befaa042051b4ad849cb790004ced/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/44769af0-fc46-1a03-7d8b-49100c48e426
+Done Fetching app
+[Process.run] git for-each-ref --contains 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc)
+Exited with code 0
+Using Flutter 6dd819cb2e (default, no project pin)
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc)
+Exited with code 0
+
+[... omitted ...]
+COHERENT platform=ios engine=ce959aa4a15befaa042051b4ad849cb790004ced | iOS engine identity: VERIFIED against the published cell
+Setting VM flags failed: Unrecognized flags: print_dd_function_identity_to
+[Process.run] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc/bin/flutter build ipa -h -v --verbose
+Usage: flutter build ipa [arguments]
+[Process.start] ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc/bin/flutter build ipa --release --no-codesign --shorebird-trace=~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/shorebird/debug/build-trace-ios.json --split-debug-info=/var/folders/<tmp>/T/shorebird_symbols_TaHL1i --extra-gen-snapshot-options=--patchable_static_calls --extra-gen-snapshot-options=--route_b_untabled_overrides --extra-gen-snapshot-options=--write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b_snapshot_profile.json --extra-front-end-options=--dynamic-interface=~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b/dynamic_interface.yaml --verbose
+                export EXTRA_GEN_SNAPSHOT_OPTIONS=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b_snapshot_profile.json
+                export EXTRA_GEN_SNAPSHOT_OPTIONS\=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to\=~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b_snapshot_profile.json
+            [        ] Extra gen_snapshot options: [--patchable_static_calls, --route_b_untabled_overrides, --write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/route_b_snapshot_profile.json]
+            [  +58 ms] LinkSupplement: copied App.ct.link
+            [        ] LinkSupplement: copied App.class_table.json
+            [        ] LinkSupplement: copied App.dt.link
+            [        ] LinkSupplement: copied App.dispatch_table.json
+[... tail ...]
+Your next step is to submit the archive at build/ios/archive/Runner.xcarchive to the App Store using Xcode.
+
+You can open the archive in Xcode by running:
+    open build/ios/archive/Runner.xcarchive
+
+Make sure to uncheck "Manage Version and Build Number" in the Distribute App dialog.
+If left checked, Xcode will rewrite the build number in the uploaded IPA, so the version that ships will not match the one Shorebird recorded for this release, and patches will fail to apply.
+
+To create a patch for this release, run shorebird patch --platforms=ios --release-version=1.0.0+93
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/44769af0-fc46-1a03-7d8b-49100c48e426/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

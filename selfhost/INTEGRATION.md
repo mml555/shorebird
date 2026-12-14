@@ -149,7 +149,7 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
 
   Upgrading from 2.4.0 to 2.5.0: no migration runs, no setting becomes
   mandatory or invalid, and the schema is unchanged, so you can upgrade replicas
-  one at a time. Finish before cutting a release on cell `213c9dfe`: a 2.4.0
+  one at a time. (Written when `213c9dfe` was the supported cell.) Finish before cutting a release on cell `213c9dfe`: a 2.4.0
   replica's default does not list its revision, so it withholds that release's
   asset patches from the devices it answers. Three defaults change:
   - **Asset patching is also on by default** for releases built on Flutter
@@ -173,6 +173,8 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
     (`upload_stalled`).
 
   See the 2.5.0 section of `packages/code_push_server/CHANGELOG.md`.
+
+  The supported cell is now `ce959aa4` (Flutter selector `6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc`, 2026-12-14; it supersedes `213c9dfe`, which is not withdrawn). Server 2.5.0's default does not list `6dd819cb`. The Android asset run on the new cell passed ([`android-cell-ce959aa4`](engine/route_b/evidence/android-cell-ce959aa4/RESULT.md)), and #510 adds it to the default for the next server version. Until a server with #510 ships, set `PATCH_ASSET_FLUTTER_REVISIONS` to name it plus the four defaults before you cut a release on `ce959aa4`, or its asset patches are withheld.
 
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which

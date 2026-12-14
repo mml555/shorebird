@@ -1,0 +1,21 @@
+# docker VM and co-tenants at collection time
+MemTotal=59063488512 NCPU=32
+r12-cdn-sealed 35.72MiB / 55.01GiB 0.06%
+r12cold-artifact-proxy-1 3.551MiB / 55.01GiB 0.01%
+r12-flutter-git 156.7MiB / 55.01GiB 0.28%
+kosher-circle-storefront-1 78.92MiB / 55.01GiB 0.14%
+kosher-circle-worker-1 136.6MiB / 55.01GiB 0.24%
+kosher-circle-backend-1 135.6MiB / 55.01GiB 0.24%
+supabase_rest_cc-partner-staging 52.66MiB / 55.01GiB 0.09%
+supabase_inbucket_cc-partner-staging 29.84MiB / 55.01GiB 0.05%
+supabase_auth_cc-partner-staging 13.62MiB / 55.01GiB 0.02%
+supabase_kong_cc-partner-staging 110.5MiB / 55.01GiB 0.20%
+supabase_db_cc-partner-staging 106.7MiB / 55.01GiB 0.19%
+shorebird-cdn-cdn-cache-1 23.73MiB / 8GiB 0.29%
+shorebird-cdn-artifact-proxy-1 11.8MiB / 55.01GiB 0.02%
+signed-in-chrome-chrome-1 1.119GiB / 6GiB 18.65%
+browser-pool-chrome-1 634.4MiB / 6GiB 10.33%
+browser-pool-edge-1 464.1MiB / 3GiB 15.11%
+browser-pool-firefox-1 552.3MiB / 3GiB 17.98%
+browser-pool-hub-1 690.9MiB / 55.01GiB 1.23%
+browser-pool-playwright-1 199.3MiB / 6GiB 3.24%

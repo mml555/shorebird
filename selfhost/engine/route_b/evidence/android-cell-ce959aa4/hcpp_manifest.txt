@@ -1,0 +1,5 @@
+# aapt2 dump xmltree --file AndroidManifest.xml of release.apk and of the base.apk pulled back from the phone
+== release.apk sha256 73c084097e921e272d4813035cc0a9a83fa0206b795335d72cb8ee0a6d993236
+EnableHcpp entries: 0
+== installed_base.apk sha256 73c084097e921e272d4813035cc0a9a83fa0206b795335d72cb8ee0a6d993236
+EnableHcpp entries: 0

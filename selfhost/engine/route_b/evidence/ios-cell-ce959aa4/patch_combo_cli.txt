@@ -1,0 +1,71 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promoting it.
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/ce959aa4a15befaa042051b4ad849cb790004ced/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/44769af0-fc46-1a03-7d8b-49100c48e426
+Done Fetching app
+Starting Fetching releases...
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/44769af0-fc46-1a03-7d8b-49100c48e426/releases
+Done Fetching releases
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache/flutter/6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc)
+Exited with code 0
+
+stdout:
+[... omitted ...]
+[route-b] resolved compiler for engine ce959aa4a15befaa042051b4ad849cb790004ced
+Route B producer tooling — one logical artifact, eight files.
+Never substitute any of them independently.
+
+engine revision  : ba2cd5ea102580a25144f170e216d4b83d2966d2
+
+built            : 2026-12-14T07:46:37Z
+host out         : ~/shorebird-engine/flutter-350/engine/src/out/host_release_arm64_ddm
+dart revision    : c98d121f5b75b355939f4d761f4da6d77a21cd68
+platform         : darwin-arm64
+
+dart2bytecode.aot : da7b9b6bcaee3282d64f70b211e3e3b906c6385c7e8ff739f0355e7f005b6c3d
+dartaotruntime    : 629a286702c66c5ac6f334362aa3e4d554070ae4970b414e132f69f9c6835760
+vm_platform.dill  : 0a7b990d74e1c7207c3a02046f99b616b5bd435462392f4c0444a77b9d29cfd0
+route_b_analyze.aot : 0bacca06fbd755ce718769f15a7702f4d33a4a0e84b8246215884e3ed3b7796b
+route_b_gen_kernel.aot : 22e27caf4ac1aafffa6f0d292aae99e40c79e993aab63885686fa3d10f224cb2
+route_b_gen_dynamic_interface.aot : 4bb7070ca6ce825d55bcc9f87263b88b98a5d868f215953fe810b26d935cddde
+route_b_release_probe.aot : f8f3f18857e3552b4961d0f5cba3ca715bb1c4c6ffe58dee2c37f08233d8a1b4
+flutter_platform_strong.dill : 68c127cacf406301909246624a3f2e044b07000bde2f3bb0623137971efebc6b
+
+The runtime and the snapshot are version-locked: a mismatched pair either
+refuses to start ("Wrong full snapshot version") or, worse, runs and produces
+bytecode that fails to bind at load time -- on device, long after the CLI
+reported success.
+
+This patch cannot be built: it uses code the release never used in its own code.
+
+  package:untab/main.dart#_HomeState._start
+      it calls the dart: method `Iterable.map` (an SDK instance member, measured: throws NoSuchMethodError on set (static)), the dart: method `Iterable.toList` (an SDK instance member, this release has no `toList` on `CodeUnits` (in `dart:_internal` that can be a `Iterable` here), and 56 more. A `Iterable` value can be a `CodeUnits` at runtime, and this release compiled no `toList` for `CodeUnits` because nothing in it calls `toList` on one; a release built with the code that calls it keeps it). An SDK instance method is looked up by name when it runs, and the app throws NoSuchMethodError at that call if the release never called it. Members marked "measured" failed on a device, and those on no list were never measured: no flag unlocks either, because the patcher only lets through members measured on a device. Only a refusal because the snapshot of this release does not keep the member (or its snapshot profile could not be checked) is skipped by `--allow-unchecked-sdk-calls`. To use a refused member, call something else, or have it measured on a device and added to the patcher list. Iterable.map, Iterable.toList are kept by a release only when shorebird.yaml sets keep_sdk_collection_methods: true, so if this release did not keep it, set that and cut a new release
+
+The whole patch is refused, not the part that failed. Nothing was uploaded.
+Build trace summary written to ~/Developer/shorebird-wt/devrun/ios-cell-ce959aa4/work/untab/build/shorebird/debug/build-trace-ios-summary.json
+[Process.run] xcodebuild -version
+Exited with code 0
+
+stdout:
+Xcode 27.2
+Build version 27B52
+
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/44769af0-fc46-1a03-7d8b-49100c48e426/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/devrun-android-ce959aa4/bin/cache)
+Exited with code 128
+
+stderr:
+fatal: ref HEAD is not a symbolic ref
+
+Unable to check for updates.
+ProcessException: fatal: ref HEAD is not a symbolic ref
+
+  Command: git symbolic-ref HEAD

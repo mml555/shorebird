@@ -1,0 +1,5 @@
+12-14 13:29:50.118  1966  2077 I flutter : The Dart VM service is listening on http://127.0.0.1:42659/<token>=/
+12-14 13:29:50.132  1966  2069 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+12-14 13:29:50.189  1966  1966 I flutter : shape:code=C3
+12-14 13:29:50.190  1966  1966 I flutter : shape:asset=hello from patch a1
+12-14 13:29:50.194  1966  1966 I flutter : shape:blob=393216 55390ba669f6594a
