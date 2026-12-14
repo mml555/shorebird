@@ -1,0 +1,4 @@
+19b8023907efc1d5563aef979fcf2cca4987f8a2
+Shorebird 1.6.144+selfhost.1 • git@github.com:shorebirdtech/shorebird.git
+Flutter • revision 0fcf42b4b1d0b2f010ea016365e0d80e1c57845c
+Engine • revision 213c9dfe0c66a2a78f845686ac85998ec7c9d903

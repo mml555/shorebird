@@ -544,6 +544,8 @@ words:
   - SPKI # SubjectPublicKeyInfo: the patch_public_key format of cell 314f80c5
   - RUSTSEC # RustSec advisory ids, as in RUSTSEC-2026-0649 (cell 96785ad1's updater)
   - presign # S3 query-string signing: presignGet, presigned URLs
+  - hcpp # Flutter's Hybrid Composition++ platform views: the enable-hcpp feature, EnableHcpp manifest entry
+  - xmltree # aapt2 dump xmltree
   - presigns
   - presigned
   - presigning

@@ -1,0 +1,3 @@
+Flutter 3.50.2-0.0.pre-571 • channel stable
+✓ Built build/app/outputs/flutter-apk/app-release.apk (46.2MB)
+EnableHcpp entries in the APK AndroidManifest.xml (aapt2 dump xmltree): 0
