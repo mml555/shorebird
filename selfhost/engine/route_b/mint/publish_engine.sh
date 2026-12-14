@@ -62,7 +62,8 @@ if [[ $MODE == run ]]; then
   ( cd "$OUT/engine" && shasum -a 256 -c --quiet SHA256SUMS ) || die "$OUT/engine/SHA256SUMS does not verify"
   echo "publishing the build of $(cat "$OUT/engine/BUILT")"
   [[ "$(cat "$OUT/engine/BUILT.engine")" == "$E" ]] || die "$OUT/engine was built for $(cat "$OUT/engine/BUILT.engine"), not $E"
-  [[ $(release_state "$ENGINE_REPO" "engine-$E") != published ]] || die "release engine-$E already exists on $ENGINE_REPO"
+  REL_STATE=$(release_state "$ENGINE_REPO" "engine-$E") || die "could not read the releases of $ENGINE_REPO"
+  [[ $REL_STATE != published ]] || die "release engine-$E already exists on $ENGINE_REPO"
   # The stages above can be newer than this tar: check the Dart SDK zips that will actually be published.
   say "Dart SDK zips in overlay-$E.tar must say $DART"
   python3 -I - "$DART" "$OUT/engine/overlay-$E.tar" <<'PY' || die "overlay-$E.tar holds a Dart SDK zip that does not say $DART: run --build again"

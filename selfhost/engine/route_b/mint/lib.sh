@@ -20,12 +20,13 @@ release_find() { # <repo> <tag>: prints "<id> <draft>" of the release with that 
     || die "could not list the releases of $1"
 }
 release_state() { # <repo> <tag>: prints none, draft or published
-  local r; r=$(release_find "$1" "$2")
+  local r; r=$(release_find "$1" "$2") || return 1
   case ${r#* } in true) echo draft;; false) echo published;; *) echo none;; esac
 }
 publish_release() { # <repo> <tag> <target> <title> <notes> <file>...
   local repo=$1 tag=$2 target=$3 title=$4 notes=$5; shift 5
-  case $(release_state "$repo" "$tag") in
+  local st; st=$(release_state "$repo" "$tag") || die "could not read the releases of $repo"
+  case $st in
     published) die "release $tag already exists on $repo";;
     draft) echo "release $tag on $repo is a draft left by an earlier run: resuming its uploads";;
     none) gh release create "$tag" -R "$repo" --draft --target "$target" --latest=false --title "$title" --notes "$notes" >/dev/null;;

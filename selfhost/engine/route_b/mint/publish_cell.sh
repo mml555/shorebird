@@ -35,7 +35,7 @@ done
 gh api "repos/$CELL_REPO/commits/$CLI" -q .sha >/dev/null || die "$CLI is not on $CELL_REPO"
 gh api "repos/$CELL_REPO/contents/selfhost/engine/route_b/cell_manifests/$A.v2?ref=$CLI" -q .sha >/dev/null \
   || die "$CLI has no selfhost/engine/route_b/cell_manifests/$A.v2 (it must name the cell)"
-REL_STATE=$(release_state "$CELL_REPO" "cell-$A8")
+REL_STATE=$(release_state "$CELL_REPO" "cell-$A8") || die "could not read the releases of $CELL_REPO"
 [[ $REL_STATE != published ]] || die "release cell-$A8 already exists on $CELL_REPO"
 if gh api "repos/$ENGINE_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
   # A run that stopped while uploading leaves a draft release and the selector tag it already pushed.
