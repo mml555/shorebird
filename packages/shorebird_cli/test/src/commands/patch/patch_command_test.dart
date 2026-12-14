@@ -1138,9 +1138,9 @@ void main() {
 
       test('publishes exactly one patch, with one patch number, '
           'carrying every platform', () async {
-        final published = await runWithOverrides(
+        final published = (await runWithOverrides(
           () => command.createPatch([patcher, iosPatcher]),
-        );
+        ))!;
 
         // One publishPatch is one patch number and one promotion; the server
         // promotes the patch it just created once every artifact is uploaded.
@@ -1355,9 +1355,9 @@ void main() {
         test(
           'builds and checks every platform, and publishes nothing',
           () async {
-            await expectLater(
-              runWithOverrides(command.run),
-              exitsWithCode(ExitCode.success),
+            expect(
+              await runWithOverrides(command.run),
+              equals(ExitCode.success.code),
             );
 
             verify(
@@ -2006,9 +2006,22 @@ void main() {
           });
 
           test('reports the planned assets', () async {
-            await expectLater(
-              withExtractor(publish),
-              exitsWithCode(ExitCode.success),
+            // A dry run returns null instead of exiting, and publishes nothing.
+            final result = await withExtractor(
+              () => runWithOverrides(() => command.createPatch([patcher])),
+            );
+            expect(result, isNull);
+            verifyNever(
+              () => codePushClientWrapper.publishPatch(
+                appId: any(named: 'appId'),
+                releaseId: any(named: 'releaseId'),
+                metadata: any(named: 'metadata'),
+                track: any(named: 'track'),
+                patchArtifactBundles: any(named: 'patchArtifactBundles'),
+                sidecars: any(named: 'sidecars'),
+                assetPlans: any(named: 'assetPlans'),
+                signAssetManifestHash: any(named: 'signAssetManifestHash'),
+              ),
             );
 
             verify(
@@ -2019,12 +2032,26 @@ void main() {
 
           test('reports them in the JSON output', () async {
             final captured = <String>[];
-            await expectLater(
-              captureStdout(
-                () => runJson(() => withExtractor(publish)),
-                captured: captured,
+            final result = await captureStdout(
+              () => runJson(
+                () => withExtractor(
+                  () => runWithOverrides(() => command.createPatch([patcher])),
+                ),
               ),
-              exitsWithCode(ExitCode.success),
+              captured: captured,
+            );
+            expect(result, isNull);
+            verifyNever(
+              () => codePushClientWrapper.publishPatch(
+                appId: any(named: 'appId'),
+                releaseId: any(named: 'releaseId'),
+                metadata: any(named: 'metadata'),
+                track: any(named: 'track'),
+                patchArtifactBundles: any(named: 'patchArtifactBundles'),
+                sidecars: any(named: 'sidecars'),
+                assetPlans: any(named: 'assetPlans'),
+                signAssetManifestHash: any(named: 'signAssetManifestHash'),
+              ),
             );
 
             final data =
@@ -6185,13 +6212,11 @@ A patch cannot change the Flutter version a release was built with. To fix this,
 
         test('emits what would have been patched', () async {
           final captured = <String>[];
-          await expectLater(
-            captureStdout(
-              () => runJson(() => runWithOverrides(command.run)),
-              captured: captured,
-            ),
-            exitsWithCode(ExitCode.success),
+          final exitCode = await captureStdout(
+            () => runJson(() => runWithOverrides(command.run)),
+            captured: captured,
           );
+          expect(exitCode, equals(ExitCode.success.code));
 
           expect(captured, hasLength(1));
           final envelope = jsonDecode(captured.single) as Map<String, dynamic>;
@@ -6569,16 +6594,14 @@ A patch cannot change the Flutter version a release was built with. To fix this,
         when(() => argResults['dry-run']).thenReturn(true);
         when(() => patcher.linkPercentage).thenReturn(null);
         final captured = <String>[];
-        await expectLater(
-          captureStdout(
-            () => runScoped(
-              () => runWithOverrides(command.run),
-              values: {isJsonModeRef.overrideWith(() => true)},
-            ),
-            captured: captured,
+        final exitCode = await captureStdout(
+          () => runScoped(
+            () => runWithOverrides(command.run),
+            values: {isJsonModeRef.overrideWith(() => true)},
           ),
-          exitsWithCode(ExitCode.success),
+          captured: captured,
         );
+        expect(exitCode, equals(ExitCode.success.code));
         final envelope = jsonDecode(captured.single) as Map<String, dynamic>;
         expect(envelope['data'], containsPair('add_to_patch', 3));
         verifyNever(
@@ -6699,10 +6722,8 @@ A patch cannot change the Flutter version a release was built with. To fix this,
       });
 
       test('does not publish patch', () async {
-        await expectLater(
-          runWithOverrides(command.run),
-          exitsWithCode(ExitCode.success),
-        );
+        final exitCode = await runWithOverrides(command.run);
+        expect(exitCode, equals(ExitCode.success.code));
 
         verify(() => logger.info('No issues detected.')).called(1);
 
@@ -7089,10 +7110,8 @@ A patch cannot change the Flutter version a release was built with. To fix this,
         test('does not ask on a dry run', () async {
           when(() => argResults['dry-run']).thenReturn(true);
 
-          await expectLater(
-            runWithOverrides(command.run),
-            exitsWithCode(ExitCode.success),
-          );
+          final exitCode = await runWithOverrides(command.run);
+          expect(exitCode, equals(ExitCode.success.code));
 
           verifyNever(
             () => logger.chooseOne<DeploymentTrack>(
@@ -7507,6 +7526,114 @@ Valid platforms: aar, android, ios, ios-framework, linux, macos, windows'''),
             ),
           );
         });
+      });
+    });
+    group('build isolation', () {
+      test(
+        'cleanForFlutterRevisionSwitch removes stale intermediates only',
+        () {
+          final root = Directory.systemTemp.createTempSync();
+          File(p.join(root.path, '.dart_tool', 'version'))
+            ..createSync(recursive: true)
+            ..writeAsStringSync('3.47.0');
+          File(
+            p.join(root.path, '.dart_tool', 'flutter_build', 'stamp'),
+          ).createSync(recursive: true);
+          File(
+            p.join(root.path, 'build', 'ios', 'shorebird', 'App.ct.link'),
+          ).createSync(recursive: true);
+          File(
+            p.join(root.path, 'build', 'ios', 'archive', 'Runner.xcarchive'),
+          ).createSync(recursive: true);
+          File(
+            p.join(root.path, 'build', 'macos', 'shorebird', 'App.ct.link'),
+          ).createSync(recursive: true);
+          File(
+            p.join(root.path, 'build', 'out.ct.link'),
+          ).createSync(recursive: true);
+          File(
+            p.join(root.path, 'build', 'App.dd.link'),
+          ).createSync(recursive: true);
+          final kept = File(p.join(root.path, 'build', 'keep.txt'))
+            ..createSync(recursive: true);
+
+          PatchCommand.cleanForFlutterRevisionSwitch(root);
+
+          expect(
+            File(p.join(root.path, '.dart_tool', 'version')).existsSync(),
+            isFalse,
+          );
+          expect(
+            Directory(
+              p.join(root.path, '.dart_tool', 'flutter_build'),
+            ).existsSync(),
+            isFalse,
+          );
+          expect(
+            Directory(p.join(root.path, 'build', 'ios')).existsSync(),
+            isFalse,
+          );
+          expect(
+            Directory(
+              p.join(root.path, 'build', 'macos', 'shorebird'),
+            ).existsSync(),
+            isFalse,
+          );
+          expect(
+            File(p.join(root.path, 'build', 'out.ct.link')).existsSync(),
+            isFalse,
+          );
+          expect(
+            File(p.join(root.path, 'build', 'App.dd.link')).existsSync(),
+            isFalse,
+          );
+          expect(kept.existsSync(), isTrue);
+        },
+      );
+
+      test('restores pubspec.lock a build changed', () async {
+        final root = Directory.systemTemp.createTempSync();
+        final lockFile = File(p.join(root.path, 'pubspec.lock'))
+          ..writeAsStringSync('original lock');
+        when(() => shorebirdEnv.getFlutterProjectRoot()).thenReturn(root);
+        when(
+          () => shorebirdEnv.getPubspecLockFile(cwd: root),
+        ).thenReturn(lockFile);
+        when(
+          () => patcher.buildPatchArtifact(
+            releaseVersion: any(named: 'releaseVersion'),
+          ),
+        ).thenAnswer((_) async {
+          lockFile.writeAsStringSync('mutated by the release Flutter');
+          return File('');
+        });
+
+        final exitCode = await runWithOverrides(command.run);
+        expect(exitCode, equals(ExitCode.success.code));
+
+        expect(lockFile.readAsStringSync(), equals('original lock'));
+      });
+
+      test('restores pubspec.lock when the build fails', () async {
+        final root = Directory.systemTemp.createTempSync();
+        final lockFile = File(p.join(root.path, 'pubspec.lock'))
+          ..writeAsStringSync('original lock');
+        when(() => shorebirdEnv.getFlutterProjectRoot()).thenReturn(root);
+        when(
+          () => shorebirdEnv.getPubspecLockFile(cwd: root),
+        ).thenReturn(lockFile);
+        when(
+          () => patcher.buildPatchArtifact(
+            releaseVersion: any(named: 'releaseVersion'),
+          ),
+        ).thenAnswer((_) async {
+          lockFile.writeAsStringSync('mutated by the release Flutter');
+          throw Exception('build failed');
+        });
+
+        await expectLater(runWithOverrides(command.run), throwsA(anything));
+
+        expect(lockFile.readAsStringSync(), equals('original lock'));
       });
     });
   });
