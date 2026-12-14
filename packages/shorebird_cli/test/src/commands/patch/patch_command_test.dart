@@ -2119,8 +2119,23 @@ void main() {
           });
 
           test('reports the planned assets', () async {
-            // A dry run returns instead of exiting; nothing is published.
-            await withExtractor(publish);
+            // A dry run returns null instead of exiting, and publishes nothing.
+            final result = await withExtractor(
+              () => runWithOverrides(() => command.createPatch([patcher])),
+            );
+            expect(result, isNull);
+            verifyNever(
+              () => codePushClientWrapper.publishPatch(
+                appId: any(named: 'appId'),
+                releaseId: any(named: 'releaseId'),
+                metadata: any(named: 'metadata'),
+                track: any(named: 'track'),
+                patchArtifactBundles: any(named: 'patchArtifactBundles'),
+                sidecars: any(named: 'sidecars'),
+                assetPlans: any(named: 'assetPlans'),
+                signAssetManifestHash: any(named: 'signAssetManifestHash'),
+              ),
+            );
 
             verify(
               () =>
@@ -2130,9 +2145,26 @@ void main() {
 
           test('reports them in the JSON output', () async {
             final captured = <String>[];
-            await captureStdout(
-              () => runJson(() => withExtractor(publish)),
+            final result = await captureStdout(
+              () => runJson(
+                () => withExtractor(
+                  () => runWithOverrides(() => command.createPatch([patcher])),
+                ),
+              ),
               captured: captured,
+            );
+            expect(result, isNull);
+            verifyNever(
+              () => codePushClientWrapper.publishPatch(
+                appId: any(named: 'appId'),
+                releaseId: any(named: 'releaseId'),
+                metadata: any(named: 'metadata'),
+                track: any(named: 'track'),
+                patchArtifactBundles: any(named: 'patchArtifactBundles'),
+                sidecars: any(named: 'sidecars'),
+                assetPlans: any(named: 'assetPlans'),
+                signAssetManifestHash: any(named: 'signAssetManifestHash'),
+              ),
             );
 
             final data =
