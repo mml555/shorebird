@@ -62,7 +62,7 @@ def main():
                 verdict, why = 'SKIPPED', str(e)[-200:]
             if verdict == 'HARNESS' and 'Error:' in why:
                 verdict = 'SKIPPED'
-            for big in w.glob('*.dill'):
+            for big in w.rglob('*.dill'):
                 big.unlink()
             (w / 'profile.json').unlink(missing_ok=True)
             done += verdict != 'SKIPPED'

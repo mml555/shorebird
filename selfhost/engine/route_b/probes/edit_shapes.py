@@ -1113,6 +1113,15 @@ def main():
     build_id = re.search(r'^BUILD_ID (\S+)', sh([runtime, 'app.aot'], cwd=w).stdout, re.M).group(1)
 
     results = []
+
+    def report(name, verdict, detail):
+        # As it goes, so a run that is stopped still says what it found.
+        results.append((name, verdict))
+        print(f'  {verdict:8} {name:26} {detail[:330]}', flush=True)
+        if verdict in ('RAN', 'REFUSED'):
+            for big in (w / name).rglob('*.dill'):
+                big.unlink()
+
     released = None
     for name, edits, want in ARMS:
         if a.only and not re.search(a.only, name):
@@ -1137,7 +1146,7 @@ def main():
                 (w / 'lib' / lib).write_text(text)
         r = kernel(d / 'patched.dill', '--aot', '--dynamic-interface', 'di.yaml')
         if r.returncode:
-            results.append((name, 'HARNESS', (r.stdout + r.stderr).strip()[:900]))
+            report(name, 'HARNESS', (r.stdout + r.stderr).strip()[:900])
             continue
         extra = []
         # The patched non-AOT kernel, for `super` sites.
@@ -1154,25 +1163,23 @@ def main():
         if not got:
             m = re.search(r'^(REFUSED|REJECT)\s*:(.*)\Z', r.stdout, re.M | re.S)
             why = ' '.join(m.group(2).split()) if m else 'NO VERDICT ' + (r.stdout + r.stderr)[:900]
-            results.append((name, 'REFUSED' if m else 'WRONG', why))
+            report(name, 'REFUSED' if m else 'WRONG', why)
             continue
         r = sh([runtime, 'app.aot', got.group(1)], ok=False, cwd=w)
         (d / 'run.log').write_text(r.stdout + r.stderr)
         before = re.search(r'^before (.*)$', r.stdout, re.M)
         after = re.search(r'^after\s+(.*)$', r.stdout, re.M)
         if not after:
-            results.append((name, 'WRONG', f'exit {r.returncode}: ' + (r.stdout + r.stderr)[-500:]))
+            report(name, 'WRONG', f'exit {r.returncode}: ' + (r.stdout + r.stderr)[-500:])
             continue
         released = released or {**fields(before.group(1)), 'starts': STARTS}
         if want is None:
-            results.append((name, 'WRONG', 'must be refused, and ran: ' + after.group(1)))
+            report(name, 'WRONG', 'must be refused, and ran: ' + after.group(1))
             continue
         diff = {k: v for k, v in fields(after.group(1)).items() if {**released, **want}.get(k) != v}
-        results.append((name, 'WRONG' if diff else 'RAN', str(diff) if diff else str(want)))
+        report(name, 'WRONG' if diff else 'RAN', str(diff) if diff else str(want))
 
     print(f'release: {released}')
-    for name, verdict, detail in results:
-        print(f'  {verdict:8} {name:26} {detail[:330]}')
     print(' '.join(f'{v}={sum(r[1] == v for r in results)}' for v in ('RAN', 'REFUSED', 'WRONG', 'HARNESS')))
     print(f'work dir: {w}')
     sys.exit(any(r[1] in ('WRONG', 'HARNESS') for r in results))
