@@ -447,6 +447,18 @@ import 'package:kernel/type_environment.dart';
 /// read of a getter (kind `getter`): each site carries `resultType`, the type to
 /// cast the result to, and each of `releaseSuperTargets` carries `shape`, the
 /// parameters the release compiled, when the release kept them as declared.
+///
+/// And from 29 a patch may ADD top-level declarations: a class, enum, variable,
+/// extension or typedef in a library the release has (`carriedUnits`), or a
+/// whole library (`carriedLibraries`). All the replacements of a patch are one
+/// module, so there is one copy of each. What they name outside the patch is
+/// `unitReferences`, and what a class needs the release to have allowed is
+/// `unitRequirements`. None of it can be read off the AOT kernel, which has lost
+/// the members nothing calls while the copied source has not, so it takes
+/// `--patched-full-dill`: `needsFullKernel` says a run without it left new
+/// declarations refused that a run with it may accept. For the same reason a new
+/// top-level function may now be torn off, and may be called from another
+/// library. See [_carriedUnitsOf].
 /// Every other field of 28 means what it did.
 const analysisVersion = 29;
 
@@ -462,6 +474,8 @@ void main(List<String> args) {
   String? basePath;
   String? patchedPath;
   String? outPath;
+  // Version 29: the patched program, linked and NOT tree shaken.
+  String? patchedFullPath;
   // D0.2. Census mode reads ONE dill and asks the lowering contract about every
   // instance procedure in it, rather than about the members a patch changed.
   var census = false;
@@ -491,6 +505,8 @@ void main(List<String> args) {
         basePath = next();
       case '--patched-dill':
         patchedPath = next();
+      case '--patched-full-dill':
+        patchedFullPath = next();
       case '--out':
         outPath = next();
       case '--include':
@@ -511,6 +527,11 @@ Route B coverage analyzer -- classifies a kernel change against a release.
 analyze_coverage --base-dill <release.dill> --patched-dill <patched.dill>
                  [--include <library-uri-prefix>]... [--out coverage.json]
                  [--carry <library#selector>]...
+                 [--patched-full-dill <patched_full.dill>]
+
+--patched-full-dill is the patched program compiled with --no-aot and its
+platform linked in. Classes, variables and libraries the release does not have
+are accepted only with it; `needsFullKernel` in the document asks for it.
 
 --carry analyzes an unchanged member as if it had changed, for a patch that must
 replace callers holding an inlined or folded copy of a changed member. A key
@@ -656,9 +677,43 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   ]..sort();
   final subjects = {...changed, ...carried};
   final callers = _callers(patched, isApp, subjects);
+  // Version 29. The declarations the patch adds; see `_carriedUnitsOf`.
+  final full = patchedFullPath == null ? null : _load(patchedFullPath);
+  if (full != null && !componentIsLinked(full)) {
+    _die('--patched-full-dill has no platform linked in');
+  }
+  final units = full == null
+      ? null
+      : _carriedUnitsOf(
+          base: base,
+          patched: patched,
+          full: full,
+          isApp: isApp,
+          subjects: subjects,
+          added: added,
+        );
   // Version 16. Which new members are helpers; see `_helperPlan`.
-  final plan = _helperPlan(base, patched, isApp, added, subjects);
+  final plan = _helperPlan(base, patched, isApp, added, subjects, units);
   callers.addAll(plan.callers);
+
+  // What the patch carries whole is not a declaration it fails to carry.
+  if (units != null) {
+    final copies = units.mixinCopiesOf(patched, ambiguous);
+    declarations.removeWhere((d) {
+      final key = d['target']! as String;
+      return d['new'] == true &&
+          (units.ownsKey(key) ||
+              copies.any((c) => key == c || key.startsWith('$c.')));
+    });
+  }
+  final needsFullKernel =
+      units == null &&
+      (declarations.any((d) => d['new'] == true) ||
+          plan.rejected.isNotEmpty ||
+          _namesUnkeptDeclaration(base, patched, isApp, {
+            ...subjects,
+            ...plan.helpers,
+          }));
 
   // ---- where each changed member's new body lives ------------------------
   //
@@ -876,8 +931,16 @@ coverage/census_report.py, for what the numbers may and may not be read as.
         appMembersByName: appMembersByName,
         types: patchedTypes,
         world: futureWorld,
+        units: units,
       ),
   };
+  final unitReferences = units == null
+      ? const <String, List<Map<String, Object?>>>{}
+      : units.references(
+          helpers: plan.helpers,
+          base: base,
+          baseHierarchy: () => baseHierarchy,
+        );
 
   // ---- classify ---------------------------------------------------------
   final reach = <String, String>{};
@@ -926,6 +989,7 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     for (final key in added)
       if (plan.rejected.containsKey(key)) key,
   ];
+  final rejectedUnits = units?.problems ?? const <String, String>{};
   final rejections = <Map<String, Object?>>[
     for (final key in unreachable)
       {'target': key, 'category': 'unreachable', 'reason': reasonFor[key]},
@@ -947,6 +1011,12 @@ coverage/census_report.py, for what the numbers may and may not be read as.
           d['kind']! as String,
           isNew: d['new']! as bool,
         ),
+      },
+    for (final key in rejectedUnits.keys.toList()..sort())
+      {
+        'target': key,
+        'category': 'declaration',
+        'reason': rejectedUnits[key],
       },
     for (final key in changedDefaults)
       {
@@ -984,6 +1054,12 @@ coverage/census_report.py, for what the numbers may and may not be read as.
       '${declarations.length} field(s), constant(s) or constructor(s) '
       'changed; a patch replaces method bodies only, so the release would '
       'keep its own',
+    );
+  }
+
+  if (rejectedUnits.isNotEmpty) {
+    reasons.add(
+      '${rejectedUnits.length} new declaration(s) cannot be carried',
     );
   }
 
@@ -1043,6 +1119,16 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     'sources': sources,
     'lowering': lowering,
     'externalReferences': externalReferences,
+    'needsFullKernel': needsFullKernel,
+    'libraryFiles': {
+      for (final lib in patched.libraries.where(isApp))
+        '${lib.importUri}': '${lib.fileUri}',
+    },
+    'carriedUnits': units?.unitsJson() ?? const <String, Object?>{},
+    'carriedLibraries': units?.libraries.toList() ?? const <String>[],
+    'unitReferences': unitReferences,
+    'unitRequirements': units?.requirements() ?? const <Object?>[],
+    'unitVisibility': units?.visibility(plan.helpers) ?? const <Object?>[],
     // The release's `dart:` classes by abstractness (26), or null when the
     // release kernel has no platform to read.
     'releaseSdkClasses': releaseSdkClassesOf(base),
@@ -1335,11 +1421,16 @@ _HelperPlan _helperPlan(
   Component patched,
   bool Function(Library) isApp,
   List<String> added,
-  Set<String> subjects,
-) {
+  Set<String> subjects, [
+  _CarriedUnits? units,
+]) {
   final rejected = <String, String>{};
   final candidates = <String>{};
-  final addedSet = added.toSet();
+  // A member of a declaration the patch carries whole comes with it.
+  final addedSet = {
+    for (final key in added)
+      if (!(units?.ownsKey(key) ?? false)) key,
+  };
   for (final lib in patched.libraries.where(isApp)) {
     final uri = lib.importUri.toString();
     void visit(Class? cls, Procedure p) {
@@ -1402,31 +1493,16 @@ _HelperPlan _helperPlan(
     }
   }
   // An added member with no procedure form (should not happen) stays refused.
-  for (final key in added) {
+  for (final key in addedSet) {
     if (!candidates.contains(key) && !rejected.containsKey(key)) {
       rejected[key] = 'new member that this analysis cannot classify';
     }
   }
 
-  // A helper used as a value is refused. Each replacement library carries its
-  // own copy of a helper, so a tear-off taken in one patched function is not
-  // identical to one taken in another: `addListener(_onTick)` in one and
-  // `removeListener(_onTick)` in the other would remove nothing.
-  final values = _References();
-  for (final lib in patched.libraries.where(isApp)) {
-    lib.accept(values);
-  }
-  for (final m in values.tearOffs) {
-    if (m is! Procedure || m.enclosingClass != null) continue;
-    final key = '${m.enclosingLibrary.importUri}#${_selector(null, m)}';
-    if (candidates.remove(key)) {
-      rejected[key] =
-          'new member, and it is used as a value (torn off), not '
-          'only called. Each patched function carries its own copy of a new '
-          'function, so two copies of it would not be identical; call it '
-          'instead, for example through a closure';
-    }
-  }
+  // A helper used as a value was refused before version 29, when each
+  // replacement library carried its own copy of it. One module holds all the
+  // replacements of a patch now, so `addListener(_onTick)` in one patched
+  // function and `removeListener(_onTick)` in another mean one function.
 
   final callers = _callers(patched, isApp, candidates);
   String libraryOf(String key) => key.split('#').first;
@@ -1495,10 +1571,17 @@ _HelperPlan _helperPlan(
         }
       }
       for (final c in bad != null ? const <String>[] : callers[key]!) {
-        if (libraryOf(c) != libraryOf(key)) {
+        // A new declaration the patch carries whole, copied as it is written:
+        // it can call a new function, and cannot call a new instance method,
+        // which is rewritten into a function.
+        if ((units?.ownsKey(c) ?? false) &&
+            !instanceMembers.containsValue(key)) {
+          continue;
+        }
+        if (units == null && libraryOf(c) != libraryOf(key)) {
           bad =
-              '`$c` in another library calls it; a replacement library '
-              'holds one library\'s helpers';
+              '`$c` in another library calls it, which needs the patched '
+              'program\'s full kernel to check';
         } else if (instanceMembers.containsValue(key) &&
             classOf(c) != classOf(key)) {
           bad =
@@ -1527,9 +1610,13 @@ _HelperPlan _helperPlan(
     again = false;
     for (final key in accepted) {
       if (reached.contains(key)) continue;
-      if (callers[key]!.any(
-        (c) => subjects.contains(c) || reached.contains(c),
-      )) {
+      if ((units?.helperUses.contains(key) ?? false) ||
+          callers[key]!.any(
+            (c) =>
+                subjects.contains(c) ||
+                reached.contains(c) ||
+                (units?.ownsKey(c) ?? false),
+          )) {
         reached.add(key);
         again = true;
       }
@@ -3859,6 +3946,7 @@ List<Map<String, Object?>> _externalReferences(
   Map<String, List<Member>> appMembersByName = const {},
   TypeEnvironment? types,
   FutureWorld? world,
+  _CarriedUnits? units,
 }) {
   final context = types == null ? null : StaticTypeContext(p, types);
   final uses = _ExternalUses(
@@ -3869,6 +3957,7 @@ List<Map<String, Object?>> _externalReferences(
     recognized: context == null ? null : RecognizedMethods(context),
     staticTypes: context,
     futureWorld: world,
+    units: units,
   );
   try {
     p.function.accept(uses);
@@ -4274,7 +4363,19 @@ class _ExternalUses extends RecursiveVisitor {
     this.recognized,
     this.staticTypes,
     this.futureWorld,
-  });
+    this.units,
+    this.inMixinCopy = false,
+    Map<String, Map<String, Object?>>? found,
+  }) : found = found ?? {};
+
+  /// What the patch carries whole (analysis version 29): no use of it, or of a
+  /// member of it, is external.
+  final _CarriedUnits? units;
+
+  /// Whether the body is the copy of another library's mixin in a class of
+  /// the patch. Its private names are that library's, spelled by no token of the
+  /// patch and looked up by name all the same, so they are reported here.
+  final bool inMixinCopy;
 
   /// The classes that can be a `Future`, for [_thenOf]; null asks nothing.
   final FutureWorld? futureWorld;
@@ -4307,7 +4408,7 @@ class _ExternalUses extends RecursiveVisitor {
   /// private field is looked up by name like any other.
   final Library ownerLibrary;
 
-  final found = <String, Map<String, Object?>>{};
+  final Map<String, Map<String, Object?>> found;
 
   final _seenConstants = <Constant>{};
 
@@ -4322,8 +4423,10 @@ class _ExternalUses extends RecursiveVisitor {
     final cls = ref?.node;
     if (cls is! Class || identical(cls, owner)) return;
     if (_skipLibrary(cls.enclosingLibrary)) return;
+    if (units?.owns(cls.enclosingLibrary, cls.name) ?? false) return;
     if (cls.name.startsWith('_') &&
         !viaConstant &&
+        !inMixinCopy &&
         !identical(cls.enclosingLibrary, ownerLibrary)) {
       return;
     }
@@ -4352,6 +4455,7 @@ class _ExternalUses extends RecursiveVisitor {
     if (cls != null && (cls.name.contains('&') || cls.name.contains('#'))) {
       return;
     }
+    if (units?.owns(m.enclosingLibrary, _topLevelName(m)) ?? false) return;
     // A `#` name is a compiler synthetic and nothing a patch spells, EXCEPT an
     // extension getter, setter or tear-off (`Ext|get#wait`): that one is
     // spelled by `record.wait` and looked up by name at load, and the loader
@@ -4364,6 +4468,7 @@ class _ExternalUses extends RecursiveVisitor {
     final isPrivate = m.name.isPrivate || (cls?.name.startsWith('_') ?? false);
     if (isPrivate &&
         !viaConstant &&
+        !inMixinCopy &&
         !identical(m.enclosingLibrary, ownerLibrary)) {
       return;
     }
@@ -4501,6 +4606,13 @@ class _ExternalUses extends RecursiveVisitor {
 
   @override
   void visitConstructorInvocation(ConstructorInvocation node) {
+    _member(node.targetReference);
+    node.arguments.accept(this);
+  }
+
+  // A constructor is walked only for a class the patch carries whole.
+  @override
+  void visitSuperInitializer(SuperInitializer node) {
     _member(node.targetReference);
     node.arguments.accept(this);
   }
@@ -5723,4 +5835,867 @@ enum _Handed {
 
   /// `Stream.pipe(consumer)`: `then` on what `consumer.addStream` returns.
   pipe,
+}
+
+// ---- declarations a patch adds (analysis version 29) ----------------------
+
+/// The top-level name [m] is declared under: its class, the extension it is a
+/// member of (`Ext|get#x`), or itself.
+String _topLevelName(Member m) =>
+    m.enclosingClass?.name ?? m.name.text.split('|').first;
+
+/// The same, for a member key's selector (`Cls.get:x`, `get:x`, `Ext|get#x`).
+String _topLevelNameOfSelector(String selector) {
+  final dot = selector.indexOf('.');
+  final head = dot < 0 ? selector : selector.substring(0, dot);
+  return head.replaceFirst(RegExp('^(get|set):'), '').split('|').first;
+}
+
+/// A file's tokens, with what brackets they sit in.
+class _FileTokens {
+  _FileTokens(String source) {
+    for (
+      Token t = scanString(source).tokens;
+      t.type != TokenType.EOF;
+      t = t.next!
+    ) {
+      tokens.add(t);
+      byOffset[t.charOffset] = tokens.length - 1;
+    }
+    Token? closes;
+    for (var i = 0; i < tokens.length; i++) {
+      final t = tokens[i];
+      if (closes == null) topLevel.add(i);
+      if (closes == null && t is BeginToken && t.endToken != null) {
+        // `<` opens a group too, and has no end when it is a comparison.
+        closes = t.endToken;
+        open = i;
+      } else if (identical(t, closes)) {
+        topLevel.add(i);
+        opener[i] = open;
+        closes = null;
+      }
+    }
+  }
+
+  final tokens = <Token>[];
+  final byOffset = <int, int>{};
+
+  /// Tokens outside every bracket, the outermost brackets themselves included.
+  final topLevel = <int>{};
+
+  /// From an outermost closing bracket to the one that opens it.
+  final opener = <int, int>{};
+  int open = 0;
+
+  static final _cache = <Uri, _FileTokens?>{};
+
+  static _FileTokens? of(Uri uri) => _cache.putIfAbsent(uri, () {
+    try {
+      return _FileTokens(
+        utf8.decode(
+          File.fromUri(uri).readAsBytesSync(),
+          allowMalformed: true,
+        ),
+      );
+    } on Object {
+      return null;
+    }
+  });
+
+  /// The whole top-level declaration whose name is at [nameOffset], annotations
+  /// included: from after the previous declaration to its `}` or `;`. Null when
+  /// [name] is not declared there.
+  ({int start, int end})? declarationAt(int nameOffset, String name) {
+    final at = byOffset[nameOffset];
+    if (at == null || tokens[at].lexeme != name || !topLevel.contains(at)) {
+      return null;
+    }
+    var first = at;
+    while (first > 0) {
+      final before = first - 1;
+      final lexeme = tokens[before].lexeme;
+      if (lexeme == ';' ||
+          lexeme == '}' ||
+          tokens[before].type == TokenType.SCRIPT_TAG) {
+        break;
+      }
+      first = opener[before] ?? before;
+    }
+    // A variable ends at its `;`, whatever braces its value has.
+    final isVariable =
+        at + 1 < tokens.length &&
+        const {'=', ';', ','}.contains(tokens[at + 1].lexeme);
+    for (var i = at + 1; i < tokens.length; i++) {
+      if (!topLevel.contains(i)) continue;
+      final lexeme = tokens[i].lexeme;
+      if (lexeme == ';' || (lexeme == '}' && !isVariable)) {
+        return (start: tokens[first].charOffset, end: tokens[i].charEnd);
+      }
+    }
+    return null;
+  }
+
+  /// Every identifier written between [start] and [end].
+  Iterable<String> namesIn(int start, int end) sync* {
+    for (final t in tokens) {
+      if (t.charOffset < start) continue;
+      if (t.charOffset >= end) break;
+      if (t.isIdentifier) yield t.lexeme;
+    }
+  }
+
+  late final Set<String> topLevelNames = {
+    for (final i in topLevel)
+      if (tokens[i].isIdentifier) tokens[i].lexeme,
+  };
+}
+
+/// The app libraries of [c] by import URI.
+Map<String, Library> _appLibraries(
+  Component c,
+  bool Function(Library) isApp,
+) => {for (final lib in c.libraries.where(isApp)) '${lib.importUri}': lib};
+
+/// `library#name` for each top-level declaration the kernel [c] holds.
+Set<String> _topLevelKeys(Component c, bool Function(Library) isApp) => {
+  for (final lib in c.libraries.where(isApp)) ...{
+    for (final cls in lib.classes) '${lib.importUri}#${cls.name}',
+    for (final f in lib.fields) '${lib.importUri}#${f.name.text}',
+    for (final p in lib.procedures) '${lib.importUri}#${_topLevelName(p)}',
+  },
+};
+
+/// Whether one of [keys] names a private declaration of its own library that
+/// the release's kernel does not hold: a new one, or a `const` or a type the
+/// compiler folded away. Only the full kernel can tell what it is, so the
+/// document asks for it.
+bool _namesUnkeptDeclaration(
+  Component base,
+  Component patched,
+  bool Function(Library) isApp,
+  Set<String> keys,
+) {
+  final kept = _topLevelKeys(base, isApp);
+  for (final MapEntry(key: uri, value: lib) in _appLibraries(
+    patched,
+    isApp,
+  ).entries) {
+    for (final (key, p) in _proceduresOf(uri, lib)) {
+      if (!keys.contains(key)) continue;
+      final file = _FileTokens.of(p.fileUri);
+      if (file == null) continue;
+      for (final name in file.namesIn(p.fileStartOffset, p.fileEndOffset)) {
+        if (name.startsWith('_') &&
+            file.topLevelNames.contains(name) &&
+            !kept.contains('$uri#$name') &&
+            !keys.contains('$uri#$name')) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+Iterable<(String, Procedure)> _proceduresOf(String uri, Library lib) sync* {
+  for (final p in lib.procedures) {
+    yield ('$uri#${_selector(null, p)}', p);
+  }
+  for (final cls in lib.classes) {
+    for (final p in cls.procedures) {
+      yield ('$uri#${_selector(cls.name, p)}', p);
+    }
+  }
+}
+
+/// A top-level declaration a patch carries, as it is written.
+class _Unit {
+  _Unit(this.library, this.name, this.kind, this.node, this.fileUri);
+
+  final String library;
+  final String name;
+  final String kind;
+
+  /// The declaration in the full kernel.
+  final TreeNode node;
+  final Uri fileUri;
+  int start = -1;
+  int end = -1;
+
+  String get key => '$library#$name';
+}
+
+/// Works out what the patch must carry whole. Null is never returned: a patch
+/// that adds nothing carries nothing.
+///
+/// The roots are what the patched AOT kernel has and the release's does not: an
+/// app library, a class, a variable, an extension. From there the FULL patched
+/// kernel is walked, because tree shaking drops from the AOT kernel what
+/// nothing calls, and the copied source still has it: a `toString` nobody
+/// calls names functions the loader then looks up all the same. Whatever else
+/// that reaches and the release lacks is carried too.
+///
+/// And two kinds leave no trace in any kernel reference, a `const` (folded into
+/// its value) and a typedef. Those are found by name in the source of what is
+/// carried. A copy of one the release also has is harmless: it has no state, and
+/// equal constants are equal.
+_CarriedUnits _carriedUnitsOf({
+  required Component base,
+  required Component patched,
+  required Component full,
+  required bool Function(Library) isApp,
+  required Set<String> subjects,
+  required List<String> added,
+}) {
+  final out = _CarriedUnits(full, isApp);
+  final baseLibraries = _appLibraries(base, isApp);
+  final patchedLibraries = _appLibraries(patched, isApp);
+  final fullLibraries = _appLibraries(full, isApp);
+  final kept = _topLevelKeys(base, isApp);
+  final addedTop = {
+    for (final key in added)
+      '${key.split('#').first}#'
+          '${_topLevelNameOfSelector(key.substring(key.indexOf('#') + 1))}',
+  };
+  final queue = <void Function()>[];
+
+  late final void Function(String uri) addLibrary;
+  late final void Function(String uri, String name) addUnit;
+
+  // What [node], written in [from], reaches.
+  void walk(String from, TreeNode node) {
+    final refs = _DeclarationReferences();
+    node.accept(refs);
+    void reach(Library lib, String name, {Procedure? procedure}) {
+      final uri = '${lib.importUri}';
+      if (!isApp(lib) || name.contains('&')) return;
+      if (!baseLibraries.containsKey(uri)) {
+        addLibrary(uri);
+        return;
+      }
+      final key = '$uri#$name';
+      if (kept.contains(key)) return;
+      if (out.libraries.contains(from)) {
+        out.problems['$from#'] =
+            'this new library uses `$name`, which the patch adds to $uri. A '
+            'new library is compiled against the release, which has no '
+            '`$name`. Declare `$name` in a new library too, or use it from a '
+            'library the release has';
+      }
+      if (procedure != null && addedTop.contains(key) && !name.contains('|')) {
+        if (!procedure.isExtensionMember) {
+          out.helperUses.add('$uri#${_selector(null, procedure)}');
+          return;
+        }
+      }
+      addUnit(uri, name);
+    }
+
+    for (final m in refs.members) {
+      reach(
+        m.enclosingLibrary,
+        _topLevelName(m),
+        procedure: m is Procedure && m.enclosingClass == null ? m : null,
+      );
+    }
+    for (final c in refs.classes) {
+      reach(c.enclosingLibrary, c.name);
+    }
+  }
+
+  // What the source between two offsets names and no kernel reference shows.
+  void names(String uri, Uri fileUri, int start, int end) {
+    final lib = fullLibraries[uri];
+    final file = _FileTokens.of(fileUri);
+    if (lib == null || file == null) return;
+    final spelled = file.namesIn(start, end).toSet();
+    for (final name in [
+      for (final f in lib.fields) f.name.text,
+      for (final t in lib.typedefs) t.name,
+      for (final c in lib.classes) c.name,
+    ]) {
+      if (spelled.contains(name) && !kept.contains('$uri#$name')) {
+        addUnit(uri, name);
+      }
+    }
+  }
+
+  // An import of a new library makes the compiler read it, used or not.
+  void dependencies(Library lib) {
+    for (final d in lib.dependencies) {
+      final target = d.importedLibraryReference.node;
+      if (target is Library &&
+          isApp(target) &&
+          !baseLibraries.containsKey('${target.importUri}')) {
+        addLibrary('${target.importUri}');
+      }
+    }
+  }
+
+  addLibrary = (uri) {
+    if (!out.libraries.add(uri)) return;
+    final lib = fullLibraries[uri];
+    if (lib == null || lib.importUri.scheme != 'package') {
+      out.problems['$uri#'] =
+          'this library is not in the release, and a patch can add one only '
+          'under the package\'s `lib` folder';
+      return;
+    }
+    queue.add(() {
+      dependencies(lib);
+      walk(uri, lib);
+    });
+  };
+
+  addUnit = (uri, name) {
+    final key = '$uri#$name';
+    if (out.units.containsKey(key) || out.problems.containsKey(key)) return;
+    final lib = fullLibraries[uri];
+    final unit = lib == null ? null : _unitNamed(uri, lib, name);
+    String? problem;
+    ({int start, int end})? span;
+    if (unit == null) {
+      problem =
+          'the patched program\'s full kernel has no such declaration, so its '
+          'source cannot be found';
+    } else if (unit.fileUri != lib!.fileUri) {
+      problem =
+          'declared in a `part` file, which a replacement library cannot '
+          'reproduce; move it into the library file';
+    } else {
+      span = _FileTokens.of(
+        unit.fileUri,
+      )?.declarationAt(_nameOffsetOf(unit.node), name);
+      if (span == null) {
+        problem = 'its declaration could not be found in its source file';
+      }
+    }
+    if (problem != null) {
+      out.problems[key] = 'new declaration, and $problem';
+      return;
+    }
+    unit!
+      ..start = span!.start
+      ..end = span.end;
+    out.units[key] = unit;
+    queue.add(() {
+      if (unit.kind == 'variable') {
+        // `int a = 0, b = 0;` is copied as one, and a second copy of a
+        // variable the release has would be a second variable.
+        for (final f in lib!.fields) {
+          if (f.fileUri != unit.fileUri ||
+              f.fileOffset < unit.start ||
+              f.fileOffset >= unit.end ||
+              f.name.text == name) {
+            continue;
+          }
+          if (!f.isConst && kept.contains('$uri#${f.name.text}')) {
+            out.problems[key] =
+                'new declaration, and it is declared together with '
+                '`${f.name.text}`, which the release has; declare it on its '
+                'own';
+          } else {
+            addUnit(uri, f.name.text);
+          }
+        }
+      }
+      names(uri, unit.fileUri, unit.start, unit.end);
+      for (final node in _partsOf(unit.node, lib!)) {
+        walk(uri, node);
+      }
+    });
+  };
+
+  void drain() {
+    while (queue.isNotEmpty) {
+      queue.removeLast()();
+    }
+  }
+
+  final touched = <String>{};
+  for (final MapEntry(key: uri, value: lib) in patchedLibraries.entries) {
+    if (!baseLibraries.containsKey(uri)) {
+      addLibrary(uri);
+      continue;
+    }
+    for (final name in [
+      for (final c in lib.classes)
+        if (!c.name.contains('&')) c.name,
+      for (final f in lib.fields) f.name.text,
+      for (final p in lib.procedures)
+        if (p.name.text.contains('|')) _topLevelName(p),
+    ]) {
+      if (!kept.contains('$uri#$name')) {
+        addUnit(uri, name);
+        touched.add(uri);
+      }
+    }
+    for (final (key, p) in _proceduresOf(uri, lib)) {
+      if (!subjects.contains(key) && !addedTop.contains(key)) {
+        if (!added.contains(key)) continue;
+      }
+      touched.add(uri);
+      names(uri, p.fileUri, p.fileStartOffset, p.fileEndOffset);
+    }
+  }
+  drain();
+  for (final uri in {...touched, for (final u in out.units.values) u.library}) {
+    final lib = fullLibraries[uri];
+    if (lib != null) dependencies(lib);
+  }
+  drain();
+  return out;
+}
+
+int _nameOffsetOf(TreeNode node) => node.fileOffset;
+
+_Unit? _unitNamed(String uri, Library lib, String name) {
+  for (final c in lib.classes) {
+    if (c.name == name) {
+      return _Unit(uri, name, c.isEnum ? 'enum' : 'class', c, c.fileUri);
+    }
+  }
+  for (final f in lib.fields) {
+    if (f.name.text == name) return _Unit(uri, name, 'variable', f, f.fileUri);
+  }
+  for (final e in lib.extensions) {
+    if (e.name == name) return _Unit(uri, name, 'extension', e, e.fileUri);
+  }
+  for (final t in lib.typedefs) {
+    if (t.name == name) return _Unit(uri, name, 'typedef', t, t.fileUri);
+  }
+  for (final p in lib.procedures) {
+    if (p.name.text == name) return _Unit(uri, name, 'function', p, p.fileUri);
+  }
+  return null;
+}
+
+/// The kernel nodes that hold what [node]'s source compiles to: a class with the
+/// mixin applications the compiler made for its `with` clause, an extension's
+/// members.
+List<TreeNode> _partsOf(TreeNode node, Library lib) => switch (node) {
+  Class() => _withApplications(node),
+  Extension() => [
+    for (final p in lib.procedures)
+      if (p.name.text.startsWith('${node.name}|')) p,
+  ],
+  Typedef() => const [],
+  _ => [node],
+};
+
+/// [cls] and the anonymous mixin applications between it and the class its
+/// source names after `extends`.
+List<Class> _withApplications(Class cls) {
+  final out = [cls];
+  for (
+    var s = cls.supertype?.classNode;
+    s != null &&
+        s.name.contains('&') &&
+        identical(s.enclosingLibrary, cls.enclosingLibrary);
+    s = s.supertype?.classNode
+  ) {
+    out.add(s);
+  }
+  return out;
+}
+
+/// Every app member and class a declaration reaches, constants included.
+class _DeclarationReferences extends RecursiveVisitor {
+  final members = <Member>{};
+  final classes = <Class>{};
+  final _constants = <Constant>{};
+
+  @override
+  void defaultMemberReference(Member node) => members.add(node);
+
+  @override
+  void visitClassReference(Class node) => classes.add(node);
+
+  @override
+  void defaultConstantReference(Constant node) {
+    if (_constants.add(node)) node.visitChildren(this);
+  }
+}
+
+/// What a patch carries whole: single declarations added to libraries the
+/// release has, and whole libraries it does not.
+class _CarriedUnits {
+  _CarriedUnits(this.full, this.isApp);
+
+  final Component full;
+  final bool Function(Library) isApp;
+
+  /// By `library#name`.
+  final units = <String, _Unit>{};
+
+  /// Import URIs.
+  final libraries = <String>{};
+
+  /// New functions ([_HelperPlan]'s) that a carried declaration names.
+  final helperUses = <String>{};
+
+  /// Why one cannot be carried, by `library#name` (`library#` for a library).
+  final problems = <String, String>{};
+
+  bool owns(Library lib, String name) =>
+      libraries.contains('${lib.importUri}') ||
+      units.containsKey('${lib.importUri}#$name');
+
+  /// Whether the member key [key] is, or is inside, something carried whole.
+  bool ownsKey(String key) {
+    final at = key.indexOf('#');
+    if (at < 0) return false;
+    final uri = key.substring(0, at);
+    return libraries.contains(uri) ||
+        units.containsKey(
+          '$uri#${_topLevelNameOfSelector(key.substring(at + 1))}',
+        );
+  }
+
+  /// The copies AOT made of mixins for classes the patch carries and for no
+  /// other, keyed as [_comparedClasses] keys them.
+  Set<String> mixinCopiesOf(Component patched, Set<String> ambiguous) {
+    final users = <Class, List<Class>>{};
+    for (final lib in patched.libraries) {
+      for (final cls in lib.classes) {
+        for (final s in [?cls.supertype, ...cls.implementedTypes]) {
+          (users[s.classNode] ??= []).add(cls);
+        }
+      }
+    }
+    final copies = _mixinCopies(patched).toSet();
+    bool carriedOnly(Class copy, Set<Class> seen) {
+      if (!seen.add(copy)) return true;
+      final by = users[copy] ?? const <Class>[];
+      return by.isNotEmpty &&
+          by.every(
+            (c) => copies.contains(c)
+                ? carriedOnly(c, seen)
+                : owns(c.enclosingLibrary, c.name),
+          );
+    }
+
+    return {
+      for (final (:cls, :key, :isMixinCopy) in _comparedClasses(
+        patched,
+        (_) => false,
+        ambiguous,
+      ))
+        if (isMixinCopy && carriedOnly(cls, {})) key,
+    };
+  }
+
+  /// `library` -> its declarations, in source order.
+  Map<String, Object?> unitsJson() {
+    final out = <String, List<Map<String, Object?>>>{};
+    for (final u
+        in units.values.toList()..sort((a, b) => a.start.compareTo(b.start))) {
+      (out[u.library] ??= []).add({
+        'name': u.name,
+        'kind': u.kind,
+        'fileUri': '${u.fileUri}',
+        'start': u.start,
+        'end': u.end,
+        // The private names its members declare. A patched function that names
+        // one means this class's.
+        'privateMembers': {
+          if (u.node case final Class c)
+            for (final m in c.members)
+              if (m.name.isPrivate && m is! Constructor) m.name.text,
+          if (u.node case final Class c)
+            for (final k in c.constructors)
+              if (k.name.isPrivate) k.name.text,
+          if (u.node case final Extension e)
+            for (final m in e.memberDescriptors)
+              if (m.name.isPrivate) m.name.text,
+        }.toList()..sort(),
+      });
+    }
+    return {for (final k in out.keys.toList()..sort()) k: out[k]};
+  }
+
+  late final _hierarchy = ClassHierarchy(full, CoreTypes(full));
+  late final _types = TypeEnvironment(CoreTypes(full), _hierarchy);
+
+  /// The nodes carried, by the key they are reported under.
+  late final Map<String, List<TreeNode>> _nodes = {
+    for (final u in units.values)
+      u.key: _partsOf(u.node, (u.node.parent)! as Library),
+    for (final lib in full.libraries)
+      if (libraries.contains('${lib.importUri}')) ...{
+        for (final c in lib.classes)
+          if (!c.name.contains('&'))
+            '${lib.importUri}#${c.name}': _withApplications(c),
+        for (final f in lib.fields) '${lib.importUri}#${f.name.text}': [f],
+        for (final p in lib.procedures)
+          '${lib.importUri}#${_selector(null, p)}': [p],
+      },
+  };
+
+  /// What each carried declaration names outside the patch, in the form of
+  /// `externalReferences`.
+  Map<String, List<Map<String, Object?>>> references({
+    required Set<String> helpers,
+    required Component base,
+    required ClassHierarchy Function() baseHierarchy,
+  }) {
+    final carried = <Member>{};
+    final byName = <String, List<Member>>{};
+    for (final lib in full.libraries.where(isApp)) {
+      for (final (key, p) in _proceduresOf('${lib.importUri}', lib)) {
+        if (helpers.contains(key)) carried.add(p);
+      }
+      for (final cls in lib.classes) {
+        if (cls.name.contains('&')) continue;
+        for (final m in cls.members) {
+          if (m is Constructor || !m.isInstanceMember) continue;
+          (byName[m.name.text] ??= []).add(m);
+        }
+      }
+    }
+    final world = futureWorldFor(_types, base, baseHierarchy: baseHierarchy);
+    Map<String, Map<String, Object?>> walk(List<TreeNode> nodes) {
+      final found = <String, Map<String, Object?>>{};
+      _ExternalUses usesFor(Member m, {bool inMixinCopy = false}) {
+        final context = StaticTypeContext(m, _types);
+        return _ExternalUses(
+          carried,
+          m.enclosingClass,
+          m.enclosingLibrary,
+          byName,
+          recognized: RecognizedMethods(context),
+          staticTypes: context,
+          futureWorld: world,
+          units: this,
+          inMixinCopy: inMixinCopy,
+          found: found,
+        );
+      }
+
+      void member(Member m, {bool inMixinCopy = false}) {
+        final uses = usesFor(m, inMixinCopy: inMixinCopy);
+        switch (m) {
+          case Field():
+            m.type.accept(uses);
+            m.initializer?.accept(uses);
+          case Constructor():
+            for (final i in m.initializers) {
+              i.accept(uses);
+            }
+            m.function.accept(uses);
+          case Procedure():
+            m.function.accept(uses);
+        }
+      }
+
+      for (final node in nodes) {
+        if (node is Class) {
+          final copy = node.name.contains('&');
+          final header = node.members.firstOrNull;
+          if (header != null) {
+            final uses = usesFor(header, inMixinCopy: copy);
+            for (final s in [
+              ?node.supertype,
+              ?node.mixedInType,
+              ...node.implementedTypes,
+            ]) {
+              uses._class(s.className);
+              for (final t in s.typeArguments) {
+                t.accept(uses);
+              }
+            }
+            for (final t in node.typeParameters) {
+              t.accept(uses);
+            }
+          }
+          for (final m in node.members) {
+            member(m, inMixinCopy: copy);
+          }
+        } else if (node is Member) {
+          member(node);
+        }
+      }
+      return found;
+    }
+
+    return {
+      for (final key in _nodes.keys.toList()..sort())
+        key: () {
+          try {
+            final found = walk(_nodes[key]!);
+            return [for (final k in found.keys.toList()..sort()) found[k]!];
+          } on Object catch (error) {
+            return [
+              {
+                'kind': 'unanalyzed',
+                'reason': 'the declaration could not be walked: $error',
+              },
+            ];
+          }
+        }(),
+    };
+  }
+
+  /// What the release must have allowed for each carried class.
+  ///
+  /// The release's code was compiled for the classes it had. A subclass it was
+  /// not told to expect is missed by a type test, or, worse, gets another
+  /// class's override run for it. `dyn-module:extendable` and
+  /// `can-be-overridden` are how a release is told, and the rule for which it
+  /// needs is the front end's own (`_verifyExtendable` and `_verifyOverrides` of
+  /// `dynamic_module_validator.dart`): every class or interface named, and every
+  /// member of one that the class answers with a different member. `Object` is
+  /// open in every release, and so is the base of an `enum`.
+  List<Map<String, Object?>> requirements() {
+    final out = <Map<String, Object?>>[];
+    bool inPatch(Class c) =>
+        owns(c.enclosingLibrary, c.name) ||
+        (c.name.contains('&') && _applications.contains(c));
+    for (final key in _nodes.keys.toList()..sort()) {
+      final named = <Class>{};
+      final classes = _nodes[key]!.whereType<Class>().toList();
+      for (final c in classes) {
+        for (final s in [
+          ?c.supertype,
+          ?c.mixedInType,
+          ...c.implementedTypes,
+        ]) {
+          final sc = s.classNode;
+          if (!inPatch(sc) && !_alwaysOpen(sc)) named.add(sc);
+        }
+      }
+      if (named.isEmpty) continue;
+      final overrides = <String, Map<String, Object?>>{};
+      final cls = classes.first;
+      for (final s in named) {
+        for (final setters in [false, true]) {
+          for (final m in _hierarchy.getInterfaceMembers(
+            s,
+            setters: setters,
+          )) {
+            final owner = m.enclosingClass;
+            if (owner == null || inPatch(owner) || _alwaysOpen(owner)) continue;
+            final own = _hierarchy.getDispatchTarget(
+              cls,
+              m.name,
+              setter: setters,
+            );
+            if (own == null || identical(own, m)) continue;
+            // Another release class answering is the release's own override.
+            final by = own.enclosingClass;
+            if (by == null || !inPatch(by)) continue;
+            final library = '${owner.enclosingLibrary.importUri}';
+            overrides['$library#${owner.name}#${m.name.text}'] = {
+              'library': library,
+              'class': owner.name,
+              'member': m.name.text,
+            };
+          }
+        }
+      }
+      out.add({
+        'class': key,
+        'extends': [
+          for (final s in named)
+            {'library': '${s.enclosingLibrary.importUri}', 'class': s.name},
+        ],
+        'overrides': [
+          for (final k in overrides.keys.toList()..sort()) overrides[k],
+        ],
+      });
+    }
+    return out;
+  }
+
+  late final _applications = {
+    for (final nodes in _nodes.values)
+      for (final c in nodes.whereType<Class>())
+        if (c.name.contains('&')) c,
+  };
+
+  static bool _alwaysOpen(Class c) =>
+      '${c.enclosingLibrary.importUri}' == 'dart:core' &&
+      (c.name == 'Object' || c.name == '_Enum' || c.name == 'Enum');
+
+  /// New names a library the release has takes from another library of the
+  /// patch. Its replacement imports the release's copy of that library, which
+  /// does not have them.
+  List<Map<String, Object?>> visibility(Set<String> helpers) {
+    final names = <String, Set<String>>{};
+    for (final u in units.values) {
+      if (u.name.startsWith('_') || u.kind == 'typedef') continue;
+      (names[u.library] ??= {}).add(u.name);
+    }
+    for (final key in helpers) {
+      final at = key.indexOf('#');
+      final selector = key.substring(at + 1);
+      final name = _topLevelNameOfSelector(selector);
+      if (selector.contains('.') || name.startsWith('_')) continue;
+      (names[key.substring(0, at)] ??= {}).add(name);
+    }
+    for (final lib in full.libraries) {
+      if (!libraries.contains('${lib.importUri}')) continue;
+      names['${lib.importUri}'] = {
+        for (final n in [
+          for (final c in lib.classes) c.name,
+          for (final f in lib.fields) f.name.text,
+          for (final t in lib.typedefs) t.name,
+          for (final e in lib.extensions) e.name,
+          for (final p in lib.procedures)
+            if (!p.name.text.contains('|')) p.name.text,
+        ])
+          if (!n.startsWith('_') && !n.contains('&') && !n.contains('#')) n,
+      };
+    }
+    if (names.isEmpty) return const [];
+
+    final out = <Map<String, Object?>>[];
+    for (final lib in full.libraries.where(isApp)) {
+      final uri = '${lib.importUri}';
+      if (libraries.contains(uri)) continue;
+      for (final d in lib.dependencies) {
+        if (!d.isImport || d.isDeferred) continue;
+        final seen = <Library>{};
+        void visit(Library target, bool Function(String) shown, int depth) {
+          if (!seen.add(target)) return;
+          final from = '${target.importUri}';
+          // A new library imported by name needs no help.
+          if (from != uri && !(depth == 0 && libraries.contains(from))) {
+            final visible = [
+              for (final n in names[from] ?? const <String>{})
+                if (shown(n)) n,
+            ]..sort();
+            if (visible.isNotEmpty) {
+              out.add({
+                'library': uri,
+                'from': from,
+                'prefix': d.name,
+                'names': visible,
+              });
+            }
+          }
+          for (final e in target.dependencies) {
+            if (!e.isExport) continue;
+            final next = e.importedLibraryReference.node;
+            if (next is! Library) continue;
+            visit(
+              next,
+              (n) => shown(n) && _combined(e.combinators, n),
+              depth + 1,
+            );
+          }
+        }
+
+        final target = d.importedLibraryReference.node;
+        if (target is Library) {
+          visit(target, (n) => _combined(d.combinators, n), 0);
+        }
+      }
+    }
+    return out;
+  }
+
+  static bool _combined(List<Combinator> combinators, String name) =>
+      combinators.every((c) => c.isShow == c.names.contains(name));
 }
