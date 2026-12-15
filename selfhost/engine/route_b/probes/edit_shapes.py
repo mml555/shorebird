@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cspell:words dartaotruntime sbrbptch vsync prepass untabled sget smeth gbox dflt
+# cspell:words dartaotruntime sbrbptch vsync prepass untabled sget smeth gbox dflt ndimdim
 # cspell:words ispecial ospecial obase truefalse logm gint otrue offnone onnone nonnull sgsm hilate
 """edit_shapes.py -- which everyday edits does Route B carry, and do they run?
 
