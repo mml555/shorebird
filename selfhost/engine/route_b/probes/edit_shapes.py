@@ -786,6 +786,8 @@ ARMS = [
     ('generic_bound_changed', [('V extends Object>', 'V extends Comparable<Object>>')], {}),
     ('generic_class_this', [("=> 'g$value';", "=> 'g${show(this)}';")], None),
     ('extension_optional', [("'$this$sep$this'", "'$this$sep+$this'")], {'twice': 'ab+ab'}),
+    # A branch no release runs still reads the receiver, with nothing before it.
+    ('extension_dead_branch', [("=> '$this$sep$this';", "{\n    if (const bool.fromEnvironment('debug')) return toUpperCase();\n    return '$this$sep-$this';\n  }")], {'twice': 'ab-ab'}),
     ('named_params', [("'$a$sep$n';", "'<$a$sep$n>';")], {'join': '<j-1>,<j-3>,<j:4>'}),
     ('generic_method', [('T _same<T>(T x) => x;', "T _same<T>(T x) {\n    label = 'G$T';\n    return x;\n  }")], {'view': '[_[Gint]_]o/[e]t'}),
     ('free_named', [("=> '$s$times';", "=> '$s*$times';")], {'free': 'f*1,f*2'}),

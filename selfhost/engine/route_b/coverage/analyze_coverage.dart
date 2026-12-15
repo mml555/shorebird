@@ -644,14 +644,15 @@ coverage/census_report.py, for what the numbers may and may not be read as.
 
   // Version 29: a changed starting value is the body of a function from here
   // on, in every kernel; see [_StartingValues].
-  final startingValues = _StartingValues.changed(
-    base: base,
-    patched: patched,
-    isApp: isApp,
-    carry: carryKeys,
-  )
-    ..expose(base, isApp)
-    ..expose(patched, isApp);
+  final startingValues =
+      _StartingValues.changed(
+          base: base,
+          patched: patched,
+          isApp: isApp,
+          carry: carryKeys,
+        )
+        ..expose(base, isApp)
+        ..expose(patched, isApp);
 
   // ---- target manifest, from the RELEASE kernel -------------------------
   //
@@ -960,8 +961,7 @@ coverage/census_report.py, for what the numbers may and may not be read as.
             p,
   };
   // Version 29: the new members of existing classes, in this kernel.
-  final ownAdded =
-      addedMembers?.nodesIn(patched, isApp) ?? const <Member>{};
+  final ownAdded = addedMembers?.nodesIn(patched, isApp) ?? const <Member>{};
   for (final lib in patched.libraries.where(isApp)) {
     final uri = lib.importUri.toString();
     for (final cls in lib.classes) {
@@ -3062,8 +3062,7 @@ class _StartingValues {
       for (final f in lib.fields) '${lib.importUri}#${f.name.text}': f,
       for (final cls in lib.classes)
         for (final f in cls.fields)
-          if (f.isStatic)
-            '${lib.importUri}#${cls.name}.${f.name.text}': f,
+          if (f.isStatic) '${lib.importUri}#${cls.name}.${f.name.text}': f,
     },
   };
 
@@ -3127,18 +3126,19 @@ class _StartingValues {
       if (value == null || !_variables.contains(key)) continue;
       final span = _spans[_functionKey(key, f)]!;
       f.initializer = null;
-      final function = Procedure(
-        Name('init:${f.name.text}'),
-        ProcedureKind.Method,
-        FunctionNode(ReturnStatement(value), returnType: f.type),
-        isStatic: true,
-        fileUri: f.fileUri,
-      )
-        // Where the patched source has it. Only the patched kernels' offsets
-        // are read.
-        ..fileStartOffset = span.start
-        ..fileEndOffset = span.end - 1
-        ..fileOffset = f.fileOffset;
+      final function =
+          Procedure(
+              Name('init:${f.name.text}'),
+              ProcedureKind.Method,
+              FunctionNode(ReturnStatement(value), returnType: f.type),
+              isStatic: true,
+              fileUri: f.fileUri,
+            )
+            // Where the patched source has it. Only the patched kernels' offsets
+            // are read.
+            ..fileStartOffset = span.start
+            ..fileEndOffset = span.end - 1
+            ..fileOffset = f.fileOffset;
       final cls = f.enclosingClass;
       if (cls != null) {
         cls.addProcedure(function);
@@ -3270,8 +3270,10 @@ class _Constants {
     };
     final libraries = _appLibraries(release, isApp);
     final copier = _ConstantCopier(release.root);
-    for (final MapEntry(:key, value: f)
-        in _StartingValues._staticsOf(full, isApp).entries) {
+    for (final MapEntry(:key, value: f) in _StartingValues._staticsOf(
+      full,
+      isApp,
+    ).entries) {
       final uri = '${f.enclosingLibrary.importUri}';
       final cls = f.enclosingClass;
       if (cls != null && cls.isEnum) continue;
@@ -3435,7 +3437,8 @@ class _ConstantCopier extends ReplacementVisitor {
     final isSdk = path.last.startsWith('dart:');
     var at = _root;
     for (final part in path.reversed) {
-      if (!isSdk && !(at.childrenOrNull ?? const []).any((c) => c.name == part)) {
+      if (!isSdk &&
+          !(at.childrenOrNull ?? const []).any((c) => c.name == part)) {
         throw _NotInRelease('`${path.first}`');
       }
       at = at.getChild(part);
@@ -4357,9 +4360,9 @@ Map<String, Object?> _extensionLowering(
       'receiverType': 'dynamic',
       'extension': name,
       'nameOffset': p.fileOffset,
-      'accesses': const <Object>[],
-      'privateConstructions': const <Object>[],
-      'superInvocations': const <Object>[],
+      'accesses': <Map<String, Object?>>[],
+      'privateConstructions': <Map<String, Object?>>[],
+      'superInvocations': <Map<String, Object?>>[],
       'unsupported': unsupported,
     };
   }
@@ -4405,7 +4408,7 @@ Map<String, Object?> _extensionLowering(
       },
       'returnType': _writableType(function.returnType, library),
     },
-    'accesses': [
+    'accesses': <Map<String, Object?>>[
       for (final a in visitor.accesses)
         {
           'offset': a.offset,
@@ -4416,7 +4419,7 @@ Map<String, Object?> _extensionLowering(
         },
     ],
     'privateConstructions': _privateConstructionsIn(library, p),
-    'superInvocations': const <Object>[],
+    'superInvocations': <Map<String, Object?>>[],
     'unsupported': unsupported,
   };
 }
@@ -5676,7 +5679,8 @@ class _ExternalUses extends _CompiledCode {
     final reachedLibrary = reached?.enclosingLibrary.importUri.toString();
     // The interface names a field plainly; what a call looks up is its getter
     // or its setter.
-    final accessor = m is! Field || kind != 'instance' || !library.startsWith('dart:')
+    final accessor =
+        m is! Field || kind != 'instance' || !library.startsWith('dart:')
         ? null
         : call is InstanceSet
         ? 'set:$name'
@@ -7779,8 +7783,7 @@ class _CarriedUnits {
           );
           uses._class(expando.reference);
           for (final m in expando.members) {
-            if (m is Constructor ||
-                const {'[]', '[]='}.contains(m.name.text)) {
+            if (m is Constructor || const {'[]', '[]='}.contains(m.name.text)) {
               uses._member(m.reference);
             }
           }
@@ -8116,7 +8119,10 @@ class _FieldSource {
               isFinal: modifiers.contains('final'),
               value: value == null
                   ? null
-                  : (start: tokens[value].charOffset, end: tokens[j - 1].charEnd),
+                  : (
+                      start: tokens[value].charOffset,
+                      end: tokens[j - 1].charEnd,
+                    ),
             ),
             '',
           );
@@ -8272,16 +8278,16 @@ class _AddedMembers {
   Set<Member> nodesIn(Component component, bool Function(Library) isApp) {
     final keys = keysInPatch;
     return {
-    for (final lib in component.libraries.where(isApp))
-      for (final c in lib.classes)
-        for (final m in c.members)
-          if (m is! Constructor && m.isInstanceMember)
-            if (keys.contains(
-              m is Procedure
-                  ? '${lib.importUri}#${_selector(c.name, m)}'
-                  : '${lib.importUri}#${c.name}.${m.name.text}',
-            ))
-              m,
+      for (final lib in component.libraries.where(isApp))
+        for (final c in lib.classes)
+          for (final m in c.members)
+            if (m is! Constructor && m.isInstanceMember)
+              if (keys.contains(
+                m is Procedure
+                    ? '${lib.importUri}#${_selector(c.name, m)}'
+                    : '${lib.importUri}#${c.name}.${m.name.text}',
+              ))
+                m,
     };
   }
 
