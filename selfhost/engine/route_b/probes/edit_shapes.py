@@ -657,7 +657,7 @@ class Dial {
 }
 
 @pragma('vm:never-inline')
-String dims() => '$kGap,${Dim.pad},${Dim.both},${Dim.area(2)},$kLocal,$kDepth,${render(kFace)},${_Tone().tone()},${gapText()},${Dial().size}${Dial(size: 3).size},$kTwice';
+String dims() => '$kGap,${Dim.pad},${Dim.both},${Dim.area(2)},$kLocal,$kDepth,${render(kFace)},${_Tone().tone()},${gapText()},${Dial().size}${Dial(size: 3).size},${reading ? kTwice : 32}';
 
 @pragma('vm:never-inline')
 String learnt() => '${isBeta() ? 'beta' : 'stable'},${subtitle()?.length ?? 'none'},'
@@ -680,7 +680,7 @@ def starts(at, value):
     out[at] = value
     return {'starts': ','.join(out)}
 
-# And what `dims` holds.
+# And what `dims` holds. `kTwice` is first read after the patch, as in an app.
 DIMS = '16,4,8,8,2,3,[k]t,dim,g16,13,32'
 
 
