@@ -59,7 +59,11 @@ All in `bin/`. Run them in this order.
 5. `steps3.sh` is what analysis version 29 added: three patches (added code, changed
    values and members, deleted code), one that must be refused, then a rollback to the release.
 6. `all.sh` runs `steps.sh`, `steps2.sh`, then `steps3.sh`.
-7. `forced_partial.sh` shows the all-or-nothing rollback: a patch built from two
+7. `steps4.sh` is the `keep_flutter_widgets` setting, on a release of its own:
+   `KEEP_WIDGETS=1 VERSION=<another version> release.sh` first, then `steps4.sh` with the
+   same `VERSION`. Two patches that use widgets the app never names, then a rollback to the
+   release. `all.sh` does not run it.
+8. `forced_partial.sh` shows the all-or-nothing rollback: a patch built from two
    edits, then forged copies of it that must each be refused and rolled back. See
    [Forced partial patch](#forced-partial-patch-all-or-nothing-rollback).
 

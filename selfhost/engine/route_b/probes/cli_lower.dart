@@ -183,6 +183,12 @@ Future<void> main(List<String> args) async {
       print('           UNSUPPORTED: $unsupported');
     }
   }
+  if (coverage.verdict == RouteBVerdict.inert) {
+    // The product never prints its refusal for this: it looks at the
+    // dependencies first, then says that nothing changed.
+    print("REJECT   : nothing changed in the app's own package");
+    exit(1);
+  }
   if (coverage.verdict != RouteBVerdict.accept) {
     // The product's own words, so a probe can assert on the reason.
     print(
