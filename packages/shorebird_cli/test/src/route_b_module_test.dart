@@ -15,9 +15,12 @@ import 'package:shorebird_cli/src/route_b_producer.dart';
 import 'package:shorebird_cli/src/route_b_retention.dart';
 import 'package:test/test.dart';
 
+import 'helpers.dart';
 import 'mocks.dart';
 
 void main() {
+  useTempWorkingDirectory();
+
   group('routeBReplacementName', () {
     test('is what the runtime computes', () {
       // RouteBReplacementName in runtime/lib/object.cc is the other half. A

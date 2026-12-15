@@ -74,6 +74,7 @@ typedefs, and whole files. A new class may be a widget. It may also:
 | a package the release does not have, and an edit inside one it has | nothing has checked it against the release |
 | a Flutter or package member the app's own code never named | the release kept only what the app uses |
 | a `dart:` method nothing in the release calls | it is not in the app |
+| a whole number passed to a `double` parameter of `super.m(...)`, as in `super.m(2)` | in the patch it is an `int`. Write `2.0` |
 | `super.x = v`, a torn-off `super.m`, and `super` inside a closure | not built |
 | a local `const` with the name of a constant of its class | the two cannot be told apart once the compiler has worked them out. Rename it, or write `Class.name` for the other |
 | a type test of `this`, and a torn-off method whose own default changed | the rewritten code could not be shown to mean the same |
