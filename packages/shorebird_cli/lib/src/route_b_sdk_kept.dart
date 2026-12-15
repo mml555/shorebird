@@ -671,10 +671,10 @@ class RouteBSnapshotKept {
   /// It must resolve with real code on (a) every `dart:` class the member was
   /// measured on ([measured]), and (b) every class in this snapshot that is a
   /// subtype of the declared type and can hold instances. The receiver is
-  /// always one of these: the release's classes are fixed, and a patch cannot
-  /// add a class (the analyzer refuses one: `analyze_coverage.dart`,
-  /// `_instanceHelperReason` and the `declaration` category). A declared type
-  /// with no class in the snapshot is refused.
+  /// one of these, or of a class the patch adds. Such a class may only extend
+  /// what the release was built to have extended, and no `dart:` class is, so
+  /// the members it answers with are its own. A declared type with no class in
+  /// the snapshot is refused.
   String? problemFor({
     required String? declaredLibrary,
     required String? declaredClass,

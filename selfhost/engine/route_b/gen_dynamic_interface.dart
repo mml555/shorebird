@@ -106,6 +106,15 @@ enum _Policy {
   bool get retainsPrivateStatics => true;
 }
 
+/// See `--forwarded-overrides`.
+const defaultForwardedOverrides = [
+  'package:flutter/src/widgets/framework.dart#State.initState',
+  'package:flutter/src/widgets/framework.dart#State.didChangeDependencies',
+  'package:flutter/src/widgets/framework.dart#State.didUpdateWidget',
+  'package:flutter/src/widgets/framework.dart#State.dispose',
+  'package:listen/src/listen.dart#ChangeNotifier.dispose',
+];
+
 void main(List<String> args) {
   String? dillPath;
   String? privateDillPath;
@@ -121,6 +130,7 @@ void main(List<String> args) {
   final constructorGrants = <String>{};
   var policy = _Policy.p2;
   var retainFrameworkUses = true;
+  Iterable<String> forwardedOverrides = defaultForwardedOverrides;
   // Which framework MEMBERS to retain alongside the types. A measurement knob:
   // `calls` leaves out the fields named only by constants.
   var frameworkMembersScope = 'all';
@@ -248,6 +258,9 @@ void main(List<String> args) {
         // the same for every app, and a class tree shaking dropped has no
         // release code that could meet a patch's subclass of it.
         extendableIfUsedSpecs.add(next());
+      case '--forwarded-overrides':
+        // `library#Class.method`, comma-separated, in place of the default.
+        forwardedOverrides = next().split(',').where((s) => s.isNotEmpty);
       case '--no-framework-uses':
         // Present so the cost of framework-use retention stays measurable.
         // Without it a patch that names a framework type or member the app
@@ -745,6 +758,46 @@ void main(List<String> args) {
     ),
   );
 
+  // What keeps the values of a field the patch adds to a release class: its
+  // objects have no room for one.
+  if (retainFrameworkUses) {
+    for (final member in const ['', '[]', '[]=']) {
+      frameworkMembers.add('dart:core#Expando#$member');
+    }
+    (frameworkTypes['dart:core'] ??= <String>{}).add('Expando');
+  }
+
+  // What the release gives each class of the app calls the inherited method, and
+  // so does what a patch writes in its place.
+  final forwarded = <({String library, String cls, String member})>[];
+  if (appLibraries.isNotEmpty) {
+    final used = LibraryIndex.all(component);
+    for (final spec in forwardedOverrides) {
+      final at = spec.indexOf('#');
+      final dot = spec.indexOf('.', at);
+      if (at < 0 || dot < 0) _die('not a library#Class.method: $spec');
+      final library = spec.substring(0, at);
+      final cls = spec.substring(at + 1, dot);
+      final member = spec.substring(dot + 1);
+      // Of a class this release has: one it lacks has no subclass in the app.
+      if (used.tryGetClass(library, cls) == null) continue;
+      if (index.tryGetProcedure(library, cls, member) == null) continue;
+      forwarded.add((library: library, cls: cls, member: member));
+      frameworkMembers.add('$library#$cls#$member');
+    }
+  }
+  // A private class's are granted by name, like the members it was written with,
+  // in the manifest only: this interface is read before the class has them.
+  final privateForwarded = <String>[
+    if (retainPrivateClasses)
+      for (final lib in privateComponent.libraries.where(isApp))
+        for (final cls in lib.classes)
+          if (cls.name.startsWith('_') && !cls.isEnum && !cls.isMixinDeclaration)
+            for (final m in forwarded)
+              if (inheritsFrom(cls, m.library, m.cls, m.member))
+                '${lib.importUri}#${cls.name}#${m.member}',
+  ];
+
   final members = includeSdk ? sdkMembers : const <String>[];
   final wholeSdk = includeSdk ? sdkLibraries : const <String>[];
 
@@ -758,6 +811,11 @@ void main(List<String> args) {
     ..writeln('#   app libraries -> whole-library  (measured +0.89%)')
     ..writeln('#   SDK           -> named members  (whole dart:core is +310%)')
     ..writeln('# Re-run measure_retention.sh if you widen either half.')
+    ..writeln('')
+    ..writeln('# Every name below was found in this program. A patch is compiled')
+    ..writeln('# against the same file, and may have deleted some of them.')
+    ..writeln('allow-missing: true')
+    ..writeln('')
     ..writeln('callable:');
 
   for (final uri in appLibraries) {
@@ -969,6 +1027,22 @@ void main(List<String> args) {
     }
   }
 
+  // The methods a screen's `State` most often gains in an edit. Flutter calls
+  // them on every `State`, so a class with none of its own runs the inherited
+  // one, which a patch may not touch: it belongs to every other screen too.
+  if (forwarded.isNotEmpty) {
+    buf
+      ..writeln('')
+      ..writeln('# Given to each app class that does not write its own.')
+      ..writeln('forwarded-overrides:');
+    for (final m in forwarded) {
+      buf
+        ..writeln("  - library: '${m.library}'")
+        ..writeln("    class: '${m.cls}'")
+        ..writeln("    member: '${m.member}'");
+    }
+  }
+
   if (frameworkTypes.isNotEmpty) {
     // A type item keeps the class findable by name and nothing else: the VM
     // reads it as EntryPointPragma::kTypeOnly, which retains the class without
@@ -1023,7 +1097,8 @@ void main(List<String> args) {
           'privateTopLevelCallable': privateMembers.length,
           'privateStaticsCallable': privateStatics.length,
           'privateInstanceCallable': instanceCallable.length,
-          'privateClassPublicMembers': privateClassPublicMembers.length,
+          'privateClassPublicMembers':
+              privateClassPublicMembers.length + privateForwarded.length,
           'privateClassesConstructible': constructorGrants.length,
           'implicitlyConstructible': implicitlyConstructible.length,
           'constructionWithheld': constructionWithheld.length,
@@ -1044,7 +1119,10 @@ void main(List<String> args) {
         // PUBLIC members of PRIVATE classes. New category, because these used
         // to arrive inside a bare `class:` item and the manifest could not tell
         // them apart from the construction authority that came with them.
-        'privateClassPublicMembers': privateClassPublicMembers,
+        'privateClassPublicMembers': [
+          ...privateClassPublicMembers,
+          ...privateForwarded,
+        ],
         // NOW MEANS WHAT IT SAYS: the constructors this release explicitly
         // granted, not "every private class, because a class item grants its
         // public constructors". Empty unless --grant-constructor was passed.
@@ -1142,6 +1220,26 @@ List<ExtendableSpec> parseExtendableSpecs(List<String> specs) {
     out.add(ExtendableSpec(spec.substring(0, i), cls, member));
   }
   return out;
+}
+
+/// Whether [cls], which does not declare [member], gets a body for it from
+/// [owner] of [library] or a class between them.
+bool inheritsFrom(Class cls, String library, String owner, String member) {
+  bool declares(Class c) =>
+      c.procedures.any((p) => p.name.text == member && !p.isAbstract) ||
+      c.fields.any((f) => f.name.text == member);
+  if (cls.procedures.any((p) => p.name.text == member) ||
+      cls.fields.any((f) => f.name.text == member)) {
+    return false;
+  }
+  var found = false;
+  for (Class? c = cls.superclass; c != null; c = c.superclass) {
+    found = found || declares(c);
+    if (c.name == owner && '${c.enclosingLibrary.importUri}' == library) {
+      return found;
+    }
+  }
+  return false;
 }
 
 /// What [specs] grant, normalised: a bare `library#C` anywhere makes every

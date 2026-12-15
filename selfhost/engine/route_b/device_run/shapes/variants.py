@@ -173,15 +173,35 @@ V = {
         # A second function of the patch sees the same list.
         ('main', "    log('detail', 'D1');", "    log('detail', 'D1 ${_notes.length}');"),
         ('main', '\nclass DetailPage', PLAIN + '\nclass DetailPage')],
+    # The release gives each lifecycle method a place for a patch's own.
+    'n7_new_lifecycle_override': [
+        ('main', "  Future<void> _start() async {",
+         "  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n"
+         "    log('deps', 'DC1 $mounted');\n  }\n\n  Future<void> _start() async {")],
+    'n8_starting_value': [('main', 'startedAs = describeResult(const Ok(1));', "startedAs = '${describeResult(const Err())}!';")],
+    'n9_new_public_method': [
+        ('main', "log('contains', mood.contains('M'));",
+         "log('contains', mood.contains('M'));\n    final say = shout;\n    log('shout', '${shout('a')} ${say('b')} ${say == shout}');"),
+        ('main', "  void _increment() {", "  String shout(String s) => '$s$_count!';\n\n  void _increment() {")],
+    'n10_deleted': [
+        ('main', "  String get mood => 'M1';\n\n", ''),
+        ('main', "log('mood', mood);", "log('mood', 'gone');"),
+        ('main', "log('contains', mood.contains('M'));", "log('contains', 'gone');"),
+        ('main', "class Square extends Shape {\n  @override\n  String describe() => 'square1';\n}\n\n", ''),
+        ('main', "<Shape>[Circle(), Square()]", "<Shape>[Circle()]")],
+    'n11_new_object_const': [
+        ('main', "const Text('D1', style: TextStyle(fontSize: 48))", "const Text('D1', style: TextStyle(fontSize: 64))"),
+        ('main', "log('detail', 'D1');", "log('detail', 'D1 ${const TextStyle(fontSize: 64).fontSize}');")],
     'p29_const_only': [('main', "    log('label', 'L1');\n    return const Text('L1');", "    log('label', 'L1');\n    return const Text('L2');")],
     'p30_field_initializer': [('main', 'final List<String> _events = <String>[];', "final List<String> _events = <String>['seed'];")],
 }
 
 # Every edit expected to patch with carrying, the const fix and super support,
 # applied together: one release, one install, one launch shows them all.
+# Not p15: the CLI refuses a patch that edits a dependency.
 COMBO = ['p01_stateless_build', 'p02_stateful_build', 'p04_method_body', 'p05_init_state',
          'p06_async_return', 'p08_async_star', 'p09_route_page_build', 'p10_route_table',
-         'p13_dep_same_api', 'p15_dep_body', 'p17_sdk_chain', 'p18_polymorphic', 'p19_getter',
+         'p13_dep_same_api', 'p17_sdk_chain', 'p18_polymorphic', 'p19_getter',
          'p21_enum_switch', 'p23_closure_in_build', 'p24_pattern_switch',
          'p26_static_method', 'p27_generic']
 V['combo'] = [sub for name in COMBO for sub in V[name]]

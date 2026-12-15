@@ -42,6 +42,7 @@ RouteBCoverage _analysis(
   List<String> helpers = const [],
   Map<String, List<String>> callers = const {},
   Object? releaseSdkClasses,
+  List<String>? releaseRemovedSdkMembers,
 }) => RouteBCoverage.fromJson(
   jsonEncode({
     'analysisVersion': version,
@@ -58,6 +59,7 @@ RouteBCoverage _analysis(
     'sources': <String, Object?>{},
     'externalReferences': {_target: references, ...otherBodies},
     'releaseSdkClasses': ?releaseSdkClasses,
+    'releaseRemovedSdkMembers': ?releaseRemovedSdkMembers,
     'rejections': <Object>[],
     'refusalSummary': null,
   }),
@@ -2189,6 +2191,65 @@ callable-if-used:
           ),
         ),
         contains('no `clear` on `StringBuffer`'),
+      );
+    });
+  });
+
+  group('a release that lets a patch call the built-ins it uses', () {
+    final snapshot = RouteBSnapshotKept.fromProfileJson(routeBStringProfile);
+
+    String? refusal(
+      String member, {
+      List<String>? removed = const [],
+      bool opened = true,
+    }) =>
+        RouteBRetention.parse(
+          opened
+              ? '$_interface\n'
+                    'callable-if-used:\n'
+                    "  - library: 'dart:core'\n"
+              : _interface,
+          measuredAccepted: const {},
+          measuredFailing: const {},
+          measuredVmClasses: const {},
+          kept: snapshot,
+        ).refusalForTarget(
+          _analysis(
+            [_ref('instance', 'dart:core', cls: 'String', member: member)],
+            version: 29,
+            releaseSdkClasses: {
+              'abstract': ['dart:core#String', 'dart:core#_StringBase'],
+              'concrete': ['dart:core#_OneByteString'],
+            },
+            releaseRemovedSdkMembers: removed,
+          ),
+          _target,
+        );
+
+    test('takes one nobody measured, if the snapshot has it', () {
+      expect(refusal('split'), isNull);
+      expect(refusal('split', opened: false), isNotNull);
+    });
+
+    test('refuses one it does not have, and says how to get it', () {
+      expect(
+        refusal('substring'),
+        allOf(
+          contains('`String.substring` (a built-in method'),
+          contains('cut a new release whose own code calls it'),
+          isNot(contains('measured')),
+        ),
+      );
+    });
+
+    test('is not believed without the list of removed bodies', () {
+      expect(refusal('split', removed: null), contains('SDK instance member'));
+    });
+
+    test('refuses one whose body the compiler threw away', () {
+      expect(
+        refusal('split', removed: ['dart:core#_StringBase#split']),
+        isNotNull,
       );
     });
   });

@@ -47,6 +47,7 @@ import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_abi.dart';
+import 'package:shorebird_cli/src/route_b_additions.dart';
 import 'package:shorebird_cli/src/route_b_binding.dart';
 import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/route_b_capabilities.dart';
@@ -670,10 +671,20 @@ Object? $_superArgsIntrinsicName(
                 },
               },
               _scopeOf(key, coverage),
+              constants: coverage.additions.constants,
               replacementName: module == null
                   ? null
                   : routeBReplacementName(targetLibrary, selector),
               anyRetainedConstruction: module != null,
+            )
+          : source.startingValue != null
+          ? _Lowered(
+              _startingValue(
+                key,
+                source,
+                _scopeOf(key, coverage),
+                routeBReplacementName(targetLibrary, selector),
+              ),
             )
           : _Lowered(
               topLevelForm(
@@ -769,6 +780,7 @@ Object? $_superArgsIntrinsicName(
             ], capabilities),
           },
           capabilities,
+          constants: coverage.additions.constants,
           declared: module == null
               ? const {}
               : {
@@ -1197,10 +1209,12 @@ Object? $_superArgsIntrinsicName(
       // no imports.
       coverage.additions.libraryFiles[library] ??
           coverage.sources[key]?.fileUri ??
-          coverage.additions.units
-              .firstWhere((u) => u.library == library)
-              .source
-              .fileUri,
+          [
+            for (final u in coverage.additions.units)
+              if (u.library == library) u.source.fileUri,
+            for (final m in coverage.additions.members)
+              if (m.library == library) m.source.fileUri,
+          ].first,
     ),
     dropped: coverage.additions.droppedLibraries.contains(library),
   );
@@ -1225,8 +1239,7 @@ Object? $_superArgsIntrinsicName(
     if (!additions.isEmpty) {
       final refused = retention == null
           ? (
-              key:
-                  additions.units.firstOrNull?.key ?? additions.libraries.first,
+              key: additions.firstKey,
               reason: routeBNoInterfaceReason,
             )
           : retention.refusalForAdditions(coverage);
@@ -1289,6 +1302,39 @@ Object? $_superArgsIntrinsicName(
         unit.library,
         coverage,
       ).declarations.add((unit.key, text));
+    }
+    final extensions = <(String, String), List<RouteBAddedMember>>{};
+    for (final member in additions.members) {
+      checkDefines(member.key, _slice(member.key, member.source));
+      (extensions[(member.library, member.className)] ??= []).add(member);
+    }
+    for (final members in extensions.values) {
+      final first = members.first;
+      _moduleLibrary(module, first.key, first.library, coverage)
+        ..preambles.addAll([
+          if (members.any((m) => m.kind == 'field')) routeBAddedStateSource,
+        ])
+        // One extension: a getter and a setter of one name in two of them
+        // would be ambiguous. One entry each, so that an error finds its
+        // member.
+        ..declarations.addAll([
+          (
+            first.key,
+            'extension ${first.extensionName} on ${first.className} {',
+          ),
+          for (final member in members) ...[
+            (
+              member.key,
+              _addedMember(member, coverage, capabilities, retention),
+            ),
+            if (_addedMemberExtras(member, coverage).inside case final extra?)
+              (member.key, extra),
+          ],
+          (first.key, '}'),
+          for (final member in members)
+            if (_addedMemberExtras(member, coverage).outside case final extra?)
+              (member.key, extra),
+        ]);
     }
     for (final uri in additions.libraries) {
       if (additions.libraryFiles[uri] case final file?) {
@@ -1399,6 +1445,7 @@ Object? $_superArgsIntrinsicName(
   ) => {
     for (final r
         in coverage.externalReferences?[key] ??
+            coverage.additions.references[key] ??
             const <RouteBExternalReference>[])
       if (r.isPrivate && !r.viaConstant)
         if (r.kind != 'constructor' ||
@@ -1633,6 +1680,7 @@ Object? $_superArgsIntrinsicName(
           },
         },
         _scopeOf(helper, coverage),
+        constants: coverage.additions.constants,
         anyRetainedConstruction:
             coverage.analysisVersion >= routeBOneModuleAnalysisVersion,
       );
@@ -1684,6 +1732,7 @@ Object? $_superArgsIntrinsicName(
     Set<String> helperNames,
     RouteBEnclosingScope? scope, {
     required bool anyRetainedConstruction,
+    required Set<String> constants,
     String? replacementName,
   }) {
     // ANALYSIS VERSION 10: `super.member()`, admitted from the SOURCE.
@@ -2248,6 +2297,7 @@ Object? $_superArgsIntrinsicName(
             'helperCall',
             'receiver',
             'tearOff',
+            'addedTearOff',
             'getterInvoke',
           }.contains(access.kind) &&
           !(extensionName != null &&
@@ -2307,7 +2357,11 @@ Object? $_superArgsIntrinsicName(
       // The edit goes immediately before the name, so the name must be there.
       // Asked of the kinds added with analysis version 29; the older ones are
       // only ever reported on an identifier.
-      if (const {'tearOff', 'getterInvoke'}.contains(access.kind)) {
+      if (const {
+        'tearOff',
+        'addedTearOff',
+        'getterInvoke',
+      }.contains(access.kind)) {
         final end = access.offset + access.member.length;
         if (access.offset < span.start ||
             end > span.end ||
@@ -2321,6 +2375,10 @@ Object? $_superArgsIntrinsicName(
             'it',
           );
         }
+      }
+      if (access.kind == 'addedTearOff') {
+        edits.add(_addedTearOff(key, source, span, access, receiverName));
+        continue;
       }
       // A sibling of the same extension is applied explicitly, so it cannot
       // resolve to another extension of the same member name that the
@@ -2592,7 +2650,14 @@ Object? $_superArgsIntrinsicName(
       // an instance member. Exempt by OCCURRENCE: every spelling of the name
       // must be one the analysis reported, so `Other._k`, `d._k` and another
       // library's member of that name are not covered by the grant.
-      if (_ownStaticGranted(name, entry.value, key, scope, capabilities)) {
+      if (_ownStaticGranted(
+        name,
+        entry.value,
+        key,
+        scope,
+        capabilities,
+        constants,
+      )) {
         grantedStatics.add(name);
         continue;
       }
@@ -2647,6 +2712,268 @@ Object? $_superArgsIntrinsicName(
     );
   }
 
+  /// The edit that writes `this._m` as a value, where `_m` is a method the
+  /// patch adds in an extension.
+  ///
+  /// Each read of an extension method makes a new function, equal to no other,
+  /// so `removeListener(_m)` would not remove what `addListener(_m)` added. The
+  /// function is kept per object, by what [_addedMemberExtras] declares.
+  (int, int, String) _addedTearOff(
+    String key,
+    String source,
+    RouteBSourceSpan span,
+    RouteBReceiverAccess access,
+    String receiver,
+  ) {
+    final name = access.member;
+    var start = access.offset;
+    if (start - 5 >= span.start && source.startsWith('this.', start - 5)) {
+      start -= 5;
+    } else {
+      var back = start - 1;
+      while (back >= 0 && _isBlank(source.codeUnitAt(back))) {
+        back--;
+      }
+      if (source[start - 1] == r'$' || (back >= 0 && source[back] == '.')) {
+        throw RouteBUnsupportedTarget(
+          key,
+          'uses the new method `$name` as a value in a place this lowering '
+          'cannot rewrite safely',
+        );
+      }
+    }
+    return (
+      start,
+      access.offset + name.length - start,
+      '$receiver.$_addedTearOffPrefix$name($receiver.$name)',
+    );
+  }
+
+  static const _addedTearOffPrefix = r'rb$tear_';
+
+  /// What an added field keeps its values in, or null.
+  static String _addedFieldStore(RouteBAddedMember member) =>
+      'rb\$field_${member.className}_${member.name}';
+
+  static String _addedTearOffStore(RouteBAddedMember member) =>
+      'rb\$kept_${member.className}_${member.name}';
+
+  /// What [member] needs beside it: in the extension, and outside it.
+  static ({String? inside, String? outside}) _addedMemberExtras(
+    RouteBAddedMember member,
+    RouteBCoverage coverage,
+  ) {
+    if (member.kind == 'field') {
+      return (
+        inside: null,
+        outside:
+            'final ${_addedFieldStore(member)} = '
+            'Expando<rb\$Box<${member.type}>>();',
+      );
+    }
+    bool torn(List<RouteBReceiverAccess> accesses) => accesses.any(
+      (a) => a.kind == 'addedTearOff' && a.member == member.name,
+    );
+    if (!coverage.lowering.values.any((l) => torn(l.accesses)) &&
+        !coverage.additions.members.any((m) => torn(m.accesses))) {
+      return (inside: null, outside: null);
+    }
+    final store = _addedTearOffStore(member);
+    return (
+      inside:
+          'T $_addedTearOffPrefix${member.name}<T extends Function>(T made) => '
+          '($store[this] ??= made) as T;',
+      outside: 'final $store = Expando<Function>();',
+    );
+  }
+
+  /// The source of [member] inside an extension on its class.
+  ///
+  /// `this` is still the object there, so far less changes than in [_lower]. An
+  /// unqualified name does: an extension looks it up among top-level names
+  /// before it asks the class, so each one gets the `this.` it stood for.
+  String _addedMember(
+    RouteBAddedMember member,
+    RouteBCoverage coverage,
+    RouteBCapabilities? capabilities,
+    RouteBRetention? retention,
+  ) {
+    final key = member.key;
+    for (final access in member.accesses) {
+      final target = access.privateTarget;
+      if (target == null) continue;
+      final refusal = capabilities?.refuseInstanceMember(
+        library: target.library,
+        className: target.className,
+        member: target.name,
+      );
+      if (capabilities == null || refusal != null) {
+        throw RouteBUnsupportedTarget(
+          key,
+          refusal == null
+              ? 'references the private member `${access.member}`, and this '
+                    'release published no capability manifest, so there is no '
+                    'evidence it was retained. Re-release with a toolchain '
+                    'that records one.'
+              : describeRouteBRefusal(refusal, access.member),
+        );
+      }
+    }
+    final isField = member.kind == 'field';
+    final span = isField ? member.value : member.source;
+    final source = utf8.decode(
+      File.fromUri(Uri.parse(member.source.fileUri)).readAsBytesSync(),
+    );
+    final edits = <(int, int, String)>[];
+    if (span != null) {
+      final accesses = <int, RouteBReceiverAccess>{};
+      for (final a in member.accesses) {
+        final earlier = accesses[a.offset];
+        if (earlier != null && earlier.member != a.member) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'uses `${earlier.member}` and `${a.member}` at one place, which '
+            'this lowering cannot rewrite',
+          );
+        }
+        accesses[a.offset] = a;
+      }
+      for (final access in accesses.values) {
+        if (access.kind == 'receiver') continue;
+        final name = access.member;
+        final end = access.offset + name.length;
+        if (!const {
+              'get',
+              'set',
+              'invoke',
+              'helperCall',
+              'tearOff',
+              'addedTearOff',
+              'getterInvoke',
+            }.contains(access.kind) ||
+            access.offset < span.start ||
+            end > span.end ||
+            !source.startsWith(name, access.offset)) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'its use of `$name` (`${access.kind}`) is not where the analyzer '
+            'reported it, or not one this lowering knows',
+          );
+        }
+        if (access.kind == 'addedTearOff') {
+          edits.add(_addedTearOff(key, source, span, access, 'this'));
+          continue;
+        }
+        var back = access.offset - 1;
+        while (back >= span.start && _isBlank(source.codeUnitAt(back))) {
+          back--;
+        }
+        final qualified = back >= span.start && source[back] == '.';
+        if (access.kind == 'helperCall') {
+          var open = end;
+          while (open < span.end && _isBlank(source.codeUnitAt(open))) {
+            open++;
+          }
+          final explicit =
+              access.offset - 5 >= span.start &&
+              source.startsWith('this.', access.offset - 5);
+          if (open >= span.end ||
+              source[open] != '(' ||
+              (qualified && !explicit)) {
+            throw RouteBUnsupportedTarget(
+              key,
+              'its call to `$name` is not written as a plain call, which this '
+              'lowering will not rewrite',
+            );
+          }
+          var after = open + 1;
+          while (after < span.end && _isBlank(source.codeUnitAt(after))) {
+            after++;
+          }
+          final empty = after < span.end && source[after] == ')';
+          edits.add((open, 1, empty ? '(this' : '(this, '));
+          if (explicit) edits.add((access.offset - 5, 5, ''));
+          continue;
+        }
+        // Written `this.name`, which means the same here.
+        if (qualified) continue;
+        final dollar = access.offset - 1;
+        if (dollar >= span.start && source[dollar] == r'$') {
+          if (dollar - 1 >= span.start && source[dollar - 1] == r'$') {
+            throw RouteBUnsupportedTarget(
+              key,
+              'reads `$name` inside an escaped `\$\$` sequence, which this '
+              'lowering will not rewrite',
+            );
+          }
+          edits.add((dollar, 1 + name.length, '\${this.$name}'));
+        } else {
+          edits.add((access.offset, 0, 'this.'));
+        }
+      }
+      edits
+        ..addAll(
+          _staticQualification(
+            key,
+            source,
+            span,
+            member.scope,
+            member.className,
+            instance: false,
+          ),
+        )
+        ..sort((a, b) => b.$1.compareTo(a.$1));
+    }
+    var text = span == null ? '' : source.substring(span.start, span.end);
+    for (final (offset, length, replacement) in edits) {
+      final at = offset - span!.start;
+      text = text.replaceRange(at, at + length, replacement);
+    }
+    _refuseUngrantedPrivateNames(
+      key,
+      '${isField ? '${member.type} ' : ''}$text',
+      member.scope,
+      const {},
+      capabilities,
+      constants: coverage.additions.constants,
+      declared: {
+        member.name,
+        member.className,
+        ..._helperNamesCalledBy(key, coverage),
+        ...coverage.additions.privateNamesOf(member.library),
+        ..._privateNamesReferenced(coverage, key, retention),
+        for (final a in member.accesses)
+          if (a.privateTarget != null) a.member,
+      },
+    );
+    if (!isField) {
+      // It overrides nothing in an extension, and says so in the release's
+      // terms only.
+      return text;
+    }
+    final store = _addedFieldStore(member);
+    final type = member.type!;
+    final box = 'rb\$Box<$type>';
+    final name = member.name;
+    // Dart's own error is made by a class no release keeps for a patch.
+    String error(String what) =>
+        'throw "LateInitializationError: Field \'$name\' has $what."';
+    final empty = error('not been initialized');
+    final full = error('already been initialized');
+    return [
+      if (member.value != null)
+        '$type get $name => ($store[this] ??= $box($text)).value;'
+      else if (member.isLate)
+        '$type get $name => ($store[this] ?? ($empty)).value;'
+      else
+        '$type get $name => $store[this]?.value;',
+      if (!member.isFinal)
+        'set $name($type v) { $store[this] = $box(v); }'
+      else if (member.isLate && member.value == null)
+        '''set $name($type v) { if ($store[this] != null) $full; $store[this] = $box(v); }''',
+    ].join('\n');
+  }
+
   /// Stands in for the class name where a static is qualified, until the
   /// private-name scan has run; see the lowering.
   static const _classQualifierPlaceholder = '@CLASS_QUALIFIER@';
@@ -2691,13 +3018,15 @@ Object? $_superArgsIntrinsicName(
   /// The class is the member's own, hence in the target's library. The key is
   /// the one instance members use, `library#Class#name`, looked up in the
   /// statics the release kept (`get:`/`set:` for an accessor; a bare name is a
-  /// method or a field).
+  /// method or a field). One of [constants], those the patch changed or added,
+  /// needs no grant.
   static bool _ownStaticGranted(
     String name,
     int occurrences,
     String key,
     RouteBEnclosingScope? scope,
     RouteBCapabilities? capabilities,
+    Set<String> constants,
   ) {
     if (scope == null || capabilities == null) return false;
     final uses = [
@@ -2713,6 +3042,8 @@ Object? $_superArgsIntrinsicName(
       return false;
     }
     final library = key.split('#').first;
+    // The patch is compiled with its value, and the release is never asked.
+    if (constants.contains('$library#${scope.className}.$name')) return true;
     final prefix = '$library#${scope.className}#';
     bool granted(String member) =>
         capabilities.staticsCallable.contains('$prefix$member') &&
@@ -2744,6 +3075,7 @@ Object? $_superArgsIntrinsicName(
     RouteBEnclosingScope? scope,
     Set<String> exempt,
     RouteBCapabilities? capabilities, {
+    required Set<String> constants,
     Set<String> declared = const {},
   }) {
     final own = _memberNameOf(key);
@@ -2754,7 +3086,14 @@ Object? $_superArgsIntrinsicName(
         continue;
       }
       if (declared.contains(name) ||
-          _ownStaticGranted(name, entry.value, key, scope, capabilities)) {
+          _ownStaticGranted(
+            name,
+            entry.value,
+            key,
+            scope,
+            capabilities,
+            constants,
+          )) {
         continue;
       }
       throw RouteBUnsupportedTarget(
@@ -2820,6 +3159,25 @@ Object? $_superArgsIntrinsicName(
       text = text.replaceRange(at, at + length, replacement);
     }
     return text;
+  }
+
+  /// The function that makes the starting value in [span], named [name].
+  ///
+  /// The value goes through a variable declared as the app's is, so that what
+  /// the declaration gives an expression (`final Set<int> seen = {}`) it still
+  /// gives it.
+  String _startingValue(
+    String key,
+    RouteBSourceSpan span,
+    RouteBEnclosingScope? scope,
+    String name,
+  ) {
+    final value = _qualifiedStaticSlice(key, span, scope);
+    final type = span.startingValue!.type;
+    return 'dynamic $name() {\n'
+        '  final ${type == null ? '' : '$type '}rb\$value = $value;\n'
+        '  return rb\$value;\n'
+        '}';
   }
 
   /// Where the name reported at [offset] starts, and its length. An operator's

@@ -391,10 +391,11 @@ class RouteBRetention {
       // An `await` or `return` of a provable `_Future` (analysis 25): the VM
       // chains a `_Future` without calling `then`, so nothing is looked up.
       if (_isAwaitOfFutureImpl(r)) return null;
-      final why = _isOpen(r)
+      final open = _isOpen(r);
+      final why = open
           ? _openRefusal(r)
           : _sdkRefusal(_sdkKey(r), receiver: _receiverOf(r));
-      return why == null ? null : _describeSdkInstance(r, why);
+      return why == null ? null : _describeSdkInstance(r, why, open: open);
     }
     if (_retained(r)) return null;
     // A class of an open library named as a type (`(MapEntry<K, V> e) =>`,
@@ -762,7 +763,13 @@ class RouteBRetention {
   }
 
   /// "the dart: method `String.toUpperCase` (an SDK instance member ...)".
-  String _describeSdkInstance(RouteBExternalReference r, String why) {
+  /// [open] when the release lets a patch call what it has in use
+  /// ([_isOpen]).
+  String _describeSdkInstance(
+    RouteBExternalReference r,
+    String why, {
+    bool open = false,
+  }) {
     final how = why.isEmpty ? '' : ', $why';
     final torn = r.member?.startsWith('tearoff:') ?? false;
     final name = torn
@@ -774,8 +781,10 @@ class RouteBRetention {
         ? ''
         : ' over ${_article(receiver)} `$receiver`';
     return 'the ${r.library.substring(0, r.library.indexOf(':'))}: method '
-        '`$name`$over (an SDK instance member$how)';
+        '`$name`$over (${open ? _openMarker : 'an SDK instance member'}$how)';
   }
+
+  static const _openMarker = 'a built-in method';
 
   /// "an" before `Iterable` or `_Array`, "a" before `List`.
   static String _article(String name) =>
@@ -1005,6 +1014,7 @@ class RouteBRetention {
     final sdk = all
         .where((d) => d.contains('(an SDK instance member'))
         .toList();
+    final open = all.where((d) => d.contains('($_openMarker')).toList();
     final dynamicCalls = all
         .where((d) => d.contains('(a dynamic call'))
         .toList();
@@ -1013,6 +1023,7 @@ class RouteBRetention {
         .where(
           (d) =>
               !sdk.contains(d) &&
+              !open.contains(d) &&
               !dynamicCalls.contains(d) &&
               !factories.contains(d),
         )
@@ -1020,6 +1031,7 @@ class RouteBRetention {
     return [
       ?describeRouteBUnretained(rest),
       ?describeRouteBUnprovenSdkMembers(sdk),
+      ?describeRouteBUnusedSdkMembers(open),
       ?describeRouteBDynamicCalls(dynamicCalls),
       if (factories.isNotEmpty) describeRouteBFactoryCalls(factories),
     ].join('. ').nullIfEmpty;
@@ -1047,6 +1059,22 @@ String? describeRouteBUnretained(List<String> symbols) {
       'stops the app at launch when a class, constructor, static or top-level '
       'it names is not there. Cut a new release whose own code uses it (a '
       'call is enough), then patch that';
+}
+
+/// The refusal for a patch that calls built-in methods this release does not
+/// have in use, or null for an empty [symbols]. For a release that lets a patch
+/// call any it has.
+String? describeRouteBUnusedSdkMembers(List<String> symbols) {
+  if (symbols.isEmpty) return null;
+  const shown = 5;
+  final named = symbols.take(shown).join(', ');
+  final more = symbols.length > shown
+      ? ', and ${symbols.length - shown} more'
+      : '';
+  return 'it calls $named$more. The release only contains the built-in methods '
+      'something in it uses, and the app throws NoSuchMethodError at a call of '
+      'one that is not there. Call something else, or cut a new release whose '
+      'own code calls it, then patch that';
 }
 
 /// The refusal for a patch that calls SDK instance members not on the

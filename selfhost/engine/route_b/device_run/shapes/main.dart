@@ -66,6 +66,8 @@ String describeResult(Result r) => switch (r) {
   Err() => 'err',
 };
 
+final startedAs = describeResult(const Ok(1));
+
 String formatStamp(DateTime t) => DateFormat('yyyy-MM-dd').format(t);
 
 Future<String> loadGreeting() async {
@@ -145,6 +147,7 @@ class _HomeState extends State<Home> {
     }
     log('mood', mood);
     log('const', kTitle);
+    log('started', startedAs);
     log('level', levelName(Level.high));
     log('result', describeResult(const Ok(7)));
     log('stars', 3.stars);

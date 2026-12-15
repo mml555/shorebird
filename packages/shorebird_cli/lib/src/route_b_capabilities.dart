@@ -243,7 +243,10 @@ class RouteBCapabilities {
     required String member,
   }) {
     if (!className.startsWith('_')) return null;
-    final key = '$library#$className#$member';
+    // A variable's starting value is granted with the variable.
+    final key =
+        '$library#$className#'
+        '${member.startsWith('init:') ? member.substring(5) : member}';
     if (skipped.any((s) => s.startsWith(key))) {
       return RouteBRefusal.inSkippedSet;
     }

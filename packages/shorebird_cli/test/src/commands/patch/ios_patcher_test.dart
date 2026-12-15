@@ -3126,6 +3126,10 @@ callable:
                       named: 'releaseImportDill',
                       that: isNotNull,
                     ),
+                    patchImportDill: any(
+                      named: 'patchImportDill',
+                      that: isNotNull,
+                    ),
                   ),
                 ).called(1);
               });
@@ -3158,7 +3162,7 @@ callable:
                 );
                 expect(
                   errors.single,
-                  contains('adds a declaration the release does not have'),
+                  contains('changes and adds could not be generated'),
                 );
               });
 

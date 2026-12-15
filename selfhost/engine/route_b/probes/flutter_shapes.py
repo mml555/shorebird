@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# cspell:words dartaotruntime prepass untabled
+# cspell:words dartaotruntime prepass untabled Ddart
 """flutter_shapes.py -- which edits of the phone test app does the CLI accept?
 
 `edit_shapes.py` runs its patches, over a program with a framework of its own.
@@ -42,8 +42,8 @@ def cli_list(name):
     return ','.join(re.findall(r"^  '([^']+)',", block, re.M))
 # Edits a patch cannot carry, each for a reason ROUTE_B.md gives.
 REFUSED = {
-    'p20_const', 'p25_new_field', 'p30_field_initializer', 'r1_new_public_method_tojson',
-    'r2_new_private_method_name_collision', 'p14_dep_new_api', 'p15_dep_body',
+    'p30_field_initializer', 'r1_new_public_method_tojson',
+    'p14_dep_new_api', 'p15_dep_body',
 }
 
 
@@ -102,6 +102,13 @@ class Toolchain:
             *(x for g in grants for x in ('--grant-constructor', g)),
             *(x for e in extendable for x in ('--extendable-if-used', e))])
         self.kernel(w / 'base.dill', '--aot', '--dynamic-interface', w / 'di.yaml')
+        # The release's check of its two kernels (`agreesWith`): where it fails,
+        # every patch of the release is refused.
+        sh([self.aot, self.work / 'cell/route_b_analyze.aot', '--base-dill', w / 'import.dill', '--patched-dill', w / 'base.dill',
+            '--out', w / 'agree.json'])
+        apart = [k for k in json.loads((w / 'agree.json').read_text())['added'] if 'get:' not in k and 'set:' not in k]
+        if apart:
+            raise RuntimeError(f'the release would refuse every patch; its kernels differ in {apart}')
         sh([self.gen_snapshot, '--deterministic', '--patchable_static_calls', '--route_b_untabled_overrides',
             f"--write_v8_snapshot_profile_to={w / 'profile.json'}", '--snapshot_kind=app-aot-assembly',
             f"--assembly={w / 'app.S'}", w / 'base.dill'])

@@ -318,6 +318,7 @@ class RouteBSourceSpan {
     required this.start,
     required this.end,
     this.nameOffset,
+    this.startingValue,
   });
 
   /// The file the frontend read, as a URI.
@@ -332,6 +333,11 @@ class RouteBSourceSpan {
   /// Where the declaration's name is written, in code units from the start of
   /// the file. Null before analysis version 29.
   final int? nameOffset;
+
+  /// Set when the span is the expression a top-level or static variable starts
+  /// as, and not a declaration: the variable's type as written, or null when it
+  /// has none (analysis version 29).
+  final ({String? type})? startingValue;
 }
 
 /// What the release would have had to retain for a private access to bind.
@@ -368,6 +374,22 @@ class RouteBReceiverAccess {
     this.privateTarget,
   });
 
+  /// Parses one entry of a member's `accesses`.
+  factory RouteBReceiverAccess.fromJson(Map<String, dynamic> json) =>
+      RouteBReceiverAccess(
+        offset: json['offset']! as int,
+        member: json['member']! as String,
+        kind: json['kind']! as String,
+        privateTarget: switch (json['private']) {
+          final Map<String, dynamic> t => RouteBPrivateTarget(
+            library: t['library']! as String,
+            className: t['class']! as String,
+            name: t['name']! as String,
+          ),
+          _ => null,
+        },
+      );
+
   /// Where the member's IDENTIFIER starts, in code units of the decoded
   /// source. `label` and `this.label` are the same Kernel node and report the
   /// same offset, so only the source text distinguishes them.
@@ -380,6 +402,7 @@ class RouteBReceiverAccess {
   /// without arguments, `helperCall` for a call to a NEW instance method the
   /// patch carries (version 17), which takes the receiver as its first
   /// argument instead of being prefixed by it; `tearOff` for `onTap: _submit`,
+  /// `addedTearOff` for the same of a method the patch adds in an extension,
   /// `getterInvoke` for a call of what a field or getter holds, and `receiver`
   /// for `this` as a value (version 29; version 22 in an extension). The
   /// argument list is copied verbatim and never interpreted, so its shape is
@@ -1103,9 +1126,11 @@ class RouteBCoverage {
             'unreachable' => RouteBRepresentability.unreachable,
             'unknown' => RouteBRepresentability.unknown,
             'added' => RouteBRepresentability.added,
-            // A changed default value (analysis version 29) is a change to the
-            // declaration, like a field's.
-            'declaration' || 'default' => RouteBRepresentability.declaration,
+            // A changed default value and an override taken out (analysis
+            // version 29) are changes to a declaration, like a field's.
+            'declaration' ||
+            'default' ||
+            'removed' => RouteBRepresentability.declaration,
             final Object? other => throw FormatException(
               'the analysis carries an unknown rejection category "$other"',
             ),
@@ -1133,6 +1158,10 @@ class RouteBCoverage {
           start: span['start']! as int,
           end: span['end']! as int,
           nameOffset: span['nameOffset'] as int?,
+          startingValue: switch (span['startingValue']) {
+            {'type': final String? type} => (type: type),
+            _ => null,
+          },
         );
       }
     }
@@ -1146,19 +1175,7 @@ class RouteBCoverage {
           nameOffset: l['nameOffset']! as int,
           accesses: [
             for (final a in (l['accesses'] as List<Object?>? ?? const []))
-              RouteBReceiverAccess(
-                offset: (a! as Map<String, dynamic>)['offset']! as int,
-                member: (a as Map<String, dynamic>)['member']! as String,
-                kind: a['kind']! as String,
-                privateTarget: switch (a['private']) {
-                  final Map<String, dynamic> t => RouteBPrivateTarget(
-                    library: t['library']! as String,
-                    className: t['class']! as String,
-                    name: t['name']! as String,
-                  ),
-                  _ => null,
-                },
-              ),
+              RouteBReceiverAccess.fromJson(a! as Map<String, dynamic>),
           ],
           unsupported: [
             for (final u in (l['unsupported'] as List<Object?>? ?? const []))
@@ -1564,6 +1581,10 @@ class RouteBCoverageAnalyzer {
   /// [releaseImportDill], the release's: a library in that one is not new,
   /// however little of it the release's snapshot holds.
   ///
+  /// [patchImportDill] is written: [releaseImportDill] with the constants the
+  /// patch changed or added. A patch whose [RouteBAdditions.constants] is not
+  /// empty is compiled against it.
+  ///
   /// [carry] names unchanged members to analyze as if they had changed. Only
   /// an analyzer of [routeBCarryAnalysisVersion] or later takes it; pass it
   /// only when an earlier analysis said [RouteBCoverage.canCarry].
@@ -1575,6 +1596,7 @@ class RouteBCoverageAnalyzer {
     Set<String> carry = const {},
     File? patchedFullDill,
     File? releaseImportDill,
+    File? patchImportDill,
   }) {
     final result = Process.runSync(compiler.runtime.path, [
       compiler.analyzer.path,
@@ -1590,6 +1612,10 @@ class RouteBCoverageAnalyzer {
         if (releaseImportDill != null) ...[
           '--release-import-dill',
           releaseImportDill.path,
+          if (patchImportDill != null) ...[
+            '--patch-import-dill',
+            patchImportDill.path,
+          ],
         ],
       ],
     ]);

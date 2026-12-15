@@ -33,6 +33,104 @@ class RouteBCarriedUnit {
   String get key => '$library#$name';
 }
 
+/// {@template route_b_added_member}
+/// An instance member the patch adds to a class the release has. It is declared
+/// in an extension on that class.
+/// {@endtemplate}
+class RouteBAddedMember {
+  /// {@macro route_b_added_member}
+  const RouteBAddedMember({
+    required this.key,
+    required this.library,
+    required this.className,
+    required this.name,
+    required this.kind,
+    required this.source,
+    required this.accesses,
+    this.scope,
+    this.type,
+    this.value,
+    this.isLate = false,
+    this.isFinal = false,
+  });
+
+  /// Parses the entry of `extensionMembers` for [key].
+  factory RouteBAddedMember.fromJson(String key, Map<String, dynamic> json) {
+    final fileUri = json['fileUri']! as String;
+    return RouteBAddedMember(
+      key: key,
+      library: json['library']! as String,
+      className: json['class']! as String,
+      name: json['name']! as String,
+      kind: json['kind']! as String,
+      source: RouteBSourceSpan(
+        fileUri: fileUri,
+        start: json['start']! as int,
+        end: json['end']! as int,
+        nameOffset: json['nameOffset']! as int,
+      ),
+      accesses: [
+        for (final a in json['accesses']! as List<dynamic>)
+          RouteBReceiverAccess.fromJson(a as Map<String, dynamic>),
+      ],
+      scope: switch (json['scope']) {
+        final Map<String, dynamic> s => RouteBEnclosingScope.fromJson(s),
+        _ => null,
+      },
+      type: json['type'] as String?,
+      value: switch (json['valueStart']) {
+        final int start => RouteBSourceSpan(
+          fileUri: fileUri,
+          start: start,
+          end: json['valueEnd']! as int,
+        ),
+        _ => null,
+      },
+      isLate: json['late'] == true,
+      isFinal: json['final'] == true,
+    );
+  }
+
+  /// `library#Class.member`, the key the analysis reports it under.
+  final String key;
+
+  /// Import URI of the library that declares the class.
+  final String library;
+
+  /// The class.
+  final String className;
+
+  /// The member's name.
+  final String name;
+
+  /// `method`, `getter`, `setter` or `field`.
+  final String kind;
+
+  /// Where it is written, annotations included.
+  final RouteBSourceSpan source;
+
+  /// Every use of the object the member is called on.
+  final List<RouteBReceiverAccess> accesses;
+
+  /// What it takes from the class's own scope.
+  final RouteBEnclosingScope? scope;
+
+  /// A field's type, as source.
+  final String? type;
+
+  /// A field's initializer.
+  final RouteBSourceSpan? value;
+
+  /// Whether a field is `late`.
+  final bool isLate;
+
+  /// Whether a field is `final`.
+  final bool isFinal;
+
+  /// The extension that declares it.
+  String get extensionName => 'rb\$ext_$className';
+}
+
 /// {@template route_b_class_requirement}
 /// What a class the patch adds needs the release to have allowed.
 /// {@endtemplate}
@@ -90,6 +188,8 @@ class RouteBAdditions {
     this.needsFullKernel = false,
     this.libraryFiles = const {},
     this.units = const [],
+    this.members = const [],
+    this.constants = const {},
     this.libraries = const [],
     this.droppedLibraries = const {},
     this.references = const {},
@@ -145,12 +245,23 @@ class RouteBAdditions {
             ),
         ],
     };
+    final members = [
+      for (final e in read<Map<String, dynamic>>(
+        'extensionMembers',
+        const {},
+      ).entries)
+        RouteBAddedMember.fromJson(e.key, e.value as Map<String, dynamic>),
+    ];
     // What a declaration uses decides whether it may ship, so one with no
     // record is a malformed document and not one that uses nothing.
-    for (final unit in units) {
-      if (!references.containsKey(unit.key) && unit.kind != 'typedef') {
+    for (final key in [
+      for (final unit in units)
+        if (unit.kind != 'typedef') unit.key,
+      for (final member in members) member.key,
+    ]) {
+      if (!references.containsKey(key)) {
         throw FormatException(
-          'the analysis carries "${unit.key}" and does not say what it uses',
+          'the analysis carries "$key" and does not say what it uses',
         );
       }
     }
@@ -161,6 +272,11 @@ class RouteBAdditions {
         const {},
       ).cast<String, String>(),
       units: units,
+      members: members,
+      constants: read<List<dynamic>>(
+        'constants',
+        const [],
+      ).cast<String>().toSet(),
       libraries: read<List<dynamic>>(
         'carriedLibraries',
         const [],
@@ -219,6 +335,14 @@ class RouteBAdditions {
   /// Declarations added to libraries the release has.
   final List<RouteBCarriedUnit> units;
 
+  /// Instance members added to classes the release has.
+  final List<RouteBAddedMember> members;
+
+  /// `library#[Class.]name` of each constant the patch changed or added. The
+  /// release's import kernel has the old value of one, so the patch must be
+  /// compiled against the copy the analysis wrote.
+  final Set<String> constants;
+
   /// Import URIs of libraries the release does not have.
   final List<String> libraries;
 
@@ -236,7 +360,11 @@ class RouteBAdditions {
   final List<RouteBVisibility> visibility;
 
   /// Whether the patch carries anything whole.
-  bool get isEmpty => units.isEmpty && libraries.isEmpty;
+  bool get isEmpty => units.isEmpty && members.isEmpty && libraries.isEmpty;
+
+  /// The declaration to name in a refusal that is about no one of them.
+  String get firstKey =>
+      units.firstOrNull?.key ?? members.firstOrNull?.key ?? libraries.first;
 
   /// The private names a patched body of [library] may spell because the patch
   /// declares them.
@@ -246,5 +374,7 @@ class RouteBAdditions {
         if (u.name.startsWith('_')) u.name,
         ...u.privateMembers,
       },
+    for (final m in members)
+      if (m.library == library && m.name.startsWith('_')) m.name,
   };
 }

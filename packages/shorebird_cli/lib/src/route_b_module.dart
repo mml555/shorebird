@@ -30,6 +30,15 @@ String routeBReplacementName(String library, String selector) {
   return out.toString();
 }
 
+/// What holds the value of a field the patch adds to a release class, beside
+/// the object: a box, so that a null is a value too.
+const routeBAddedStateSource = r'''
+class rb$Box<T> {
+  rb$Box(this.value);
+  final T value;
+}
+''';
+
 /// {@template route_b_module_library}
 /// The replacement for what a patch changes in, and adds to, one library.
 /// {@endtemplate}

@@ -100,6 +100,7 @@ Future<void> main(List<String> args) async {
 
   // The app package, where the caller says it is one: every other library is the
   // framework's, as it is to the patcher.
+  final patchImportDill = File('${work.path}/patch_import.dill');
   final prefixes = args.length > 14 ? [args[14]] : const <String>[];
   var coverage = const RouteBCoverageAnalyzer().analyze(
     compiler: compiler,
@@ -116,6 +117,7 @@ Future<void> main(List<String> args) async {
       patchedDill: patchedDill,
       patchedFullDill: File(args[13]),
       releaseImportDill: importDill,
+      patchImportDill: patchImportDill,
       includePrefixes: prefixes,
     );
   }
@@ -141,6 +143,7 @@ Future<void> main(List<String> args) async {
             coverage.additions.needsFullKernel && args.length > 13
             ? importDill
             : null,
+        patchImportDill: patchImportDill,
         includePrefixes: prefixes,
         carry: carry,
       ),
@@ -196,7 +199,9 @@ Future<void> main(List<String> args) async {
       () => const RouteBProducer().produce(
         compiler: compiler,
         coverage: coverage,
-        releaseImportKernel: importDill,
+        releaseImportKernel: coverage.additions.constants.isEmpty
+            ? importDill
+            : patchImportDill,
         releaseBuildId: buildId,
         workingDirectory: work,
         projectRoot: projectRoot,

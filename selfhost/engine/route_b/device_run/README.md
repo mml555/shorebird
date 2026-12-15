@@ -51,13 +51,15 @@ All in `bin/`. Run them in this order.
 2. `release.sh` creates the test app, creates the app on the server, runs
    `shorebird release ios`, re-signs the build, and installs it on the phone.
 3. `steps.sh` is the regression sequence: release boots, a combined patch, a
-   four-edit patch (p03, p16, p29, p07), two patches that must be refused, then a rollback
+   four-edit patch (p03, p16, p29, p07), one patch that must be refused, then a rollback
    of the four-edit patch.
 4. `steps2.sh` is the newer set. Run it after `steps.sh` or straight after `release.sh`: three
    edits that must publish, two that must be refused before upload, then a rollback of
    the newest patch.
-5. `all.sh` runs `steps.sh` then `steps2.sh`.
-6. `forced_partial.sh` shows the all-or-nothing rollback: a patch built from two
+5. `steps3.sh` is what analysis version 29 added: three patches (added code, changed
+   values and members, deleted code), one that must be refused, then a rollback to the release.
+6. `all.sh` runs `steps.sh`, `steps2.sh`, then `steps3.sh`.
+7. `forced_partial.sh` shows the all-or-nothing rollback: a patch built from two
    edits, then forged copies of it that must each be refused and rolled back. See
    [Forced partial patch](#forced-partial-patch-all-or-nothing-rollback).
 

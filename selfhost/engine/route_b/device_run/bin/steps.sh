@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1090,SC2164,SC2034
-# Regression (history: the cell aab9fd07 sequence): release launches, combo patch, trio patch, p20/p30 refusals, rollback of the trio.
+# Regression (history: the cell aab9fd07 sequence): release launches, combo patch, trio patch, p30 refusal, rollback of the trio.
 . "$(dirname "$0")/lib.sh"
 launch boot_release
 launch boot_release2
@@ -12,7 +12,6 @@ patch p03_setstate_closure+p16_sdk_list_add+p29_const_only+p07_async_loop trio |
 launch trio_download
 launch trio_boot shot
 launch trio_boot2
-patch p20_const refuse_const && echo "UNEXPECTED: p20 published"
 patch p30_field_initializer refuse_field && echo "UNEXPECTED: p30 published"
 rollback "$(num trio)" rollback || { echo "ROLLBACK FAILED: the rb_ launches would show nothing"; exit 1; }
 launch rb_learn

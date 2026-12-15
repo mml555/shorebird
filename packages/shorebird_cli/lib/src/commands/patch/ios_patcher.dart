@@ -379,8 +379,10 @@ Nothing was uploaded.''',
         routeBContainer = _produceRouteBContainer(
           compiler: compiler,
           coverage: coverage,
-          releaseImportKernel:
-              releaseArtifacts[routeBReleaseImportKernelFileName]!,
+          // With the constants the patch changed, where it changed any.
+          releaseImportKernel: coverage.additions.constants.isEmpty
+              ? releaseArtifacts[routeBReleaseImportKernelFileName]!
+              : _patchImportKernel(patchedFullKernel!),
           patchedVerificationKernel: patchedVerificationKernel,
           releaseBuildId: buildId,
           // WHAT THIS RELEASE GRANTED, from the release's own hash-verified
@@ -806,6 +808,11 @@ Nothing was uploaded.''',
     throw ProcessExit(ExitCode.software.code);
   }
 
+  /// Where the analysis writes the release's import kernel with the patch's
+  /// constants in it.
+  File _patchImportKernel(File patchedFullKernel) =>
+      File(p.join(patchedFullKernel.parent.path, 'patch_import.dill'));
+
   /// Classify what changed, against the release's own kernel.
   ///
   /// [carry] is passed only when non-empty, so an analysis that carries nothing
@@ -854,6 +861,9 @@ Nothing was uploaded.''',
               releaseImportDill: patchedFullKernel == null
                   ? null
                   : releaseArtifacts[routeBReleaseImportKernelFileName],
+              patchImportDill: patchedFullKernel == null
+                  ? null
+                  : _patchImportKernel(patchedFullKernel),
             );
     } on RouteBCompilerException catch (error) {
       logger.err(error.message);
@@ -1077,7 +1087,7 @@ Nothing was uploaded. Create a new release and patch that instead.''',
     if (built == null) {
       logger.err(
         '''
-This patch adds a declaration the release does not have, but the kernel needed to check it could not be generated.
+The kernel needed to check what this patch changes and adds could not be generated.
 
 Nothing was uploaded.''',
       );

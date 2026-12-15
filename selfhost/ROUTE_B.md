@@ -41,23 +41,41 @@ member, an operator, a getter or a setter, of a class public or private, and may
   manifest;
 - call a method of a `dart:` class the release calls anywhere, its packages and
   Flutter included, with any arguments (see below);
-- write `const` before a widget the release builds without it.
+- write `const` before a widget the release builds without it;
+- use another object's private members, as a widget does its `State`'s.
 
 **A patch may add** top-level functions, variables, classes, enums, extensions and
-typedefs, and whole files. A new class may be a widget.
+typedefs, and whole files. A new class may be a widget. It may also:
+
+- **add fields, getters, setters and methods to a class the release has**, public or
+  private, if only the patch uses them. A new field's value is kept beside the
+  object (an `Expando`), so a screen already open gets the starting value when the
+  field is first read. That value must be plain or a new empty object, or the field
+  `late`;
+- **give a screen a lifecycle method it did not have**: `initState`,
+  `didChangeDependencies`, `didUpdateWidget` and `dispose` on a `State`, and
+  `dispose` on a `ChangeNotifier`. See "A method Flutter calls" below;
+- **change what an app-wide or static variable starts as**, if the release works it
+  out when the variable is first read (`final router = GoRouter(...)`). Patches go
+  in before `main`, so the first read sees the new one;
+- **change or add a constant.** Everything that names it is recompiled with the new
+  value and is part of the patch.
 
 **Refused, each with a message that names it and the way out:**
 
 | change | why |
 |---|---|
-| a field, a constructor, or the header of a class the release has (`class A extends B`) | the release's objects are already laid out |
-| a public member, a static, a getter or a setter added to a class the release has | the release's class cannot gain one. A private method called on `this` is carried, as a function beside it |
-| a `const` the release has | it is folded into every place that reads it |
+| a changed field or constructor, or header (`class A extends B`), of a class the release has | the release's objects are already laid out |
+| a new member of a class the release has that Flutter or unpatched code would have to call, or of an enum, a mixin or a generic class | the release's class cannot gain one; the patch's own code can call it |
+| an override taken out | the installed app still has it and goes on calling it. Keep it, with only `super.x()` in it |
+| a variable that starts as a plain value (`int tries = 3`) | the release holds the value ready made and runs nothing to get it |
+| a constant that a constructor, a default or a field's starting value uses | that code cannot be replaced |
 | a new class over a release class the release was not built to extend | see below |
 | a package the release does not have, and an edit inside one it has | nothing has checked it against the release |
 | a Flutter or package member the app's own code never named | the release kept only what the app uses |
 | a `dart:` method nothing in the release calls | it is not in the app |
 | `super.x = v`, a torn-off `super.m`, and `super` inside a closure | not built |
+| a local `const` with the name of a constant of its class | the two cannot be told apart once the compiler has worked them out. Rename it, or write `Class.name` for the other |
 | a type test of `this`, and a torn-off method whose own default changed | the rewritten code could not be shown to mean the same |
 | native code, plugins, assets an app has not opted in to | not Dart |
 
@@ -93,6 +111,49 @@ a class over any other.
 
 A library the release was compiled with and kept nothing of is carried the way a
 new one is, a declaration at a time.
+
+### A method Flutter calls
+
+Flutter calls `dispose` on every `State`. A class with none of its own runs the
+inherited one, which a patch may not replace, because every other screen runs it
+too. So the release's interface lists such methods (`forwarded-overrides`), and the
+compiler gives each app class that lacks one an override that only calls `super`.
+A patch that writes the method replaces that one.
+
+### What the release must not work out in advance
+
+The compiler reads `bool isBeta() => false;`, writes `false` into the callers and
+drops the call. A patch of `isBeta` would then change nothing. The `replaceable`
+section of the interface names the app's libraries, and what their functions return
+is not written into other code.
+
+**A release built before version 29 can still have such an answer written in.** Its
+patch is published and that edit has no effect. Nothing in the release says so, so
+the CLI cannot warn. The same holds for an override taken out. The way out is a new
+release.
+
+### Deleting code
+
+A patch may delete or rename a method, a class or a file. The release keeps its own
+copy, which nothing calls any more.
+
+**Against a release built before version 29 such a patch may not build.** The release's
+interface names the members of its private classes one by one, and the compiler stops
+at the first one that is gone: `A member with disambiguated name '_old' was not found in
+class '_HomeState'`. Nothing is uploaded. Put the member back, unused, and patch again.
+
+### Code a release build never runs
+
+`if (kDebugMode) { … }` is not in a release build, so what the app calls only in
+there is not either. A patch may have such a branch, new or old: it is left out of
+the patch as well. What the compiler cannot rule out from the constants alone, such
+as a branch no caller reaches, is in the patch, and every name in it must be in the
+release.
+
+**A patch of a release built before version 29 must not ADD to a debug-only branch a
+name the app uses nowhere else.** That release's check does not see the name, the patch is
+published, and the phone stops at launch when it looks the name up. Leave the debug
+code out of the patch.
 
 ### Calling `dart:` methods
 

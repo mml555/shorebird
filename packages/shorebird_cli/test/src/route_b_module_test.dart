@@ -458,6 +458,226 @@ callable:
       );
     });
 
+    test('the starting value of a variable becomes a function that makes '
+        'it', () {
+      final a = write('main.dart', 'final Set<int> seen = {one()};\n');
+      produce(
+        coverage({
+          '$main#init:seen': {
+            ...span(a, '{one()}'),
+            'startingValue': {'type': 'Set<int>'},
+          },
+        }),
+      );
+      expect(
+        File(p.join(work.path, 'replacement_0.dart')).readAsStringSync(),
+        allOf(
+          contains('${routeBReplacementName(main, 'init:seen')}() {'),
+          contains(r'final Set<int> rb$value = {one()};'),
+        ),
+      );
+    });
+
+    /// `_Home.show` changed to use what the patch adds to `_Home`.
+    RouteBCoverage withMembers(
+      String classSource,
+      Map<String, Map<String, Object?>> members, {
+      List<Map<String, Object?>> accesses = const [],
+    }) {
+      final a = write('main.dart', classSource);
+      const show = 'String show() =>';
+      final text = classSource.substring(
+        classSource.indexOf(show),
+        classSource.indexOf(';', classSource.indexOf(show)) + 1,
+      );
+      return coverage(
+        {'$main#Home.show': span(a, text)},
+        extra: {
+          'libraryFiles': {main: a.uri.toString()},
+          'enclosingScope': {
+            '$main#Home.show': {'class': 'Home'},
+          },
+          'lowering': {
+            '$main#Home.show': {
+              'receiverType': 'Home',
+              'nameOffset': classSource.indexOf('show'),
+              'accesses': accesses,
+              'unsupported': <String>[],
+              'privateConstructions': <Object>[],
+            },
+          },
+          'extensionMembers': {
+            for (final MapEntry(:key, :value) in members.entries)
+              '$main#Home.$key': {
+                'library': main,
+                'class': 'Home',
+                'name': key,
+                ...span(a, value['text']! as String),
+                'accesses': <Object>[],
+                'scope': {'class': 'Home'},
+                ...value,
+              },
+          },
+          'unitReferences': {
+            for (final key in members.keys) '$main#Home.$key': <Object>[],
+          },
+        },
+      );
+    }
+
+    String replacement() =>
+        File(p.join(work.path, 'replacement_0.dart')).readAsStringSync();
+
+    test('a new method goes into an extension on its class', () {
+      const source =
+          'class Home {\n'
+          '  String name = "n";\n'
+          r'  String _tag(int i) => "$name $i";'
+          '\n'
+          '  String show() => _tag(1);\n'
+          '}\n';
+      produce(
+        withMembers(
+          source,
+          {
+            '_tag': {
+              'kind': 'method',
+              'text': r'String _tag(int i) => "$name $i";',
+              'accesses': [
+                {
+                  'offset': source.indexOf(r'$name') + 1,
+                  'member': 'name',
+                  'kind': 'get',
+                },
+              ],
+            },
+          },
+          accesses: [
+            {
+              'offset': source.lastIndexOf('_tag'),
+              'member': '_tag',
+              'kind': 'invoke',
+            },
+          ],
+        ),
+      );
+      expect(
+        replacement(),
+        allOf(
+          contains(r'extension rb$ext_Home on Home {'),
+          contains(r'String _tag(int i) => "${this.name} $i";'),
+          contains('self._tag(1)'),
+          isNot(contains(r'rb$Box')),
+        ),
+      );
+    });
+
+    test('a new field is kept beside the object', () {
+      const source =
+          'class Home {\n'
+          '  int taps = 1;\n'
+          '  late final int once;\n'
+          '  String show() => "";\n'
+          '}\n';
+      produce(
+        withMembers(source, {
+          'taps': {
+            'kind': 'field',
+            'text': 'int taps = 1;',
+            'type': 'int',
+            'valueStart': source.indexOf('1'),
+            'valueEnd': source.indexOf('1') + 1,
+          },
+          'once': {
+            'kind': 'field',
+            'text': 'late final int once;',
+            'type': 'int',
+            'late': true,
+            'final': true,
+          },
+        }),
+      );
+      expect(
+        replacement(),
+        allOf([
+          contains(r'class rb$Box<T> {'),
+          contains(r'final rb$field_Home_taps = Expando<rb$Box<int>>();'),
+          contains(
+            r'int get taps => (rb$field_Home_taps[this] ??= '
+            r'rb$Box<int>(1)).value;',
+          ),
+          contains(r'set taps(int v) { rb$field_Home_taps[this] ='),
+          // Read before it is set, and set twice, are Dart's own errors.
+          contains('has not been initialized'),
+          contains('has already been initialized'),
+        ]),
+      );
+    });
+
+    test('a new method used as a value is one function per object', () {
+      const source =
+          'class Home {\n'
+          '  String _tag() => "t";\n'
+          '  String show() => run(_tag);\n'
+          '}\n';
+      produce(
+        withMembers(
+          source,
+          {
+            '_tag': {'kind': 'method', 'text': 'String _tag() => "t";'},
+          },
+          accesses: [
+            {
+              'offset': source.lastIndexOf('_tag'),
+              'member': '_tag',
+              'kind': 'addedTearOff',
+            },
+          ],
+        ),
+      );
+      expect(
+        replacement(),
+        allOf(
+          contains(r'run(self.rb$tear__tag(self._tag))'),
+          contains(r'T rb$tear__tag<T extends Function>(T made) =>'),
+          contains(r'final rb$kept_Home__tag = Expando<Function>();'),
+        ),
+      );
+    });
+
+    test('a use that is not where the analysis says is refused', () {
+      const source =
+          'class Home {\n'
+          '  String _tag() => name;\n'
+          '  String show() => _tag();\n'
+          '}\n';
+      expect(
+        () => produce(
+          withMembers(source, {
+            '_tag': {
+              'kind': 'method',
+              'text': 'String _tag() => name;',
+              'accesses': [
+                {
+                  'offset': source.indexOf('name') + 1,
+                  'member': 'name',
+                  'kind': 'get',
+                },
+              ],
+            },
+          }),
+        ),
+        throwsA(
+          isA<RouteBUnsupportedTarget>().having(
+            (e) => e.reason,
+            'reason',
+            contains('not where the analyzer reported it'),
+          ),
+        ),
+      );
+      expect(runs, isEmpty);
+    });
+
     test('a compile error names the target it is in', () {
       final a = write(
         'main.dart',
@@ -531,6 +751,44 @@ callable:
       expect(read.privateNamesOf('package:app/a.dart'), {'_x', '_Dot'});
       expect(read.privateNamesOf('package:app/b.dart'), isEmpty);
       expect(read.droppedLibraries, {'package:app/a.dart'});
+    });
+
+    test('reads a member added to a class, and the constants', () {
+      final member = {
+        'library': 'package:app/a.dart',
+        'class': 'Home',
+        'name': '_n',
+        'kind': 'field',
+        'fileUri': 'file:///a.dart',
+        'start': 3,
+        'end': 20,
+        'nameOffset': 7,
+        'accesses': <Object>[],
+        'type': 'int',
+        'valueStart': 12,
+        'valueEnd': 13,
+      };
+      final json = {
+        'extensionMembers': {'package:app/a.dart#Home._n': member},
+        'unitReferences': {'package:app/a.dart#Home._n': <Object>[]},
+        'constants': ['package:app/a.dart#kGap'],
+      };
+      final read = RouteBAdditions.fromJson(json);
+      expect(read.isEmpty, isFalse);
+      expect(read.firstKey, 'package:app/a.dart#Home._n');
+      expect(read.members.single.value!.start, 12);
+      expect(read.members.single.isLate, isFalse);
+      expect(read.privateNamesOf('package:app/a.dart'), {'_n'});
+      expect(read.constants, {'package:app/a.dart#kGap'});
+      // The constants alone add nothing that is copied.
+      expect(
+        RouteBAdditions.fromJson({'constants': json['constants']}).isEmpty,
+        isTrue,
+      );
+      expect(
+        () => RouteBAdditions.fromJson({...json, 'unitReferences': null}),
+        throwsFormatException,
+      );
     });
 
     test('a declaration with no record of what it uses is malformed', () {
