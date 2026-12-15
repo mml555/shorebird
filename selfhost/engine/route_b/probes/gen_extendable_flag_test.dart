@@ -171,6 +171,27 @@ can-be-overridden:
     '[$u#Base#, $u#Base#named]',
   );
 
+  // And the members it inherits: not one it must write itself, nor a private,
+  // static or bodiless one.
+  final field = Field.immutable(Name('tag'), fileUri: uri);
+  lib.addClass(
+    mk('Painter')
+      ..isAbstract = true
+      ..addField(field)
+      ..addField(Field.immutable(Name('_own', lib), fileUri: uri))
+      ..addProcedure(meth('paint')..isAbstract = true)
+      ..addProcedure(meth('hitTest'))
+      ..addProcedure(meth('make', isStatic: true))
+      ..addProcedure(
+        Procedure(Name('size'), ProcedureKind.Getter, FunctionNode(null), fileUri: uri),
+      ),
+  );
+  check(
+    'members: what a new class inherits',
+    extendableMembers(parseExtendableSpecs(['$u#Painter', '$u#Base.build']), comp).toString(),
+    '[$u#Painter#tag, $u#Painter#hitTest, $u#Painter#get:size]',
+  );
+
   final g = extendableGrants(parseExtendableSpecs(['a#B.m', 'a#B', 'a#C.z', 'a#C.y']));
   check('grants: extendable', g.extendable.map((e) => '${e.library}#${e.cls}').toList().toString(), '[a#B, a#C]');
   check('grants: overridable', g.overridable.map((o) => '${o.library}#${o.cls}.${o.member}').toList().toString(), '[a#B.null, a#C.y, a#C.z]');

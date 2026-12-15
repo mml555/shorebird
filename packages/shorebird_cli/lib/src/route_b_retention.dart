@@ -47,6 +47,13 @@
 // in the snapshot, and is refused anyway because nothing at patch time says so.
 // The refusal is worded for that: the release's own code never used it.
 //
+// AN INSTANCE MEMBER OF A `dart:` CLASS, in a release built from analysis 29.
+// Its interface opens the public `dart:` libraries (`callable-if-used`), so its
+// SDK code is not fitted to its own calls, and its own snapshot profile answers
+// alone: the member must have real code on every class the value can be. No
+// device list is asked. See `_isOpen`. What follows about instance members of
+// `dart:` classes is the rule for every release before that.
+//
 // WHAT IT DOES NOT COVER, said once so nobody reads more into a pass:
 //
 //   * an instance member of a `dart:` class (`s.substring(1)`) is NOT decidable
@@ -114,6 +121,8 @@ class RouteBRetention {
     this.wholeClasses = const {},
     this.extendable = const {},
     this.overridable = const {},
+    this.openSdkLibraries = const {},
+    this.removedSdkMembers,
     this.capabilities,
     this.measuredAccepted = routeBSdkMeasuredAccepted,
     this.measuredFailing = routeBSdkMeasuredFailing,
@@ -221,6 +230,11 @@ class RouteBRetention {
     return RouteBRetention(
       extendable: extendable,
       overridable: overridable,
+      openSdkLibraries: {
+        for (final item in items('callable-if-used'))
+          if (item['class'] == null && item['member'] == null)
+            if (item['library'] case final String library) library,
+      },
       wholeLibraries: whole,
       members: members,
       classes: classes,
@@ -280,6 +294,16 @@ class RouteBRetention {
   /// `library#Class` for every public one the class declares: its
   /// `can-be-overridden` section.
   final Set<String> overridable;
+
+  /// The `dart:` libraries whose members the release was compiled to let a
+  /// patch call wherever it has them in use: the whole-library items of its
+  /// interface's `callable-if-used` section. Empty for a release built before
+  /// there was one, whose members may be fitted to its own calls.
+  final Set<String> openSdkLibraries;
+
+  /// The `dart:` members the release has without a body
+  /// ([RouteBCoverage.releaseRemovedSdkMembers]); null when not measured.
+  final Set<String>? removedSdkMembers;
 
   /// The release's capability manifest, if it published one.
   final RouteBCapabilities? capabilities;
@@ -367,10 +391,22 @@ class RouteBRetention {
       // An `await` or `return` of a provable `_Future` (analysis 25): the VM
       // chains a `_Future` without calling `then`, so nothing is looked up.
       if (_isAwaitOfFutureImpl(r)) return null;
-      final why = _sdkRefusal(_sdkKey(r), receiver: _receiverOf(r));
+      final why = _isOpen(r)
+          ? _openRefusal(r)
+          : _sdkRefusal(_sdkKey(r), receiver: _receiverOf(r));
       return why == null ? null : _describeSdkInstance(r, why);
     }
     if (_retained(r)) return null;
+    // A class of an open library named as a type (`(MapEntry<K, V> e) =>`,
+    // often written by inference alone): the loader finds it by name, and the
+    // snapshot says whether it is there.
+    if (r.className != null &&
+        r.member == null &&
+        openSdkLibraries.contains(r.library) &&
+        !skipKeptCheck &&
+        (kept?.hasSdkClass(r.library, r.className!) ?? false)) {
+      return null;
+    }
     // An extension `#` member is answered by the snapshot profile alone, so
     // when there is none to read (missing, another release's, unreadable)
     // say why: under --allow-unchecked-sdk-calls the profile is still read
@@ -422,6 +458,38 @@ class RouteBRetention {
 
   static String _bareSelector(String sel) =>
       sel.replaceFirst(RegExp('^(get|set|tearoff):'), '');
+
+  /// Whether this release's own snapshot answers for [r] alone.
+  ///
+  /// The device-measured lists exist because a release's SDK code was fitted to
+  /// the calls the release makes: a function could be in the snapshot and still
+  /// stop the app when a patch called it. A release compiled with the member's
+  /// library open has none of that, so what is in its snapshot can be called,
+  /// on every class, whether or not anyone measured it. Two things the profile
+  /// cannot show, so both have to be known: a function whose body the compiler
+  /// threw away ([removedSdkMembers]), and which classes are abstract.
+  bool _isOpen(RouteBExternalReference r) =>
+      !skipKeptCheck &&
+      kept != null &&
+      removedSdkMembers != null &&
+      r.className != null &&
+      r.member != null &&
+      openSdkLibraries.contains(r.library);
+
+  String? _openRefusal(RouteBExternalReference r) {
+    final key = _sdkKey(r).replaceFirst('#tearoff:', '#');
+    if (members.contains(key) && !_snapshotCheckedWhenNamed.contains(key)) {
+      return null;
+    }
+    final library = r.targetLibrary;
+    final cls = r.targetClass;
+    return kept!.problemForCall(
+      declaredLibrary: r.receiverLibrary ?? r.library,
+      declaredClass: r.receiverClass ?? r.className!,
+      selector: r.accessor ?? _selectorOf(key),
+      target: library == null || cls == null ? null : (library, cls),
+    );
+  }
 
   /// Why an instance member of a `dart:` class [key] cannot be shown to be kept
   /// by THIS release, or null when it can: the release's own interface names it
@@ -731,13 +799,19 @@ class RouteBRetention {
     return '$what `${r.displayName}`$where';
   }
 
-  /// This retention asking the snapshot with the release kernel's [classes].
-  RouteBRetention _withKernelClasses(RouteBSdkClasses? classes) {
+  /// This retention with what [coverage] read of the release's kernel and of
+  /// the patch: which classes are abstract, which members lost their body, and
+  /// which classes the patch makes instances of.
+  RouteBRetention _forPatch(RouteBCoverage coverage) {
+    final classes = coverage.releaseSdkClasses;
     final snapshot = kept;
     if (classes == null || snapshot == null) return this;
+    final removed = coverage.releaseRemovedSdkMembers;
     return RouteBRetention(
       extendable: extendable,
       overridable: overridable,
+      openSdkLibraries: openSdkLibraries,
+      removedSdkMembers: removed,
       wholeLibraries: wholeLibraries,
       members: members,
       classes: this.classes,
@@ -746,7 +820,18 @@ class RouteBRetention {
       measuredAccepted: measuredAccepted,
       measuredFailing: measuredFailing,
       measuredVmClasses: measuredVmClasses,
-      kept: snapshot.withKernelClasses(classes),
+      kept: snapshot.withKernelClasses(
+        classes,
+        removed: removed ?? const {},
+        constructed: {
+          for (final references in [
+            ...?coverage.externalReferences?.values,
+            ...coverage.additions.references.values,
+          ])
+            for (final r in references)
+              if (r.kind == 'constructor') '${r.library}#${r.className}',
+        },
+      ),
       keptProblem: keptProblem,
       skipKeptCheck: skipKeptCheck,
     );
@@ -769,8 +854,7 @@ class RouteBRetention {
     Iterable<String> keys, {
     bool Function(RouteBExternalReference)? inlinedHolds,
   }) {
-    // The release kernel's answer (analysis 27) on which classes are abstract.
-    final scoped = _withKernelClasses(coverage.releaseSdkClasses);
+    final scoped = _forPatch(coverage);
     final out = <String>{};
     for (final key in keys) {
       final references = all[key];
@@ -982,7 +1066,8 @@ String? describeRouteBUnprovenSdkMembers(List<String> symbols) {
       'measured on a device. Only a refusal because the snapshot of this '
       'release does not keep the member (or its snapshot profile could not be '
       'checked) is skipped by `--allow-unchecked-sdk-calls`. To use a refused '
-      'member, call something else, or have it measured on a device and added '
+      'member, call something else, cut a new release whose own code calls it, '
+      'or have it measured on a device and added '
       'to the patcher list${_heavyMemberAdvice(symbols)}';
 }
 

@@ -172,7 +172,8 @@ void main(List<String> args) {
         // package:your_app/ -- so a monorepo can retain several packages.
         includePrefixes.add(next());
       case '--sdk-callable-if-used':
-        // `library#Class#member`, as the CLI's measured list spells them.
+        // `library#Class#member`, or a whole `dart:` library: nothing is kept
+        // on its account, so a library costs what it has in use.
         sdkCallableIfUsed = next()
             .split(',')
             .where((s) => s.isNotEmpty)
@@ -729,6 +730,20 @@ void main(List<String> args) {
   frameworkMembers.addAll(
     extendableConstructors(extendableParsed, privateComponent),
   );
+  // And what it inherits, it uses: a `State` no code of the release reads
+  // `widget` of is still the one a new widget's state needs it from.
+  frameworkMembers.addAll(
+    extendableMembers(
+      extendableParsed,
+      privateComponent,
+    ).where(
+      (m) => resolvableMember(
+        m.split('#')[0],
+        m.split('#')[1],
+        m.split('#')[2],
+      ),
+    ),
+  );
 
   final members = includeSdk ? sdkMembers : const <String>[];
   final wholeSdk = includeSdk ? sdkLibraries : const <String>[];
@@ -891,12 +906,23 @@ void main(List<String> args) {
   // calls are not the only ones. Without it a patch's call can run code fitted
   // to the one argument the release ever passed, and give a wrong answer.
   final ifUsed = <({String library, String cls, String member})>[];
+  final ifUsedLibraries = <String>[];
   if (includeSdk && sdkCallableIfUsed.isNotEmpty) {
     for (final entry in sdkCallableIfUsed.toSet().toList()..sort()) {
       final parts = entry.split('#');
+      if (parts.length == 1 && entry.startsWith('dart:')) {
+        // A plain Dart program has no `dart:ui`, and the frontend stops at a
+        // library it cannot find.
+        if (!privateIsComplete ||
+            privateComponent.libraries.any((l) => '${l.importUri}' == entry)) {
+          ifUsedLibraries.add(entry);
+        }
+        continue;
+      }
       if (parts.length != 3) {
         _die(
-          "--sdk-callable-if-used must be 'library#Class#member', got: $entry",
+          "--sdk-callable-if-used must be 'library#Class#member' or a 'dart:' "
+          'library, got: $entry',
         );
       }
       final [library, cls, member] = parts;
@@ -912,16 +938,34 @@ void main(List<String> args) {
       ifUsed.add((library: library, cls: cls, member: member));
     }
   }
-  if (ifUsed.isNotEmpty) {
+  if (ifUsed.isNotEmpty || ifUsedLibraries.isNotEmpty) {
     buf
       ..writeln('')
       ..writeln('# SDK members a patch may call where this release uses them.')
       ..writeln('callable-if-used:');
+    for (final uri in ifUsedLibraries) {
+      buf.writeln("  - library: '$uri'");
+    }
     for (final m in ifUsed) {
       buf
         ..writeln("  - library: '${m.library}'")
         ..writeln("    class: '${m.cls}'")
         ..writeln("    member: '${m.member}'");
+    }
+  }
+
+  // Everything in an app library can be patched, so what it answers in this
+  // release is not a fact about the next one. Left to itself the optimizer
+  // writes a constant answer into the callers -- Flutter's own among them, which
+  // no patch replaces -- and a patched `shouldRepaint` is then called and
+  // ignored.
+  if (appLibraries.isNotEmpty) {
+    buf
+      ..writeln('')
+      ..writeln('# Libraries whose functions and variables a patch replaces.')
+      ..writeln('replaceable:');
+    for (final uri in appLibraries) {
+      buf.writeln("  - library: '$uri'");
     }
   }
 
@@ -989,7 +1033,7 @@ void main(List<String> args) {
             (n, s) => n + s.length,
           ),
           'frameworkMembers': frameworkMembers.length,
-          'sdkCallableIfUsed': ifUsed.length,
+          'sdkCallableIfUsed': ifUsed.length + ifUsedLibraries.length,
           'frameworkSkipped': frameworkSkipped.length,
           'extendable': extendableGrants(extendableParsed).extendable.length,
           'canBeOverridden': extendableGrants(extendableParsed).overridable.length,
@@ -1169,6 +1213,25 @@ List<String> extendableConstructors(
                 '${s.library}#${s.cls}#${c.name.text}',
 ];
 
+/// The public instance members, with a body or a field of their own, of the
+/// classes [specs] name whole, as `library#Class#member`: what a new class over
+/// one inherits. One it must write itself (`build`) is not inherited.
+List<String> extendableMembers(
+  List<ExtendableSpec> specs,
+  Component component,
+) => [
+  for (final s in specs)
+    if (s.member == null)
+      for (final lib in component.libraries)
+        if ('${lib.importUri}' == s.library)
+          for (final cls in lib.classes)
+            if (cls.name == s.cls)
+              for (final m in cls.members)
+                if (m.isInstanceMember && !m.name.isPrivate && !m.isAbstract)
+                  '${s.library}#${s.cls}#'
+                      '${m is Procedure ? _vmName(m) : m.name.text}',
+];
+
 /// Problems with [specs] against the kernels the generator holds; empty when
 /// every spec is safe to emit. Refused, because the annotator would otherwise
 /// silently do nothing (a typo, a rename in a framework bump) or skip the
@@ -1317,7 +1380,8 @@ gen_dynamic_interface.dart --dill <app.dill> [options]
                            dart: instance members a patch may call only where
                            the release uses them: kept by nothing here, but
                            the optimizer may not fit them to the release's own
-                           arguments
+                           arguments. A bare `dart:` library is every public
+                           one of it
   --no-framework-uses      do not retain the framework and SDK classes and
                            members the app's own code uses. Without them a
                            patch naming one (BuildContext in a build()
@@ -1474,8 +1538,44 @@ class _FrameworkUseCollector extends RecursiveVisitor {
   void visitConstructorInvocation(ConstructorInvocation node) {
     _member(node.targetReference);
     final target = node.targetReference.node;
-    if (target is Constructor) _class(target.enclosingClass.reference);
+    if (target is Constructor) {
+      _class(target.enclosingClass.reference);
+      _constructible(target);
+    }
     node.arguments.accept(this);
+  }
+
+  final _constructed = <Constructor>{};
+
+  /// What `const` before a call of [target] would name. `Scaffold(body: b)`
+  /// and `const Scaffold(body: c)` are the same edit to whoever writes it, but
+  /// the second is an object the loader builds field by field: each field of
+  /// the class and of its superclasses, and each value the constructors fill
+  /// in by themselves, has to be there. An app's own class is followed for what
+  /// it extends: `const Label()` names `Widget.key`.
+  void _constructible(Constructor target) {
+    if (!target.isConst || !_constructed.add(target)) return;
+    for (final f in target.enclosingClass.fields) {
+      if (!f.isStatic) {
+        _member(f.fieldReference, allowPrivate: true, fromConstant: true);
+      }
+    }
+    final filledIn = _ConstantCollector(_constant);
+    for (final p in [
+      ...target.function.positionalParameters,
+      ...target.function.namedParameters,
+    ]) {
+      p.initializer?.accept(filledIn);
+    }
+    for (final i in target.initializers) {
+      i.accept(filledIn);
+      final next = switch (i) {
+        SuperInitializer() => i.targetReference.node,
+        RedirectingInitializer() => i.targetReference.node,
+        _ => null,
+      };
+      if (next is Constructor) _constructible(next);
+    }
   }
 
   @override
@@ -1653,4 +1753,25 @@ class _FrameworkUseCollector extends RecursiveVisitor {
         break;
     }
   }
+}
+
+/// Hands every constant of the visited tree to [onConstant].
+class _ConstantCollector extends RecursiveVisitor {
+  _ConstantCollector(this.onConstant);
+
+  final void Function(Constant) onConstant;
+
+  @override
+  void visitConstantExpression(ConstantExpression node) =>
+      onConstant(node.constant);
+
+  // Not super: kernel's own visitChildren dereferences each target, and a
+  // target in the SDK may be unbound.
+  @override
+  void visitSuperInitializer(SuperInitializer node) =>
+      node.arguments.accept(this);
+
+  @override
+  void visitRedirectingInitializer(RedirectingInitializer node) =>
+      node.arguments.accept(this);
 }

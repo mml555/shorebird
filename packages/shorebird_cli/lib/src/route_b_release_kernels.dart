@@ -43,7 +43,6 @@ import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_coverage.dart';
 import 'package:shorebird_cli/src/route_b_extendable.dart';
-import 'package:shorebird_cli/src/route_b_sdk_measurements.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 
 /// A reference to a [RouteBReleaseKernelBuilder] instance.
@@ -664,7 +663,7 @@ ${result.stderr}''',
       // use it. Not kept by this; see the generator's `callable-if-used`.
       if (withCallableIfUsed) ...[
         '--sdk-callable-if-used',
-        routeBSdkCallableIfUsed(sdkMembers).join(','),
+        routeBSdkCallableIfUsed.join(','),
       ],
       // What a class a patch ADDS may extend: each makes the release's own code
       // allow for a kind of it that did not exist when it was compiled.
@@ -792,25 +791,21 @@ ${consequence.substring(0, 1).toUpperCase()}${consequence.substring(1)}.''',
   }
 }
 
-/// The measured SDK members a patch may call in a release that happens to use
-/// them, as `library#Class#member`, without those [kept] names outright.
+/// The public `dart:` libraries whose instance members a patch may call where
+/// the release has them in use.
 ///
-/// A tear-off is of a member listed beside it, and a dynamic call names no
-/// class, so neither has an entry of its own.
-List<String> routeBSdkCallableIfUsed(Iterable<String> kept) {
-  final keptKeys = {for (final k in kept) _measuredSpelling(k)};
-  return [
-    for (final key in routeBSdkMeasuredAccepted)
-      if (!key.startsWith('dynamic#') &&
-          !key.contains('#tearoff:') &&
-          !keptKeys.contains(key))
-        key,
-  ];
-}
-
-/// `library#Class.member` as the measured list spells it.
-String _measuredSpelling(String member) {
-  final hash = member.indexOf('#');
-  final dot = member.indexOf('.', hash);
-  return dot < 0 ? member : member.replaceRange(dot, dot + 1, '#');
-}
+/// Nothing is kept on this account. The compiler is only told that the
+/// release's own calls are not the only ones, so it does not fit a member to
+/// the arguments the release happens to pass; what a given release has is then
+/// read from its own snapshot (`RouteBRetention`). The cost is in ROUTE_B.md.
+const routeBSdkCallableIfUsed = [
+  'dart:async',
+  'dart:collection',
+  'dart:convert',
+  'dart:core',
+  'dart:io',
+  'dart:isolate',
+  'dart:math',
+  'dart:typed_data',
+  'dart:ui',
+];

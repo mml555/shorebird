@@ -44,6 +44,8 @@ class RouteBSnapshotKept {
     this._interfaces,
     this._allocated, [
     this._kernelClasses,
+    this._removed = const {},
+    this._constructed = const {},
   ]);
 
   /// Reads a snapshot profile. Throws a [FormatException] for anything that is
@@ -316,8 +318,16 @@ class RouteBSnapshotKept {
   /// This snapshot with the release kernel's [classes] (analysis 27), which
   /// decide whether a `dart:` class is abstract instead of the heuristic.
   /// Null [classes] is this snapshot unchanged.
-  RouteBSnapshotKept withKernelClasses(RouteBSdkClasses? classes) =>
-      classes == null
+  ///
+  /// [removed] are the members the release has without a body (analysis 29),
+  /// which the profile shows as functions with code: each reads as having none.
+  /// [constructed] are the `library#Class` the patch makes instances of, which
+  /// the release may never have made one of.
+  RouteBSnapshotKept withKernelClasses(
+    RouteBSdkClasses? classes, {
+    Set<String> removed = const {},
+    Set<String> constructed = const {},
+  }) => classes == null
       ? this
       : RouteBSnapshotKept._(
           _name,
@@ -328,6 +338,8 @@ class RouteBSnapshotKept {
           _interfaces,
           _allocated,
           classes,
+          removed,
+          constructed,
         );
 
   /// Reads the profile at [file]. [expectedSha256] is the digest the release's
@@ -397,6 +409,13 @@ class RouteBSnapshotKept {
   /// The release kernel's `dart:` classes by abstractness, when the analysis
   /// (version 27 or later) reported them.
   final RouteBSdkClasses? _kernelClasses;
+
+  /// `library#Class#member` of each function whose body the compiler replaced
+  /// by a `throw`; see [withKernelClasses].
+  final Set<String> _removed;
+
+  /// `library#Class` of each class the patch constructs.
+  final Set<String> _constructed;
   Map<int, List<int>>? _subs;
 
   /// The `dart:` classes named [name] (private-library suffix ignored).
@@ -472,7 +491,12 @@ class RouteBSnapshotKept {
     for (var depth = 0; current != null && depth < 64; depth++) {
       if (!seen.add(current)) return null;
       final own = _functions[current];
-      if (own != null && own.containsKey(member)) return own[member];
+      if (own != null && own.containsKey(member)) {
+        return own[member]! &&
+            !_removed.contains(
+              '${_library[current]}#${_name[current]}#$member',
+            );
+      }
       current = _super[current];
     }
     return null;
@@ -555,7 +579,15 @@ class RouteBSnapshotKept {
   /// Any other class needs own code too, which skips one kept only as a type.
   bool _isInstanceClass(int c) =>
       _reachesObject(c) &&
-      (_allocated.contains(c) || (_mayBeConcrete(c) && (_hasCode[c] ?? false)));
+      (_allocated.contains(c) ||
+          _constructedByPatch(c) ||
+          (_mayBeConcrete(c) && (_hasCode[c] ?? false)));
+
+  /// Whether the patch makes an instance of [c] itself. An abstract class is
+  /// not one: what its factory returns is a class the factory's own code makes.
+  bool _constructedByPatch(int c) =>
+      _constructed.contains('${_library[c]}#${_name[c]}') &&
+      _kernelClasses?.isAbstract(_library[c]!, _name[c]!) == false;
 
   /// Whether class node [c] may hold an instance. A class the release kernel
   /// says is abstract (analysis 27, [RouteBSdkClasses]) never can. Without
@@ -739,6 +771,42 @@ class RouteBSnapshotKept {
       selector,
     );
     return '$refusal. $advice';
+  }
+
+  /// Whether the release holds the class [name] of the `dart:` [library].
+  bool hasSdkClass(String library, String name) =>
+      _sdkClasses(name, library).isNotEmpty;
+
+  /// Why a call of [selector] on a value of declared type [declaredClass] in
+  /// [declaredLibrary] cannot be shown to run the release's own code, or null
+  /// when it can. For a release that was compiled to let a patch call what it
+  /// has in use, where this snapshot is the whole question.
+  ///
+  /// [target] is the class (`library`, `class`) whose version every such call
+  /// reaches, when the compiler could tell: then that one is asked. A class
+  /// this snapshot does not hold narrows nothing.
+  String? problemForCall({
+    required String declaredLibrary,
+    required String declaredClass,
+    required String selector,
+    (String, String)? target,
+  }) {
+    if (target != null) {
+      final nodes = _sdkClasses(target.$2, target.$1);
+      if (nodes.isNotEmpty) {
+        return nodes.map((c) => _problemOn(c, selector)).nonNulls.firstOrNull;
+      }
+    }
+    final roots = _sdkClasses(declaredClass, declaredLibrary);
+    if (roots.isNotEmpty && _instanceClasses(roots).isEmpty) {
+      return 'this release makes no `$declaredClass`';
+    }
+    return problemFor(
+      declaredLibrary: declaredLibrary,
+      declaredClass: declaredClass,
+      measured: const [],
+      selector: selector,
+    );
   }
 
   /// Why a member the declared type has is refused for one of its subtypes,

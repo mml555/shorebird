@@ -65,6 +65,16 @@ class FwPad extends FwWidget {
   String build() => '_${child.wrap()}_';
 }
 
+/// Stands in for a painter or a delegate: the framework asks the app's override a
+/// question, and every answer in the release is the same.
+abstract class FwPainter {
+  bool shouldRepaint(Object old);
+  bool get opaque => false;
+}
+
+@pragma('vm:never-inline')
+String repaint(FwPainter p) => '${p.shouldRepaint(p) ? 'again' : 'still'}${p.opaque ? 'O' : 'T'}';
+
 @pragma('vm:never-inline')
 String render(FwWidget w) => '${w.wrap()}${w is FwText ? 't' : 'o'}';
 '''
@@ -232,7 +242,19 @@ String keepers() {
   Future<String>.value('v').then((v) => v.length);
   final Function f = keepers2;
   final Object c = DateTime.now().millisecondsSinceEpoch > 0 ? 'x' : 1;
-  return '${Function.apply(f, ['k'])}${c is Comparable<Object>}${'ab'.replaceAll(RegExp('a'), 'c')}${Shape.of(9).area()}';
+  return '${Function.apply(f, ['k'])}${c is Comparable<Object>}${'ab'.replaceAll(RegExp('a'), 'c')}${Shape.of(9).area()}${sdkUses()}';
+}
+
+/// How the release uses a few SDK methods: each in one way only, so that code
+/// fitted to it would be wrong for the calls the `sdk_` edits make.
+@pragma('vm:never-inline')
+String sdkUses() {
+  final n = DateTime.now().millisecondsSinceEpoch > 0 ? 3 : 1;
+  final grown = <int>[n, 1, 2]..sort();
+  final fixed = List<int>.filled(n, n);
+  return '${grown.contains(2)}${grown.indexOf(2)}${fixed.length}${grown.reversed.first}'
+      '${Duration(seconds: n).inMilliseconds}${'abc'.codeUnitAt(n - 1)}${(n / 2).truncateToDouble()}'
+      '${grown.map((v) => v + 1).toList().length}${<String, int>{'a': n}.entries.first.value}';
 }
 
 @pragma('vm:never-inline')
@@ -413,6 +435,9 @@ class _HomeState extends BaseState {
     out.add('log=$label/${trace.last}/${_shout('y')}');
     _slide();
     out.add('scaled=${_scaled()}$pos');
+    out.add('learnt=${learnt()}');
+    out.add('asked=${asked()}');
+    out.add('peer=${Peer(this).ask()}');
     out.add('keep=${keepers()}');
     return out.join(' ');
   }
@@ -420,6 +445,83 @@ class _HomeState extends BaseState {
 
 @pragma('vm:never-inline')
 String freeNamed(String s, {int times = 1}) => '$s$times';
+
+// Written as an app writes them, with no pragma, and each with an answer the
+// compiler can work out: what the code that calls them must not have built in.
+bool isBeta() => false;
+String? subtitle() => null;
+String? nickname() => 'nick';
+num size() => 1;
+FwWidget face() => FwText('t');
+
+class Config {
+  bool get dark => false;
+  int limit() => 10;
+  static String host() => 'prod';
+}
+
+final Config config = Config();
+
+// The same, where the call itself is still made: only its answer is built in.
+@pragma('vm:never-inline')
+bool slowBeta() => false;
+
+abstract class Mode {
+  bool get on;
+  String? hint();
+}
+
+class Day extends Mode {
+  @override
+  @pragma('vm:never-inline')
+  bool get on => false;
+  @override
+  @pragma('vm:never-inline')
+  String? hint() => null;
+}
+
+class Night extends Mode {
+  @override
+  @pragma('vm:never-inline')
+  bool get on => false;
+  @override
+  @pragma('vm:never-inline')
+  String? hint() => null;
+}
+
+final List<Mode> modes = [Day(), Night()];
+
+class DayPainter extends FwPainter {
+  @override
+  @pragma('vm:never-inline')
+  bool shouldRepaint(Object old) => false;
+}
+
+class NightPainter extends FwPainter {
+  @override
+  @pragma('vm:never-inline')
+  bool shouldRepaint(Object old) => false;
+}
+
+final List<FwPainter> painters = [DayPainter(), NightPainter()];
+
+@pragma('vm:never-inline')
+String asked() => '${slowBeta() ? 'beta' : 'stable'},'
+    '${modes.map((m) => '${m.on ? 'on' : 'off'}${m.hint()?.length ?? 'none'}').join('+')},'
+    '${painters.map(repaint).join('+')}';
+
+/// Uses another object's private members, as a widget uses its `State`'s.
+class Peer {
+  Peer(this.state);
+  final _HomeState state;
+  @pragma('vm:never-inline')
+  String ask() => state._tag('r');
+}
+
+@pragma('vm:never-inline')
+String learnt() => '${isBeta() ? 'beta' : 'stable'},${subtitle()?.length ?? 'none'},'
+    '${nickname() == null ? 'anon' : 'named'},${size() + 1},${render(face())},'
+    '${config.dark ? 'dark' : 'light'},${config.limit() + 1},${Config.host()}';
 
 void _state(String when) {
   shared.listeners.clear();
@@ -522,6 +624,19 @@ ARMS = [
     # Factories of an ABSTRACT class: `Map` (a literal) and `Future`.
     ('map_literal', [("return 'c${trace.length}'", "return 'C${{'a': trace.length}}'.replaceAll(' ', '')")], {'chain': 'C{a:7}'}),
     ('future_factory', [("async => '$a$n'", "=> Future<String>.value('$a!$n')")], {'late': 'l!2'}),
+    ('sdk_sort', [("=> '$s$times';", "=> ([times, 5, 0]..sort()).join();")], {'free': '015,025'}),
+    ('sdk_sort_order', [("=> '$s$times';", "=> ([times, 5, 0]..sort((a, b) => b - a)).join();")], {'free': '510,520'}),
+    ('sdk_sort_strings', [("=> '$s$times';", "=> ([s, 'a$times', 'b']..sort()).join();")], {'free': 'a1bf,a2bf'}),
+    ('sdk_sort_fixed', [("=> '$s$times';", "{\n  final l = List<int>.filled(3, times);\n  l[1] = 0;\n  l.sort();\n  return l.join();\n}")], {'free': '011,022'}),
+    ('sdk_contains', [("=> '$s$times';", "=> '${[s].contains('f')}${[1.5].contains(times)}';")], {'free': 'truefalse,truefalse'}),
+    ('sdk_contains_fixed', [("=> '$s$times';", "=> '${List<int>.filled(3, 1).contains(times)}';")], {'free': 'true,false'}),
+    ('sdk_contains_any', [("=> '$s$times';", "{\n  final Iterable<int> i = times == 1 ? [1] : {2, 3};\n  return '${i.contains(1)}';\n}")], None),
+    ('sdk_index_start', [("=> '$s$times';", "=> '${[1, 2, 1, 2].indexOf(times, 2)}';")], {'free': '2,3'}),
+    ('sdk_torn', [("=> '$s$times';", "{\n  final f = [1, 5].contains;\n  return '${f(times)}';\n}")], None),
+    ('sdk_numbers', [("=> '$s$times';", "=> '${(times + 0.7).truncateToDouble()}${s.codeUnitAt(0)}${Duration(minutes: times).inMilliseconds}';")],
+     {'free': '1.010260000,2.0102120000'}),
+    ('sdk_map_entries', [("=> '$s$times';", "=> {s: times, 'z': 9}.entries.map((e) => '${e.key}${e.value}').toList().reversed.join();")], {'free': 'z9f1,z9f2'}),
+    ('sdk_never_called', [("=> '$s$times';", "=> '${[1, 2, 1].lastIndexOf(times)}';")], None),
     ('regexp_factory', [("=> '$s$times';", "=> s.replaceAll(RegExp('f'), 'F$times');")], {'free': 'F1,F2'}),
     ('abstract_factory', [("=> '$s$times';", "=> Shape.of(times).area();")], {'free': 'sq1,sq2'}),
     ('existing_cascade', [("return 'c${trace.length}'", "return 'C${trace.length}'")], {'chain': 'C7'}),
@@ -573,20 +688,34 @@ ARMS = [
                      ("=> '$s$times';", "=> stray('$s$times');")], None),
     ('dropped_class', [("=> '$s$times';", "=> Spare('$s$times').show();")], {'free': '~f1,~f2'}),
     ('dropped_function', [("=> '$s$times';", "=> spare('$s$times');")], {'free': '~f1,~f2'}),
+    ('private_other', [("state._tag('r');", "'${state._join('r', n: 5)}${state._count > 0}';")], {'peer': 'r-5true'}),
+    ('private_write', [("String ask() => state._tag('r');", "String ask() {\n    final n = state._count;\n    state._count = 40;\n    state._bump();\n    final r = '${state._count}';\n    state._count = n;\n    return r;\n  }")], {'peer': '41'}),
+    ('private_type', [("String ask() => state._tag('r');", "String ask() {\n    final _HomeState s = state;\n    final Object o = Shape.of(2);\n    return o is _Square ? 'Q${o.n}${s._tag('r')}' : 'no';\n  }")],
+     {'peer': 'Q2r/dflt'}),
+    ('asked_function', [('bool slowBeta() => false;', 'bool slowBeta() => true;')], {'asked': 'beta,offnone+offnone,stillT+stillT'}),
+    ('asked_override', [("class Night extends Mode {\n  @override\n  @pragma('vm:never-inline')\n  bool get on => false;", "class Night extends Mode {\n  @override\n  @pragma('vm:never-inline')\n  bool get on => true;")],
+     {'asked': 'stable,offnone+onnone,stillT+stillT'}),
+    ('asked_null', [("class Day extends Mode {\n  @override\n  @pragma('vm:never-inline')\n  bool get on => false;\n  @override\n  @pragma('vm:never-inline')\n  String? hint() => null;", "class Day extends Mode {\n  @override\n  @pragma('vm:never-inline')\n  bool get on => false;\n  @override\n  @pragma('vm:never-inline')\n  String? hint() => 'four';")],
+     {'asked': 'stable,off4+offnone,stillT+stillT'}),
+    ('asked_by_framework', [("class NightPainter extends FwPainter {\n  @override\n  @pragma('vm:never-inline')\n  bool shouldRepaint(Object old) => false;", "class NightPainter extends FwPainter {\n  @override\n  @pragma('vm:never-inline')\n  bool shouldRepaint(Object old) => true;")],
+     {'asked': 'stable,offnone+offnone,stillT+againT'}),
+    ('learnt_bool', [('bool isBeta() => false;', 'bool isBeta() => true;')], {'learnt': 'beta,none,named,2,[t]t,light,11,prod'}),
+    ('learnt_null', [('String? subtitle() => null;', "String? subtitle() => 'four';")], {'learnt': 'stable,4,named,2,[t]t,light,11,prod'}),
+    ('learnt_nonnull', [("String? nickname() => 'nick';", 'String? nickname() => null;')], {'learnt': 'stable,none,anon,2,[t]t,light,11,prod'}),
+    ('learnt_num', [('num size() => 1;', 'num size() => 1.5;')], {'learnt': 'stable,none,named,2.5,[t]t,light,11,prod'}),
+    ('learnt_class', [("FwWidget face() => FwText('t');", "FwWidget face() => FwPad(FwText('t'));")], {'learnt': 'stable,none,named,2,[_[t]_]o,light,11,prod'}),
+    ('learnt_getter', [('bool get dark => false;', 'bool get dark => true;')], {'learnt': 'stable,none,named,2,[t]t,dark,11,prod'}),
+    ('learnt_method', [('int limit() => 10;', 'int limit() => 20;')], {'learnt': 'stable,none,named,2,[t]t,light,21,prod'}),
+    ('learnt_static', [("static String host() => 'prod';", "static String host() => 'test';")], {'learnt': 'stable,none,named,2,[t]t,light,11,test'}),
     ('new_class_holds_state', [("    return identical(ticker!.owner, this) ? 'own' : 'other';", "    return _Peek(this).look();"),
                                (NEXT, "\nclass _Peek {\n  _Peek(this.s);\n  final _HomeState s;\n  String look() => '${s.label}${s._count}';\n}\n" + NEXT)], {'own': 'L3'}),
 ]
 
-SDK = ('dart:core#print,dart:core#DateTime.now,dart:core#DateTime.get:millisecondsSinceEpoch,'
-       'dart:core#identical')
-
-
-def if_used():
-    """The CLI's measured SDK members, as `routeBSdkCallableIfUsed` passes them."""
-    text = (REPO / 'packages/shorebird_cli/lib/src/route_b_sdk_measurements.dart').read_text()
-    block = re.search(r'routeBSdkMeasuredAccepted = <String>\{(.*?)\n\};', text, re.S).group(1)
-    keys = re.findall(r"^ *r?'([^']+)',", block, re.M)
-    return [k for k in keys if '#tearoff:' not in k and not k.startswith('dynamic#')]
+def cli_list(name):
+    """A list of strings the CLI declares: what the product passes, not a copy."""
+    text = (REPO / 'packages/shorebird_cli/lib/src/route_b_release_kernels.dart').read_text()
+    block = re.search(rf'const {name} = (?:<String>)?\[(.*?)\n\];', text, re.S).group(1)
+    return ','.join(re.findall(r"^  '([^']+)',", block, re.M))
 
 
 def sh(cmd, ok=True, **kw):
@@ -604,6 +733,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--cell', required=True)
     ap.add_argument('--analyzer')
+    ap.add_argument('--gen-snapshot', help='the AOT compiler (default: the one of OUT)')
     ap.add_argument('--gen-kernel', help='a route_b_gen_kernel.aot to swap into the cell')
     ap.add_argument('--bytecode-compiler', help='a dart2bytecode.aot to swap into the cell')
     ap.add_argument('--runtime', help='a dartaotruntime to run the app with, built with dynamic modules')
@@ -687,12 +817,12 @@ def main():
                      for c in json.loads(line).get('privateConstructions') or []})
     sh([dart, kpk, RB / 'gen_dynamic_interface.dart', '--dill', 'prepass.dill', '--private-dill', 'import.dill',
         '--platform', plat, '--include', 'package:dynamic_modules/', '--policy', 'p2', '--manifest', 'manifest.json',
-        '--out', 'di.yaml', '--sdk-members', SDK,
+        '--out', 'di.yaml', '--sdk-members', cli_list('routeBRetainedSdkMembers'),
         *(x for g in grants for x in ('--grant-constructor', g)),
         '--extendable-if-used', 'package:fw/fw.dart#FwWidget', '--extendable-if-used', 'package:fw/fw.dart#FwUnused',
-        *(['--sdk-callable-if-used', ','.join(if_used())] if a.gen_kernel else [])], cwd=w)
+        *(['--sdk-callable-if-used', cli_list('routeBSdkCallableIfUsed')] if a.gen_kernel else [])], cwd=w)
     must(kernel('base.dill', '--aot', '--dynamic-interface', 'di.yaml'))
-    sh([out / 'gen_snapshot', '--patchable_static_calls', '--route_b_untabled_overrides',
+    sh([a.gen_snapshot or out / 'gen_snapshot', '--patchable_static_calls', '--route_b_untabled_overrides',
         '--write_v8_snapshot_profile_to=profile.json', '--snapshot_kind=app-aot-elf', '--elf=app.aot', 'base.dill'], cwd=w)
     build_id = re.search(r'^BUILD_ID (\S+)', sh([runtime, 'app.aot'], cwd=w).stdout, re.M).group(1)
 

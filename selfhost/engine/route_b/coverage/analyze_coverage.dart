@@ -49,6 +49,7 @@ import 'package:kernel/class_hierarchy.dart';
 import 'package:kernel/core_types.dart';
 import 'package:kernel/text/ast_to_text.dart';
 import 'package:kernel/type_environment.dart';
+import 'package:vm/metadata/direct_call.dart';
 
 /// Bump when a consumer would have to change. The CLI refuses a version it does
 /// not know rather than reading fields that may have moved -- the `*.vmcode`
@@ -461,6 +462,15 @@ import 'package:kernel/type_environment.dart';
 /// declarations refused that a run with it may accept. For the same reason a new
 /// top-level function may now be torn off, and may be called from another
 /// library. See [_carriedUnitsOf].
+///
+/// A `dart:` instance reference carries `targetLibrary` and `targetClass` when
+/// the type-flow analysis of the patched program found the one version of the
+/// member every such call reaches (see [_directTarget]), and
+/// `releaseRemovedSdkMembers` lists those the release has without a body. With
+/// a release built to let a patch call what it has in use (`callable-if-used`
+/// for a whole library), the two and the snapshot say what each call runs. A
+/// field of a `dart:` class is named as the interface names it, and `accessor`
+/// is the getter or setter a call of it looks up.
 /// Every other field of 28 means what it did.
 const analysisVersion = 29;
 
@@ -1157,6 +1167,8 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     // The release's `dart:` classes by abstractness (26), or null when the
     // release kernel has no platform to read.
     'releaseSdkClasses': releaseSdkClassesOf(base),
+    // The `dart:` members the release has by name but not by body (29).
+    'releaseRemovedSdkMembers': releaseRemovedSdkMembersOf(base),
     // What the enclosing class's scope gives a copied body, per class member
     // the patch would carry. Absent on a document from an older analyzer, which
     // the producer reads as "not measured". See `enclosingScopeOf`.
@@ -1287,10 +1299,60 @@ Map<String, Object?>? releaseSdkClassesOf(Component base) {
   };
 }
 
+/// Version 29: the public `dart:` instance members of the RELEASE whose body the
+/// compiler threw away, as `library#Class#member`.
+///
+/// The type-flow analysis keeps the declaration of a method nothing can reach
+/// when something still names it, and replaces its body with a `throw`. The
+/// snapshot then has a function with code, which is all the snapshot profile
+/// shows, and a patch that called it would run the `throw`. Null when the
+/// kernel carries no platform, which a CLI reads as "not measured".
+List<String>? releaseRemovedSdkMembersOf(Component base) {
+  if (!componentIsLinked(base)) return null;
+  return [
+    for (final library in base.libraries)
+      if (library.importUri.isScheme('dart'))
+        for (final cls in library.classes)
+          for (final p in cls.procedures)
+            if (!p.isStatic && !p.name.isPrivate && _bodyRemoved(p.function))
+              '${library.importUri}#${cls.name}#'
+                  '${vmMemberName(p.name.text, switch (p.kind) {
+                    ProcedureKind.Getter => 'getter',
+                    ProcedureKind.Setter => 'setter',
+                    _ => 'method',
+                  })}',
+  ]..sort();
+}
+
+/// Whether [function] is what `TreeShaker._makeUnreachableBody` leaves.
+bool _bodyRemoved(FunctionNode function) {
+  final body = function.body;
+  if (body is! ExpressionStatement) return false;
+  final thrown = body.expression;
+  if (thrown is! Throw) return false;
+  final what = thrown.expression;
+  return what is StringLiteral &&
+      what.value.contains('removed by Dart AOT compiler (TFA)');
+}
+
 Component _load(String path) {
-  final c = Component();
-  BinaryBuilder(File(path).readAsBytesSync()).readComponent(c);
+  final c = Component()..addMetadataRepository(DirectCallMetadataRepository());
+  BinaryBuilderWithMetadata(File(path).readAsBytesSync()).readComponent(c);
   return c;
+}
+
+/// The one member the type-flow analysis of the patched program found [node]
+/// can call, or null when it found several or was not asked.
+///
+/// It looked at every value that can reach the receiver, so it knows more than
+/// the static type: `_events.add(x)` where `_events` only ever holds a list
+/// literal calls `_GrowableList.add` and no other list's.
+Member? _directTarget(Expression node) {
+  final component = node.enclosingComponent;
+  final repository =
+      component?.metadata[DirectCallMetadataRepository.repositoryTag]
+          as DirectCallMetadataRepository?;
+  return repository?.mapping[node]?.targetMember;
 }
 
 /// Version 15: for each key in [subjects], the app members in [c] whose bodies
@@ -4495,10 +4557,24 @@ class _ExternalUses extends RecursiveVisitor {
     bool viaConstant = false,
     bool tearOff = false,
     String? inlined,
+    Expression? call,
   }) {
     final m = ref?.node;
     if (m is! Member || carried.contains(m)) return;
     if (_skipLibrary(m.enclosingLibrary)) return;
+    // Which class's version the call reaches matters for `dart:` members only:
+    // any other is kept on every class or on none.
+    final direct =
+        call == null ||
+            inlined != null ||
+            !m.enclosingLibrary.importUri.isScheme('dart')
+        ? null
+        : _directTarget(call);
+    final reached = direct?.enclosingClass;
+    if (reached != null &&
+        (units?.owns(reached.enclosingLibrary, reached.name) ?? false)) {
+      return;
+    }
     final cls = m.enclosingClass;
     if (cls != null && (cls.name.contains('&') || cls.name.contains('#'))) {
       return;
@@ -4543,7 +4619,17 @@ class _ExternalUses extends RecursiveVisitor {
     // A tear-off needs a method extractor the AOT compiler emits only where
     // some code tears that selector off, so it is its own key.
     if (tearOff) name = 'tearoff:$name';
-    final key = '$kind|$library|${cls?.name}|$name|${viaConstant ? 'c' : 'd'}';
+    final reachedLibrary = reached?.enclosingLibrary.importUri.toString();
+    // The interface names a field plainly; what a call looks up is its getter
+    // or its setter.
+    final accessor = m is! Field || kind != 'instance' || !library.startsWith('dart:')
+        ? null
+        : call is InstanceSet
+        ? 'set:$name'
+        : 'get:$name';
+    final key =
+        '$kind|$library|${cls?.name}|${accessor ?? name}|${viaConstant ? 'c' : 'd'}'
+        '${reached == null ? '' : '|=$reachedLibrary#${reached.name}'}';
     final seen = found[key];
     if (seen != null) {
       // `inlined` holds only while EVERY site of the member is an opcode: a
@@ -4569,7 +4655,17 @@ class _ExternalUses extends RecursiveVisitor {
       'private': isPrivate,
       if (viaConstant) 'viaConstant': true,
       if (inlined != null) 'inlined': inlined,
+      if (reached != null) 'targetLibrary': reachedLibrary,
+      if (reached != null) 'targetClass': reached.name,
+      if (accessor != null) 'accessor': accessor,
     };
+    // A site that is a call makes every site of the member one: the compiler
+    // is asked about the selector, not the site.
+    if (reached != null) {
+      found['$kind|$library|${cls?.name}|${accessor ?? name}|d']?.remove(
+        'inlined',
+      );
+    }
   }
 
   @override
@@ -4686,6 +4782,7 @@ class _ExternalUses extends RecursiveVisitor {
     _member(
       node.interfaceTargetReference,
       inlined: opcode == null ? null : opcode.name.substring(1),
+      call: node,
     );
     _thenChains(node.interfaceTarget, node.arguments, node.receiver);
     node.receiver.accept(this);
@@ -4713,7 +4810,7 @@ class _ExternalUses extends RecursiveVisitor {
         receiver: _iterableReceiver(node.receiver),
       );
     } else {
-      _member(node.interfaceTargetReference);
+      _member(node.interfaceTargetReference, call: node);
     }
     node.receiver.accept(this);
   }
@@ -4735,7 +4832,7 @@ class _ExternalUses extends RecursiveVisitor {
 
   @override
   void visitInstanceSet(InstanceSet node) {
-    _member(node.interfaceTargetReference);
+    _member(node.interfaceTargetReference, call: node);
     // `controller.onCancel = () => ticker` (analysis version 28).
     if (_handedChain(node.interfaceTarget, set: true) == _Handed.onCancel) {
       _thenOfCallbackArgs([node.value], member: 'whenComplete');

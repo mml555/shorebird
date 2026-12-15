@@ -664,8 +664,10 @@ Object? $_superArgsIntrinsicName(
               patchedVerificationKernel,
               {
                 ..._helperNamesCalledBy(key, coverage),
-                if (module != null)
+                if (module != null) ...{
                   ...coverage.additions.privateNamesOf(targetLibrary),
+                  ..._privateNamesReferenced(coverage, key, retention),
+                },
               },
               _scopeOf(key, coverage),
               replacementName: module == null
@@ -1386,8 +1388,10 @@ Object? $_superArgsIntrinsicName(
 
   /// The private names of the release that the analysis says [key] uses.
   ///
-  /// Retention has refused the ones the release did not keep. A constructor is
-  /// left to the manifest's own list of them.
+  /// Retention has refused the ones the release did not keep: a member of any
+  /// object of the library (`state._open()`), and a class named as a type, a
+  /// qualifier or a construction. A constructor is left to the manifest's own
+  /// list of them.
   static Set<String> _privateNamesReferenced(
     RouteBCoverage coverage,
     String key,
@@ -1402,7 +1406,7 @@ Object? $_superArgsIntrinsicName(
           if (r.member case final m? when r.kind != 'constructor')
             m.replaceFirst(RegExp('^(get|set|tearoff):'), '').split('|').last,
           if (r.className case final c?
-              when r.kind == 'constructor' || r.kind == 'static')
+              when r.kind != 'instance' && c.startsWith('_'))
             c,
         },
   };
@@ -1530,6 +1534,7 @@ Object? $_superArgsIntrinsicName(
           capabilities,
           compiler,
           patchedVerificationKernel,
+          retention,
         );
         grantedStatics.addAll(lowered.grantedStatics);
         out[helper] = lowered.declaration;
@@ -1595,6 +1600,7 @@ Object? $_superArgsIntrinsicName(
     RouteBCapabilities? capabilities,
     RouteBCompiler compiler,
     File? patchedVerificationKernel,
+    RouteBRetention? retention,
   ) {
     final name = _selectorOf(helper);
     Never refuse(String why) => throw RouteBUnsupportedTarget(
@@ -1621,8 +1627,10 @@ Object? $_superArgsIntrinsicName(
         patchedVerificationKernel,
         {
           ..._helperNamesCalledBy(helper, coverage),
-          if (coverage.analysisVersion >= routeBOneModuleAnalysisVersion)
+          if (coverage.analysisVersion >= routeBOneModuleAnalysisVersion) ...{
             ...coverage.additions.privateNamesOf(helper.split('#').first),
+            ..._privateNamesReferenced(coverage, helper, retention),
+          },
         },
         _scopeOf(helper, coverage),
         anyRetainedConstruction:

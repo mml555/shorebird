@@ -18,6 +18,64 @@ class Badge2 extends StatelessWidget {
 }
 '''
 
+TAPPER = '''
+class Tapper extends StatefulWidget {
+  const Tapper({super.key, required this.start});
+
+  final int start;
+
+  @override
+  State<Tapper> createState() => _TapperState();
+}
+
+class _TapperState extends State<Tapper> {
+  late int _n = widget.start;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => setState(() => _n++));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    log('tapper', 'W$_n');
+    return Text('W$_n');
+  }
+}
+'''
+
+RING = '''
+class _Ring extends CustomPainter {
+  const _Ring(this.width);
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    log('paint', 'RING$width');
+    canvas.drawCircle(Offset.zero, 30, Paint()..color = const Color(0xFF0044CC));
+  }
+
+  @override
+  bool shouldRepaint(_Ring oldDelegate) => oldDelegate.width != width;
+}
+'''
+
+PLAIN = '''
+enum _Tone { calm, loud }
+
+class _Note {
+  const _Note(this.text, this.tone);
+  final String text;
+  final _Tone tone;
+
+  @override
+  String toString() => tone == _Tone.loud ? text.toUpperCase() : text;
+}
+
+final _notes = <_Note>[];
+'''
+
 EXTRA_PAGE = '''
 class ExtraPage extends StatelessWidget {
   const ExtraPage({super.key});
@@ -95,6 +153,26 @@ V = {
         ('main', "    log('label', 'L1');\n", "    log('label', 'L1 ${_increment()}');\n"),
         ('main', "    return const Text('L1');\n  }\n}\n",
          "    return const Text('L1');\n  }\n\n  String _increment() => 'dup';\n}\n")],
+    # --- what analysis version 29 added.
+    'n1_new_stateful_widget': [
+        ('main', '            const Label(),\n', '            const Label(),\n            const Tapper(start: 3),\n'),
+        ('main', '\nclass DetailPage', TAPPER + '\nclass DetailPage')],
+    'n2_map_literal': [('main', "log('contains', mood.contains('M'));",
+                        "log('contains', mood.contains('M'));\n    log('map', {'count': _count, 'mood': mood});")],
+    # The release's `contains` calls all leave the start position out.
+    'n3_sdk_other_args': [('main', "log('contains', mood.contains('M'));", "log('contains', mood.contains('M', 1));")],
+    'n4_method_as_callback': [('main', "log('contains', mood.contains('M'));",
+                               "log('contains', mood.contains('M'));\n    await Future<void>.delayed(Duration.zero, _increment);\n"
+                               "    log('torn', '$_count ${_increment == _increment}');")],
+    'n5_new_painter': [('main', "foregroundPainter: const Dot('P1'),", 'foregroundPainter: const _Ring(2.5),'),
+                       ('main', '\nclass Dot', RING + '\nclass Dot')],
+    'n6_new_class_enum_variable': [
+        ('main', "log('contains', mood.contains('M'));",
+         "log('contains', mood.contains('M'));\n    _notes\n      ..add(const _Note('quiet', _Tone.calm))\n"
+         "      ..add(const _Note('shout', _Tone.loud));\n    log('notes', _notes.join(','));"),
+        # A second function of the patch sees the same list.
+        ('main', "    log('detail', 'D1');", "    log('detail', 'D1 ${_notes.length}');"),
+        ('main', '\nclass DetailPage', PLAIN + '\nclass DetailPage')],
     'p29_const_only': [('main', "    log('label', 'L1');\n    return const Text('L1');", "    log('label', 'L1');\n    return const Text('L2');")],
     'p30_field_initializer': [('main', 'final List<String> _events = <String>[];', "final List<String> _events = <String>['seed'];")],
 }

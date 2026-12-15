@@ -32,6 +32,7 @@
 // is in: absence must refuse private references rather than permit them.
 //
 // ignore_for_file: avoid_print, depend_on_referenced_packages
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -39,12 +40,14 @@ import 'package:crypto/crypto.dart';
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_capabilities.dart';
+import 'package:shorebird_cli/src/route_b_carry.dart';
 import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_container.dart';
 import 'package:shorebird_cli/src/route_b_coverage.dart';
 import 'package:shorebird_cli/src/route_b_producer.dart';
 import 'package:shorebird_cli/src/route_b_retention.dart';
 import 'package:shorebird_cli/src/route_b_sdk_kept.dart';
+import 'package:shorebird_cli/src/route_b_survival.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 
 Future<void> main(List<String> args) async {
@@ -57,6 +60,9 @@ Future<void> main(List<String> args) async {
   final projectRoot = Directory(args[6]);
   final vmPlatform = args[7];
   final engineHash = args[8];
+  // Given Flutter's own platform (`flutter_shapes.py`), it is the product's
+  // compile, `--target flutter` and all.
+  final flutterPlatform = vmPlatform.contains('flutter_patched_sdk');
   // Read through the CLI's own loader, so a malformed manifest behaves here the
   // way it behaves in the product rather than however this harness would.
   final capabilities = args.length > 9 && args[9].isNotEmpty
@@ -111,6 +117,34 @@ Future<void> main(List<String> args) async {
       patchedFullDill: File(args[13]),
       releaseImportDill: importDill,
       includePrefixes: prefixes,
+    );
+  }
+
+  // The members that hold a copy of a changed one, carried as the patcher
+  // carries them. The binding names the profile itself as the artifact: this
+  // harness made both, so there is no release binary to check it against.
+  final survival = profile == null
+      ? null
+      : memoizeRouteBSurvival(_survival(compiler, profile, engineHash, work));
+  if (survival != null && coverage.verdict == RouteBVerdict.accept) {
+    coverage = carryRouteBCompanions(
+      initial: coverage,
+      survival: survival,
+      analyze: (carry) => const RouteBCoverageAnalyzer().analyze(
+        compiler: compiler,
+        baseDill: baseDill,
+        patchedDill: patchedDill,
+        patchedFullDill: coverage.additions.needsFullKernel && args.length > 13
+            ? File(args[13])
+            : null,
+        releaseImportDill:
+            coverage.additions.needsFullKernel && args.length > 13
+            ? importDill
+            : null,
+        includePrefixes: prefixes,
+        carry: carry,
+      ),
+      log: print,
     );
   }
   print(
@@ -170,6 +204,7 @@ Future<void> main(List<String> args) async {
         // The patched non-AOT kernel a `super.` call is verified against.
         patchedVerificationKernel: args.length > 10 ? File(args[10]) : null,
         retention: retention,
+        survival: survival,
         // The declared substitution, and nothing else: the argument list is the
         // producer's own, with the platform swapped and `--target flutter`
         // dropped. The source path -- the last argument -- is untouched.
@@ -187,7 +222,7 @@ Future<void> main(List<String> args) async {
               i++;
               continue;
             }
-            if (arguments[i] == '--target') {
+            if (arguments[i] == '--target' && !flutterPlatform) {
               i++;
               continue;
             }
@@ -240,4 +275,29 @@ Future<void> main(List<String> args) async {
     print('  target : ${t.library}#${t.selector}  ${t.bytecode.length} bytes');
   }
   print('OUT=${out.path}');
+}
+
+RouteBSurvivalOracle _survival(
+  RouteBCompiler compiler,
+  File profile,
+  String engineHash,
+  Directory work,
+) {
+  final digest = sha256.convert(profile.readAsBytesSync()).toString();
+  final binding = File('${work.path}/profile_binding.json')
+    ..writeAsStringSync(
+      jsonEncode({
+        'profile_format_revision': 'v8-snapshot-profile/gen_snapshot',
+        'probe_revision': routeBUntabledReleaseProbeRevision,
+        'cell_id': engineHash,
+        'release_artifact_sha256': digest,
+      }),
+    );
+  return cellSurvivalOracle(
+    compiler: compiler,
+    profile: profile,
+    binding: binding,
+    releaseArtifactSha256: digest,
+    cellId: engineHash,
+  );
 }

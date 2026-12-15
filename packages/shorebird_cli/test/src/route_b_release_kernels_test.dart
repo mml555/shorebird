@@ -783,6 +783,16 @@ void main() {
         );
       });
 
+      test('opens the public SDK libraries to what a patch calls', () {
+        final args = interfaceArgs();
+        final at = args.indexOf('--sdk-callable-if-used');
+        expect(args[at + 1].split(','), routeBSdkCallableIfUsed);
+        expect(
+          routeBSdkCallableIfUsed,
+          everyElement(matches(RegExp(r'^dart:[a-z]\w*$'))),
+        );
+      });
+
       test('an older generator is asked again without them', () {
         final calls = <List<String>>[];
         final result = runWithOverrides(

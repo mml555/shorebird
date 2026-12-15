@@ -39,7 +39,9 @@ member, an operator, a getter or a setter, of a class public or private, and may
   the same call with the same arguments present, and read `super.x`;
 - construct a private class of the app, if its constructor is in the release's
   manifest;
-- call an SDK method the release calls with other arguments than the release did.
+- call a method of a `dart:` class the release calls anywhere, its packages and
+  Flutter included, with any arguments (see below);
+- write `const` before a widget the release builds without it.
 
 **A patch may add** top-level functions, variables, classes, enums, extensions and
 typedefs, and whole files. A new class may be a widget.
@@ -52,7 +54,9 @@ typedefs, and whole files. A new class may be a widget.
 | a public member, a static, a getter or a setter added to a class the release has | the release's class cannot gain one. A private method called on `this` is carried, as a function beside it |
 | a `const` the release has | it is folded into every place that reads it |
 | a new class over a release class the release was not built to extend | see below |
-| a package the release does not have | nothing has checked it against the release |
+| a package the release does not have, and an edit inside one it has | nothing has checked it against the release |
+| a Flutter or package member the app's own code never named | the release kept only what the app uses |
+| a `dart:` method nothing in the release calls | it is not in the app |
 | `super.x = v`, a torn-off `super.m`, and `super` inside a closure | not built |
 | a type test of `this`, and a torn-off method whose own default changed | the rewritten code could not be shown to mean the same |
 | native code, plugins, assets an app has not opted in to | not Dart |
@@ -90,9 +94,41 @@ a class over any other.
 A library the release was compiled with and kept nothing of is carried the way a
 new one is, a declaration at a time.
 
-@@COST@@
+### Calling `dart:` methods
+
+This replaces the device-measured list of the next section for a release built
+from version 29. That list existed because the compiler fits a `dart:` method to
+the calls a release makes: it drops a parameter everyone passes the same value
+for, passes numbers raw, and folds small methods into their callers. The method
+was then in the app and still stopped it, or gave a wrong answer, when a patch
+called it.
+
+The release now tells the compiler that its own calls are not the only ones: the
+`callable-if-used` section of its interface names nine whole libraries
+(`routeBSdkCallableIfUsed`). That keeps nothing. A method the release uses stays
+callable as it was written, and one it folded everywhere is compiled as well
+(`AddInlinedRouteBSdk`, `runtime/vm/compiler/aot/precompiler.cc`). What a given
+release has is then read from its own snapshot: the method must have real code on
+every class the value can be. Where the compiler can tell which class that is
+(`_events.add(x)`, and `_events` only ever holds a growable list), only that one
+is asked.
+
+### What it costs
+
+Wonderous for iPhone, code and data of the app snapshot, before compression:
+
+| release | bytes | |
+|---|---|---|
+| as before version 29 | 16,517,574 | |
+| with the classes, the `dart:` methods and the `const` widgets | 17,032,341 | +3.1% |
+
+`keep_sdk_collection_methods` still matters, for a method nothing in the release
+calls.
 
 ## SDK instance members: what a patch may call (device list AND this release)
+
+For a release built before analysis version 29, and for a dynamic call in any
+release. See "Calling `dart:` methods" above for the rest.
 
 A patch that calls an instance member of a `dart:` class binds it by selector
 when it runs, so it works only if THIS release kept that member. The CLI accepts

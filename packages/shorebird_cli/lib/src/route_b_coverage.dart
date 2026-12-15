@@ -767,6 +767,9 @@ class RouteBExternalReference {
     this.inlined,
     this.receiverLibrary,
     this.receiverClass,
+    this.targetLibrary,
+    this.targetClass,
+    this.accessor,
     this.reason,
   });
 
@@ -784,6 +787,7 @@ class RouteBExternalReference {
     bool readInlined = false,
     bool readReceiver = false,
     bool readFutureReceiver = false,
+    bool readTarget = false,
   }) {
     final kind = json['kind'];
     if (kind is! String || !_kinds.contains(kind)) {
@@ -821,6 +825,9 @@ class RouteBExternalReference {
           : null,
       receiverLibrary: receiver?.$1,
       receiverClass: receiver?.$2,
+      targetLibrary: readTarget ? json['targetLibrary'] as String? : null,
+      targetClass: readTarget ? json['targetClass'] as String? : null,
+      accessor: readTarget ? json['accessor'] as String? : null,
     );
   }
 
@@ -949,6 +956,18 @@ class RouteBExternalReference {
   /// which case the receiver is any `Iterable`.
   final String? receiverClass;
 
+  /// The library of [targetClass] (analysis 29 and later).
+  final String? targetLibrary;
+
+  /// The class whose version of this `dart:` instance member every such call
+  /// in the body reaches, when the compiler could tell (analysis 29 and
+  /// later); null when several can be reached or it could not.
+  final String? targetClass;
+
+  /// For a field of a `dart:` class, the accessor the call looks up (`get:key`)
+  /// where [member] is the field's own name (analysis 29 and later).
+  final String? accessor;
+
   /// Why the body could not be walked, for `unanalyzed`.
   final String? reason;
 
@@ -989,6 +1008,7 @@ class RouteBCoverage {
     required this.rejections,
     required this.refusalSummary,
     this.releaseSdkClasses,
+    this.releaseRemovedSdkMembers,
     this.signatures = const {},
     this.sources = const {},
     this.lowering = const {},
@@ -1277,6 +1297,7 @@ class RouteBCoverage {
                     analysisVersion >= routeBForInReceiverAnalysisVersion,
                 readFutureReceiver:
                     analysisVersion >= routeBProvableFutureAnalysisVersion,
+                readTarget: analysisVersion >= routeBOneModuleAnalysisVersion,
               ),
           ],
       };
@@ -1302,10 +1323,17 @@ class RouteBCoverage {
       final raw = map['releaseSdkClasses'];
       if (raw != null) releaseSdkClasses = RouteBSdkClasses.fromJson(raw);
     }
+    // VERSION 29. Null means "not measured" here too.
+    final removedSdkMembers =
+        analysisVersion >= routeBOneModuleAnalysisVersion &&
+            map['releaseRemovedSdkMembers'] != null
+        ? strings('releaseRemovedSdkMembers').toSet()
+        : null;
 
     return RouteBCoverage(
       analysisVersion: analysisVersion,
       releaseSdkClasses: releaseSdkClasses,
+      releaseRemovedSdkMembers: removedSdkMembers,
       verdict: verdict,
       canCarry: analysisVersion >= routeBCarryAnalysisVersion,
       carried: analysisVersion >= routeBCarryAnalysisVersion
@@ -1343,6 +1371,11 @@ class RouteBCoverage {
   /// The release kernel's `dart:` classes by abstractness (analysis 27), or
   /// null when the analyzer did not measure them.
   final RouteBSdkClasses? releaseSdkClasses;
+
+  /// The `dart:` instance members the release has without a body, as
+  /// `library#Class#member` (analysis 29): its snapshot shows each as a
+  /// function with code, and calling it throws. Null when not measured.
+  final Set<String>? releaseRemovedSdkMembers;
 
   /// The whole-patch outcome.
   final RouteBVerdict verdict;
