@@ -130,6 +130,7 @@ void main(List<String> args) {
   final constructorGrants = <String>{};
   var policy = _Policy.p2;
   var retainFrameworkUses = true;
+  var keepUsedWidgets = false;
   Iterable<String> forwardedOverrides = defaultForwardedOverrides;
   // Which framework MEMBERS to retain alongside the types. A measurement knob:
   // `calls` leaves out the fields named only by constants.
@@ -261,6 +262,8 @@ void main(List<String> args) {
       case '--forwarded-overrides':
         // `library#Class.method`, comma-separated, in place of the default.
         forwardedOverrides = next().split(',').where((s) => s.isNotEmpty);
+      case '--keep-used-widgets':
+        keepUsedWidgets = true;
       case '--no-framework-uses':
         // Present so the cost of framework-use retention stays measurable.
         // Without it a patch that names a framework type or member the app
@@ -738,6 +741,23 @@ void main(List<String> args) {
     }
   }
 
+  // The widgets Flutter itself builds in this release, which the app's own code
+  // never names. They are in the app already; a patch needs their constructors.
+  var usedWidgets = 0;
+  if (keepUsedWidgets) {
+    final kept = usedWidgetMembers(component, privateComponent);
+    usedWidgets = kept.widgets;
+    for (final member in kept.members) {
+      final [uri, cls, name] = member.split('#');
+      if (resolvableMember(uri, cls, name)) frameworkMembers.add(member);
+    }
+    for (final type in kept.types) {
+      final [uri, cls] = type.split('#');
+      if (index.tryGetClass(uri, cls) == null) continue;
+      (frameworkTypes[uri] ??= <String>{}).add(cls);
+    }
+  }
+
   // A class a patch may extend, its new class constructs through `super`. The
   // app's own code grants those constructors only where it extends it too.
   frameworkMembers.addAll(
@@ -792,7 +812,9 @@ void main(List<String> args) {
     if (retainPrivateClasses)
       for (final lib in privateComponent.libraries.where(isApp))
         for (final cls in lib.classes)
-          if (cls.name.startsWith('_') && !cls.isEnum && !cls.isMixinDeclaration)
+          if (cls.name.startsWith('_') &&
+              !cls.isEnum &&
+              !cls.isMixinDeclaration)
             for (final m in forwarded)
               if (inheritsFrom(cls, m.library, m.cls, m.member))
                 '${lib.importUri}#${cls.name}#${m.member}',
@@ -812,7 +834,9 @@ void main(List<String> args) {
     ..writeln('#   SDK           -> named members  (whole dart:core is +310%)')
     ..writeln('# Re-run measure_retention.sh if you widen either half.')
     ..writeln('')
-    ..writeln('# Every name below was found in this program. A patch is compiled')
+    ..writeln(
+      '# Every name below was found in this program. A patch is compiled',
+    )
     ..writeln('# against the same file, and may have deleted some of them.')
     ..writeln('allow-missing: true')
     ..writeln('')
@@ -1097,8 +1121,7 @@ void main(List<String> args) {
           'privateTopLevelCallable': privateMembers.length,
           'privateStaticsCallable': privateStatics.length,
           'privateInstanceCallable': instanceCallable.length,
-          'privateClassPublicMembers':
-              privateClassPublicMembers.length + privateForwarded.length,
+          'privateClassPublicMembers': privateClassPublicMembers.length + privateForwarded.length,
           'privateClassesConstructible': constructorGrants.length,
           'implicitlyConstructible': implicitlyConstructible.length,
           'constructionWithheld': constructionWithheld.length,
@@ -1108,6 +1131,7 @@ void main(List<String> args) {
             (n, s) => n + s.length,
           ),
           'frameworkMembers': frameworkMembers.length,
+          if (keepUsedWidgets) 'usedWidgets': usedWidgets,
           'sdkCallableIfUsed': ifUsed.length + ifUsedLibraries.length,
           'frameworkSkipped': frameworkSkipped.length,
           'extendable': extendableGrants(extendableParsed).extendable.length,
@@ -1311,6 +1335,143 @@ List<String> extendableConstructors(
                 '${s.library}#${s.cls}#${c.name.text}',
 ];
 
+/// What a patch needs to use any Flutter widget [shaken], the release's
+/// tree-shaken kernel, still builds: the public constructors of those widgets
+/// and of the painting classes their parameters take (`Padding` takes an
+/// `EdgeInsets`), as `library#Class#member`, and the classes the parameters are
+/// declared with, as `library#Class`. [complete] is the kernel the source says,
+/// which has the parameters shaking dropped.
+///
+/// A class built only as a constant has no constructor left in [shaken], so
+/// there it is the `const` ones: the release has the class, not the call. And
+/// a constant names every field of its class, private ones included, so those
+/// of a class with a `const` constructor go with it.
+({int widgets, Set<String> members, Set<String> types}) usedWidgetMembers(
+  Component shaken,
+  Component complete,
+) {
+  final left = <String, Set<String>>{};
+  for (final lib in shaken.libraries) {
+    final uri = '${lib.importUri}';
+    if (!uri.startsWith('package:flutter/')) continue;
+    for (final cls in lib.classes) {
+      // Shaking marks a class nothing creates as abstract.
+      if (cls.isAbstract || cls.name.startsWith('_')) continue;
+      left['$uri#${cls.name}'] = {
+        for (final c in cls.constructors) c.name.text,
+        for (final p in cls.procedures)
+          if (p.isFactory) p.name.text,
+      };
+    }
+  }
+  String id(Class c) => '${c.enclosingLibrary.importUri}#${c.name}';
+  // A superclass in the SDK is unbound in a kernel without one.
+  Iterable<Class> supertypes(Class c) sync* {
+    for (final s in [c.supertype, c.mixedInType, ...c.implementedTypes]) {
+      if (s?.className.node case final Class up) {
+        yield up;
+        yield* supertypes(up);
+      }
+    }
+  }
+
+  final built = [
+    for (final lib in complete.libraries)
+      for (final cls in lib.classes)
+        if (!cls.isAbstract && left.containsKey(id(cls))) cls,
+  ];
+  const widget = 'package:flutter/src/widgets/framework.dart#Widget';
+  final widgets = [
+    for (final c in built)
+      if (supertypes(c).any((s) => id(s) == widget)) c,
+  ];
+
+  final members = <String>{};
+  final named = <Class>{};
+  final taken = <Class>{};
+  void keep(Class cls) {
+    final still = left[id(cls)]!;
+    final kept = [
+      for (final c in cls.constructors)
+        if (!c.name.isPrivate &&
+            (still.isEmpty ? c.isConst : still.contains(c.name.text)))
+          c,
+      for (final p in cls.procedures)
+        if (p.isFactory && !p.name.isPrivate && still.contains(p.name.text)) p,
+    ];
+    for (final m in kept) {
+      members.add('${id(cls)}#${m.name.text}');
+      for (final v in [
+        ...m.function!.positionalParameters,
+        ...m.function!.namedParameters,
+      ]) {
+        v.type.accept(_NamedClasses(named));
+        v.type.accept(_NamedClasses(taken, callbacks: false));
+      }
+    }
+    if (!cls.constructors.any((c) => c.isConst && !c.name.isPrivate)) return;
+    for (final c in [cls, ...supertypes(cls)]) {
+      if (!'${c.enclosingLibrary.importUri}'.startsWith('package:flutter/')) {
+        continue;
+      }
+      for (final f in c.fields) {
+        if (!f.isStatic) members.add('${id(c)}#${f.name.text}');
+      }
+    }
+  }
+
+  for (final w in widgets) {
+    keep(w);
+  }
+  // One step: what the widgets take, not what those in turn are made from.
+  final values = {...taken};
+  for (final c in built) {
+    if (widgets.contains(c) || !_holdsWidgetValues(c)) continue;
+    if (values.contains(c) || supertypes(c).any(values.contains)) {
+      keep(c);
+    }
+  }
+  return (
+    widgets: widgets.length,
+    members: members,
+    types: {
+      for (final c in named)
+        if (!c.name.startsWith('_')) id(c),
+    },
+  );
+}
+
+/// Whether [c] is one of the plain values widgets are given: paddings, borders,
+/// decorations, text styles and icons. With every class widgets take the option
+/// cost 7.9 % on Wonderous; with these, 3.4 %.
+bool _holdsWidgetValues(Class c) {
+  final uri = '${c.enclosingLibrary.importUri}';
+  return uri.startsWith('package:flutter/src/painting/') ||
+      uri == 'package:flutter/src/widgets/icon_data.dart';
+}
+
+/// Collects the classes a type names: those of a function type too, unless
+/// [callbacks] is false. One the kernel does not hold is skipped.
+class _NamedClasses extends RecursiveVisitor {
+  _NamedClasses(this.classes, {this.callbacks = true});
+
+  final Set<Class> classes;
+  final bool callbacks;
+
+  @override
+  void visitFunctionType(FunctionType node) {
+    if (callbacks) super.visitFunctionType(node);
+  }
+
+  @override
+  void visitInterfaceType(InterfaceType node) {
+    if (node.classReference.node case final Class c) classes.add(c);
+    for (final t in node.typeArguments) {
+      t.accept(this);
+    }
+  }
+}
+
 /// The public instance members, with a body or a field of their own, of the
 /// classes [specs] name whole, as `library#Class#member`: what a new class over
 /// one inherits. One it must write itself (`build`) is not inherited.
@@ -1480,6 +1641,10 @@ gen_dynamic_interface.dart --dill <app.dill> [options]
                            the optimizer may not fit them to the release's own
                            arguments. A bare `dart:` library is every public
                            one of it
+  --keep-used-widgets      also retain the constructors of every Flutter widget
+                           the release builds anywhere, Flutter's own code
+                           included, and of the painting classes those take, so a
+                           patch may use one the app does not
   --no-framework-uses      do not retain the framework and SDK classes and
                            members the app's own code uses. Without them a
                            patch naming one (BuildContext in a build()

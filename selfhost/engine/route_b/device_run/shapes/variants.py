@@ -192,6 +192,19 @@ V = {
     'n11_new_object_const': [
         ('main', "const Text('D1', style: TextStyle(fontSize: 48))", "const Text('D1', style: TextStyle(fontSize: 64))"),
         ('main', "log('detail', 'D1');", "log('detail', 'D1 ${const TextStyle(fontSize: 64).fontSize}');")],
+    # Widgets of Flutter's own the app never names: in reach only of a release
+    # built with `keep_flutter_widgets: true`.
+    'w1_other_widgets': [
+        ('main', "    log('label', 'L1');\n    return const Text('L1');",
+         "    log('label', 'W1');\n    return const Stack(\n      alignment: Alignment.topRight,\n"
+         "      clipBehavior: Clip.none,\n      children: [\n        Padding(padding: EdgeInsets.all(8), child: Text('W1')),\n"
+         "        Opacity(opacity: 0.5, child: Text('half')),\n      ],\n    );")],
+    'w2_other_widgets_built': [
+        ('main', "    log('label', 'L1');\n    return const Text('L1');",
+         "    log('label', 'W2');\n    final pad = DateTime.now().year > 2000 ? 4.0 : 2.0;\n    return Stack(\n      clipBehavior: Clip.none,\n"
+         "      children: [\n        for (var i = 0; i < 2; i++)\n          Padding(\n            padding: EdgeInsets.only(left: pad * i),\n"
+         "            child: DecoratedBox(\n              decoration: BoxDecoration(color: const Color(0xFFFFC107), borderRadius: BorderRadius.circular(pad)),\n"
+         "              child: Text('W2 $i'),\n            ),\n          ),\n      ],\n    );")],
     'p29_const_only': [('main', "    log('label', 'L1');\n    return const Text('L1');", "    log('label', 'L1');\n    return const Text('L2');")],
     'p30_field_initializer': [('main', 'final List<String> _events = <String>[];', "final List<String> _events = <String>['seed'];")],
 }

@@ -9,7 +9,7 @@ does for an iPhone, then takes every edit in `variants.py` through the analyzer
 and the CLI's own lowering, down to the compiled module. A refusal shows here in
 seconds instead of after a mint and an install.
 
-usage: flutter_shapes.py --cell <cell.zip> --app <app dir> [--only <regex>] [--keep <dir>]
+usage: flutter_shapes.py --cell <cell.zip> --app <app dir> [--only <regex>] [--keep <dir>] [--keep-widgets]
 
   --cell  a Route B compiler cell (edit_shapes.py leaves one with swapped tools
           in its work dir)
@@ -45,6 +45,9 @@ REFUSED = {
     'p30_field_initializer', 'r1_new_public_method_tojson',
     'p14_dep_new_api', 'p15_dep_body',
 }
+
+# Ones only a release with `keep_flutter_widgets: true` carries.
+WIDGETS = {'w1_other_widgets', 'w2_other_widgets_built'}
 
 
 def sh(cmd, ok=True, **kw):
@@ -85,7 +88,7 @@ class Toolchain:
                    '--packages', self.app / '.dart_tool/package_config.json', '-Ddart.vm.product=true', '-Ddart.vm.profile=false',
                    *extra, '-o', o, f'package:{self.package}/main.dart'], ok=ok, cwd=self.app)
 
-    def release(self, w):
+    def release(self, w, widgets=False):
         """Builds the release of the app as it is now into [w]."""
         w.mkdir(parents=True, exist_ok=True)
         self.kernel(w / 'prepass.dill', '--aot')
@@ -100,7 +103,8 @@ class Toolchain:
             '--out', w / 'di.yaml', '--sdk-members', cli_list('routeBRetainedSdkMembers'),
             '--sdk-callable-if-used', cli_list('routeBSdkCallableIfUsed'),
             *(x for g in grants for x in ('--grant-constructor', g)),
-            *(x for e in extendable for x in ('--extendable-if-used', e))])
+            *(x for e in extendable for x in ('--extendable-if-used', e)),
+            *(['--keep-used-widgets'] if widgets else [])])
         self.kernel(w / 'base.dill', '--aot', '--dynamic-interface', w / 'di.yaml')
         # The release's check of its two kernels (`agreesWith`): where it fails,
         # every patch of the release is refused.
@@ -146,25 +150,28 @@ def arguments(doc):
 
 
 def main():
-    a = arguments(__doc__).parse_args()
+    ap = arguments(__doc__)
+    ap.add_argument('--keep-widgets', action='store_true', help='a release with `keep_flutter_widgets: true`')
+    a = ap.parse_args()
     t = Toolchain(a, 'untab')
+    refused = REFUSED if a.keep_widgets else REFUSED | WIDGETS
 
     def variant(name):
         sh([sys.executable, SHAPES / 'variants.py', SHAPES / 'main.dart', SHAPES / 'tally.dart', name,
             t.app / 'lib/main.dart', t.app / 'packages/tally/lib/tally.dart'])
 
     variant('base')
-    t.release(t.work)
+    t.release(t.work, widgets=a.keep_widgets)
     names = [n for n in sh([sys.executable, SHAPES / 'variants.py', 'list']).stdout.split() if re.search(a.only, n)]
     results = []
     for name in names:
         variant(name)
         verdict, why = t.patch(t.work, t.work / name)
         results.append((name, verdict, why))
-        bad = verdict == 'HARNESS' or (verdict == 'REFUSED') != (name in REFUSED)
+        bad = verdict == 'HARNESS' or (verdict == 'REFUSED') != (name in refused)
         print(f"{'!' if bad else ' '} {verdict:8} {name:40} {why[:400]}", flush=True)
     variant('base')
-    bad = [n for n, v, _ in results if v == 'HARNESS' or (v == 'REFUSED') != (n in REFUSED)]
+    bad = [n for n, v, _ in results if v == 'HARNESS' or (v == 'REFUSED') != (n in refused)]
     print(' '.join(f'{v}={sum(r[1] == v for r in results)}' for v in ('CARRIED', 'REFUSED', 'HARNESS')), f'UNEXPECTED={len(bad)}')
     print(f'work dir: {t.work}')
     sys.exit(bool(bad))

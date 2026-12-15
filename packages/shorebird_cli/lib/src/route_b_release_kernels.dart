@@ -185,6 +185,10 @@ const routeBHeavySdkMembers = <String>[
 /// The checked-in shorebird.yaml key that keeps [routeBHeavySdkMembers].
 const routeBKeepCollectionMethodsKey = 'keep_sdk_collection_methods';
 
+/// The checked-in shorebird.yaml key that lets a patch use every Flutter widget
+/// the release has.
+const routeBKeepFlutterWidgetsKey = 'keep_flutter_widgets';
+
 /// The SDK members a release keeps, given whether the app opted in to the
 /// heavy set.
 List<String> routeBSdkMembersFor({required bool keepCollectionMethods}) => [
@@ -542,6 +546,7 @@ ${result.stderr}''',
     String? appPackageName,
     File? privateEnumerationKernel,
     File? manifestFile,
+    bool keepFlutterWidgets = false,
     RouteBKernelRunner run = Process.runSync,
   }) {
     outputFile.parent.createSync(recursive: true);
@@ -599,6 +604,7 @@ ${result.stderr}''',
       required bool withPlatform,
       required bool withCallableIfUsed,
       required bool withExtendable,
+      required bool withWidgets,
     }) => [
       compiler.interfaceGenerator.path,
       '--dill',
@@ -672,6 +678,8 @@ ${result.stderr}''',
           '--extendable-if-used',
           spec,
         ],
+      // Opt-in, because unlike the others it makes the app bigger.
+      if (withWidgets) '--keep-used-widgets',
     ];
 
     // An older cell's generator rejects a flag it does not know, so each is
@@ -685,6 +693,7 @@ ${result.stderr}''',
     var withPlatform = privateEnumerationKernel != null;
     var withCallableIfUsed = true;
     var withExtendable = true;
+    var withWidgets = keepFlutterWidgets;
     late ProcessResult result;
     while (true) {
       result = run(
@@ -693,6 +702,7 @@ ${result.stderr}''',
           withPlatform: withPlatform,
           withCallableIfUsed: withCallableIfUsed,
           withExtendable: withExtendable,
+          withWidgets: withWidgets,
         ),
       );
       if (result.exitCode != 2) break;
@@ -705,6 +715,12 @@ ${result.stderr}''',
       } else if (withExtendable &&
           error.contains('unknown argument: --extendable-if-used')) {
         withExtendable = false;
+      } else if (withWidgets &&
+          error.contains('unknown argument: --keep-used-widgets')) {
+        withWidgets = false;
+        logger.warn(
+          '''$routeBKeepFlutterWidgetsKey in shorebird.yaml has no effect on this Flutter version. Patches of this release can only use the widgets its own code uses.''',
+        );
       } else {
         break;
       }

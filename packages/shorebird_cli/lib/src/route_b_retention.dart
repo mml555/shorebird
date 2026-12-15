@@ -1054,11 +1054,17 @@ String? describeRouteBUnretained(List<String> symbols) {
   final more = symbols.length > shown
       ? ', and ${symbols.length - shown} more'
       : '';
+  // A name outside Flutter and the SDK is followed by its library.
+  final widgetHint = symbols.every((s) => s.contains('(package:'))
+      ? ''
+      : '. For a Flutter widget, a release built with '
+            '`$routeBKeepFlutterWidgetsKey: true` in shorebird.yaml lets its '
+            'patches use any the app contains';
   return 'it uses $named$more, which the release never used in its own code. A '
       'patch can only call what the release was built to keep, and the loader '
       'stops the app at launch when a class, constructor, static or top-level '
       'it names is not there. Cut a new release whose own code uses it (a '
-      'call is enough), then patch that';
+      'call is enough), then patch that$widgetHint';
 }
 
 /// The refusal for a patch that calls built-in methods this release does not

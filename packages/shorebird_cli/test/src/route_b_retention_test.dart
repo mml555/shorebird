@@ -348,6 +348,19 @@ callable:
         expect(reason, contains('new release'));
       }
 
+      test('and the setting that keeps Flutter widgets, where it can help', () {
+        expect(
+          describeRouteBUnretained(['the class `Padding`']),
+          contains('keep_flutter_widgets: true'),
+        );
+        expect(
+          describeRouteBUnretained([
+            'the class `Chart` (package:charts/charts.dart)',
+          ]),
+          isNot(contains('keep_flutter_widgets')),
+        );
+      });
+
       test('a dependency API the release never called', () {
         expectKeptNothing(
           refusal([

@@ -51,6 +51,29 @@ base_url: https://example.com
       });
     });
 
+    group('keep_flutter_widgets', () {
+      ShorebirdYaml parse(String yaml) =>
+          checkedYamlDecode(yaml, (m) => ShorebirdYaml.fromJson(m!));
+
+      test('is accepted', () {
+        expect(
+          parse('app_id: a\nkeep_flutter_widgets: true\n').keepFlutterWidgets,
+          isTrue,
+        );
+      });
+
+      test('is null when omitted', () {
+        expect(parse('app_id: a\n').keepFlutterWidgets, isNull);
+      });
+
+      test('rejects a non-boolean', () {
+        expect(
+          () => parse('app_id: a\nkeep_flutter_widgets: yes please\n'),
+          throwsA(isA<ParsedYamlException>()),
+        );
+      });
+    });
+
     group('channel', () {
       // The native updater has always read `channel:` from the bundled
       // shorebird.yaml; this model did not declare it and the generated parser

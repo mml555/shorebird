@@ -809,6 +809,7 @@ $body
                 named: 'privateEnumerationKernel',
               ),
               manifestFile: any(named: 'manifestFile'),
+              keepFlutterWidgets: any(named: 'keepFlutterWidgets'),
             ),
           ).thenAnswer((invocation) {
             final out = invocation.namedArguments[#outputFile] as File
@@ -1134,6 +1135,7 @@ $body
                           named: 'privateEnumerationKernel',
                         ),
                         manifestFile: any(named: 'manifestFile'),
+                        keepFlutterWidgets: any(named: 'keepFlutterWidgets'),
                       ),
                     ).captured.single
                     as List<String>;
@@ -1199,6 +1201,9 @@ $body
                                 named: 'privateEnumerationKernel',
                               ),
                               manifestFile: any(named: 'manifestFile'),
+                              keepFlutterWidgets: any(
+                                named: 'keepFlutterWidgets',
+                              ),
                             ),
                       ).captured.single
                       as List<String>;
@@ -1212,6 +1217,33 @@ $body
                 ),
               ).called(1);
             });
+          });
+
+          test('passes on keep_flutter_widgets and says so', () async {
+            when(() => shorebirdEnv.getShorebirdYaml()).thenReturn(
+              const ShorebirdYaml(appId: 'app', keepFlutterWidgets: true),
+            );
+            await runWithOverrides(iosReleaser.buildReleaseArtifacts);
+
+            verify(
+              () => routeBReleaseKernelBuilder.generateDynamicInterface(
+                compiler: any(named: 'compiler'),
+                prepassKernel: any(named: 'prepassKernel'),
+                outputFile: any(named: 'outputFile'),
+                sdkMembers: any(named: 'sdkMembers'),
+                appPackageName: any(named: 'appPackageName'),
+                privateEnumerationKernel: any(
+                  named: 'privateEnumerationKernel',
+                ),
+                manifestFile: any(named: 'manifestFile'),
+                keepFlutterWidgets: true,
+              ),
+            ).called(1);
+            verify(
+              () => logger.info(
+                any(that: contains('every Flutter widget in the app')),
+              ),
+            ).called(1);
           });
 
           test('builds anyway when retention cannot be declared', () async {
@@ -1444,6 +1476,9 @@ $body
                                   named: 'privateEnumerationKernel',
                                 ),
                                 manifestFile: any(named: 'manifestFile'),
+                                keepFlutterWidgets: any(
+                                  named: 'keepFlutterWidgets',
+                                ),
                               ),
                         ).captured.single
                         as File?;
@@ -1646,6 +1681,9 @@ $body
                                 named: 'privateEnumerationKernel',
                               ),
                               manifestFile: any(named: 'manifestFile'),
+                              keepFlutterWidgets: any(
+                                named: 'keepFlutterWidgets',
+                              ),
                             ),
                       ).captured.single
                       as File?;
@@ -1690,6 +1728,7 @@ $body
                   named: 'privateEnumerationKernel',
                 ),
                 manifestFile: any(named: 'manifestFile'),
+                keepFlutterWidgets: any(named: 'keepFlutterWidgets'),
               ),
             ).thenAnswer((invocation) {
               (invocation.namedArguments[#manifestFile] as File?)

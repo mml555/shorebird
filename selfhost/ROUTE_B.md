@@ -180,11 +180,31 @@ Wonderous for iPhone, code and data of the app snapshot, before compression:
 
 | release | bytes | |
 |---|---|---|
-| as before version 29 | 16,517,574 | |
-| with the classes, the `dart:` methods and the `const` widgets | 17,032,341 | +3.1% |
+| before version 29 | 16,475,439 | |
+| version 29 | 17,094,287 | +3.8% |
+| version 29 with `keep_flutter_widgets: true` | 17,681,919 | +7.3% |
 
 `keep_sdk_collection_methods` still matters, for a method nothing in the release
 calls.
+
+### Flutter widgets the app does not use itself
+
+Flutter builds its widgets from others, so a release holds many the app's own code
+never names. By default a patch cannot use those. An app turns it on in the
+checked-in `shorebird.yaml`, before the release:
+
+```yaml
+keep_flutter_widgets: true
+```
+
+Patches of that release may then use every Flutter widget the release contains, with
+the paddings, borders, decorations, text styles and icons those widgets take
+(`usedWidgetMembers`, `gen_dynamic_interface.dart`). It is off by default because it
+makes the app bigger (the table above).
+
+It does not add a widget. One nothing in the release builds, such as a `Row` in an
+app without one, still needs a new release. The same goes for other classes a widget
+takes, such as a `ScrollController`, unless the app uses them: those cost another 4.5%.
 
 ## SDK instance members: what a patch may call (device list AND this release)
 

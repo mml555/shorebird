@@ -825,6 +825,65 @@ void main() {
         expect(calls.last, isNot(contains('--extendable-if-used')));
       });
 
+      group('keepFlutterWidgets', () {
+        List<List<String>> callsWith({required bool keep, bool old = false}) {
+          final calls = <List<String>>[];
+          final result = runWithOverrides(
+            () => const RouteBReleaseKernelBuilder().generateDynamicInterface(
+              compiler: compiler(),
+              prepassKernel: prepass,
+              outputFile: output,
+              appPackageName: 'my_app',
+              keepFlutterWidgets: keep,
+              run: (executable, arguments) {
+                if (arguments.contains('--census')) {
+                  return ProcessResult(0, 0, '', '');
+                }
+                calls.add(arguments);
+                if (old && arguments.contains('--keep-used-widgets')) {
+                  return ProcessResult(
+                    0,
+                    2,
+                    '',
+                    'unknown argument: --keep-used-widgets',
+                  );
+                }
+                output.writeAsStringSync('callable:');
+                return ProcessResult(0, 0, '', '');
+              },
+            ),
+          );
+          expect(result, isNotNull);
+          return calls;
+        }
+
+        test('is off unless asked for', () {
+          final calls = callsWith(keep: false);
+          expect(calls.single, isNot(contains('--keep-used-widgets')));
+        });
+
+        test('asks for the widgets the release has', () {
+          final calls = callsWith(keep: true);
+          expect(calls.single, contains('--keep-used-widgets'));
+          verifyNever(() => logger.warn(any()));
+        });
+
+        test('says so when the Flutter version cannot', () {
+          final calls = callsWith(keep: true, old: true);
+          expect(calls, hasLength(2));
+          expect(calls.last, isNot(contains('--keep-used-widgets')));
+          verify(
+            () => logger.warn(
+              any(
+                that: contains(
+                  'keep_flutter_widgets in shorebird.yaml has no effect',
+                ),
+              ),
+            ),
+          ).called(1);
+        });
+      });
+
       test('does not retry a generator that failed for another reason', () {
         final privates = File(p.join(prepass.parent.path, 'early_import.dill'))
           ..writeAsStringSync('IMPORT-KERNEL');

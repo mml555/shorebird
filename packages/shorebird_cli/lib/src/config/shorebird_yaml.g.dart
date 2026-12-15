@@ -22,6 +22,7 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
         'patch_verification',
         'channel',
         'keep_sdk_collection_methods',
+        'keep_flutter_widgets',
         'crash_reporting',
         'flutter_version',
       ],
@@ -43,6 +44,10 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
         'keep_sdk_collection_methods',
         (v) => v as bool?,
       ),
+      keepFlutterWidgets: $checkedConvert(
+        'keep_flutter_widgets',
+        (v) => v as bool?,
+      ),
       crashReporting: $checkedConvert('crash_reporting', (v) => v as bool?),
       flutterVersionValue: $checkedConvert('flutter_version', (v) => v),
     );
@@ -54,6 +59,7 @@ ShorebirdYaml _$ShorebirdYamlFromJson(Map json) => $checkedCreate(
     'autoUpdate': 'auto_update',
     'patchVerification': 'patch_verification',
     'keepSdkCollectionMethods': 'keep_sdk_collection_methods',
+    'keepFlutterWidgets': 'keep_flutter_widgets',
     'crashReporting': 'crash_reporting',
     'flutterVersionValue': 'flutter_version',
   },
@@ -69,6 +75,7 @@ Map<String, dynamic> _$ShorebirdYamlToJson(
   'patch_verification': _$PatchVerificationEnumMap[instance.patchVerification],
   'channel': instance.channel,
   'keep_sdk_collection_methods': instance.keepSdkCollectionMethods,
+  'keep_flutter_widgets': instance.keepFlutterWidgets,
   'crash_reporting': instance.crashReporting,
 };
 
