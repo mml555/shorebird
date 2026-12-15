@@ -111,7 +111,7 @@ void main() {
       File('${dir.path}/app.dill').readAsBytesSync(),
     ).readComponent(c);
 
-    check(analysisVersion == 28, 'analysis version is 28');
+    check(analysisVersion == 29, 'analysis version is 29');
 
     final getter = _lowering(c, 'Stars|get#stars');
     check(getter != null, 'a getter lowers');
@@ -168,10 +168,8 @@ void main() {
       'a tear-off of a sibling is refused',
     );
     check(
-      _unsupported(
-        _lowering(c, 'Stars|optional'),
-      ).any((u) => u.contains('optional')),
-      'an optional parameter is refused',
+      _unsupported(_lowering(c, 'Stars|optional')).isEmpty,
+      'an optional parameter is expressible',
     );
     check(
       _unsupported(

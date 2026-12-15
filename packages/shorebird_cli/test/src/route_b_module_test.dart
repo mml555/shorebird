@@ -1,3 +1,4 @@
+// cspell:words aapp fmain edart eget atitle
 import 'dart:convert';
 import 'dart:io';
 

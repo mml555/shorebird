@@ -312,15 +312,10 @@ void main(List<String> args) {
     } on FormatException catch (e) {
       _die(e.message);
     }
-    final used = {
-      for (final l in component.libraries)
-        for (final c in l.classes) '${l.importUri}#${c.name}',
-    };
-    for (final (i, spec) in parsed.indexed) {
-      if (used.contains('${spec.library}#${spec.cls}')) {
-        extendableSpecs.add(extendableIfUsedSpecs[i]);
-      }
-    }
+    extendableSpecs.addAll([
+      for (final i in usedSpecIndexes(parsed, component))
+        extendableIfUsedSpecs[i],
+    ]);
   }
   if (extendableSpecs.isNotEmpty) {
     try {
@@ -731,19 +726,9 @@ void main(List<String> args) {
 
   // A class a patch may extend, its new class constructs through `super`. The
   // app's own code grants those constructors only where it extends it too.
-  for (final s in extendableParsed) {
-    for (final lib in privateComponent.libraries) {
-      if ('${lib.importUri}' != s.library) continue;
-      for (final cls in lib.classes.where((c) => c.name == s.cls)) {
-        for (final c in cls.constructors) {
-          if (c.name.isPrivate || c.isSynthetic && cls.isMixinDeclaration) {
-            continue;
-          }
-          frameworkMembers.add('${s.library}#${s.cls}#${c.name.text}');
-        }
-      }
-    }
-  }
+  frameworkMembers.addAll(
+    extendableConstructors(extendableParsed, privateComponent),
+  );
 
   final members = includeSdk ? sdkMembers : const <String>[];
   final wholeSdk = includeSdk ? sdkLibraries : const <String>[];
@@ -1153,6 +1138,36 @@ extendableGrants(List<ExtendableSpec> specs) {
     ],
   );
 }
+
+/// Which of [specs] name a class [component] holds, by index.
+List<int> usedSpecIndexes(List<ExtendableSpec> specs, Component component) {
+  final used = {
+    for (final l in component.libraries)
+      for (final c in l.classes) '${l.importUri}#${c.name}',
+  };
+  return [
+    for (final (i, s) in specs.indexed)
+      if (used.contains('${s.library}#${s.cls}')) i,
+  ];
+}
+
+/// The public constructors of the classes [specs] name, as
+/// `library#Class#constructor`. A mixin's is the frontend's own, not one a
+/// subclass can call.
+List<String> extendableConstructors(
+  List<ExtendableSpec> specs,
+  Component component,
+) => [
+  for (final s in specs)
+    for (final lib in component.libraries)
+      if ('${lib.importUri}' == s.library)
+        for (final cls in lib.classes)
+          if (cls.name == s.cls)
+            for (final c in cls.constructors)
+              if (!c.name.isPrivate &&
+                  !(c.isSynthetic && cls.isMixinDeclaration))
+                '${s.library}#${s.cls}#${c.name.text}',
+];
 
 /// Problems with [specs] against the kernels the generator holds; empty when
 /// every spec is safe to emit. Refused, because the annotator would otherwise

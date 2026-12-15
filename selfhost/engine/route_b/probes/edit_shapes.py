@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# cspell:words dartaotruntime sbrbptch vsync prepass untabled
+# cspell:words dartaotruntime sbrbptch vsync prepass untabled sget smeth gbox dflt
+# cspell:words ispecial ospecial obase truefalse logm gint otrue
 """edit_shapes.py -- which everyday edits does Route B carry, and do they run?
 
 One release of a small program shaped like a Flutter `State` (listeners, callbacks,

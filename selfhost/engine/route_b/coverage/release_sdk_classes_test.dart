@@ -46,7 +46,7 @@ void main() {
       File('${dir.path}/app.dill').readAsBytesSync(),
     ).readComponent(c);
 
-    check(analysisVersion == 28, 'analysis version is 28');
+    check(analysisVersion == 29, 'analysis version is 29');
     final kinds = releaseSdkClassesOf(c);
     check(kinds != null, 'a linked kernel reports its dart: classes');
     final abstract = (kinds!['abstract']! as List).cast<String>();

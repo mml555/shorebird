@@ -143,6 +143,34 @@ can-be-overridden:
   check1('static member', ['$u#Base.make'], 1, 'make');
   check1('constructor is not a member', ['$u#Base.new'], 1, 'new');
 
+  // --extendable-if-used: a class the prepass does not hold is passed over.
+  check(
+    'if used: only the classes in the kernel',
+    usedSpecIndexes(parseExtendableSpecs(['$u#Nope', '$u#Base', 'package:x/x.dart#Base', '$u#Base.build']), comp).toString(),
+    '[1, 3]',
+  );
+
+  // A new class calls its superclass constructor, so a grant brings them.
+  Constructor ctor(String n, {bool isSynthetic = false}) => Constructor(
+    FunctionNode(null),
+    name: Name(n, n.startsWith('_') ? lib : null),
+    isSynthetic: isSynthetic,
+    fileUri: uri,
+  );
+  base
+    ..addConstructor(ctor('named'))
+    ..addConstructor(ctor('_hidden'));
+  lib.addClass(
+    mk('Mix')
+      ..isMixinDeclaration = true
+      ..addConstructor(ctor('', isSynthetic: true)),
+  );
+  check(
+    'constructors: public ones, not a mixin\'s',
+    extendableConstructors(parseExtendableSpecs(['$u#Base', '$u#Mix']), comp).toString(),
+    '[$u#Base#, $u#Base#named]',
+  );
+
   final g = extendableGrants(parseExtendableSpecs(['a#B.m', 'a#B', 'a#C.z', 'a#C.y']));
   check('grants: extendable', g.extendable.map((e) => '${e.library}#${e.cls}').toList().toString(), '[a#B, a#C]');
   check('grants: overridable', g.overridable.map((o) => '${o.library}#${o.cls}.${o.member}').toList().toString(), '[a#B.null, a#C.y, a#C.z]');

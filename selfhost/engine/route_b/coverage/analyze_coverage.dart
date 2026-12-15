@@ -447,6 +447,8 @@ import 'package:kernel/type_environment.dart';
 /// read of a getter (kind `getter`): each site carries `resultType`, the type to
 /// cast the result to, and each of `releaseSuperTargets` carries `shape`, the
 /// parameters the release compiled, when the release kept them as declared.
+/// With the result typed, a `super.` call no longer withholds `inlined` from
+/// the rest of its body.
 ///
 /// And from 29 a patch may ADD top-level declarations: a class, enum, variable,
 /// extension or typedef in a library the release has (`carriedUnits`), or a
