@@ -148,7 +148,8 @@ String _memberNameOf(String key) {
 /// Why a top-level or static target's `declaration` cannot be an entry point,
 /// or null when it can.
 ///
-/// The compiler takes an entry point whose parameters are all required
+/// Asked only of a cell older than [routeBAnyParametersAnalysisVersion], whose
+/// compiler takes an entry point whose parameters are all required
 /// positionals and which has no type parameters (patch 0006). Anything else
 /// used to reach `dart2bytecode` and come back as a raw front-end stack trace
 /// that names nothing the developer wrote. This reads the declaration's own
@@ -377,6 +378,33 @@ Object? $_superIntrinsicName(
   int expectedTargetFileOffset,
   String expectedTargetName,
   String expectedTargetKind,
+) => throw StateError('Route B direct-super intrinsic was not lowered');
+''';
+
+  static const _superArgsIntrinsicName = r'$routeBSuperArgs';
+
+  /// [_superIntrinsicDeclaration] for a call with arguments, and for a getter
+  /// (analysis version 29). `expectedTargetShape` is the parameter list the
+  /// release compiled, and `arguments` is a record whose first field is a
+  /// filler, so that the call's own argument list can be copied as written:
+  /// `super.f(a, b: c)` becomes `(0, a, b: c)`.
+  static const _superArgsIntrinsicDeclaration =
+      '''
+@pragma('shorebird:direct-super-args')
+Object? $_superArgsIntrinsicName(
+  dynamic receiver,
+  String originLibrary,
+  String originClass,
+  String originMember,
+  String originMemberKind,
+  int siteOffset,
+  String superMember,
+  String expectedTargetFileUri,
+  int expectedTargetFileOffset,
+  String expectedTargetName,
+  String expectedTargetKind,
+  String expectedTargetShape,
+  Record arguments,
 ) => throw StateError('Route B direct-super intrinsic was not lowered');
 ''';
 
@@ -612,9 +640,11 @@ Object? $_superIntrinsicName(
             'reported no lowering for it',
           );
         }
-        if (routeBEntryShapeProblem(key, _slice(key, source))
-            case final problem?) {
-          throw RouteBUnsupportedTarget(key, problem);
+        if (coverage.analysisVersion < routeBAnyParametersAnalysisVersion) {
+          if (routeBEntryShapeProblem(key, _slice(key, source))
+              case final problem?) {
+            throw RouteBUnsupportedTarget(key, problem);
+          }
         }
       }
       final lowered = lowering != null
@@ -904,6 +934,19 @@ Object? $_superIntrinsicName(
           key,
           'the bytecode compiler refused its replacement body '
           '(exit ${result.exitCode})${output.isEmpty ? '' : '\n$output'}',
+        );
+      }
+
+      // A MAP LITERAL is a call of a factory of `Map`, which the analysis does
+      // not report: the compiler writes the call. So it is looked for in what
+      // was compiled. See [routeBFactoryCallsAnalysisVersion].
+      if (coverage.analysisVersion < routeBFactoryCallsAnalysisVersion &&
+          latin1
+              .decode(payload.readAsBytesSync())
+              .contains(_mapLiteralFactory)) {
+        throw RouteBUnsupportedTarget(
+          key,
+          describeRouteBFactoryCalls(const ['a map literal (`{key: value}`)']),
         );
       }
 
@@ -1395,24 +1438,45 @@ Object? $_superIntrinsicName(
         );
       }
       for (final site in lowering.superInvocations) {
-        if (site.kind != 'method') {
+        final isGetter = site.kind == 'getter';
+        if (site.kind != 'method' && !isGetter) {
           throw RouteBUnsupportedTarget(
             key,
             'super `${site.kind}` access to `${site.member}` is not supported',
           );
         }
-        final args = routeBSuperCallArgs(
-          source: source,
-          offset: site.offset,
-          member: site.member,
-        );
+        final getterSpan = isGetter
+            ? routeBSuperGetterSpan(
+                source: source,
+                offset: site.offset,
+                member: site.member,
+              )
+            : null;
+        final args = isGetter
+            ? (getterSpan == null
+                  ? RouteBSuperArgs.unverifiable
+                  : RouteBSuperArgs.zeroArguments)
+            : routeBSuperCallArgs(
+                source: source,
+                offset: site.offset,
+                member: site.member,
+              );
+        // The second intrinsic: a getter, or a call with arguments.
+        final extended = isGetter || args == RouteBSuperArgs.hasArguments;
+        if (extended && !compiler.supportsDirectSuperArguments) {
+          throw RouteBUnsupportedTarget(
+            key,
+            isGetter
+                ? 'reads `super.${site.member}`, and the compiler cell of this '
+                      'release does not carry a super getter'
+                : 'super.${site.member}(…) is written with arguments, and the '
+                      'compiler cell of this release supports only a '
+                      'zero-argument super call',
+          );
+        }
         switch (args) {
           case RouteBSuperArgs.hasArguments:
-            throw RouteBUnsupportedTarget(
-              key,
-              'super.${site.member}(…) is written with arguments, and only a '
-              'zero-argument super call is supported',
-            );
+            break;
           case RouteBSuperArgs.unverifiable:
             // Fail-closed, and its own message: an unreadable site is not the
             // same finding as a site read and rejected.
@@ -1468,7 +1532,10 @@ Object? $_superIntrinsicName(
             'not a negative result',
           );
         }
-        if (!releaseTargets.contains(target)) {
+        final releaseTarget = releaseTargets
+            .where((t) => t == target)
+            .firstOrNull;
+        if (releaseTarget == null) {
           throw RouteBUnsupportedTarget(
             key,
             'super.${site.member}() resolves to a target this release never '
@@ -1479,11 +1546,29 @@ Object? $_superIntrinsicName(
           );
         }
 
-        final callSpan = routeBSuperCallSpan(
-          source: source,
-          offset: site.offset,
-          member: site.member,
-        );
+        final shape = releaseTarget.shape;
+        if (extended && shape == null) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'super.${site.member} reaches a member the release did not keep '
+            'for patches to call, so the release may have compiled it with '
+            'other parameters than its source declares',
+          );
+        }
+
+        final callSpan = isGetter
+            ? getterSpan
+            : args == RouteBSuperArgs.hasArguments
+            ? routeBSuperCallWithArgumentsSpan(
+                source: source,
+                offset: site.offset,
+                member: site.member,
+              )
+            : routeBSuperCallSpan(
+                source: source,
+                offset: site.offset,
+                member: site.member,
+              );
         if (callSpan == null ||
             callSpan.start < span.start ||
             callSpan.end > span.end) {
@@ -1493,9 +1578,20 @@ Object? $_superIntrinsicName(
             'inside the declaration being replaced',
           );
         }
+        // Where the edit that opens the call ends: after the `(` when its
+        // arguments stay where they are, so that edits inside them still
+        // apply, and after the whole call otherwise.
+        final open = callSpan.open;
+        final openEnd = open == null ? callSpan.end : open + 1;
+        final resultType = site.resultType ?? 'dynamic';
+        // The record is closed after the arguments, or at once when there are
+        // none (`(0,)` is a record of the filler alone).
+        final tail =
+            '${open == null && extended ? ',' : ''}'
+            '${extended ? ')' : ''}) as $resultType)';
         superEdits.add((
           callSpan.start,
-          callSpan.end - callSpan.start,
+          openEnd - callSpan.start,
           // ORIGIN IDENTITY, verbatim from the analyzer. `originMemberKind`
           // travels because a class may hold a method, a getter and a setter of
           // one name, and the compiler resolves on name AND kind.
@@ -1505,7 +1601,7 @@ Object? $_superIntrinsicName(
           // PARENTHESISED: `as` binds looser than `+`, so a bare
           // `1 + $routeBSuper(...) as dynamic` casts the whole sum and does not
           // compile (`Object?` is not a `num`).
-          '($_superIntrinsicName('
+          '(${extended ? _superArgsIntrinsicName : _superIntrinsicName}('
               '@RECEIVER@, '
               "'${origin.library}', "
               "'${origin.className}', "
@@ -1516,8 +1612,11 @@ Object? $_superIntrinsicName(
               "'${target.fileUri}', "
               '${target.fileOffset}, '
               "'${target.name}', "
-              "'${target.kind}') as dynamic)",
+              "'${target.kind}'"
+              "${extended ? ", '$shape', (0" : ''}"
+              '${open == null ? tail : ', '}',
         ));
+        if (open != null) superEdits.add((callSpan.end - 1, 1, tail));
       }
     }
 
@@ -1693,7 +1792,10 @@ Object? $_superIntrinsicName(
       // The receiver parameter goes into the method's own parameter list, found
       // by scanning from the NAME — an annotation's parentheses come earlier
       // and would otherwise match first.
-      final open = source.indexOf('(', lowering.nameOffset);
+      final open = source.indexOf(
+        '(',
+        _afterTypeParameters(source, lowering.nameOffset, span.end),
+      );
       if (open < 0 || open >= span.end) {
         throw RouteBUnsupportedTarget(
           key,
@@ -1719,14 +1821,15 @@ Object? $_superIntrinsicName(
       // (analysis 21) and they are written in; one that cannot be named in the
       // replacement library refuses the target.
       //
-      // The analyzer refuses named parameters, optional positionals and
-      // generics, so what is here is a list of required positionals. A
-      // separator is needed only when there is something to separate from.
+      // A separator is needed only when there is something to separate from.
+      // `[b = 1]` and `{c}` follow the receiver as they follow any required
+      // parameter.
       final separator = listed.parameters.isEmpty ? '' : ', ';
       final typeEdits = _parameterTypeEdits(
         key,
         source,
         listed.parameters,
+        listed.named,
         lowering.signatureTypes,
       );
       var receiverEditLength = 0;
@@ -1761,10 +1864,17 @@ Object? $_superIntrinsicName(
       // kind added later may not work that way, so refuse rather than guess --
       // the analyzer and the producer are versioned together for this reason,
       // and this is the backstop when that pairing is somehow wrong.
-      if (!const {'get', 'set', 'invoke', 'helperCall'}.contains(access.kind) &&
+      if (!const {
+            'get',
+            'set',
+            'invoke',
+            'helperCall',
+            'receiver',
+            'tearOff',
+            'getterInvoke',
+          }.contains(access.kind) &&
           !(extensionName != null &&
               const {
-                'receiver',
                 'extensionGet',
                 'extensionInvoke',
               }.contains(access.kind))) {
@@ -1774,10 +1884,10 @@ Object? $_superIntrinsicName(
           'rewrite (`${access.kind}` on `${access.member}`)',
         );
       }
-      // THE BARE RECEIVER of an extension member: `this` as a value, an
-      // argument or `$this`. It is the `#this` parameter, which the lowered
-      // function names `self`. The token is checked rather than assumed: an
-      // implicit use has none, and rewriting at the wrong place would compile.
+      // THE BARE RECEIVER: `this` as a value, an argument or `$this`, which
+      // the lowered function names `self`. The token is checked rather than
+      // assumed: an implicit use has none, and rewriting at the wrong place
+      // would compile.
       if (access.kind == 'receiver') {
         final end = access.offset + 'this'.length;
         // `$this` in a string: the `$` before the token is the interpolation,
@@ -1800,6 +1910,14 @@ Object? $_superIntrinsicName(
             '${access.offset}), so it cannot be rewritten',
           );
         }
+        if (_promotesReceiver(source, access.offset, end, span)) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'tests the type of `this`. In the class that changes nothing about '
+            '`this`, and the receiver parameter that replaces it would be '
+            'promoted',
+          );
+        }
         final dollar = access.offset - 1;
         if (dollar >= span.start && source[dollar] == r'$') {
           // `$this` is an interpolation of the receiver: `${self}`.
@@ -1808,6 +1926,24 @@ Object? $_superIntrinsicName(
           edits.add((access.offset, 'this'.length, receiverName));
         }
         continue;
+      }
+      // The edit goes immediately before the name, so the name must be there.
+      // Asked of the kinds added with analysis version 29; the older ones are
+      // only ever reported on an identifier.
+      if (const {'tearOff', 'getterInvoke'}.contains(access.kind)) {
+        final end = access.offset + access.member.length;
+        if (access.offset < span.start ||
+            end > span.end ||
+            !source.startsWith(access.member, access.offset) ||
+            (end < source.length &&
+                _isIdentifierPart(source.codeUnitAt(end)) &&
+                source[end] != r'$')) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'its use of `${access.member}` is not where the analyzer reported '
+            'it',
+          );
+        }
       }
       // A sibling of the same extension is applied explicitly, so it cannot
       // resolve to another extension of the same member name that the
@@ -2088,6 +2224,16 @@ Object? $_superIntrinsicName(
     // one placeholder must be present: the one inserted above. Any other count
     // means the author's own text spelled it, and a substitution could land in
     // the wrong place.
+    // `this is Foo` and a `this` the tree shaker proved something about leave
+    // no use for the analyzer to report. The compiler would refuse the token
+    // with a syntax error.
+    if (RegExp(r'(?<![\w$.])this(?![\w$])').hasMatch(_codeOnly(text))) {
+      throw RouteBUnsupportedTarget(
+        key,
+        'uses `this` where the analysis reports no use of it (a type test of '
+        '`this` is one), so it cannot be rewritten',
+      );
+    }
     if (_receiverTypePlaceholder.allMatches(text).length != 1) {
       throw RouteBUnsupportedTarget(
         key,
@@ -2104,7 +2250,14 @@ Object? $_superIntrinsicName(
         );
     return _Lowered(
       text,
-      preamble: superEdits.isEmpty ? '' : '$_superIntrinsicDeclaration\n',
+      preamble: [
+        if (superEdits.any((e) => e.$3.startsWith('($_superIntrinsicName(')))
+          '$_superIntrinsicDeclaration\n',
+        if (superEdits.any(
+          (e) => e.$3.startsWith('($_superArgsIntrinsicName('),
+        ))
+          '$_superArgsIntrinsicDeclaration\n',
+      ].join(),
       needsSuperVerification: superEdits.isNotEmpty,
       grantedStatics: grantedStatics,
     );
@@ -2357,6 +2510,10 @@ Object? $_superIntrinsicName(
     return edits;
   }
 
+  /// The private factory of `Map` that dart2bytecode calls for a map literal,
+  /// as it appears in a compiled replacement's string table.
+  static const _mapLiteralFactory = '_fromLiteral';
+
   /// Whether any reference of [keys] is marked `inlined`.
   static bool _hasInlinedReference(
     RouteBCoverage coverage,
@@ -2521,10 +2678,55 @@ Object? $_superIntrinsicName(
     return null;
   }
 
+  /// Where to look for the parameter list of the member named at [nameOffset]:
+  /// past its type parameters, whose bounds may hold a `(`.
+  static int _afterTypeParameters(String source, int nameOffset, int limit) {
+    final masked = _maskComments(source.substring(nameOffset, limit));
+    final head = RegExp(r'[A-Za-z_$][\w$]*\s*(?=<)').matchAsPrefix(masked);
+    if (head == null) return nameOffset;
+    final close = _closing(masked, head.end);
+    return close == null ? nameOffset : nameOffset + close + 1;
+  }
+
+  /// Whether the `this` at [start] is the operand of `is`, `as` or a `case`, or
+  /// the subject of a `switch`, also inside parentheses of its own. A local
+  /// variable is promoted there and `this` is not.
+  static bool _promotesReceiver(
+    String source,
+    int start,
+    int end,
+    RouteBSourceSpan span,
+  ) {
+    final masked = _maskComments(source.substring(span.start, span.end));
+    var from = start - span.start;
+    var to = end - span.start;
+    while (true) {
+      final after = masked.substring(to).trimLeft();
+      if (RegExp(r'(is|as|case)(?![\w$])').matchAsPrefix(after) != null) {
+        return true;
+      }
+      final before = masked.substring(0, from).trimRight();
+      if (!before.endsWith('(') || !after.startsWith(')')) return false;
+      final head = before.substring(0, before.length - 1).trimRight();
+      if (RegExp(r'(?<![\w$])switch$').hasMatch(head)) return true;
+      // A call's argument list, not parentheses around the `this`.
+      if (head.isNotEmpty &&
+          (_isIdentifierPart(head.codeUnitAt(head.length - 1)) ||
+              ')]>'.contains(head[head.length - 1])) &&
+          !RegExp(r'(?<![\w$])(return|await|in|yield|throw)$').hasMatch(head)) {
+        return false;
+      }
+      from = head.length;
+      to = masked.length - after.length + 1;
+    }
+  }
+
   /// The parameters of the list opening at [open], split on top-level commas
   /// (commas inside `<>`, `()`, `[]`, `{}` belong to a type), and where it
-  /// closes. Null when it is not closed before [limit].
-  static ({List<(int, int)> parameters, int close})? _parameterList(
+  /// closes. The optional ones, `[b = 1]` or `{required c}`, are entries of
+  /// their own after the required ones, from `named` on when they are named.
+  /// Null when it is not closed before [limit].
+  static ({List<(int, int)> parameters, int close, int named})? _parameterList(
     String source,
     int open,
     int limit,
@@ -2532,6 +2734,29 @@ Object? $_superIntrinsicName(
     final masked = _maskComments(source.substring(0, limit));
     final close = _closing(masked, open);
     if (close == null) return null;
+    final parameters = _commaSeparated(masked, open, close);
+    var named = parameters.length;
+    if (parameters.lastOrNull case (final from, final to)) {
+      var at = from;
+      while (_isBlank(masked.codeUnitAt(at))) {
+        at++;
+      }
+      if (masked[at] == '[' || masked[at] == '{') {
+        final end = _closing(masked, at);
+        if (end == null || masked.substring(end + 1, to).trim().isNotEmpty) {
+          return null;
+        }
+        parameters.removeLast();
+        if (masked[at] == '{') named = parameters.length;
+        parameters.addAll(_commaSeparated(masked, at, end));
+        if (masked[at] == '[') named = parameters.length;
+      }
+    }
+    return (parameters: parameters, close: close, named: named);
+  }
+
+  /// The non-blank entries between the brackets at [open] and [close].
+  static List<(int, int)> _commaSeparated(String masked, int open, int close) {
     final ranges = <(int, int)>[];
     var depth = 0;
     var from = open + 1;
@@ -2554,13 +2779,10 @@ Object? $_superIntrinsicName(
       }
     }
     ranges.add((from, close));
-    return (
-      parameters: [
-        for (final r in ranges)
-          if (masked.substring(r.$1, r.$2).trim().isNotEmpty) r,
-      ],
-      close: close,
-    );
+    return [
+      for (final r in ranges)
+        if (masked.substring(r.$1, r.$2).trim().isNotEmpty) r,
+    ];
   }
 
   /// The edits that write the INFERRED type of each parameter whose type the
@@ -2569,23 +2791,25 @@ Object? $_superIntrinsicName(
     String key,
     String source,
     List<(int, int)> parameters,
+    int firstNamed,
     RouteBSignatureTypes? types,
   ) {
     if (types == null) return [];
-    if (types.params.length != parameters.length) {
+    final reported = types.params.length + types.named.length;
+    if (reported != parameters.length || types.params.length != firstNamed) {
       throw RouteBUnsupportedTarget(
         key,
         'its parameter list does not match the analysis '
-        '(${parameters.length} written, ${types.params.length} reported)',
+        '(${parameters.length} written, $reported reported)',
       );
     }
     final untyped = RegExp(
-      r'^(covariant\s+)?(?:(final|var)\s+)?([A-Za-z_$][\w$]*)$',
+      r'^((?:required\s+)?(?:covariant\s+)?)(?:(final|var)\s+)?'
+      r'([A-Za-z_$][\w$]*)\s*(?:=.*)?$',
+      dotAll: true,
     );
     final edits = <(int, int, String)>[];
     for (var i = 0; i < parameters.length; i++) {
-      final inferred = types.params[i];
-      if (inferred == 'dynamic') continue;
       final (start, end) = parameters[i];
       final masked = _maskComments(source.substring(start, end));
       final first = _skipAnnotations(masked, 0);
@@ -2594,6 +2818,10 @@ Object? $_superIntrinsicName(
           : untyped.firstMatch(masked.substring(first).trim());
       // A written type, however complicated, is copied as it is.
       if (first != null && match == null) continue;
+      final inferred = i < firstNamed
+          ? types.params[i]
+          : types.named[match?.group(3)];
+      if (inferred == 'dynamic') continue;
       if (first == null || inferred == null) {
         throw RouteBUnsupportedTarget(
           key,
@@ -2604,9 +2832,17 @@ Object? $_superIntrinsicName(
         );
       }
       final name = match!.group(3)!;
-      final nameAt = start + masked.lastIndexOf(name);
+      final entry = start + masked.indexOf(match.group(0)!, first);
+      final nameAt =
+          entry +
+          match
+              .group(0)!
+              .indexOf(
+                RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])'),
+                match.group(1)!.length,
+              );
       if (match.group(2) == 'var') {
-        final varAt = start + masked.indexOf(RegExp(r'\bvar\b'), first);
+        final varAt = entry + match.group(1)!.length;
         edits.add((varAt, 'var'.length, inferred));
       } else {
         edits.add((nameAt, 0, '$inferred '));

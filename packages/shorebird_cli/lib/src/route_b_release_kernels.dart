@@ -42,6 +42,7 @@ import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_coverage.dart';
+import 'package:shorebird_cli/src/route_b_sdk_measurements.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 
 /// A reference to a [RouteBReleaseKernelBuilder] instance.
@@ -590,7 +591,10 @@ ${result.stderr}''',
       run: run,
     );
 
-    List<String> arguments({required bool withPlatform}) => [
+    List<String> arguments({
+      required bool withPlatform,
+      required bool withCallableIfUsed,
+    }) => [
       compiler.interfaceGenerator.path,
       '--dill',
       prepassKernel.path,
@@ -650,18 +654,42 @@ ${result.stderr}''',
       for (final grant in constructorGrants) ...['--grant-constructor', grant],
       '--sdk-members',
       sdkMembers.join(','),
+      // What `RouteBRetention` lets a patch call because the release happens to
+      // use it. Not kept by this; see the generator's `callable-if-used`.
+      if (withCallableIfUsed) ...[
+        '--sdk-callable-if-used',
+        routeBSdkCallableIfUsed(sdkMembers).join(','),
+      ],
     ];
 
-    var result = run(
-      compiler.runtime.path,
-      arguments(withPlatform: privateEnumerationKernel != null),
-    );
-    // A cell minted before the generator took --platform rejects it as an
-    // unknown argument. Its generator walks both kernels instead, which is
-    // what it did before, so run it the old way rather than lose the interface.
-    if (result.exitCode == 2 &&
-        '${result.stderr}'.contains('unknown argument: --platform')) {
-      result = run(compiler.runtime.path, arguments(withPlatform: false));
+    // An older cell's generator rejects a flag it does not know, so each is
+    // dropped when it is the one named, rather than losing the interface.
+    //
+    // Without --platform the generator walks both kernels instead, which is
+    // what it did before it took the flag. Without --sdk-callable-if-used the
+    // release's SDK calls are optimized as the only ones, as they always were
+    // on that cell.
+    var withPlatform = privateEnumerationKernel != null;
+    var withCallableIfUsed = true;
+    late ProcessResult result;
+    while (true) {
+      result = run(
+        compiler.runtime.path,
+        arguments(
+          withPlatform: withPlatform,
+          withCallableIfUsed: withCallableIfUsed,
+        ),
+      );
+      if (result.exitCode != 2) break;
+      final error = '${result.stderr}';
+      if (withPlatform && error.contains('unknown argument: --platform')) {
+        withPlatform = false;
+      } else if (withCallableIfUsed &&
+          error.contains('unknown argument: --sdk-callable-if-used')) {
+        withCallableIfUsed = false;
+      } else {
+        break;
+      }
     }
     if (result.exitCode != 0 || !outputFile.existsSync()) {
       logger.warn(
@@ -743,4 +771,27 @@ ${consequence.substring(0, 1).toUpperCase()}${consequence.substring(1)}.''',
     );
     return false;
   }
+}
+
+/// The measured SDK members a patch may call in a release that happens to use
+/// them, as `library#Class#member`, without those [kept] names outright.
+///
+/// A tear-off is of a member listed beside it, and a dynamic call names no
+/// class, so neither has an entry of its own.
+List<String> routeBSdkCallableIfUsed(Iterable<String> kept) {
+  final keptKeys = {for (final k in kept) _measuredSpelling(k)};
+  return [
+    for (final key in routeBSdkMeasuredAccepted)
+      if (!key.startsWith('dynamic#') &&
+          !key.contains('#tearoff:') &&
+          !keptKeys.contains(key))
+        key,
+  ];
+}
+
+/// `library#Class.member` as the measured list spells it.
+String _measuredSpelling(String member) {
+  final hash = member.indexOf('#');
+  final dot = member.indexOf('.', hash);
+  return dot < 0 ? member : member.replaceRange(dot, dot + 1, '#');
 }

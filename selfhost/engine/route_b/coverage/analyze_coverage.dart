@@ -430,7 +430,25 @@ import 'package:kernel/type_environment.dart';
 /// `catchError`, `whenComplete` and `timeout` (#291, #295) so that it compiles
 /// them on every `Future` subtype it allocates, which is what covers those.
 /// Additive: every field of 27 means what it did.
-const analysisVersion = 28;
+///
+/// Version 29: three more uses of the receiver in a class member, each with an
+/// access kind of its own so a CLI that does not know it refuses the target.
+/// `tearOff`: `onTap: _submit`. `getterInvoke`: `_format(x)` where `_format` is
+/// a field or getter. `receiver`: `this` as a value (`vsync: this`, `$this`,
+/// `this..x = 1`, `this == other`), which 22 reported for extensions only.
+/// Refused still, each by name: a value or tear-off in a generic class, an
+/// extension applied to `this`, and a type test of `this`.
+///
+/// Also from 29, a target may take optional, named and type parameters: they
+/// are no longer `unsupported`, `signatureTypes` carries the named ones, a
+/// signature includes the bounds of type parameters, and a changed DEFAULT
+/// VALUE is a rejection when the app holds a closure of that name (see
+/// [_changedDefaults]). And a `super` call may have arguments, and may be a
+/// read of a getter (kind `getter`): each site carries `resultType`, the type to
+/// cast the result to, and each of `releaseSuperTargets` carries `shape`, the
+/// parameters the release compiled, when the release kept them as declared.
+/// Every other field of 28 means what it did.
+const analysisVersion = 29;
 
 /// How the VM names a member of a given kind. ONE place, so no caller has to
 /// know it. Verbatim from gen_target_manifest.dart.
@@ -693,6 +711,7 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   // compiles and then misbehaves on a device, which is the failure mode this
   // whole project is organised against.
   final lowering = <String, Map<String, Object?>>{};
+  final patchedTypes = TypeEnvironment(CoreTypes(patched), patchedHierarchy);
   // Version 17: the instance helpers a lowered body may call.
   final helperMembers = <Member>{
     for (final lib in patched.libraries.where(isApp))
@@ -713,7 +732,13 @@ coverage/census_report.py, for what the numbers may and may not be read as.
             p.isStatic) {
           continue;
         }
-        lowering[key] = _lowering(cls, p, patchedHierarchy, helperMembers);
+        lowering[key] = _lowering(
+          cls,
+          p,
+          patchedHierarchy,
+          helperMembers,
+          patchedTypes,
+        );
         // RELEASE EVIDENCE for the SAME method (analysis version 11).
         //
         // Same-method, never program-wide: the causal argument for the target
@@ -838,7 +863,6 @@ coverage/census_report.py, for what the numbers may and may not be read as.
       }
     }
   }
-  final patchedTypes = TypeEnvironment(CoreTypes(patched), patchedHierarchy);
   final futureWorld = futureWorldFor(
     patchedTypes,
     base,
@@ -881,6 +905,13 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     }
   }
 
+  final changedDefaults = _changedDefaults(
+    base,
+    patched,
+    isApp,
+    {...subjects, ...plan.helpers},
+  );
+
   // ---- the verdict ------------------------------------------------------
   //
   // Whole-patch, never per-target: 4 changed / 3 representable / 1 rejected
@@ -917,6 +948,17 @@ coverage/census_report.py, for what the numbers may and may not be read as.
           isNew: d['new']! as bool,
         ),
       },
+    for (final key in changedDefaults)
+      {
+        'target': key,
+        'category': 'default',
+        'reason':
+            'its default parameter value changed, and the app also uses a '
+            'member of that name as a function value or calls it dynamically. '
+            'Such a call fills in the default the release was compiled with, '
+            'so the old and the new default would both be in use. Keep the '
+            'default as it was, or cut a new release',
+      },
   ];
 
   // Verbatim from build_patch.dart, including the order, so the harness can
@@ -942,6 +984,13 @@ coverage/census_report.py, for what the numbers may and may not be read as.
       '${declarations.length} field(s), constant(s) or constructor(s) '
       'changed; a patch replaces method bodies only, so the release would '
       'keep its own',
+    );
+  }
+
+  if (changedDefaults.isNotEmpty) {
+    reasons.add(
+      '${changedDefaults.length} member(s) changed a default parameter value '
+      'the release would keep using',
     );
   }
 
@@ -2515,9 +2564,138 @@ String _signature(Procedure p) {
     ]..sort((a, b) => a.parameterName.compareTo(b.parameterName)))
       '${n.isRequired ? 'required ' : ''}${n.parameterName}:${type(n.type)}',
   ];
-  return '<${f.typeParameters.length}>(${positional.join(',')}'
+  // The bounds too (version 29, when a generic target was first carried): a
+  // release call site was checked against the bound it was compiled with. The
+  // name stays out, as it is not part of the contract.
+  final bounds = [for (final t in f.typeParameters) type(t.bound)];
+  final generic = bounds.every((b) => b == 'dart.core::Object?')
+      ? '${f.typeParameters.length}'
+      : '${f.typeParameters.length}:${bounds.join(',')}';
+  return '<$generic>(${positional.join(',')}'
       '${named.isEmpty ? '' : '{${named.join(',')}}'})'
       '->${type(f.returnType)}';
+}
+
+/// The members of [keys] whose DEFAULT PARAMETER VALUES the patch changed, and
+/// which the app also holds as a closure (analysis version 29).
+///
+/// A call that omits an argument is answered by the callee, so a replaced
+/// member supplies its own new default. Two things the release compiled do not
+/// ask the callee: the closure of a tear-off (`onTap: _open`) and the forwarder
+/// of a dynamic call each fill in the default they were compiled with and pass
+/// every argument on. The same is true of a synthesized forwarding stub. A
+/// patch cannot recompile those, so the changed default would hold for some
+/// calls and not for others.
+///
+/// By NAME, over both programs and every library: a tear-off reaches an
+/// override through the interface, and a patched body that tears the member
+/// off gets the closure the release compiled.
+List<String> _changedDefaults(
+  Component base,
+  Component patched,
+  bool Function(Library) isApp,
+  Set<String> keys,
+) {
+  Map<String, (String, String)> defaults(Component c) => {
+    for (final lib in c.libraries.where(isApp))
+      for (final (cls, p) in [
+        for (final p in lib.procedures) (null, p),
+        for (final cls in lib.classes)
+          for (final p in cls.procedures) (cls.name, p),
+      ])
+        if (keys.contains('${lib.importUri}#${_selector(cls, p)}'))
+          '${lib.importUri}#${_selector(cls, p)}': (
+            _defaultsText(p.function),
+            p.name.text,
+          ),
+  };
+  final before = defaults(base);
+  final after = defaults(patched);
+  final moved = {
+    for (final e in after.entries)
+      if (before[e.key] != null && before[e.key]!.$1 != e.value.$1)
+        e.key: e.value.$2,
+  };
+  if (moved.isEmpty) return const [];
+  final names = _ClosureNames();
+  base.accept(names);
+  patched.accept(names);
+  // An extension member `E|m` is torn off through `E|get#m`.
+  return [
+    for (final e in moved.entries)
+      if (names.found.contains(e.value) ||
+          names.found.contains(e.value.replaceFirst('|', '|get#')))
+        e.key,
+  ]..sort();
+}
+
+String _defaultsText(FunctionNode f) {
+  String text(Expression? e) => e == null ? 'null' : _nodeText(e);
+  return [
+    for (final p in f.positionalParameters.skip(f.requiredParameterCount))
+      text(p.defaultValue),
+    for (final p in [
+      ...f.namedParameters,
+    ]..sort((a, b) => a.parameterName.compareTo(b.parameterName)))
+      '${p.parameterName}:${text(p.defaultValue)}',
+  ].join(',');
+}
+
+/// Every member name a closure is made of, or that is called by name.
+class _ClosureNames extends RecursiveVisitor {
+  final found = <String>{};
+  final _seen = <Constant>{};
+
+  @override
+  void visitProcedure(Procedure node) {
+    if (node.stubKind != ProcedureStubKind.Regular && !node.isAbstract) {
+      found.add(node.name.text);
+    }
+    super.visitProcedure(node);
+  }
+
+  @override
+  void visitInstanceTearOff(InstanceTearOff node) {
+    found.add(node.name.text);
+    super.visitInstanceTearOff(node);
+  }
+
+  @override
+  void visitSuperPropertyGet(SuperPropertyGet node) {
+    found.add(node.name.text);
+    super.visitSuperPropertyGet(node);
+  }
+
+  @override
+  void visitDynamicGet(DynamicGet node) {
+    found.add(node.name.text);
+    super.visitDynamicGet(node);
+  }
+
+  @override
+  void visitDynamicInvocation(DynamicInvocation node) {
+    found.add(node.name.text);
+    super.visitDynamicInvocation(node);
+  }
+
+  @override
+  void visitStaticTearOff(StaticTearOff node) {
+    found.add(node.target.name.text);
+    super.visitStaticTearOff(node);
+  }
+
+  @override
+  void visitStaticInvocation(StaticInvocation node) {
+    if (node.target.isExtensionMember) found.add(node.target.name.text);
+    super.visitStaticInvocation(node);
+  }
+
+  @override
+  void defaultConstantReference(Constant node) {
+    if (!_seen.add(node)) return;
+    if (node is StaticTearOffConstant) found.add(node.target.name.text);
+    node.visitChildren(this);
+  }
 }
 
 /// The printed member, followed by the VALUE of every constant it uses.
@@ -2531,7 +2709,9 @@ String _signature(Procedure p) {
 ///
 /// The table is walked until it stops growing: printing one constant names the
 /// constants inside it (`Box{v: #C2}`), and those must be printed too.
-String _text(Member m) {
+String _text(Member m) => _nodeText(m);
+
+String _nodeText(Node m) {
   final buffer = StringBuffer();
   final printer = _UriPrinter(buffer)..writeNode(m);
   final named = printer.syntheticNames.constants.map;
@@ -2913,7 +3093,11 @@ String? _writableType(DartType type, Library target) {
       final lib = cls.enclosingLibrary;
       final name = cls.name;
       if (name.startsWith('_')) return null;
-      final isCore = lib.importUri.toString() == 'dart:core';
+      // `dart:core` re-exports these two of `dart:async`.
+      final isCore =
+          lib.importUri.toString() == 'dart:core' ||
+          (lib.importUri.toString() == 'dart:async' &&
+              const {'Future', 'Stream'}.contains(name));
       if (isCore) {
         if (target.classes.any((c) => c.name == name) ||
             target.typedefs.any((t) => t.name == name)) {
@@ -3110,15 +3294,6 @@ Map<String, Object?> _extensionLowering(
     };
   }
   final receiver = positional.first;
-  if (function.namedParameters.isNotEmpty) {
-    unsupported.add('the method takes named parameters');
-  }
-  if (function.requiredParameterCount != positional.length) {
-    unsupported.add('the method takes optional positional parameters');
-  }
-  if (ext.typeParameters.isEmpty && function.typeParameters.isNotEmpty) {
-    unsupported.add('the method is generic');
-  }
   final receiverType = _writableType(receiver.type, library);
   if (receiverType == null) {
     unsupported.add(
@@ -3154,6 +3329,10 @@ Map<String, Object?> _extensionLowering(
       'params': [
         for (final v in positional.skip(1)) _writableType(v.type, library),
       ],
+      'named': {
+        for (final v in function.namedParameters)
+          v.parameterName: _writableType(v.type, library),
+      },
       'returnType': _writableType(function.returnType, library),
     },
     'accesses': [
@@ -3191,35 +3370,48 @@ Map<String, Object?> _lowering(
   Procedure p,
   ClassHierarchy hierarchy, [
   Set<Member> helperMembers = const {},
+  TypeEnvironment? types,
 ]) {
   final unsupported = <String>[];
 
   final function = p.function;
-  // G3.7: the method's OWN required positional parameters are now supported. The
-  // entry-point contract permits any number of them, so the receiver no longer has
-  // to be the only parameter, and the producer copies the source's parameter list
-  // verbatim while inserting the receiver in front of it.
-  //
-  // These three stay refused, and each mirrors a clause of the compiler contract
-  // rather than a separate opinion. Keeping them aligned is the point: an analyzer
-  // that reported a shape the compiler rejects would move the refusal from patch
-  // time to compile time, where the message talks about bytecode instead of about
-  // the patch.
-  if (function.namedParameters.isNotEmpty) {
-    unsupported.add('the method takes named parameters');
-  }
-  if (function.requiredParameterCount != function.positionalParameters.length) {
-    // Their default values live in the AOT function the replacement stands in
-    // for, and nothing carries them across.
-    unsupported.add('the method takes optional positional parameters');
-  }
-  if (function.typeParameters.isNotEmpty) {
-    unsupported.add('the method is generic');
-  }
+  // ANY parameter list (version 29; required positionals only before it). The
+  // producer copies the source's list verbatim and puts the receiver in front,
+  // and the compiler's entry prologue reads optional, named and type arguments
+  // from the caller's ArgumentsDescriptor. What a copied DEFAULT can get wrong
+  // is [_changedDefaults]'s question.
 
-  final visitor = _ReceiverUses(helperMembers);
+  final visitor = _ReceiverUses(
+    helperMembers,
+    null,
+    cls.typeParameters.isNotEmpty,
+  );
   function.accept(visitor);
   unsupported.addAll(visitor.unsupported);
+
+  // THE TYPE OF A SUPER CALL'S RESULT (version 29). The intrinsic that stands
+  // in for it returns `Object?`, and a result left `dynamic` changes what is
+  // around it: `var x = super.n; x + 1` is a lookup by name, and
+  // `[super.n]` another type of list. So the producer casts to the type the
+  // call has here. One it cannot write is fine only where nothing is inferred
+  // from it: the result is unused, returned, or cast by the source itself.
+  final resultTypes = <_SuperSite, String>{};
+  for (final site in visitor.superInvocations) {
+    if (types == null) break;
+    final type = site.node.getStaticType(StaticTypeContext(p, types));
+    final written = type is VoidType
+        ? 'dynamic'
+        : _writableType(type, cls.enclosingLibrary) ??
+              (_resultIsPlain(site.node) ? 'dynamic' : null);
+    if (written == null) {
+      unsupported.add(
+        'uses the result of `super.${site.member}`, whose type '
+        '(${_typeLabel(type)}) cannot be written in the replacement library',
+      );
+    } else {
+      resultTypes[site] = written;
+    }
+  }
 
   // ONE SOURCE TOKEN, ONE EDIT. `label += 'X'`, `count++` and
   // `maybe ??= 'Z'` each report a read AND a write at the SAME offset, because
@@ -3263,6 +3455,10 @@ Map<String, Object?> _lowering(
         for (final v in function.positionalParameters)
           _writableType(v.type, cls.enclosingLibrary),
       ],
+      'named': {
+        for (final v in function.namedParameters)
+          v.parameterName: _writableType(v.type, cls.enclosingLibrary),
+      },
       'returnType': _writableType(function.returnType, cls.enclosingLibrary),
     },
     'accesses': [
@@ -3290,6 +3486,7 @@ Map<String, Object?> _lowering(
       for (final site in visitor.superInvocations)
         {
           'offset': site.offset,
+          'resultType': ?resultTypes[site],
           'member': site.member,
           'kind': site.kind,
           // The RESOLVED target, as provenance only (analysis version 11).
@@ -3368,9 +3565,64 @@ List<Map<String, Object?>> _superTargets(
         : Name(site.member);
     final resolved = hierarchy.getDispatchTarget(superclass, name);
     final provenance = _provenance(resolved);
-    if (provenance != null) out.add(provenance);
+    if (provenance != null) {
+      out.add({...provenance, 'shape': ?_releaseShape(resolved)});
+    }
   }
   return out;
+}
+
+/// The parameters of the release's [m] as `dart2bytecode` spells them
+/// (`shorebirdParameterShape` there), or null when the release may have
+/// compiled it with another calling convention (analysis version 29).
+///
+/// The tree shaker drops parameters nothing uses and passes numbers unboxed,
+/// and an interpreted caller knows about neither. It does neither to a member
+/// on the release's dynamic interface, which is what the annotation says.
+String? _releaseShape(Member? m) {
+  if (m is! Procedure) return null;
+  final kept = m.annotations.any(
+    (a) =>
+        a is ConstantExpression &&
+        switch (a.constant) {
+          final InstanceConstant c => c.fieldValues.values.any(
+            (v) =>
+                v is StringConstant &&
+                const {
+                  'vm:entry-point',
+                  'dyn-module:callable',
+                  'dyn-module:implicitly-callable',
+                  'dyn-module:dynamically-callable',
+                  'dyn-module:implicitly-dynamically-callable',
+                }.contains(v.value),
+          ),
+          _ => false,
+        },
+  );
+  if (!kept) return null;
+  final f = m.function;
+  final named = [
+    for (final p in f.namedParameters)
+      '${p.isRequired ? '!' : ''}${p.parameterName}',
+  ]..sort();
+  return '${f.typeParameters.length}/${f.requiredParameterCount}/'
+      '${f.positionalParameters.length}/${named.join(',')}';
+}
+
+/// Whether nothing is inferred from the static type of [node]'s result.
+bool _resultIsPlain(Expression node) {
+  TreeNode? parent = node.parent;
+  // The tree shaker narrows a result with a cast of its own.
+  while (parent is AwaitExpression ||
+      (parent is Arguments &&
+          parent.parent is StaticInvocation &&
+          (parent.parent! as StaticInvocation).target.name.text ==
+              'unsafeCast')) {
+    parent = parent is Arguments ? parent.parent!.parent : parent!.parent;
+  }
+  return parent is ExpressionStatement ||
+      parent is ReturnStatement ||
+      parent is AsExpression;
 }
 
 /// Every private-class construction in [p]'s body, keyed as the manifest keys
@@ -3420,8 +3672,9 @@ class _PrivateConstruction {
 /// Deliberately NOT the resolved target, its owner, or its arity. See the
 /// `analysisVersion` 10 note.
 class _SuperSite {
-  _SuperSite(this.offset, this.member, this.kind);
-  final int offset;
+  _SuperSite(this.node, this.member, this.kind);
+  final Expression node;
+  int get offset => node.fileOffset;
   final String member;
   final String kind;
 }
@@ -3619,11 +3872,6 @@ List<Map<String, Object?>> _externalReferences(
   );
   try {
     p.function.accept(uses);
-    if (uses.hasSuper) {
-      for (final r in uses.found.values) {
-        r.remove('inlined');
-      }
-    }
   } catch (error) {
     return [
       {'kind': 'unanalyzed', 'reason': 'the body could not be walked: $error'},
@@ -4061,13 +4309,6 @@ class _ExternalUses extends RecursiveVisitor {
 
   final found = <String, Map<String, Object?>>{};
 
-  /// Whether the body contains a `super.` call, getter or setter. The producer
-  /// does not give dart2bytecode this kernel: it rewrites each one to
-  /// `$routeBSuper(...) as dynamic` (route_b_producer.dart, `_lower`), so an
-  /// operand derived from a super member is `dynamic` there however it is
-  /// typed here (`super.n + 1`, `1 + super.m()`, `var x = super.n; x + 1`).
-  /// No `inlined` is reported for a body that has one.
-  bool hasSuper = false;
   final _seenConstants = <Constant>{};
 
   bool _skipLibrary(Library lib) {
@@ -4895,7 +5136,6 @@ class _ExternalUses extends RecursiveVisitor {
 
   @override
   void visitSuperMethodInvocation(SuperMethodInvocation node) {
-    hasSuper = true;
     _member(node.interfaceTargetReference);
     // `super.pipe(c)`, `super.then(cb)` (analysis 28). The receiver is
     // `this`, which is not walked, so `super.asStream()` is not narrowed.
@@ -4905,14 +5145,12 @@ class _ExternalUses extends RecursiveVisitor {
 
   @override
   void visitSuperPropertyGet(SuperPropertyGet node) {
-    hasSuper = true;
     _member(node.interfaceTargetReference);
     _thenOfTearOff(node.interfaceTarget);
   }
 
   @override
   void visitSuperPropertySet(SuperPropertySet node) {
-    hasSuper = true;
     _member(node.interfaceTargetReference);
     if (_handedChain(node.interfaceTarget, set: true) == _Handed.onCancel) {
       _thenOfCallbackArgs([node.value], member: 'whenComplete');
@@ -4995,7 +5233,29 @@ class _ThisExpressions extends RecursiveVisitor {
 
 /// Every use of the receiver, and a reason for each one that is not supported.
 class _ReceiverUses extends RecursiveVisitor {
-  _ReceiverUses([this.helperMembers = const {}, this.extension]);
+  _ReceiverUses([
+    this.helperMembers = const {},
+    this.extension,
+    this.genericClass = false,
+  ]);
+
+  /// Whether the member's class has type parameters (analysis version 29).
+  ///
+  /// The lowered receiver is `Box self`, which is `Box<dynamic>`: in the class,
+  /// `[this]` is a `List<Box<T>>` and in the replacement a `List<Box<dynamic>>`,
+  /// so a generic class's receiver is not carried as a value, nor its methods
+  /// as tear-offs.
+  final bool genericClass;
+
+  /// Whether [e] is the receiver, or a synthesized variable holding it: a
+  /// cascade, a null-aware call or a `switch` binds it to one first. A variable
+  /// the author declared is promoted in the original too, so it is not one.
+  bool _holdsReceiver(Expression e) {
+    if (_isReceiver(e)) return true;
+    if (e is! VariableGet || e.variable.cosmeticName != null) return false;
+    final initializer = e.variable.initializer;
+    return initializer != null && _holdsReceiver(initializer);
+  }
 
   /// Set when the body is an instance member of an extension (analysis version
   /// 22): its receiver is the `#this` parameter rather than a `this`.
@@ -5087,7 +5347,8 @@ class _ReceiverUses extends RecursiveVisitor {
 
   static String _phrase(String kind) => switch (kind) {
     'set' => 'assigns to',
-    'invoke' => 'calls',
+    'invoke' || 'getterInvoke' => 'calls',
+    'tearOff' => 'tears off',
     _ => 'reads',
   };
 
@@ -5132,10 +5393,61 @@ class _ReceiverUses extends RecursiveVisitor {
   static bool _isOperator(String name) =>
       name == 'unary-' || !RegExp(r'^[A-Za-z_$]').hasMatch(name);
 
+  /// `onTap: _submit` (analysis version 29). One identifier, so the edit is the
+  /// one a read gets: `self._submit`, whose closure holds the same receiver and
+  /// the same method as the original's and so compares equal to it. Its own
+  /// kind, so a CLI that does not know it refuses instead of guessing.
+  @override
+  void visitInstanceTearOff(InstanceTearOff node) {
+    final receiver = node.receiver;
+    if (_isReceiver(receiver)) {
+      _consume(receiver);
+      final name = node.name.text;
+      if (helperMembers.contains(node.interfaceTarget)) {
+        unsupported.add(
+          'tears off `$name`, a method the release does not have',
+        );
+      } else if (genericClass) {
+        unsupported.add(
+          'tears off `$name` in a generic class, where its type would change',
+        );
+      } else {
+        _record(node.fileOffset, name, 'tearOff', node.interfaceTarget);
+      }
+    }
+    node.visitChildren(this);
+  }
+
+  /// A test of `this` would PROMOTE the replacement's `self`, where `this` is
+  /// never promoted: after `if (this is Sub)`, `this.name` and `self.name` can
+  /// be different members (an extension's, and the subclass's own).
+  void _refusePromotion(Expression operand, String how) {
+    if (_holdsReceiver(operand)) {
+      unsupported.add(
+        'tests the type of `this` ($how), which a replacement cannot do '
+        'without changing what a later use of it means',
+      );
+    }
+  }
+
+  @override
+  void visitIsExpression(IsExpression node) {
+    _refusePromotion(node.operand, '`is` or a pattern');
+    node.visitChildren(this);
+  }
+
+  @override
+  void visitAsExpression(AsExpression node) {
+    if (!node.isTypeError && !node.isCovarianceCheck) {
+      _refusePromotion(node.operand, '`as` or a pattern');
+    }
+    node.visitChildren(this);
+  }
+
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
     final receiver = node.receiver;
-    if (extension != null && _isOperator(node.name.text)) {
+    if (_isOperator(node.name.text)) {
       node.visitChildren(this);
       return;
     }
@@ -5165,14 +5477,31 @@ class _ReceiverUses extends RecursiveVisitor {
   void visitInstanceGetterInvocation(InstanceGetterInvocation node) {
     if (_isReceiver(node.receiver)) {
       _consume(node.receiver);
-      unsupported.add('invokes the getter `${node.name.text}` on the receiver');
+      // `_format(x)` where `_format` is a field or a getter: lexically a call,
+      // so the prefix goes in the same place (analysis version 29).
+      _record(
+        node.fileOffset,
+        node.name.text,
+        'getterInvoke',
+        node.interfaceTarget,
+      );
     }
     node.visitChildren(this);
   }
 
   @override
   void visitSuperPropertyGet(SuperPropertyGet node) {
-    unsupported.add('reads `super.${node.name.text}`');
+    // A getter (version 29) is a call with no arguments. A field has no body to
+    // call, and a method read this way is a tear-off of the superclass's own
+    // version, which no closure of the release can stand in for.
+    final target = node.interfaceTarget;
+    if (target is Procedure && target.isGetter) {
+      superInvocations.add(_SuperSite(node, node.name.text, 'getter'));
+    } else if (target is Procedure) {
+      unsupported.add('tears off `super.${node.name.text}`');
+    } else {
+      unsupported.add('reads the field `super.${node.name.text}`');
+    }
     node.visitChildren(this);
   }
 
@@ -5315,7 +5644,7 @@ class _ReceiverUses extends RecursiveVisitor {
     // The offset is the site's own, measured to be identical in the AOT and
     // import kernels (`super0/s2b0/`), which is what makes it usable as the key
     // the other two stages read from.
-    superInvocations.add(_SuperSite(node.fileOffset, node.name.text, 'method'));
+    superInvocations.add(_SuperSite(node, node.name.text, 'method'));
     node.visitChildren(this);
   }
 
@@ -5339,9 +5668,30 @@ class _ReceiverUses extends RecursiveVisitor {
     }
     // A `this` that is not the receiver of a supported access -- passed as an
     // argument, captured by a closure, stored. Each is its own question.
-    if (!consumed.contains(node)) {
-      unsupported.add('uses `this` other than to read a member');
+    //
+    // Reported with its offset (analysis version 29), as an extension's is: the
+    // producer replaces the token with `self`, and refuses when the source has
+    // no `this` there, which is how a synthesized one (an extension called on
+    // the implicit receiver) is told apart.
+    if (consumed.contains(node)) return;
+    if (genericClass) {
+      unsupported.add('uses `this` as a value in a generic class');
+      return;
     }
+    if (parent is Arguments && parent.parent is StaticInvocation) {
+      final target = (parent.parent! as StaticInvocation).target;
+      if ((target.isExtensionMember || target.isExtensionTypeMember) &&
+          parent.positional.isNotEmpty &&
+          identical(parent.positional.first, node)) {
+        unsupported.add(
+          'applies the extension `${target.name.text.split('|').first}` to '
+          '`this`, which the replacement library cannot be shown to resolve '
+          'the same way',
+        );
+        return;
+      }
+    }
+    accesses.add(_Access(node.fileOffset, 'this', 'receiver'));
   }
 }
 

@@ -409,6 +409,29 @@ class RouteBSnapshotKept {
         e.key,
   ];
 
+  /// Whether this release is never seen to allocate class [name] of [library]
+  /// or a subclass of it, though the snapshot holds the class. A class it does
+  /// not hold is not one: that is for the other checks to refuse.
+  ///
+  /// The precompiler marks a class it allocates, and every superclass of it,
+  /// as ready for allocation. Implementing a class does not count: `_Future`
+  /// implements `Future`, and `Future` stays unmarked.
+  bool neverAllocates(String library, String name) {
+    final nodes = _sdkClasses(name, library);
+    if (nodes.isEmpty || routeBVmFixedIdClasses.contains('$library#$name')) {
+      return false;
+    }
+    return !_allocated.any((allocated) {
+      final seen = <int>{};
+      int? c = allocated;
+      while (c != null && seen.add(c)) {
+        if (nodes.contains(c)) return true;
+        c = _super[c];
+      }
+      return false;
+    });
+  }
+
   /// Whether this snapshot holds a top-level function [name] of [library] with
   /// real code: the precompiler kept it, because something the release runs
   /// calls it. An extension getter, setter or tear-off (`Stars|get#stars`) is a

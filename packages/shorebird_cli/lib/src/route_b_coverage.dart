@@ -72,6 +72,7 @@ const supportedRouteBAnalysisVersion = 11;
 /// [RouteBLowering.privateConstructions] for the asymmetry that matters.
 const knownRouteBAnalysisVersions = {
   11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, //
+  29,
 };
 
 /// The first analyzer version that compares fields, `const`s, constructors and
@@ -161,6 +162,23 @@ const routeBProvableFutureAnalysisVersion = 25;
 /// snapshot profile. A document below it never has the field, and one that
 /// carries it anyway is not believed.
 const routeBKernelClassesAnalysisVersion = 27;
+
+/// The first analyzer version that reports a class member's `tearOff`,
+/// `getterInvoke` and bare `receiver` (`this` as a value). An older analyzer
+/// refuses the target for each.
+const routeBReceiverValuesAnalysisVersion = 29;
+
+/// The first analyzer version whose cell takes a target with optional, named or
+/// type parameters, and a `super` call with arguments. The analyzer and the
+/// bytecode compiler of a cell are published together.
+const routeBAnyParametersAnalysisVersion = 29;
+
+/// The first analyzer version whose engine loads a patch that calls a factory
+/// of a class the release never allocates. The engine before it stops the app
+/// (`unreachable code`) while the patch loads, because it treats the factory as
+/// an allocation of its class. An abstract class is never allocated, so a map
+/// literal (a factory of `Map`), `Future.value`, `Timer` and `RegExp` all do.
+const routeBFactoryCallsAnalysisVersion = 29;
 
 /// A construction of a private class inside a replaced body.
 ///
@@ -347,7 +365,9 @@ class RouteBReceiverAccess {
   /// `get` for `label`, `set` for `label = x`, `invoke` for `helper()` with or
   /// without arguments, `helperCall` for a call to a NEW instance method the
   /// patch carries (version 17), which takes the receiver as its first
-  /// argument instead of being prefixed by it. The
+  /// argument instead of being prefixed by it; `tearOff` for `onTap: _submit`,
+  /// `getterInvoke` for a call of what a field or getter holds, and `receiver`
+  /// for `this` as a value (version 29; version 22 in an extension). The
   /// argument list is copied verbatim and never interpreted, so its shape is
   /// not part of what the lowering has to understand. The surface
   /// widens one form at a time, and the producer refuses a kind it does not
@@ -575,11 +595,18 @@ class RouteBLowering {
 @immutable
 class RouteBSignatureTypes {
   /// {@macro route_b_signature_types}
-  const RouteBSignatureTypes({required this.params, required this.returnType});
+  const RouteBSignatureTypes({
+    required this.params,
+    required this.returnType,
+    this.named = const {},
+  });
 
   /// One entry per positional parameter, in order: the type as source, or null
   /// when it cannot be written in the replacement library.
   final List<String?> params;
+
+  /// The same for each named parameter, by name (analysis version 29).
+  final Map<String, String?> named;
 
   /// The return type as source, or null when it cannot be written.
   final String? returnType;
@@ -625,6 +652,7 @@ class RouteBSuperInvocation {
     required this.member,
     required this.kind,
     this.target,
+    this.resultType,
   });
 
   /// Source offset of the member name at the call site.
@@ -633,8 +661,12 @@ class RouteBSuperInvocation {
   /// The member `super.` names.
   final String member;
 
-  /// Always `method` at version 10; getters and setters stay `unsupported`.
+  /// `method`, or from version 29 `getter`; setters stay `unsupported`.
   final String kind;
+
+  /// The type to cast the call's result to, as source (analysis version 29).
+  /// Null from an older analyzer: the result is then `dynamic`.
+  final String? resultType;
 
   /// The resolved super target, as provenance (analysis version 11).
   ///
@@ -654,6 +686,7 @@ class RouteBProvenance {
     required this.fileOffset,
     required this.name,
     required this.kind,
+    this.shape,
   });
 
   /// Where the declaration was written.
@@ -667,6 +700,12 @@ class RouteBProvenance {
 
   /// `Method`, `Getter`, `Setter`, … — Kernel's `ProcedureKind.name`.
   final String kind;
+
+  /// The parameters the release compiled for it, as the compiler spells them
+  /// (analysis version 29). On a release target only, and null when the release
+  /// may have compiled it with another calling convention. Not part of the
+  /// identity.
+  final String? shape;
 
   /// Value equality: this is compared, not identified.
   @override
@@ -691,6 +730,7 @@ RouteBProvenance? _provenance(Object? value) => switch (value) {
     fileOffset: m['fileOffset']! as int,
     name: m['name']! as String,
     kind: m['kind']! as String,
+    shape: m['shape'] as String?,
   ),
   _ => null,
 };
@@ -1020,7 +1060,9 @@ class RouteBCoverage {
             'unreachable' => RouteBRepresentability.unreachable,
             'unknown' => RouteBRepresentability.unknown,
             'added' => RouteBRepresentability.added,
-            'declaration' => RouteBRepresentability.declaration,
+            // A changed default value (analysis version 29) is a change to the
+            // declaration, like a field's.
+            'declaration' || 'default' => RouteBRepresentability.declaration,
             final Object? other => throw FormatException(
               'the analysis carries an unknown rejection category "$other"',
             ),
@@ -1105,6 +1147,10 @@ class RouteBCoverage {
                   for (final v in t['params']! as List<Object?>) v as String?,
                 ],
                 returnType: t['returnType'] as String?,
+                named: {
+                  if (t['named'] case final Map<String, dynamic> named)
+                    for (final e in named.entries) e.key: e.value as String?,
+                },
               ),
             _ => null,
           },
@@ -1117,6 +1163,7 @@ class RouteBCoverage {
                   member: site['member']! as String,
                   kind: site['kind']! as String,
                   target: _provenance(site['target']),
+                  resultType: site['resultType'] as String?,
                 ),
           ],
           // ABSENT is preserved as null. `?? const []` here would erase the

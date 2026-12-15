@@ -17,6 +17,8 @@
 //   dart --packages=<repo>/.dart_tool/package_config.json cli_lower.dart \
 //     <cell.zip> <base.dill> <patched.dill> <import.dill> <buildId> \
 //     <outDir> <projectRoot> <vm_platform.dill> <engineHash> [<manifest.json>]
+//     [<patchedVerification.dill>] [<interface.yaml>]
+//     [<snapshot-profile>]
 //
 // engineHash must be the hash the cell was published under -- the cell records
 // its own and the resolver refuses a mismatch, which is the invariant that
@@ -32,6 +34,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_capabilities.dart';
@@ -39,6 +42,8 @@ import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_container.dart';
 import 'package:shorebird_cli/src/route_b_coverage.dart';
 import 'package:shorebird_cli/src/route_b_producer.dart';
+import 'package:shorebird_cli/src/route_b_retention.dart';
+import 'package:shorebird_cli/src/route_b_sdk_kept.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 
 Future<void> main(List<String> args) async {
@@ -55,6 +60,25 @@ Future<void> main(List<String> args) async {
   // way it behaves in the product rather than however this harness would.
   final capabilities = args.length > 9 && args[9].isNotEmpty
       ? RouteBCapabilities.read(File(args[9]))
+      : null;
+
+  // What the release kept, read by the CLI's own readers.
+  // The profile is hashed here because this harness made it itself: there is no
+  // provenance record to check it against.
+  final profile = args.length > 12 ? File(args[12]) : null;
+  final kept = RouteBSnapshotKept.read(
+    profile,
+    expectedSha256: profile == null
+        ? null
+        : sha256.convert(profile.readAsBytesSync()).toString(),
+  );
+  final retention = args.length > 11
+      ? RouteBRetention.read(
+          File(args[11]),
+          capabilities: capabilities,
+          kept: kept.kept,
+          keptProblem: kept.problem,
+        )
       : null;
 
   final compiler = await resolveRouteBCompiler(
@@ -126,10 +150,17 @@ Future<void> main(List<String> args) async {
         workingDirectory: work,
         projectRoot: projectRoot,
         capabilities: capabilities,
+        // The patched non-AOT kernel a `super.` call is verified against.
+        patchedVerificationKernel: args.length > 10 ? File(args[10]) : null,
+        retention: retention,
         // The declared substitution, and nothing else: the argument list is the
         // producer's own, with the platform swapped and `--target flutter`
         // dropped. The source path -- the last argument -- is untouched.
         run: (executable, arguments) {
+          // The read-back of a compiled body is the analyzer's, not a compile.
+          if (arguments.contains('--scan-bytecode')) {
+            return Process.runSync(executable, arguments);
+          }
           final rewritten = <String>[];
           for (var i = 0; i < arguments.length; i++) {
             if (arguments[i] == '--platform') {

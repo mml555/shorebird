@@ -112,6 +112,7 @@ void main(List<String> args) {
   String? platformPath;
   String outPath = 'dynamic_interface.yaml';
   var sdkMembers = _defaultSdkMembers;
+  var sdkCallableIfUsed = const <String>[];
   var sdkLibraries = const <String>[];
   var includeSdk = true;
   var retainPrivate = true;
@@ -169,6 +170,12 @@ void main(List<String> args) {
         // Repeatable. A library URI prefix to treat as "the app", e.g.
         // package:your_app/ -- so a monorepo can retain several packages.
         includePrefixes.add(next());
+      case '--sdk-callable-if-used':
+        // `library#Class#member`, as the CLI's measured list spells them.
+        sdkCallableIfUsed = next()
+            .split(',')
+            .where((s) => s.isNotEmpty)
+            .toList();
       case '--sdk-members':
         // Comma separated. `library#member` for a top-level member,
         // `library#Class.member` for a class member. The member half may carry
@@ -848,6 +855,46 @@ void main(List<String> args) {
     }
   }
 
+  // SDK instance members a patch is allowed to call where this release uses
+  // them (the CLI's measured list). They are not kept on that account, which
+  // is what makes them cheap; the optimizer is only told that the release's
+  // calls are not the only ones. Without it a patch's call can run code fitted
+  // to the one argument the release ever passed, and give a wrong answer.
+  final ifUsed = <({String library, String cls, String member})>[];
+  if (includeSdk && sdkCallableIfUsed.isNotEmpty) {
+    for (final entry in sdkCallableIfUsed.toSet().toList()..sort()) {
+      final parts = entry.split('#');
+      if (parts.length != 3) {
+        _die(
+          "--sdk-callable-if-used must be 'library#Class#member', got: $entry",
+        );
+      }
+      final [library, cls, member] = parts;
+      // Named under `callable:` already, which keeps it as well.
+      if (sdkMembers.contains('$library#$cls.$member')) continue;
+      if (frameworkMembers.contains(entry)) continue;
+      // The frontend stops at a name it cannot find. Asked only of a kernel
+      // that has the whole SDK: the prepass has lost members that are in use
+      // through an implementation, and leaving one out would be silent.
+      if (privateIsComplete && !resolvableMember(library, cls, member)) {
+        continue;
+      }
+      ifUsed.add((library: library, cls: cls, member: member));
+    }
+  }
+  if (ifUsed.isNotEmpty) {
+    buf
+      ..writeln('')
+      ..writeln('# SDK members a patch may call where this release uses them.')
+      ..writeln('callable-if-used:');
+    for (final m in ifUsed) {
+      buf
+        ..writeln("  - library: '${m.library}'")
+        ..writeln("    class: '${m.cls}'")
+        ..writeln("    member: '${m.member}'");
+    }
+  }
+
   if (frameworkTypes.isNotEmpty) {
     // A type item keeps the class findable by name and nothing else: the VM
     // reads it as EntryPointPragma::kTypeOnly, which retains the class without
@@ -896,9 +943,7 @@ void main(List<String> args) {
       '${const JsonEncoder.withIndent('  ').convert({
         'policy': policy.name,
         'policyDescription': policy.describe,
-        'privateEnumerationSource': privateDillPath == null
-            ? 'dill (the --aot prepass)'
-            : 'private-dill (non-AOT)',
+        'privateEnumerationSource': privateDillPath == null ? 'dill (the --aot prepass)' : 'private-dill (non-AOT)',
         'appLibraries': appLibraries.length,
         'counts': {
           'privateTopLevelCallable': privateMembers.length,
@@ -914,10 +959,10 @@ void main(List<String> args) {
             (n, s) => n + s.length,
           ),
           'frameworkMembers': frameworkMembers.length,
+          'sdkCallableIfUsed': ifUsed.length,
           'frameworkSkipped': frameworkSkipped.length,
           'extendable': extendableGrants(extendableParsed).extendable.length,
-          'canBeOverridden':
-              extendableGrants(extendableParsed).overridable.length,
+          'canBeOverridden': extendableGrants(extendableParsed).overridable.length,
         },
         'privateTopLevelCallable': privateMembers,
         'privateStaticsCallable': privateStatics,
@@ -940,12 +985,10 @@ void main(List<String> args) {
         // instance members it may override (`member: null` means every public
         // instance member the class declares). Empty unless the flag was passed.
         'extendable': [
-          for (final e in extendableGrants(extendableParsed).extendable)
-            {'library': e.library, 'class': e.cls},
+          for (final e in extendableGrants(extendableParsed).extendable) {'library': e.library, 'class': e.cls},
         ],
         'canBeOverridden': [
-          for (final o in extendableGrants(extendableParsed).overridable)
-            {'library': o.library, 'class': o.cls, 'member': o.member},
+          for (final o in extendableGrants(extendableParsed).overridable) {'library': o.library, 'class': o.cls, 'member': o.member},
         ],
       })}\n',
     );
@@ -971,7 +1014,7 @@ void main(List<String> args) {
     ..writeln(
       '  unresolvable (skipped): $unresolvable'
       '${unresolvable > 0 ? "  <- named in kernel, not indexable; see the "
-          "LibraryIndex note in this file" : ""}',
+                "LibraryIndex note in this file" : ""}',
     )
     ..writeln(
       '  framework uses       : '
@@ -1095,7 +1138,8 @@ List<String> checkExtendableSpecs(
   }
 
   for (final s in specs) {
-    final label = '${s.library}#${s.cls}${s.member == null ? '' : '.${s.member}'}';
+    final label =
+        '${s.library}#${s.cls}${s.member == null ? '' : '.${s.member}'}';
     final cls = find(s.library, s.cls);
     if (cls == null) {
       problems.add('--extendable $label: no class ${s.cls} in ${s.library}');
@@ -1206,6 +1250,11 @@ gen_dynamic_interface.dart --dill <app.dill> [options]
                            (name the declaring class). Refused: a class not in
                            the kernels, a final or sealed class, a member C does
                            not declare. Recorded in --manifest
+  --sdk-callable-if-used <l#C#m,...>
+                           dart: instance members a patch may call only where
+                           the release uses them: kept by nothing here, but
+                           the optimizer may not fit them to the release's own
+                           arguments
   --no-framework-uses      do not retain the framework and SDK classes and
                            members the app's own code uses. Without them a
                            patch naming one (BuildContext in a build()

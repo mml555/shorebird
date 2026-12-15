@@ -542,7 +542,13 @@ class RouteBRetention {
 
   bool _retained(RouteBExternalReference r) {
     final cls = r.className;
-    final member = r.member;
+    // A tear-off outside `dart:` is answered by the member itself: what the
+    // release keeps callable has code for the closure to run, and the VM makes
+    // the closure at run time (`Function::GetMethodExtractor`).
+    final named = r.member;
+    final member = named != null && named.startsWith('tearoff:')
+        ? named.substring('tearoff:'.length)
+        : named;
     final key = '${r.library}#${cls ?? ''}#${member ?? ''}';
     // An extension member named with `#` is not in any interface, and the
     // whole-library rule must not answer for it: the generator keeps an app
@@ -738,6 +744,10 @@ class RouteBRetention {
         continue;
       }
       for (final r in references) {
+        if (_stopsOldLoader(coverage, r)) {
+          out.add('`${r.displayName}` $_factoryMarker');
+          continue;
+        }
         if (scoped.refuse(r, inlinedHolds: inlinedHolds) case final why?) {
           out.add(why);
         }
@@ -745,6 +755,18 @@ class RouteBRetention {
     }
     return out.toList();
   }
+
+  /// Whether calling constructor [r] stops the app as the patch loads, on the
+  /// engine of a cell below [routeBFactoryCallsAnalysisVersion]: its class is
+  /// one the release never allocates, so the constructor is a factory.
+  bool _stopsOldLoader(RouteBCoverage coverage, RouteBExternalReference r) =>
+      coverage.analysisVersion < routeBFactoryCallsAnalysisVersion &&
+      r.kind == 'constructor' &&
+      !r.viaConstant &&
+      r.className != null &&
+      (kept?.neverAllocates(r.library, r.className!) ?? false);
+
+  static const _factoryMarker = '(a factory constructor)';
 
   static String _selector(String key) => key.substring(key.indexOf('#') + 1);
 
@@ -776,13 +798,20 @@ class RouteBRetention {
     final dynamicCalls = all
         .where((d) => d.contains('(a dynamic call'))
         .toList();
+    final factories = all.where((d) => d.endsWith(_factoryMarker)).toList();
     final rest = all
-        .where((d) => !sdk.contains(d) && !dynamicCalls.contains(d))
+        .where(
+          (d) =>
+              !sdk.contains(d) &&
+              !dynamicCalls.contains(d) &&
+              !factories.contains(d),
+        )
         .toList();
     return [
       ?describeRouteBUnretained(rest),
       ?describeRouteBUnprovenSdkMembers(sdk),
       ?describeRouteBDynamicCalls(dynamicCalls),
+      if (factories.isNotEmpty) describeRouteBFactoryCalls(factories),
     ].join('. ').nullIfEmpty;
   }
 }
@@ -874,6 +903,14 @@ String? describeRouteBDynamicCalls(List<String> symbols) {
       'on that class. Cut a new release whose own code makes the same call, '
       'then patch that';
 }
+
+/// The refusal for a patch that calls [factories] on a release whose engine
+/// stops the app when one loads (below [routeBFactoryCallsAnalysisVersion]).
+String describeRouteBFactoryCalls(List<String> factories) =>
+    'it uses ${factories.take(5).join(', ')}, and the engine this release was '
+    'built with stops the app while it loads a patch that does. Write it '
+    'another way, or cut a new release with the current Flutter version, whose '
+    'engine loads it, then patch that';
 
 /// The refusal for a release whose interface is missing or unreadable, when the
 /// analysis is of a version that can check against one.
