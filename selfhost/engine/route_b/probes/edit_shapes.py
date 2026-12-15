@@ -641,6 +641,7 @@ String starts() {
 
 const kLocal = 2;
 final kDepth = 3;
+final kTwice = kGap * 2;
 const kFace = FwText('k');
 const kSize = 1;
 
@@ -656,7 +657,7 @@ class Dial {
 }
 
 @pragma('vm:never-inline')
-String dims() => '$kGap,${Dim.pad},${Dim.both},${Dim.area(2)},$kLocal,$kDepth,${render(kFace)},${_Tone().tone()},${gapText()},${Dial().size}${Dial(size: 3).size}';
+String dims() => '$kGap,${Dim.pad},${Dim.both},${Dim.area(2)},$kLocal,$kDepth,${render(kFace)},${_Tone().tone()},${gapText()},${Dial().size}${Dial(size: 3).size},$kTwice';
 
 @pragma('vm:never-inline')
 String learnt() => '${isBeta() ? 'beta' : 'stable'},${subtitle()?.length ?? 'none'},'
@@ -680,7 +681,7 @@ def starts(at, value):
     return {'starts': ','.join(out)}
 
 # And what `dims` holds.
-DIMS = '16,4,8,8,2,3,[k]t,dim,g16,13'
+DIMS = '16,4,8,8,2,3,[k]t,dim,g16,13,32'
 
 
 def dims(**at):
@@ -964,8 +965,11 @@ ARMS += [
     ('dead_proven_branch', [("String _torn(String a, [String b = 'old']) => '$a~$b';", "String _torn(String a, [String b = 'old']) {\n    if ((a as dynamic) is int) return Uri.encodeFull(a).toLowerCase();\n    return '$a^$b';\n  }")],
      None),
     ('const_unchanged_used', [("String dims() => '$kGap,", "String dims() => 'u$kGap,")], dims(_0='u16')),
+    # Offsets count UTF-16 units: one for the accent, two for the face.
+    ('non_ascii_before_edit', [('const kLocal = 2;', '// \u00e9 \U0001F600 \u65e5\u672c\nconst kLocal = 2;'), ("String dims() => '$kGap,", "String dims() => '\u00e9\U0001F600$kGap${'\U0001F600'.length},")],
+     dims(_0='\u00e9\U0001F600162')),
     ('const_same_library', [('const kLocal = 2', 'const kLocal = 7')], dims(_4='7')),
-    ('const_other_library', [(EX, 'const kGap = 16', 'const kGap = 20')], dims(_0='20', _8='g20')),
+    ('const_other_library', [(EX, 'const kGap = 16', 'const kGap = 20')], dims(_0='20', _8='g20', _10='40')),
     ('const_static', [(EX, 'pad = 4', 'pad = 5')], dims(_1='5', _2='10', _3='10')),
     ('const_static_private', [("_tone = 'dim'", "_tone = 'lit'")], dims(_7='lit')),
     ('const_final_literal', [('final kDepth = 3', 'final kDepth = 4')], None),

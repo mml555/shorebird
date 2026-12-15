@@ -76,6 +76,35 @@ void main() {
       );
     });
 
+    test('rewrites every URI of a conditional import', () {
+      expect(
+        imports(
+          "import 'stub.dart'\n"
+          "    if (dart.library.io) 'io.dart'\n"
+          "    if (dart.library.html == 'true') 'package:x/web.dart' as io;\n",
+        ),
+        [
+          '''
+import 'package:app/ui/stub.dart'
+    if (dart.library.io) 'package:app/ui/io.dart'
+    if (dart.library.html == 'true') 'package:x/web.dart' as io;''',
+        ],
+      );
+    });
+
+    test('passes over an import in a comment or a string', () {
+      expect(
+        imports(
+          "/*\nimport 'a.dart';\n*/\n"
+          "// It's old: import 'b.dart';\n"
+          "import 'c.dart'; // isn't\n"
+          "import 'd.dart';\n"
+          "const code = '''\nimport 'e.dart';\n''';\n",
+        ),
+        ["import 'package:app/ui/c.dart';", "import 'package:app/ui/d.dart';"],
+      );
+    });
+
     test('reports one that leaves the package', () {
       final problems = <String>[];
       expect(
@@ -601,12 +630,12 @@ callable:
         replacement(),
         allOf([
           contains(r'class rb$Box<T> {'),
-          contains(r'final rb$field_Home_taps = Expando<rb$Box<int>>();'),
+          contains(r'final rb$field_4_Home_taps = Expando<rb$Box<int>>();'),
           contains(
-            r'int get taps => (rb$field_Home_taps[this] ??= '
+            r'int get taps => (rb$field_4_Home_taps[this] ??= '
             r'rb$Box<int>(1)).value;',
           ),
-          contains(r'set taps(int v) { rb$field_Home_taps[this] ='),
+          contains(r'set taps(int v) { rb$field_4_Home_taps[this] ='),
           // Read before it is set, and set twice, are Dart's own errors.
           contains('has not been initialized'),
           contains('has already been initialized'),
@@ -640,7 +669,7 @@ callable:
         allOf(
           contains(r'run(self.rb$tear__tag(self._tag))'),
           contains(r'T rb$tear__tag<T extends Function>(T made) =>'),
-          contains(r'final rb$kept_Home__tag = Expando<Function>();'),
+          contains(r'final rb$kept_4_Home__tag = Expando<Function>();'),
         ),
       );
     });

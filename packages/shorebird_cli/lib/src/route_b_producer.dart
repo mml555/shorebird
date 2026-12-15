@@ -2753,10 +2753,15 @@ Object? $_superArgsIntrinsicName(
 
   /// What an added field keeps its values in, or null.
   static String _addedFieldStore(RouteBAddedMember member) =>
-      'rb\$field_${member.className}_${member.name}';
+      'rb\$field_${_storeName(member)}';
 
   static String _addedTearOffStore(RouteBAddedMember member) =>
-      'rb\$kept_${member.className}_${member.name}';
+      'rb\$kept_${_storeName(member)}';
+
+  /// One name for a class and a member of it. The length keeps `A.b_c` and
+  /// `A_b.c` apart.
+  static String _storeName(RouteBAddedMember member) =>
+      '${member.className.length}_${member.className}_${member.name}';
 
   /// What [member] needs beside it: in the extension, and outside it.
   static ({String? inside, String? outside}) _addedMemberExtras(

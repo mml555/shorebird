@@ -349,16 +349,33 @@ callable:
       }
 
       test('and the setting that keeps Flutter widgets, where it can help', () {
-        expect(
-          describeRouteBUnretained(['the class `Padding`']),
-          contains('keep_flutter_widgets: true'),
-        );
-        expect(
-          describeRouteBUnretained([
-            'the class `Chart` (package:charts/charts.dart)',
-          ]),
-          isNot(contains('keep_flutter_widgets')),
-        );
+        String? reason(
+          String library,
+          String cls, {
+          int version = routeBOneModuleAnalysisVersion,
+          bool already = false,
+        }) =>
+            RouteBRetention(
+              capabilities: RouteBCapabilities.fromJson(
+                jsonEncode({
+                  if (already) 'counts': {'usedWidgets': 3},
+                }),
+              ),
+            ).refusalForTarget(
+              _analysis([_ref('class', library, cls: cls)], version: version),
+              _target,
+            );
+        final hint = contains('keep_flutter_widgets: true');
+        const basic = 'package:flutter/src/widgets/basic.dart';
+        expect(reason(basic, 'Padding'), hint);
+        for (final other in [
+          reason('package:charts/charts.dart', 'Chart'),
+          reason('package:flutter/src/services/clipboard.dart', 'Clipboard'),
+          reason(basic, 'Padding', version: 28),
+          reason(basic, 'Padding', already: true),
+        ]) {
+          expect(other, allOf(contains('never used'), isNot(hint)));
+        }
       });
 
       test('a dependency API the release never called', () {

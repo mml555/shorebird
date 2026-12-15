@@ -101,6 +101,7 @@ class RouteBCapabilities {
     required this.skipped,
     this.classPublicMembers = const <String>{},
     this.recordsClassPublicMembers = false,
+    this.keepsFlutterWidgets = false,
   });
 
   /// Parse a manifest emitted by `gen_dynamic_interface.dart --manifest`.
@@ -123,6 +124,11 @@ class RouteBCapabilities {
       classesConstructible: list('privateClassesConstructible').toSet(),
       skipped: list('refused').toSet(),
       classPublicMembers: list('privateClassPublicMembers').toSet(),
+      keepsFlutterWidgets:
+          (json['counts'] as Map<String, dynamic>?)?.containsKey(
+            'usedWidgets',
+          ) ??
+          false,
       // WHETHER THE KEY EXISTS AT ALL, not whether it is non-empty. A release
       // cut before 2026-08-25 granted a private class's public members through
       // a bare `class:` item and recorded no such list, so an absent key means
@@ -172,6 +178,10 @@ class RouteBCapabilities {
   /// members through a class item and recorded no list. It is not refused —
   /// it genuinely granted them — it simply cannot be asked per member.
   final bool recordsClassPublicMembers;
+
+  /// Whether the release was built with `keep_flutter_widgets`, so that its
+  /// patches may use every Flutter widget it contains.
+  final bool keepsFlutterWidgets;
 
   /// The exact capabilities this release could not grant, verbatim from
   /// the manifest.

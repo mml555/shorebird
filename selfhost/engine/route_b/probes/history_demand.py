@@ -28,6 +28,8 @@ def main():
     ap.add_argument('--package', required=True)
     ap.add_argument('--count', type=int, default=40)
     ap.add_argument('--skip', type=int, default=0)
+    ap.add_argument('--keep-widgets', action='store_true',
+                    help='releases built with keep_flutter_widgets: true')
     a = ap.parse_args()
     t = Toolchain(a, a.package)
     lib = t.app / 'lib'
@@ -53,7 +55,7 @@ def main():
             w = t.work / commit[:9]
             try:
                 sources(f'{commit}^')
-                t.release(w)
+                t.release(w, widgets=a.keep_widgets)
                 sources(commit)
                 verdict, why = t.patch(w, w / 'patch')
             except (RuntimeError, SystemExit, subprocess.CalledProcessError) as e:

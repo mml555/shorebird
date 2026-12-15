@@ -49,8 +49,8 @@ typedefs, and whole files. A new class may be a widget. It may also:
 
 - **add fields, getters, setters and methods to a class the release has**, public or
   private, if only the patch uses them. A new field's value is kept beside the
-  object (an `Expando`), so a screen already open gets the starting value when the
-  field is first read. That value must be plain or a new empty object, or the field
+  object (an `Expando`). Its starting value is worked out when the field is first
+  read, for every object, not when the object is made. That value must be plain or a new empty object, or the field
   `late`;
 - **give a screen a lifecycle method it did not have**: `initState`,
   `didChangeDependencies`, `didUpdateWidget` and `dispose` on a `State`, and
@@ -178,11 +178,11 @@ is asked.
 
 Wonderous for iPhone, code and data of the app snapshot, before compression:
 
-| release | bytes | |
+| release | bytes | over a release before version 29 |
 |---|---|---|
 | before version 29 | 16,475,439 | |
 | version 29 | 17,094,287 | +3.8% |
-| version 29 with `keep_flutter_widgets: true` | 17,681,919 | +7.3% |
+| version 29 with `keep_flutter_widgets: true` | 17,681,919 | +7.3% (+3.4% over version 29 without it) |
 
 `keep_sdk_collection_methods` still matters, for a method nothing in the release
 calls.

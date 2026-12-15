@@ -219,24 +219,44 @@ List<String> routeBInheritedImports(
 }) {
   final base = Uri.parse(library);
   final out = <String>[];
-  for (final match in RegExp(
-    r'''^\s*import\s+(['"])([^'"]+)\1[^;]*;''',
-    multiLine: true,
-  ).allMatches(source)) {
-    final directive = match.group(0)!.trim();
-    final uri = match.group(2)!;
-    if (uri.startsWith('dart:') || uri.startsWith('package:')) {
+  for (final match in _importOrSkipped.allMatches(source)) {
+    if (match.group(1) == null) continue;
+    final written = match.group(0)!;
+    var resolvable = true;
+    // The URI, and those of a conditional import: `if (dart.library.io) '...'`.
+    final directive = written.replaceAllMapped(_importUri, (m) {
+      final uri = m.group(3)!;
+      if (uri.startsWith('dart:') || uri.startsWith('package:')) {
+        return m.group(0)!;
+      }
+      final resolved = base.scheme == 'package' ? base.resolve(uri) : null;
+      if (resolved == null ||
+          resolved.scheme != 'package' ||
+          resolved.pathSegments.first != base.pathSegments.first) {
+        resolvable = false;
+        return m.group(0)!;
+      }
+      return '${m.group(1)}${m.group(2)}$resolved${m.group(2)}';
+    });
+    if (resolvable) {
       out.add(directive);
-      continue;
+    } else {
+      onProblem(written);
     }
-    final resolved = base.scheme == 'package' ? base.resolve(uri) : null;
-    if (resolved == null ||
-        resolved.scheme != 'package' ||
-        resolved.pathSegments.first != base.pathSegments.first) {
-      onProblem(directive);
-      continue;
-    }
-    out.add(directive.replaceFirst(uri, '$resolved'));
   }
   return out;
 }
+
+/// An import directive (group 1 is its opening quote), or a comment or string,
+/// which is matched so that an `import` written inside one is passed over.
+final _importOrSkipped = RegExp(
+  r'//[^\n]*|/\*[\s\S]*?\*/'
+  r"|'''[\s\S]*?'''"
+  r'|"""[\s\S]*?"""'
+  r'''|(?<![\w$.])import\s+(['"])[^'"]+\1[^;]*;'''
+  r"|'(?:\\.|[^'\\\n])*'"
+  r'|"(?:\\.|[^"\\\n])*"',
+);
+
+/// A URI in an import directive: the first, or one after a condition.
+final _importUri = RegExp(r'''(^import\s+|\)\s*)(['"])([^'"]+)\2''');

@@ -164,11 +164,6 @@ const routeBProvableFutureAnalysisVersion = 25;
 /// carries it anyway is not believed.
 const routeBKernelClassesAnalysisVersion = 27;
 
-/// The first analyzer version that reports a class member's `tearOff`,
-/// `getterInvoke` and bare `receiver` (`this` as a value). An older analyzer
-/// refuses the target for each.
-const routeBReceiverValuesAnalysisVersion = 29;
-
 /// The first analyzer version whose cell takes a target with optional, named or
 /// type parameters, and a `super` call with arguments. The analyzer and the
 /// bytecode compiler of a cell are published together.

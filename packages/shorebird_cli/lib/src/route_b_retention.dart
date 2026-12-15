@@ -863,6 +863,7 @@ class RouteBRetention {
     Map<String, List<RouteBExternalReference>> all,
     Iterable<String> keys, {
     bool Function(RouteBExternalReference)? inlinedHolds,
+    void Function(RouteBExternalReference)? onRefused,
   }) {
     final scoped = _forPatch(coverage);
     final out = <String>{};
@@ -883,10 +884,47 @@ class RouteBRetention {
         }
         if (scoped.refuse(r, inlinedHolds: inlinedHolds) case final why?) {
           out.add(why);
+          onRefused?.call(r);
         }
       }
     }
     return out.toList();
+  }
+
+  static final _widgetLibrary = RegExp(
+    '^package:flutter/src/(widgets|material|cupertino)/',
+  );
+
+  /// Why the release cannot take what [keys] use among [all], or null.
+  ///
+  /// A refused Flutter widget is followed by the setting that would have let it
+  /// through, where that setting does something: from version 29 on, and on a
+  /// release built without it.
+  String? _refusalIn(
+    RouteBCoverage coverage,
+    Map<String, List<RouteBExternalReference>> all,
+    Iterable<String> keys, {
+    bool Function(RouteBExternalReference)? inlinedHolds,
+  }) {
+    var widget = false;
+    final reason = _refusalOf(
+      _unretained(
+        coverage,
+        all,
+        keys,
+        inlinedHolds: inlinedHolds,
+        onRefused: (r) => widget |= _widgetLibrary.hasMatch(r.library),
+      ),
+    );
+    if (reason == null ||
+        !widget ||
+        coverage.analysisVersion < routeBOneModuleAnalysisVersion ||
+        (capabilities?.keepsFlutterWidgets ?? false)) {
+      return reason;
+    }
+    return '$reason. A release built with `$routeBKeepFlutterWidgetsKey: true` '
+        'in shorebird.yaml lets its patches use any Flutter widget the app '
+        'already contains';
   }
 
   /// Whether calling constructor [r] stops the app as the patch loads, on the
@@ -969,11 +1007,9 @@ class RouteBRetention {
               'this release did not keep for a patch',
         );
       }
-      final reason = _refusalOf(
-        _unretained(coverage, additions.references, [
-          key,
-        ], inlinedHolds: inlinedHolds),
-      );
+      final reason = _refusalIn(coverage, additions.references, [
+        key,
+      ], inlinedHolds: inlinedHolds);
       if (reason != null) return (key: key, reason: reason);
     }
     return null;
@@ -1008,7 +1044,11 @@ class RouteBRetention {
     RouteBCoverage coverage,
     Iterable<String> keys, {
     bool Function(RouteBExternalReference)? inlinedHolds,
-  }) => _refusalOf(unretained(coverage, keys, inlinedHolds: inlinedHolds));
+  }) {
+    final all = coverage.externalReferences;
+    if (all == null) return null;
+    return _refusalIn(coverage, all, keys, inlinedHolds: inlinedHolds);
+  }
 
   static String? _refusalOf(List<String> all) {
     final sdk = all
@@ -1054,17 +1094,11 @@ String? describeRouteBUnretained(List<String> symbols) {
   final more = symbols.length > shown
       ? ', and ${symbols.length - shown} more'
       : '';
-  // A name outside Flutter and the SDK is followed by its library.
-  final widgetHint = symbols.every((s) => s.contains('(package:'))
-      ? ''
-      : '. For a Flutter widget, a release built with '
-            '`$routeBKeepFlutterWidgetsKey: true` in shorebird.yaml lets its '
-            'patches use any the app contains';
   return 'it uses $named$more, which the release never used in its own code. A '
       'patch can only call what the release was built to keep, and the loader '
       'stops the app at launch when a class, constructor, static or top-level '
       'it names is not there. Cut a new release whose own code uses it (a '
-      'call is enough), then patch that$widgetHint';
+      'call is enough), then patch that';
 }
 
 /// The refusal for a patch that calls built-in methods this release does not
