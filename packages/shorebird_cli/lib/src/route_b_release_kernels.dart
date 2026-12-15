@@ -42,6 +42,7 @@ import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_coverage.dart';
+import 'package:shorebird_cli/src/route_b_extendable.dart';
 import 'package:shorebird_cli/src/route_b_sdk_measurements.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 
@@ -297,6 +298,9 @@ class RouteBReleaseKernelBuilder {
 
   /// Generates the import kernel for [entrypoint], or returns null with a
   /// warning explaining why the release will not be patchable.
+  ///
+  /// [linkPlatform] puts the SDK in it too, which an analysis that walks the
+  /// kernel needs and one that is compiled against does not.
   File? build({
     required RouteBCompiler compiler,
     required Directory projectRoot,
@@ -305,6 +309,7 @@ class RouteBReleaseKernelBuilder {
     required File outputFile,
     String? flavor,
     Map<String, String>? injectedDefines,
+    bool linkPlatform = false,
     RouteBKernelRunner run = Process.runSync,
   }) => _compile(
     compiler: compiler,
@@ -315,7 +320,7 @@ class RouteBReleaseKernelBuilder {
     flavor: flavor,
     injectedDefines: injectedDefines,
     // The only intentional difference from the release's own compilation.
-    modeArgs: const ['--no-aot', '--no-link-platform'],
+    modeArgs: ['--no-aot', if (!linkPlatform) '--no-link-platform'],
     run: run,
   );
 
@@ -594,6 +599,7 @@ ${result.stderr}''',
     List<String> arguments({
       required bool withPlatform,
       required bool withCallableIfUsed,
+      required bool withExtendable,
     }) => [
       compiler.interfaceGenerator.path,
       '--dill',
@@ -660,6 +666,13 @@ ${result.stderr}''',
         '--sdk-callable-if-used',
         routeBSdkCallableIfUsed(sdkMembers).join(','),
       ],
+      // What a class a patch ADDS may extend: each makes the release's own code
+      // allow for a kind of it that did not exist when it was compiled.
+      if (withExtendable)
+        for (final spec in routeBExtendableClasses) ...[
+          '--extendable-if-used',
+          spec,
+        ],
     ];
 
     // An older cell's generator rejects a flag it does not know, so each is
@@ -668,9 +681,11 @@ ${result.stderr}''',
     // Without --platform the generator walks both kernels instead, which is
     // what it did before it took the flag. Without --sdk-callable-if-used the
     // release's SDK calls are optimized as the only ones, as they always were
-    // on that cell.
+    // on that cell. Without --extendable-if-used no patch can add a widget,
+    // which that cell's analyzer refuses anyway.
     var withPlatform = privateEnumerationKernel != null;
     var withCallableIfUsed = true;
+    var withExtendable = true;
     late ProcessResult result;
     while (true) {
       result = run(
@@ -678,6 +693,7 @@ ${result.stderr}''',
         arguments(
           withPlatform: withPlatform,
           withCallableIfUsed: withCallableIfUsed,
+          withExtendable: withExtendable,
         ),
       );
       if (result.exitCode != 2) break;
@@ -687,6 +703,9 @@ ${result.stderr}''',
       } else if (withCallableIfUsed &&
           error.contains('unknown argument: --sdk-callable-if-used')) {
         withCallableIfUsed = false;
+      } else if (withExtendable &&
+          error.contains('unknown argument: --extendable-if-used')) {
+        withExtendable = false;
       } else {
         break;
       }

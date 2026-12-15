@@ -20,6 +20,7 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 import 'package:scoped_deps/scoped_deps.dart';
+import 'package:shorebird_cli/src/route_b_additions.dart';
 
 import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_sdk_kept.dart';
@@ -180,6 +181,14 @@ const routeBAnyParametersAnalysisVersion = 29;
 /// literal (a factory of `Map`), `Future.value`, `Timer` and `RegExp` all do.
 const routeBFactoryCallsAnalysisVersion = 29;
 
+/// The analysis version from which all the replacements of a patch compile into
+/// ONE module, and the patch may carry declarations the release does not have:
+/// a class, a variable, a whole library.
+///
+/// It is the runtime and the bytecode compiler in the cell that make one module
+/// possible, and they ship with the analyzer, so its version speaks for them.
+const routeBOneModuleAnalysisVersion = 29;
+
 /// A construction of a private class inside a replaced body.
 ///
 /// [key] is spelled exactly as the release's capability manifest spells it —
@@ -308,6 +317,7 @@ class RouteBSourceSpan {
     required this.fileUri,
     required this.start,
     required this.end,
+    this.nameOffset,
   });
 
   /// The file the frontend read, as a URI.
@@ -318,6 +328,10 @@ class RouteBSourceSpan {
 
   /// Byte offset just past its closing token.
   final int end;
+
+  /// Where the declaration's name is written, in code units from the start of
+  /// the file. Null before analysis version 29.
+  final int? nameOffset;
 }
 
 /// What the release would have had to retain for a private access to bind.
@@ -985,6 +999,7 @@ class RouteBCoverage {
     this.unusedHelpers = const [],
     this.externalReferences,
     this.enclosingScope,
+    this.additions = RouteBAdditions.none,
   });
 
   /// Parses the analyzer's JSON document.
@@ -1089,6 +1104,7 @@ class RouteBCoverage {
           fileUri: span['fileUri']! as String,
           start: span['start']! as int,
           end: span['end']! as int,
+          nameOffset: span['nameOffset'] as int?,
         );
       }
     }
@@ -1309,6 +1325,9 @@ class RouteBCoverage {
           : const [],
       externalReferences: externalReferences,
       enclosingScope: enclosingScope,
+      additions: analysisVersion >= routeBOneModuleAnalysisVersion
+          ? RouteBAdditions.fromJson(map)
+          : RouteBAdditions.none,
       removed: strings('removed'),
       representable: strings('patchable'),
       conditional: strings('conditional'),
@@ -1392,6 +1411,9 @@ class RouteBCoverage {
   /// What each carried class member's body takes from its class scope, keyed by
   /// `library#selector`. Null when the analyzer did not report it.
   final Map<String, RouteBEnclosingScope>? enclosingScope;
+
+  /// The declarations this patch adds and carries whole (analysis version 29).
+  final RouteBAdditions additions;
 
   /// Members the patch drops. Reported, never fatal: the release keeps them and
   /// nothing calls them from the patch's own code.
@@ -1496,6 +1518,11 @@ class RouteBCoverageAnalyzer {
 
   /// Analyze the change between [baseDill] and [patchedDill].
   ///
+  /// [patchedFullDill] is the patched program with nothing shaken out, which an
+  /// analysis asks for with [RouteBAdditions.needsFullKernel]. With it goes
+  /// [releaseImportDill], the release's: a library in that one is not new,
+  /// however little of it the release's snapshot holds.
+  ///
   /// [carry] names unchanged members to analyze as if they had changed. Only
   /// an analyzer of [routeBCarryAnalysisVersion] or later takes it; pass it
   /// only when an earlier analysis said [RouteBCoverage.canCarry].
@@ -1505,6 +1532,8 @@ class RouteBCoverageAnalyzer {
     required File patchedDill,
     List<String> includePrefixes = const [],
     Set<String> carry = const {},
+    File? patchedFullDill,
+    File? releaseImportDill,
   }) {
     final result = Process.runSync(compiler.runtime.path, [
       compiler.analyzer.path,
@@ -1514,6 +1543,14 @@ class RouteBCoverageAnalyzer {
       patchedDill.path,
       for (final prefix in includePrefixes) ...['--include', prefix],
       for (final key in carry.toList()..sort()) ...['--carry', key],
+      if (patchedFullDill != null) ...[
+        '--patched-full-dill',
+        patchedFullDill.path,
+        if (releaseImportDill != null) ...[
+          '--release-import-dill',
+          releaseImportDill.path,
+        ],
+      ],
     ]);
 
     if (result.exitCode != 0) {

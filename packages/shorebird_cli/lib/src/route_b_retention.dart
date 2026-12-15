@@ -112,6 +112,8 @@ class RouteBRetention {
     this.members = const {},
     this.classes = const {},
     this.wholeClasses = const {},
+    this.extendable = const {},
+    this.overridable = const {},
     this.capabilities,
     this.measuredAccepted = routeBSdkMeasuredAccepted,
     this.measuredFailing = routeBSdkMeasuredFailing,
@@ -152,6 +154,8 @@ class RouteBRetention {
     final members = <String>{};
     final classes = <String>{};
     final wholeClasses = <String>{};
+    final extendable = <String>{};
+    final overridable = <String>{};
 
     List<YamlMap> items(String section) {
       final raw = document[section];
@@ -201,7 +205,22 @@ class RouteBRetention {
         if (name is String) classes.add('$library#$name');
       }
     }
+    for (final item in items('extendable')) {
+      final cls = item['class'];
+      for (final name in cls is YamlList ? cls : [cls]) {
+        if (name is String) extendable.add('${item['library']}#$name');
+      }
+    }
+    for (final item in items('can-be-overridden')) {
+      final member = item['member'];
+      overridable.add(
+        '${item['library']}#${item['class']}'
+        '${member == null ? '' : '#$member'}',
+      );
+    }
     return RouteBRetention(
+      extendable: extendable,
+      overridable: overridable,
       wholeLibraries: whole,
       members: members,
       classes: classes,
@@ -252,6 +271,15 @@ class RouteBRetention {
 
   /// `library#Class` kept by a bare `class:` item: every public member too.
   final Set<String> wholeClasses;
+
+  /// Classes a patch's new class may extend, mix in or implement, as
+  /// `library#Class`: the interface's `extendable` section.
+  final Set<String> extendable;
+
+  /// Members a new class may override, as `library#Class#member`, or
+  /// `library#Class` for every public one the class declares: its
+  /// `can-be-overridden` section.
+  final Set<String> overridable;
 
   /// The release's capability manifest, if it published one.
   final RouteBCapabilities? capabilities;
@@ -708,6 +736,8 @@ class RouteBRetention {
     final snapshot = kept;
     if (classes == null || snapshot == null) return this;
     return RouteBRetention(
+      extendable: extendable,
+      overridable: overridable,
       wholeLibraries: wholeLibraries,
       members: members,
       classes: this.classes,
@@ -730,6 +760,15 @@ class RouteBRetention {
   }) {
     final all = coverage.externalReferences;
     if (all == null) return const [];
+    return _unretained(coverage, all, keys, inlinedHolds: inlinedHolds);
+  }
+
+  List<String> _unretained(
+    RouteBCoverage coverage,
+    Map<String, List<RouteBExternalReference>> all,
+    Iterable<String> keys, {
+    bool Function(RouteBExternalReference)? inlinedHolds,
+  }) {
     // The release kernel's answer (analysis 27) on which classes are abstract.
     final scoped = _withKernelClasses(coverage.releaseSdkClasses);
     final out = <String>{};
@@ -770,6 +809,91 @@ class RouteBRetention {
 
   static String _selector(String key) => key.substring(key.indexOf('#') + 1);
 
+  /// Why this release cannot take what the patch adds whole, with the key of
+  /// the declaration; null when it can.
+  ///
+  /// A use is judged by the rule every patched body is judged by ([refuse]).
+  /// Two things are asked here only. A NEW CLASS over a release class needs the
+  /// release to have been compiled for one it had never seen: without that a
+  /// type test misses it, or a call runs another class's override. And a
+  /// PRIVATE CONSTRUCTOR must be listed by the manifest: a patched body may
+  /// lean on the release's own version of the same method having made the same
+  /// call, and a declaration the release does not have has no such version.
+  ({String key, String reason})? refusalForAdditions(
+    RouteBCoverage coverage, {
+    bool Function(RouteBExternalReference)? inlinedHolds,
+  }) {
+    final additions = coverage.additions;
+    for (final r in additions.requirements) {
+      final base = r.bases.where((b) => !extendable.contains(b)).firstOrNull;
+      if (base != null) {
+        final name = base.substring(base.indexOf('#') + 1);
+        return (
+          key: r.classKey,
+          reason:
+              'is a new class over `$name`, and this release was not built to '
+              'take a new kind of `$name`: its own code would not treat the '
+              'new class as one. Cut a new release to add this class',
+        );
+      }
+      final member = r.overrides
+          .where(
+            (o) =>
+                !overridable.contains(o) &&
+                (o.contains('#_') ||
+                    !overridable.contains(o.substring(0, o.lastIndexOf('#')))),
+          )
+          .firstOrNull;
+      if (member != null) {
+        final name = member.substring(member.indexOf('#') + 1);
+        return (
+          key: r.classKey,
+          reason:
+              'is a new class that overrides `${name.replaceFirst('#', '.')}`, '
+              'and this release was not built to let a patch do that: its own '
+              'code could run another version of it. Cut a new release to add '
+              'this class',
+        );
+      }
+    }
+    for (final key in additions.references.keys) {
+      final references = additions.references[key]!;
+      final made = references
+          .where(
+            (r) =>
+                r.kind == 'constructor' &&
+                r.isPrivate &&
+                !r.viaConstant &&
+                !constructible(r),
+          )
+          .firstOrNull;
+      if (made != null) {
+        return (
+          key: key,
+          reason:
+              'constructs `${made.displayName}`, whose private constructor '
+              'this release did not keep for a patch',
+        );
+      }
+      final reason = _refusalOf(
+        _unretained(coverage, additions.references, [
+          key,
+        ], inlinedHolds: inlinedHolds),
+      );
+      if (reason != null) return (key: key, reason: reason);
+    }
+    return null;
+  }
+
+  /// Whether the manifest lists the private constructor [r] names.
+  bool constructible(RouteBExternalReference r) {
+    final name = (r.member ?? '').isEmpty ? 'new' : r.member;
+    return capabilities?.classesConstructible.contains(
+          '${r.library}#${r.className}.$name',
+        ) ??
+        false;
+  }
+
   /// [refusal] for [key] and the helpers its replacement library carries.
   String? refusalForTarget(
     RouteBCoverage coverage,
@@ -790,8 +914,9 @@ class RouteBRetention {
     RouteBCoverage coverage,
     Iterable<String> keys, {
     bool Function(RouteBExternalReference)? inlinedHolds,
-  }) {
-    final all = unretained(coverage, keys, inlinedHolds: inlinedHolds);
+  }) => _refusalOf(unretained(coverage, keys, inlinedHolds: inlinedHolds));
+
+  static String? _refusalOf(List<String> all) {
     final sdk = all
         .where((d) => d.contains('(an SDK instance member'))
         .toList();

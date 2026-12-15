@@ -18,7 +18,8 @@
 //     <cell.zip> <base.dill> <patched.dill> <import.dill> <buildId> \
 //     <outDir> <projectRoot> <vm_platform.dill> <engineHash> [<manifest.json>]
 //     [<patchedVerification.dill>] [<interface.yaml>]
-//     [<snapshot-profile>]
+//     [<snapshot-profile>] [<patchedFull.dill>]
+//     [<app library prefix>]
 //
 // engineHash must be the hash the cell was published under -- the cell records
 // its own and the resolver refuses a mismatch, which is the invariant that
@@ -91,11 +92,27 @@ Future<void> main(List<String> args) async {
     },
   );
 
-  final coverage = const RouteBCoverageAnalyzer().analyze(
+  // The app package, where the caller says it is one: every other library is the
+  // framework's, as it is to the patcher.
+  final prefixes = args.length > 14 ? [args[14]] : const <String>[];
+  var coverage = const RouteBCoverageAnalyzer().analyze(
     compiler: compiler,
     baseDill: baseDill,
     patchedDill: patchedDill,
+    includePrefixes: prefixes,
   );
+  // As the patcher does: the full kernel only when the analysis asks for it.
+  if (coverage.additions.needsFullKernel && args.length > 13) {
+    print('full     : asked for');
+    coverage = const RouteBCoverageAnalyzer().analyze(
+      compiler: compiler,
+      baseDill: baseDill,
+      patchedDill: patchedDill,
+      patchedFullDill: File(args[13]),
+      releaseImportDill: importDill,
+      includePrefixes: prefixes,
+    );
+  }
   print(
     'coverage : ${coverage.verdict.name}, '
     'lowered ${coverage.lowering.length}',
@@ -186,13 +203,15 @@ Future<void> main(List<String> args) async {
           // dart2bytecode rejects a private platform library. A real app does
           // not import one. The replacement never uses it, so it is dropped
           // here, in the harness, and the producer is left alone.
-          final replacement = File(rewritten.last);
-          replacement.writeAsStringSync(
-            replacement.readAsStringSync().replaceAll(
-              RegExp(r"import 'dart:_[^;]*;"),
-              '',
-            ),
-          );
+          for (final file in File(rewritten.last).parent.listSync()) {
+            if (file is! File || !file.path.endsWith('.dart')) continue;
+            file.writeAsStringSync(
+              file.readAsStringSync().replaceAll(
+                RegExp(r"import 'dart:_[^;]*;"),
+                '',
+              ),
+            );
+          }
           print('compile  : ${rewritten.join(' ')}');
           return Process.runSync(executable, rewritten);
         },

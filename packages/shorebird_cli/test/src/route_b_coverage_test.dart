@@ -104,6 +104,26 @@ JSON
         ]);
       });
 
+      test('passes the full kernel and the release it adds to', () {
+        final out = File(p.join(cell.path, 'args.txt'));
+        const RouteBCoverageAnalyzer().analyze(
+          compiler: fakeCompiler(out),
+          baseDill: File('base.dill'),
+          patchedDill: File('patched.dill'),
+          patchedFullDill: File('full.dill'),
+          releaseImportDill: File('import.dill'),
+        );
+        expect(
+          out.readAsLinesSync(),
+          containsAllInOrder([
+            '--patched-full-dill',
+            File('full.dill').path,
+            '--release-import-dill',
+            File('import.dill').path,
+          ]),
+        );
+      });
+
       test('passes no --include when there is no prefix', () {
         final out = File(p.join(cell.path, 'args.txt'));
         const RouteBCoverageAnalyzer().analyze(
@@ -627,16 +647,16 @@ JSON
 
       test('an unknown version is refused, and names what is understood', () {
         expect(
-          () => RouteBCoverage.fromJson(doc(29, body)),
+          () => RouteBCoverage.fromJson(doc(30, body)),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
               'message',
               allOf(
-                contains('version 29'),
+                contains('version 30'),
                 contains(
                   '11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, '
-                  '25, 26, 27, 28',
+                  '25, 26, 27, 28, 29',
                 ),
               ),
             ),

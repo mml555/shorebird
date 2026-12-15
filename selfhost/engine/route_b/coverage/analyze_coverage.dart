@@ -476,6 +476,8 @@ void main(List<String> args) {
   String? outPath;
   // Version 29: the patched program, linked and NOT tree shaken.
   String? patchedFullPath;
+  // The kernel the patch is compiled against: the release, NOT tree shaken.
+  String? releaseImportPath;
   // D0.2. Census mode reads ONE dill and asks the lowering contract about every
   // instance procedure in it, rather than about the members a patch changed.
   var census = false;
@@ -507,6 +509,8 @@ void main(List<String> args) {
         patchedPath = next();
       case '--patched-full-dill':
         patchedFullPath = next();
+      case '--release-import-dill':
+        releaseImportPath = next();
       case '--out':
         outPath = next();
       case '--include':
@@ -527,11 +531,15 @@ Route B coverage analyzer -- classifies a kernel change against a release.
 analyze_coverage --base-dill <release.dill> --patched-dill <patched.dill>
                  [--include <library-uri-prefix>]... [--out coverage.json]
                  [--carry <library#selector>]...
-                 [--patched-full-dill <patched_full.dill>]
+                 [--patched-full-dill <patched_full.dill>
+                  [--release-import-dill <release_import.dill>]]
 
 --patched-full-dill is the patched program compiled with --no-aot and its
 platform linked in. Classes, variables and libraries the release does not have
 are accepted only with it; `needsFullKernel` in the document asks for it.
+
+--release-import-dill is the release compiled with --no-aot. A library it holds
+is the release's even where tree shaking left nothing of it.
 
 --carry analyzes an unchanged member as if it had changed, for a patch that must
 replace callers holding an inlined or folded copy of a changed member. A key
@@ -691,7 +699,19 @@ coverage/census_report.py, for what the numbers may and may not be read as.
           isApp: isApp,
           subjects: subjects,
           added: added,
+          released: {
+            if (releaseImportPath != null)
+              for (final l in _load(releaseImportPath).libraries)
+                '${l.importUri}',
+          },
         );
+  final droppedLibraries = units == null
+      ? const <String>{}
+      : {
+          for (final u in units.units.values) u.library,
+          for (final h in units.helperUses) h.split('#').first,
+          for (final key in added) key.split('#').first,
+        }.difference({..._appLibraries(base, isApp).keys, ...units.libraries});
   // Version 16. Which new members are helpers; see `_helperPlan`.
   final plan = _helperPlan(base, patched, isApp, added, subjects, units);
   callers.addAll(plan.callers);
@@ -742,6 +762,8 @@ coverage/census_report.py, for what the numbers may and may not be read as.
         // Inclusive of the closing token, which is what makes the slice a
         // complete declaration.
         'end': end + 1,
+        // Where its name is written (analysis version 29).
+        'nameOffset': p.fileOffset,
       };
     }
 
@@ -1120,6 +1142,7 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     'lowering': lowering,
     'externalReferences': externalReferences,
     'needsFullKernel': needsFullKernel,
+    'droppedLibraries': droppedLibraries.toList()..sort(),
     'libraryFiles': {
       for (final lib in patched.libraries.where(isApp))
         '${lib.importUri}': '${lib.fileUri}',
@@ -3060,9 +3083,31 @@ void _runCensus(String path, List<String> includePrefixes, String? outPath) {
     (a, b) => (a['target']! as String).compareTo(b['target']! as String),
   );
 
+  // What the members with no row construct: `main`, a static `route()`, a
+  // factory, a field's initializer. A patched method may construct any private
+  // class the release does (version 29), wherever the release does it, so the
+  // release must keep those constructors too.
+  final elsewhere = <String, Map<String, Object?>>{
+    for (final lib in component.libraries.where(isApp))
+      for (final m in <Member>[
+        ...lib.procedures,
+        ...lib.fields,
+        for (final c in lib.classes) ...[
+          ...c.constructors,
+          ...c.fields,
+          ...c.procedures.where((p) => p.isStatic),
+        ],
+      ])
+        for (final made in _privateConstructionsIn(lib, m))
+          made['key']! as String: made,
+  };
+
   final buffer = StringBuffer()
     ..writeln(
       jsonEncode({
+        'privateConstructions': [
+          for (final k in elsewhere.keys.toList()..sort()) elsewhere[k],
+        ],
         // 2: rows carry `fileUri`, `superSites` (each with its resolved
         // target) and `releaseSuperTargets`. Additive -- `lowerable` and every
         // version-1 field mean exactly what they did.
@@ -3721,13 +3766,13 @@ bool _resultIsPlain(Expression node) {
 List<Map<String, Object?>> _privateConstructions(Class cls, Procedure p) =>
     _privateConstructionsIn(cls.enclosingLibrary, p);
 
-/// [_privateConstructions] for a member that has no class (an extension's).
+/// [_privateConstructions] for any member of [library].
 List<Map<String, Object?>> _privateConstructionsIn(
   Library library,
-  Procedure p,
+  Member m,
 ) {
   final visitor = _ReceiverUses();
-  p.function.accept(visitor);
+  (m is Procedure ? m.function : m).accept(visitor);
   final own = library.importUri.toString();
   return [
     for (final c in visitor.privateConstructions)
@@ -4423,6 +4468,7 @@ class _ExternalUses extends RecursiveVisitor {
     final cls = ref?.node;
     if (cls is! Class || identical(cls, owner)) return;
     if (_skipLibrary(cls.enclosingLibrary)) return;
+    if (_isEnumBase(cls)) return;
     if (units?.owns(cls.enclosingLibrary, cls.name) ?? false) return;
     if (cls.name.startsWith('_') &&
         !viaConstant &&
@@ -4455,6 +4501,7 @@ class _ExternalUses extends RecursiveVisitor {
     if (cls != null && (cls.name.contains('&') || cls.name.contains('#'))) {
       return;
     }
+    if (cls != null && _isEnumBase(cls)) return;
     if (units?.owns(m.enclosingLibrary, _topLevelName(m)) ?? false) return;
     // A `#` name is a compiler synthetic and nothing a patch spells, EXCEPT an
     // extension getter, setter or tear-off (`Ext|get#wait`): that one is
@@ -6040,6 +6087,11 @@ class _Unit {
 /// its value) and a typedef. Those are found by name in the source of what is
 /// carried. A copy of one the release also has is harmless: it has no state, and
 /// equal constants are equal.
+///
+/// [released] is every library of the release before tree shaking. One that
+/// shaking emptied is the release's all the same: the compiler reads it from the
+/// release's kernel and not from its file, so what the patch uses of it is
+/// carried a declaration at a time, like anything else its snapshot lacks.
 _CarriedUnits _carriedUnitsOf({
   required Component base,
   required Component patched,
@@ -6047,9 +6099,10 @@ _CarriedUnits _carriedUnitsOf({
   required bool Function(Library) isApp,
   required Set<String> subjects,
   required List<String> added,
+  required Set<String> released,
 }) {
   final out = _CarriedUnits(full, isApp);
-  final baseLibraries = _appLibraries(base, isApp);
+  final baseLibraries = {..._appLibraries(base, isApp).keys, ...released};
   final patchedLibraries = _appLibraries(patched, isApp);
   final fullLibraries = _appLibraries(full, isApp);
   final kept = _topLevelKeys(base, isApp);
@@ -6061,7 +6114,7 @@ _CarriedUnits _carriedUnitsOf({
   final queue = <void Function()>[];
 
   late final void Function(String uri) addLibrary;
-  late final void Function(String uri, String name) addUnit;
+  late final void Function(String uri, String name, {bool byName}) addUnit;
 
   // What [node], written in [from], reaches.
   void walk(String from, TreeNode node) {
@@ -6070,7 +6123,7 @@ _CarriedUnits _carriedUnitsOf({
     void reach(Library lib, String name, {Procedure? procedure}) {
       final uri = '${lib.importUri}';
       if (!isApp(lib) || name.contains('&')) return;
-      if (!baseLibraries.containsKey(uri)) {
+      if (!baseLibraries.contains(uri)) {
         addLibrary(uri);
         return;
       }
@@ -6116,7 +6169,7 @@ _CarriedUnits _carriedUnitsOf({
       for (final c in lib.classes) c.name,
     ]) {
       if (spelled.contains(name) && !kept.contains('$uri#$name')) {
-        addUnit(uri, name);
+        addUnit(uri, name, byName: true);
       }
     }
   }
@@ -6127,7 +6180,7 @@ _CarriedUnits _carriedUnitsOf({
       final target = d.importedLibraryReference.node;
       if (target is Library &&
           isApp(target) &&
-          !baseLibraries.containsKey('${target.importUri}')) {
+          !baseLibraries.contains('${target.importUri}')) {
         addLibrary('${target.importUri}');
       }
     }
@@ -6148,7 +6201,9 @@ _CarriedUnits _carriedUnitsOf({
     });
   };
 
-  addUnit = (uri, name) {
+  // [byName]: found by its name in the source, which a local variable may have
+  // too. One that cannot be carried is then left to the compiler, which knows.
+  addUnit = (uri, name, {byName = false}) {
     final key = '$uri#$name';
     if (out.units.containsKey(key) || out.problems.containsKey(key)) return;
     final lib = fullLibraries[uri];
@@ -6172,6 +6227,7 @@ _CarriedUnits _carriedUnitsOf({
       }
     }
     if (problem != null) {
+      if (byName) return;
       out.problems[key] = 'new declaration, and $problem';
       return;
     }
@@ -6215,7 +6271,7 @@ _CarriedUnits _carriedUnitsOf({
 
   final touched = <String>{};
   for (final MapEntry(key: uri, value: lib) in patchedLibraries.entries) {
-    if (!baseLibraries.containsKey(uri)) {
+    if (!baseLibraries.contains(uri)) {
       addLibrary(uri);
       continue;
     }
@@ -6317,6 +6373,12 @@ class _DeclarationReferences extends RecursiveVisitor {
     if (_constants.add(node)) node.visitChildren(this);
   }
 }
+
+/// `_Enum`, which every `enum` extends without naming it. The SDK marks it, its
+/// constructor and its fields `dyn-module:language-impl:callable`, so every
+/// release built for patching keeps them.
+bool _isEnumBase(Class c) =>
+    c.name == '_Enum' && '${c.enclosingLibrary.importUri}' == 'dart:core';
 
 /// What a patch carries whole: single declarations added to libraries the
 /// release has, and whole libraries it does not.

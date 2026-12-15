@@ -33,6 +33,26 @@ void main() {
         expect(utf8.decode(container.targets.last.bytecode), 'BB');
       });
 
+      test('writes one payload once, however many targets use it', () {
+        final body = 'M' * 4096;
+        final one = writeRouteBContainer(
+          releaseBuildId: 'deadbeef',
+          targets: [target('alpha', body)],
+        );
+        final shared = writeRouteBContainer(
+          releaseBuildId: 'deadbeef',
+          targets: [target('alpha', body), target('beta', body)],
+        );
+
+        expect(shared.length - one.length, lessThan(body.length));
+        expect(
+          RouteBContainer.parse(
+            shared,
+          ).targets.map((t) => utf8.decode(t.bytecode)),
+          [body, body],
+        );
+      });
+
       test('is deterministic', () {
         // No timestamps, no ordering that depends on anything but the target
         // list. This is what makes SHA equality against the reference packer a

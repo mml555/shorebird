@@ -5077,59 +5077,50 @@ callable:
         expect(generated, contains("import 'package:app/main.dart';"));
       });
 
-      test('a RELATIVE import is refused, not silently dropped', () {
+      test('a RELATIVE import is written as the package import it means', () {
         // Copied as-is it resolves against the replacement's directory; as a
         // file URI it makes the CFE see one library twice. Dropping it would
-        // reproduce the original failure with a message about bytecode.
+        // be a failed compile with a message about bytecode.
         source.writeAsStringSync(
           "import 'helpers.dart';\n"
           'String routeBValue() => helper();\n',
         );
         final text = source.readAsStringSync();
-        expect(
-          () => runWithOverrides(
-            () => const RouteBProducer().produce(
-              compiler: compiler(),
-              coverage: RouteBCoverage.fromJson(
-                jsonEncode({
-                  'analysisVersion': supportedRouteBAnalysisVersion,
-                  'verdict': 'accept',
-                  'changed': ['package:app/main.dart#routeBValue'],
-                  'added': <String>[],
-                  'removed': <String>[],
-                  'patchable': ['package:app/main.dart#routeBValue'],
-                  'conditional': <String>[],
-                  'sources': {
-                    'package:app/main.dart#routeBValue': {
-                      'fileUri': source.uri.toString(),
-                      'start': text.indexOf('String routeBValue'),
-                      'end': text.length,
-                    },
+        runWithOverrides(
+          () => const RouteBProducer().produce(
+            compiler: compiler(),
+            coverage: RouteBCoverage.fromJson(
+              jsonEncode({
+                'analysisVersion': supportedRouteBAnalysisVersion,
+                'verdict': 'accept',
+                'changed': ['package:app/main.dart#routeBValue'],
+                'added': <String>[],
+                'removed': <String>[],
+                'patchable': ['package:app/main.dart#routeBValue'],
+                'conditional': <String>[],
+                'sources': {
+                  'package:app/main.dart#routeBValue': {
+                    'fileUri': source.uri.toString(),
+                    'start': text.indexOf('String routeBValue'),
+                    'end': text.length,
                   },
-                  'rejections': <Object>[],
-                  'refusalSummary': null,
-                }),
-              ),
-              releaseImportKernel: File(
-                p.join(cell.path, 'release_import.dill'),
-              ),
-              releaseBuildId: 'deadbeef',
-              workingDirectory: work,
-              projectRoot: project,
-              run: compileOk,
+                },
+                'rejections': <Object>[],
+                'refusalSummary': null,
+              }),
             ),
-          ),
-          throwsA(
-            isA<RouteBUnsupportedTarget>().having(
-              (e) => e.reason,
-              'reason',
-              allOf(
-                contains('RELATIVE import'),
-                contains('helpers.dart'),
-                contains('Convert it to a `package:` import'),
-              ),
+            releaseImportKernel: File(
+              p.join(cell.path, 'release_import.dill'),
             ),
+            releaseBuildId: 'deadbeef',
+            workingDirectory: work,
+            projectRoot: project,
+            run: compileOk,
           ),
+        );
+        expect(
+          File(p.join(work.path, 'replacement_0.dart')).readAsStringSync(),
+          contains("import 'package:app/helpers.dart';"),
         );
       });
     });
@@ -5306,7 +5297,7 @@ callable:
               isA<RouteBUnsupportedTarget>().having(
                 (e) => e.reason,
                 'reason',
-                contains('super `$kind`'),
+                matches('super `?$kind'),
               ),
             ),
             reason: kind,

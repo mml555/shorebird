@@ -18,7 +18,7 @@ Flutter does. The device run is separate.
   edit_shapes.py --cell <route-b-compiler zip> [--only <regex>] [--keep <dir>]
                  [--analyzer <route_b_analyze.aot>]   (swapped into the cell)
 """
-import argparse, hashlib, os, pathlib, re, shutil, subprocess, sys, tempfile, zipfile
+import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile, zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 RB = HERE.parent
@@ -41,6 +41,56 @@ class FwSub extends FwBase {
 
 @pragma('vm:never-inline')
 FwBase makeFw(bool sub) => sub ? FwSub() : FwBase();
+
+/// Stands in for a widget: the release lets a patch add a kind of it.
+abstract class FwWidget {
+  const FwWidget({this.key});
+  final Object? key;
+  String build();
+  String wrap() => '[${build()}]';
+}
+
+class FwText extends FwWidget {
+  const FwText(this.text, {super.key});
+  final String text;
+  @override
+  String build() => text;
+}
+
+class FwPad extends FwWidget {
+  const FwPad(this.child, {super.key});
+  final FwWidget child;
+  @override
+  String build() => '_${child.wrap()}_';
+}
+
+@pragma('vm:never-inline')
+String render(FwWidget w) => '${w.wrap()}${w is FwText ? 't' : 'o'}';
+'''
+
+# A second library of the app, imported by a relative path.
+EXTRA = r'''
+import 'package:fw/fw.dart';
+
+@pragma('vm:never-inline')
+String extraView() => render(const FwText('e'));
+'''
+
+# One the release imports and does not use: its snapshot holds nothing of it.
+SPARE = r'''
+import 'package:fw/fw.dart';
+
+const _mark = '~';
+
+String _wrap(String s) => '$_mark$s';
+
+class Spare {
+  Spare(this._s);
+  final String _s;
+  String show() => _wrap(_s);
+}
+
+String spare(String s) => Spare(s).show();
 '''
 
 APP = r'''
@@ -127,6 +177,32 @@ abstract class BaseState {
 final Notifier shared = Notifier();
 
 String laterValue = '';
+
+String topStore = '';
+
+@pragma('vm:never-inline')
+String get topGet => 'tg';
+
+@pragma('vm:never-inline')
+set topSet(String v) => topStore = v;
+
+class Cell {
+  const Cell(this.v);
+  final int v;
+
+  @override
+  @pragma('vm:never-inline')
+  bool operator ==(Object o) => o is Cell && o.v == v;
+
+  @override
+  int get hashCode => v;
+
+  @pragma('vm:never-inline')
+  static String get sget => 'sg';
+
+  @pragma('vm:never-inline')
+  static String smeth(int n) => 'sm$n';
+}
 
 class GBox<T> {
   GBox(this.value);
@@ -227,6 +303,9 @@ class _HomeState extends BaseState {
   T _same<T>(T x) => x;
 
   @pragma('vm:never-inline')
+  String _view() => render(FwPad(FwText(label)));
+
+  @pragma('vm:never-inline')
   void _subscribe() {
     shared.addListener(_bump);
   }
@@ -320,6 +399,10 @@ class _HomeState extends BaseState {
     _later('l', n: 2).then((v) => laterValue = v);
     out.add('group=${_group<String, int>('k', 1)}${_group('k', 'v', n: 2)}'.replaceAll(' ', ''));
     out.add('gbox=${gbox.describe()}');
+    out.add('view=${_view()}/${extraView()}');
+    topSet = 'ts';
+    out.add('acc=$topGet/$topStore/${Cell.sget}/${Cell.smeth(1)}');
+    out.add('eq=${Cell(out.length) == Cell(out.length)}');
     out.add('twice=${'ab'.twice()}');
     out.add('chain=${_chain()}');
     out.add('item=${_useItem()}/${item.own()}/${Item().own()}');
@@ -345,6 +428,17 @@ void _state(String when) {
 
 # (name, [(old, new)], {field: expected}) -- every other field must keep its release value.
 # A field's expectation is what the app prints once the patch is attached.
+# What new declarations go in front of, and a new widget.
+NEXT = '\nvoid _state('
+BADGE = '''
+class Badge extends FwWidget {
+  const Badge(this._t, {super.key});
+  final String _t;
+  @override
+  String build() => '<$_t>';
+}
+'''
+
 ARMS = [
     ('body', [("'$a/$b'", "'$a+$b'")], {'tag': 'p+dflt,p+q'}),
     ('tearoff_private_add', [('    shared.addListener(_bump);',
@@ -354,7 +448,7 @@ ARMS = [
     ('tearoff_private_remove', [('    shared.removeListener(_bump);',
                                  "    shared.removeListener(_bump);\n    label = 'R';")],
      # The patched code must remove what the RELEASE's code added: equal tear-offs.
-     {'button': 'R2'}),
+     {'button': 'R2', 'view': '[_[R]_]o/[e]t'}),
     ('tearoff_explicit_this', [('onTap: _bump)', 'onTap: this._bump)'), ('Button(label: label', "Button(label: '$label!'")],
      {'button': 'L!2'}),
     ('tearoff_public', [('onTap: _bump)', 'onTap: bumpTwo)')], {'button': 'L3', 'press': '4'}),
@@ -408,7 +502,7 @@ ARMS = [
                             "    return '$this'.contains('_HomeState') ? 'STR' : 'BAD';")], {'own': 'STR'}),
     ('this_cascade', [("    return identical(ticker!.owner, this) ? 'own' : 'other';",
                        "    this\n      ..label = 'K'\n      ..bumpTwo();\n    return '$label$_count';")],
-     {'own': 'K5'}),
+     {'own': 'K5', 'view': '[_[K]_]o/[e]t'}),
     ('optional_positional', [("[String b = 'dflt']) => '$a/$b'", "[String b = 'dflt']) => '$a=$b'")], {'tag': 'p=dflt,p=q'}),
     ('optional_default_changed', [("[String b = 'dflt']", "[String b = 'DFLT']")], {'tag': 'p/DFLT,p/q'}),
     ('optional_default_torn', [("[String b = 'old']", "[String b = 'new']")], None),
@@ -422,7 +516,7 @@ ARMS = [
     ('generic_class_this', [("=> 'g$value';", "=> 'g${show(this)}';")], None),
     ('extension_optional', [("'$this$sep$this'", "'$this$sep+$this'")], {'twice': 'ab+ab'}),
     ('named_params', [("'$a$sep$n';", "'<$a$sep$n>';")], {'join': '<j-1>,<j-3>,<j:4>'}),
-    ('generic_method', [('T _same<T>(T x) => x;', "T _same<T>(T x) {\n    label = 'G$T';\n    return x;\n  }")], {}),
+    ('generic_method', [('T _same<T>(T x) => x;', "T _same<T>(T x) {\n    label = 'G$T';\n    return x;\n  }")], {'view': '[_[Gint]_]o/[e]t'}),
     ('free_named', [("=> '$s$times';", "=> '$s*$times';")], {'free': 'f*1,f*2'}),
     # Factories of an ABSTRACT class: `Map` (a literal) and `Future`.
     ('map_literal', [("return 'c${trace.length}'", "return 'C${{'a': trace.length}}'.replaceAll(' ', '')")], {'chain': 'C{a:7}'}),
@@ -433,6 +527,53 @@ ARMS = [
     ('new_private_class', [("=> '$s$times';", "=> _Pair(s, times).show();"),
                            ('\nvoid _state(', "\nclass _Pair {\n  const _Pair(this.a, this.b);\n  final String a;\n  final int b;\n  String show() => '$a&$b';\n}\n\nvoid _state(")],
      {'free': 'f&1,f&2'}),
+    ('accessors', [("get topGet => 'tg'", "get topGet => 'TG'"), ('topStore = v;', "topStore = '$v!';"),
+                   ("get sget => 'sg'", "get sget => 'SG'"), ("=> 'sm$n'", "=> 'SM$n'")], {'acc': 'TG/ts!/SG/SM1'}),
+    ('operator_edit', [('o is Cell && o.v == v;', 'o is Cell && o.v == v + 1;')], {'eq': 'false'}),
+    # What a patch ADDS. One class in two replacements must be one class.
+    ('new_class_shared', [("=> '$s$times';", "=> (_last = _Pair(s, times)).show();"),
+                          ("=> 'i${item.zebraKind()}';", "=> _last is _Pair ? 'PAIR' : 'other';"),
+                          (NEXT, "\nObject? _last2;\n_Pair _last = _Pair('', 0);\n\nclass _Pair {\n  _Pair(this.a, this._b);\n  final String a;\n  final int _b;\n  String show() => '$a&$_b';\n}\n" + NEXT)],
+     {'free': 'f&1,f&2', 'item': 'PAIR/ospecial/obase'}),
+    ('new_variable', [("=> '$s$times';", "=> '$s${_calls += times}';"), (NEXT, '\nint _calls = _start, _other = 2;\nconst _start = 4;\n' + NEXT)],
+     {'free': 'f5,f7'}),
+    ('new_function_torn', [("=> '$s$times';", "{\n  final f = _bang;\n  return f(s);\n}"), (NEXT, "\nString _bang(String s) => '$s!';\n" + NEXT)],
+     {'free': 'f!,f!'}),
+    ('new_enum', [("=> '$s$times';", "=> _Mode.values[times % 2] == _Mode.on ? 'ON' : 'OFF';"), (NEXT, '\nenum _Mode { on, off }\n' + NEXT)],
+     {'free': 'OFF,ON'}),
+    ('new_enum_members', [("=> '$s$times';", "=> _Mode.values[times % 2].say(s);"),
+                          (NEXT, "\nenum _Mode {\n  on('1'),\n  off('0');\n\n  const _Mode(this.tag);\n  final String tag;\n  String say(String s) => '$s$tag';\n}\n" + NEXT)],
+     {'free': 'f0,f1'}),
+    ('new_extension', [("=> '$s$times';", '=> s.bang(times);'), (NEXT, "\nextension _Bang on String {\n  String bang(int n) => '$this!$n';\n}\n" + NEXT)],
+     {'free': 'f!1,f!2'}),
+    ('new_class_tree', [("=> '$s$times';", "=> (times == 1 ? _A(s) : _B(s)).show();"),
+                        (NEXT, "\nabstract class _Base {\n  _Base(this.s);\n  final String s;\n  String tag();\n  String show() => '${tag()}$s';\n}\n\nmixin _Loud on _Base {\n  @override\n  String show() => '${super.show()}!';\n}\n\nclass _A extends _Base {\n  _A(super.s);\n  @override\n  String tag() => 'a';\n}\n\nclass _B extends _Base with _Loud {\n  _B(super.s);\n  @override\n  String tag() => 'b';\n}\n" + NEXT)],
+     {'free': 'af,bf!'}),
+    ('new_widget', [('render(FwPad(FwText(label)))', 'render(FwPad(_Badge(label)))'), (NEXT, BADGE.replace('Badge', '_Badge') + NEXT)],
+     {'view': '[_[<L>]_]o/[e]t'}),
+    ('new_widget_const', [('render(FwPad(FwText(label)))', "render(const _Badge('k', key: 'K'))"), (NEXT, BADGE.replace('Badge', '_Badge') + NEXT)],
+     {'view': '[<k>]o/[e]t'}),
+    ('new_widget_ungranted', [("=> '$s$times';", '=> useFw(_Mine());'), (NEXT, "\nclass _Mine extends FwBase {\n  @override\n  String quokka(String s) => 'mine$s';\n}\n" + NEXT)], None),
+    ('new_file', [('render(FwPad(FwText(label)))', 'render(Badge(label))'), ("import 'extra.dart';", "import 'badge.dart';\nimport 'extra.dart';"),
+                  ('badge.dart', None, "import 'package:fw/fw.dart';\n" + BADGE)], {'view': '[<L>]o/[e]t'}),
+    ('new_file_two_libraries', [('render(FwPad(FwText(label)))', "'${render(b.Badge(label))}${lastBadge is b.Badge}'"),
+                                ("import 'extra.dart';", "import 'badge.dart' as b;\nimport 'extra.dart';"),
+                                ('extra.dart', "\n\n@pragma('vm:never-inline')\nString extraView() => render(const FwText('e'));",
+                                 "\nimport 'badge.dart';\n\nObject lastBadge = const Badge('q');\n\n@pragma('vm:never-inline')\nString extraView() => render(const Badge('e'));"),
+                                ('badge.dart', None, "import 'package:fw/fw.dart';\n" + BADGE)], {'view': '[<L>]otrue/[<e>]o'}),
+    ('new_class_two_libraries', [("=> '$s$times';", "=> Tag(s, times).show();"),
+                                 ('extra.dart', "=> render(const FwText('e'));", "=> Tag('e', 0).show();\n\nclass Tag {\n  Tag(this.s, this._n);\n  final String s;\n  final int _n;\n  String show() => '$s#$_n';\n}")],
+     {'free': 'f#1,f#2', 'view': '[_[L]_]o/e#0'}),
+    # A private class of the release, made where the release did not make it.
+    ('private_class_made', [("=> '$s$times';", "=> '$s${_Square(times).area()}';"),
+                            ("    return identical(ticker!.owner, this) ? 'own' : 'other';", "    return _Square(_count).area();")], {'free': 'fsq1,fsq2', 'own': 'sq3'}),
+    # A package the release never had.
+    ('new_package', [("import 'extra.dart';", "import 'extra.dart';\nimport 'package:stray/stray.dart';"),
+                     ("=> '$s$times';", "=> stray('$s$times');")], None),
+    ('dropped_class', [("=> '$s$times';", "=> Spare('$s$times').show();")], {'free': '~f1,~f2'}),
+    ('dropped_function', [("=> '$s$times';", "=> spare('$s$times');")], {'free': '~f1,~f2'}),
+    ('new_class_holds_state', [("    return identical(ticker!.owner, this) ? 'own' : 'other';", "    return _Peek(this).look();"),
+                               (NEXT, "\nclass _Peek {\n  _Peek(this.s);\n  final _HomeState s;\n  String look() => '${s.label}${s._count}';\n}\n" + NEXT)], {'own': 'L3'}),
 ]
 
 SDK = ('dart:core#print,dart:core#DateTime.now,dart:core#DateTime.get:millisecondsSinceEpoch,'
@@ -509,6 +650,7 @@ def main():
         '{"configVersion":2,"packages":['
         f'{{"name":"dynamic_modules","rootUri":"file://{w}/","packageUri":"lib/","languageVersion":"3.9"}},'
         f'{{"name":"fw","rootUri":"file://{w}/fw/","packageUri":"lib/","languageVersion":"3.9"}},'
+        f'{{"name":"stray","rootUri":"file://{w}/stray/","packageUri":"lib/","languageVersion":"3.9"}},'
         f'{{"name":"crypto","rootUri":"file://{pkgs}/crypto","packageUri":"lib/","languageVersion":"3.4"}},'
         f'{{"name":"typed_data","rootUri":"file://{pkgs}/typed_data","packageUri":"lib/","languageVersion":"3.4"}}]}}')
     uri = 'package:dynamic_modules/container_target.dart'
@@ -516,12 +658,16 @@ def main():
     line = "void _state(String when) => print('$when alpha=${alpha()} beta=${beta()}');"
     assert base.count(line) == 1, 'container_target.dart changed: no _state line'
     base = base.replace(line, APP)
-    base = base.replace("\nimport 'dart:io';", "\nimport 'dart:io';\nimport 'package:fw/fw.dart';", 1)
+    base = base.replace("\nimport 'dart:io';", "\nimport 'dart:io';\nimport 'package:fw/fw.dart';\nimport 'extra.dart';\nimport 'spare.dart';", 1)
     assert 'package:fw/' in base
     (w / 'fw/lib').mkdir(parents=True, exist_ok=True)
     (w / 'fw/lib/fw.dart').write_text(FRAMEWORK)
     target = w / 'lib/container_target.dart'
     target.write_text(base)
+    (w / 'lib/extra.dart').write_text(EXTRA)
+    (w / 'lib/spare.dart').write_text(SPARE)
+    (w / 'stray/lib').mkdir(parents=True)
+    (w / 'stray/lib/stray.dart').write_text("String stray(String s) => 'stray$s';\n")
 
     def kernel(o, *extra):
         return sh([w / 'cell/dartaotruntime', w / 'cell/route_b_gen_kernel.aot', '--platform', plat, '--packages', w / '.dart_tool/package_config.json',
@@ -533,9 +679,16 @@ def main():
 
     must(kernel('prepass.dill', '--aot'))
     must(kernel('import.dill', '--no-aot', '--no-link-platform'))
+    # As the CLI derives them (`_deriveConstructorGrants`).
+    sh([runtime, w / 'cell/route_b_analyze.aot', '--census', '--dill', 'prepass.dill', '--include', 'package:dynamic_modules/',
+        '--out', 'census.jsonl'], cwd=w)
+    grants = sorted({c['key'] for line in (w / 'census.jsonl').read_text().splitlines()
+                     for c in json.loads(line).get('privateConstructions') or []})
     sh([dart, kpk, RB / 'gen_dynamic_interface.dart', '--dill', 'prepass.dill', '--private-dill', 'import.dill',
         '--platform', plat, '--include', 'package:dynamic_modules/', '--policy', 'p2', '--manifest', 'manifest.json',
         '--out', 'di.yaml', '--sdk-members', SDK,
+        *(x for g in grants for x in ('--grant-constructor', g)),
+        '--extendable-if-used', 'package:fw/fw.dart#FwWidget', '--extendable-if-used', 'package:fw/fw.dart#FwUnused',
         *(['--sdk-callable-if-used', ','.join(if_used())] if a.gen_kernel else [])], cwd=w)
     must(kernel('base.dill', '--aot', '--dynamic-interface', 'di.yaml'))
     sh([out / 'gen_snapshot', '--patchable_static_calls', '--route_b_untabled_overrides',
@@ -549,12 +702,19 @@ def main():
             continue
         d = w / name
         d.mkdir()
-        text = base
-        for old, new in edits:
-            if text.count(old) != 1:
-                sys.exit(f'{name}: {old!r} matched {text.count(old)} times')
-            text = text.replace(old, new)
-        target.write_text(text)
+        # (old, new) edits container_target.dart, (file, old, new) another file of
+        # lib/, and (file, None, text) adds one.
+        texts = {'container_target.dart': base, 'extra.dart': EXTRA, 'spare.dart': SPARE}
+        for old_lib in (w / 'lib').glob('*.dart'):
+            if old_lib.name not in texts:
+                old_lib.unlink()
+        for e in edits:
+            lib, old, new = e if len(e) == 3 else ('container_target.dart', *e)
+            if old is not None and texts[lib].count(old) != 1:
+                sys.exit(f'{name}: {old!r} matched {texts[lib].count(old)} times')
+            texts[lib] = new if old is None else texts[lib].replace(old, new)
+        for lib, text in texts.items():
+            (w / 'lib' / lib).write_text(text)
         r = kernel(d / 'patched.dill', '--aot', '--dynamic-interface', 'di.yaml')
         if r.returncode:
             results.append((name, 'HARNESS', (r.stdout + r.stderr).strip()[-300:]))
@@ -562,9 +722,12 @@ def main():
         extra = []
         # The patched non-AOT kernel, for `super` sites.
         must(kernel(d / 'verify.dill', '--no-aot', '--no-link-platform'))
+        # The same with the SDK, for what the patch adds.
+        must(kernel(d / 'full.dill', '--no-aot'))
         r = sh([cli_dart, f'--packages={cli_pkgs}', HERE / 'cli_lower.dart', cell, 'base.dill', d / 'patched.dill',
                 'import.dill', build_id, d / 'cli', w, plat, engine, 'manifest.json', d / 'verify.dill',
-                'di.yaml', 'profile.json'],
+                'di.yaml', 'profile.json', d / 'full.dill',
+                'package:dynamic_modules/'],
                ok=False, cwd=w)
         (d / 'cli.log').write_text(r.stdout + r.stderr)
         got = re.search(r'^OUT=(.*)$', r.stdout, re.M)

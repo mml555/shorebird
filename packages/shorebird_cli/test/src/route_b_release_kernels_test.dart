@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_compiler.dart';
+import 'package:shorebird_cli/src/route_b_extendable.dart';
 import 'package:shorebird_cli/src/route_b_release_kernels.dart';
 import 'package:test/test.dart';
 
@@ -767,6 +768,51 @@ void main() {
           containsAllInOrder(['--private-dill', privates.path]),
         );
         verifyNever(() => logger.warn(any()));
+      });
+
+      test('asks for the classes a patch may extend', () {
+        final args = interfaceArgs();
+        final asked = [
+          for (final (i, a) in args.indexed)
+            if (a == '--extendable-if-used') args[i + 1],
+        ];
+        expect(asked, routeBExtendableClasses);
+        expect(
+          asked,
+          everyElement(matches(RegExp(r'^package:\S+\.dart#\w+$'))),
+        );
+      });
+
+      test('an older generator is asked again without them', () {
+        final calls = <List<String>>[];
+        final result = runWithOverrides(
+          () => const RouteBReleaseKernelBuilder().generateDynamicInterface(
+            compiler: compiler(),
+            prepassKernel: prepass,
+            outputFile: output,
+            appPackageName: 'my_app',
+            run: (executable, arguments) {
+              if (arguments.contains('--census')) {
+                return ProcessResult(0, 0, '', '');
+              }
+              calls.add(arguments);
+              for (final flag in [
+                '--sdk-callable-if-used',
+                '--extendable-if-used',
+              ]) {
+                if (arguments.contains(flag)) {
+                  return ProcessResult(0, 2, '', 'unknown argument: $flag');
+                }
+              }
+              output.writeAsStringSync('callable:');
+              return ProcessResult(0, 0, '', '');
+            },
+          ),
+        );
+
+        expect(result, isNotNull);
+        expect(calls, hasLength(3));
+        expect(calls.last, isNot(contains('--extendable-if-used')));
       });
 
       test('does not retry a generator that failed for another reason', () {

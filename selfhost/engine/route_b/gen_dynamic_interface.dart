@@ -127,6 +127,7 @@ void main(List<String> args) {
   String? manifestPath;
   final includePrefixes = <String>[];
   final extendableSpecs = <String>[];
+  final extendableIfUsedSpecs = <String>[];
 
   for (var i = 0; i < args.length; i++) {
     final a = args[i];
@@ -240,6 +241,12 @@ void main(List<String> args) {
         // devirtualize calls on these classes -- so nothing passes this by
         // default. See extendableSections.
         extendableSpecs.add(next());
+      case '--extendable-if-used':
+        // The same for a class the release uses (it is in --dill, the --aot
+        // prepass), and nothing for one it does not: the list is the CLI's and
+        // the same for every app, and a class tree shaking dropped has no
+        // release code that could meet a patch's subclass of it.
+        extendableIfUsedSpecs.add(next());
       case '--no-framework-uses':
         // Present so the cost of framework-use retention stays measurable.
         // Without it a patch that names a framework type or member the app
@@ -298,6 +305,23 @@ void main(List<String> args) {
   // --extendable is checked against the kernels in hand before anything is
   // written: a spec that names nothing would otherwise be a silent no-op.
   final extendableParsed = <ExtendableSpec>[];
+  if (extendableIfUsedSpecs.isNotEmpty) {
+    final List<ExtendableSpec> parsed;
+    try {
+      parsed = parseExtendableSpecs(extendableIfUsedSpecs);
+    } on FormatException catch (e) {
+      _die(e.message);
+    }
+    final used = {
+      for (final l in component.libraries)
+        for (final c in l.classes) '${l.importUri}#${c.name}',
+    };
+    for (final (i, spec) in parsed.indexed) {
+      if (used.contains('${spec.library}#${spec.cls}')) {
+        extendableSpecs.add(extendableIfUsedSpecs[i]);
+      }
+    }
+  }
   if (extendableSpecs.isNotEmpty) {
     try {
       extendableParsed.addAll(parseExtendableSpecs(extendableSpecs));
@@ -459,6 +483,11 @@ void main(List<String> args) {
   if (retainPrivate) {
     for (final lib in privateComponent.libraries.where(isApp)) {
       final uri = lib.importUri.toString();
+      // A library nothing uses gets no `library:` item, so its private members
+      // alone would keep half of it: classes with no constructor, which no
+      // patch can use and none can replace. With none of it kept, a patch that
+      // starts using it brings its own copy.
+      if (!appLibraries.contains(uri)) continue;
 
       for (final cls in lib.classes) {
         // NO EARLY BREAK. P1 withholds private classes AND private instance members
@@ -696,6 +725,22 @@ void main(List<String> args) {
         if (includeSdk && sdkMembers.contains(sdkSpelling)) continue;
         frameworkMembers.add('$uri#$container#$name');
         if (cls != null) (frameworkTypes[uri] ??= <String>{}).add(cls.name);
+      }
+    }
+  }
+
+  // A class a patch may extend, its new class constructs through `super`. The
+  // app's own code grants those constructors only where it extends it too.
+  for (final s in extendableParsed) {
+    for (final lib in privateComponent.libraries) {
+      if ('${lib.importUri}' != s.library) continue;
+      for (final cls in lib.classes.where((c) => c.name == s.cls)) {
+        for (final c in cls.constructors) {
+          if (c.name.isPrivate || c.isSynthetic && cls.isMixinDeclaration) {
+            continue;
+          }
+          frameworkMembers.add('${s.library}#${s.cls}#${c.name.text}');
+        }
       }
     }
   }
@@ -1250,6 +1295,9 @@ gen_dynamic_interface.dart --dill <app.dill> [options]
                            (name the declaring class). Refused: a class not in
                            the kernels, a final or sealed class, a member C does
                            not declare. Recorded in --manifest
+  --extendable-if-used <l#C[.m]>
+                           repeatable: --extendable for a class --dill holds,
+                           and nothing for one it does not
   --sdk-callable-if-used <l#C#m,...>
                            dart: instance members a patch may call only where
                            the release uses them: kept by nothing here, but
