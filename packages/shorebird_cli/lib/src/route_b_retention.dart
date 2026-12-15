@@ -488,6 +488,7 @@ class RouteBRetention {
       declaredClass: r.receiverClass ?? r.className!,
       selector: r.accessor ?? _selectorOf(key),
       target: library == null || cls == null ? null : (library, cls),
+      unreached: r.unreached,
     );
   }
 

@@ -976,6 +976,11 @@ coverage/census_report.py, for what the numbers may and may not be read as.
           baseHierarchy: () => baseHierarchy,
         );
 
+  _markUnreached(patched, patchedHierarchy, [
+    ...externalReferences.values,
+    ...unitReferences.values,
+  ]);
+
   // ---- classify ---------------------------------------------------------
   final reach = <String, String>{};
   final reasonFor = <String, String>{};
@@ -1322,6 +1327,67 @@ List<String>? releaseRemovedSdkMembersOf(Component base) {
                     _ => 'method',
                   })}',
   ]..sort();
+}
+
+/// Version 29: adds to each use of a `dart:` instance member the classes whose
+/// version of it NO call in the patched program reaches, as `unreached`.
+///
+/// `_wonders[i]` on a `List` may in general run any list's `[]`, so the CLI
+/// asks whether the release compiled it for every list class it makes. A class
+/// that is made, and never reaches such a call, has no compiled `[]`, and used
+/// to refuse the patch. The type-flow analysis of the patched program covers
+/// the new call as well: a version of the member it removed is one that no
+/// receiver of any call can have.
+///
+/// A class is listed only on that evidence. One the patched program does not
+/// have at all is not listed, and neither is a mixin application, whose name
+/// carries a counter that differs between two kernels.
+void _markUnreached(
+  Component patched,
+  ClassHierarchy hierarchy,
+  Iterable<List<Map<String, Object?>>> references,
+) {
+  final uses = [
+    for (final list in references)
+      for (final r in list)
+        if (r['kind'] == 'instance' &&
+            r['targetClass'] == null &&
+            (r['library'] as String? ?? '').startsWith('dart:'))
+          r,
+  ];
+  if (uses.isEmpty) return;
+  final computed = <String, List<String>>{};
+  for (final r in uses) {
+    final uri = r['library']! as String;
+    final name = r['class']! as String;
+    final member = r['member']! as String;
+    final list = computed['$uri#$name#$member'] ??= () {
+      final base = _findClass(patched, uri, name);
+      if (base == null) return const <String>[];
+      final setter = member.startsWith('set:');
+      final text = member.replaceFirst(RegExp('^(get|set|tearoff):'), '');
+      final out = <String>[];
+      for (final lib in patched.libraries) {
+        for (final c in lib.classes) {
+          if (c.name.contains('&') || !hierarchy.isSubInterfaceOf(c, base)) {
+            continue;
+          }
+          final target = hierarchy.getDispatchTarget(
+            c,
+            Name(text),
+            setter: setter,
+          );
+          if (target == null ||
+              target.isAbstract ||
+              (target is Procedure && _bodyRemoved(target.function))) {
+            out.add('${lib.importUri}#${c.name}');
+          }
+        }
+      }
+      return out..sort();
+    }();
+    if (list.isNotEmpty) r['unreached'] = list;
+  }
 }
 
 /// Whether [function] is what `TreeShaker._makeUnreachableBody` leaves.
@@ -2273,6 +2339,18 @@ Map<String, ({String kind, String text})> _declarationText(
     if (header != null) {
       out[key] = (kind: 'class', text: header);
     }
+    // A mixin of Flutter or another package: its source cannot have changed
+    // here (a dependency's is compared when the analysis is asked about that
+    // package), so a difference is the tree shaker's doing. A new call of a
+    // Flutter function was enough to make one.
+    if (isMixinCopy &&
+        (cls.procedures.isNotEmpty || cls.fields.isNotEmpty) &&
+        [
+          ...cls.procedures,
+          ...cls.fields,
+        ].every((m) => _isOtherPackages(c, m, isApp))) {
+      continue;
+    }
     for (final f in cls.fields) {
       out['$key.${f.name.text}'] = (kind: _fieldKind(f), text: _text(f));
     }
@@ -2296,6 +2374,26 @@ Map<String, ({String kind, String text})> _declarationText(
   }
   return out;
 }
+
+/// Whether [m], a member of a mixin copy, is written in a file of a library
+/// that is not compared. A file that cannot be placed answers no.
+bool _isOtherPackages(
+  Component c,
+  Member m,
+  bool Function(Library) isApp,
+) => (_otherFiles[c] ??= {
+  for (final lib in c.libraries)
+    if (!isApp(lib) && '${lib.importUri}' != _mixinLibrary) ...{
+      lib.fileUri,
+      for (final cls in lib.classes) cls.fileUri,
+      for (final p in lib.procedures) p.fileUri,
+    },
+  for (final MapEntry(key: file, value: source) in c.uriToSource.entries)
+    if (source.importUri case final uri?)
+      if (!isApp(Library(uri, fileUri: file))) file,
+}).contains(m.fileUri);
+
+final _otherFiles = Expando<Set<Uri>>();
 
 const _mixinLibrary = 'dart:mixin_deduplication';
 const _tfaRemovedCode =
@@ -4463,6 +4561,22 @@ class _ScopeUses extends RecursiveVisitor {
 /// the difference is stated: this one skips a local's declared type (the
 /// collector keeps it as a type) and does not walk class headers (a patch
 /// carries only procedure bodies).
+/// The private classes of [library] that a type names.
+class _OwnPrivateClasses extends RecursiveVisitor {
+  _OwnPrivateClasses(this.library);
+
+  final Library library;
+  final found = <Class>{};
+
+  @override
+  void visitClassReference(Class node) {
+    if (node.name.startsWith('_') &&
+        identical(node.enclosingLibrary, library)) {
+      found.add(node);
+    }
+  }
+}
+
 class _ExternalUses extends RecursiveVisitor {
   _ExternalUses(
     this.carried,
@@ -4696,6 +4810,13 @@ class _ExternalUses extends RecursiveVisitor {
   // signature (the first `build()` patch on a device died on `BuildContext`).
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
+    // A private class it spells is reported (version 29), so that the producer
+    // knows the name for this library's own and not for one it cannot place.
+    final types = _OwnPrivateClasses(ownerLibrary);
+    node.variable.type.accept(types);
+    for (final c in types.found) {
+      _class(c.reference);
+    }
     node.initializer?.accept(this);
   }
 

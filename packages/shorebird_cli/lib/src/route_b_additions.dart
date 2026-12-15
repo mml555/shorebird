@@ -141,6 +141,7 @@ class RouteBAdditions {
               readInlined: true,
               readReceiver: true,
               readFutureReceiver: true,
+              readTarget: true,
             ),
         ],
     };

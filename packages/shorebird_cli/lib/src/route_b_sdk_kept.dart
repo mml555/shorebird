@@ -681,6 +681,7 @@ class RouteBSnapshotKept {
     required List<String> measured,
     required String selector,
     Set<String> excludeClasses = const {},
+    Set<String> unreached = const {},
   }) {
     // A class the device measured the member on, and this release's snapshot
     // does not hold at all, is skipped: the receiver cannot be one. The
@@ -749,6 +750,7 @@ class RouteBSnapshotKept {
           _library[c] == (declaredLibrary ?? _library[c])) {
         continue;
       }
+      if (unreached.contains('${_library[c]}#${_name[c]}')) continue;
       final why = _problemOn(
         c,
         selector,
@@ -784,12 +786,14 @@ class RouteBSnapshotKept {
   ///
   /// [target] is the class (`library`, `class`) whose version every such call
   /// reaches, when the compiler could tell: then that one is asked. A class
-  /// this snapshot does not hold narrows nothing.
+  /// this snapshot does not hold narrows nothing. [unreached] are the classes
+  /// (`library#Class`) the compiler found no such call can reach.
   String? problemForCall({
     required String declaredLibrary,
     required String declaredClass,
     required String selector,
     (String, String)? target,
+    Set<String> unreached = const {},
   }) {
     if (target != null) {
       final nodes = _sdkClasses(target.$2, target.$1);
@@ -806,6 +810,7 @@ class RouteBSnapshotKept {
       declaredClass: declaredClass,
       measured: const [],
       selector: selector,
+      unreached: unreached,
     );
   }
 

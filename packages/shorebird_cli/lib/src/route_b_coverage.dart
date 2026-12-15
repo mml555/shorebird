@@ -770,6 +770,7 @@ class RouteBExternalReference {
     this.targetLibrary,
     this.targetClass,
     this.accessor,
+    this.unreached = const {},
     this.reason,
   });
 
@@ -828,6 +829,9 @@ class RouteBExternalReference {
       targetLibrary: readTarget ? json['targetLibrary'] as String? : null,
       targetClass: readTarget ? json['targetClass'] as String? : null,
       accessor: readTarget ? json['accessor'] as String? : null,
+      unreached: readTarget
+          ? {...?(json['unreached'] as List<dynamic>?)?.cast<String>()}
+          : const {},
     );
   }
 
@@ -963,6 +967,10 @@ class RouteBExternalReference {
   /// in the body reaches, when the compiler could tell (analysis 29 and
   /// later); null when several can be reached or it could not.
   final String? targetClass;
+
+  /// The classes, as `library#Class`, whose version of the member no call in
+  /// the patched program reaches (analysis 29 and later).
+  final Set<String> unreached;
 
   /// For a field of a `dart:` class, the accessor the call looks up (`get:key`)
   /// where [member] is the field's own name (analysis 29 and later).
