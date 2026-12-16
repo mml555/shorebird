@@ -42,7 +42,7 @@ docker run -d --name code-push \
   -e TRUSTED_PROXIES=172.17.0.1 \
   -p 127.0.0.1:8080:8080 \
   -v code_push_data:/data \
-  ghcr.io/mml555/code-push-server:2.6.0
+  ghcr.io/mml555/code-push-server:2.7.0
 ```
 
 `TRUSTED_PROXIES` must be **your proxy's address as the container sees it**, not
@@ -77,7 +77,7 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   `.github/workflows/release_code_push_server.yaml` from the release tag and
   what the compose files reference.
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.6.0
+  docker pull ghcr.io/mml555/code-push-server:2.7.0
   ```
   Upgrading from 2.0.0: back up the database first. Going to 2.2.0 runs migrations 23–28 (2.1.0 added 23–25),
   which can't be undone, and a 2.0.0 replica restarted after them refuses to
@@ -195,7 +195,26 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   `ce959aa4`, or its asset patches are withheld. See the 2.6.0 section of
   `packages/code_push_server/CHANGELOG.md`.
 
-  The supported cell is now `f14e16e4` (Flutter selector `54173d77e989dd09b5164f8393a10b88f7002ee4`, 2026-12-16; it supersedes `ce959aa4`, which is not withdrawn). Server 2.6.0's default does not list `54173d77`. The Android asset run on the new cell passed ([`android-cell-f14e16e4`](engine/route_b/evidence/android-cell-f14e16e4/RESULT.md)), and #521 adds it to the default for the next server version. Until a server with #521 ships, set `PATCH_ASSET_FLUTTER_REVISIONS` to name it plus the five defaults before you cut a release on `f14e16e4`, or its asset patches are withheld.
+  Upgrading from 2.6.0 to 2.7.0: no migration runs, no setting becomes
+  mandatory or invalid, and the schema is unchanged, so you can upgrade replicas
+  one at a time. Finish before cutting a release on cell `f14e16e4`: a 2.6.0
+  replica's default does not list its revision, so it withholds that release's
+  asset patches from the devices it answers. One default changes:
+  - **Asset patching is also on by default** for releases built on Flutter
+    revision `54173d77e989dd09b5164f8393a10b88f7002ee4` (cell `f14e16e4`,
+    Flutter 3.50.3, 2026-12-16; it supersedes `ce959aa4`, which is not
+    withdrawn), as well as the five revisions above. An unset
+    `PATCH_ASSET_FLUTTER_REVISIONS` lists all six. A set value still replaces
+    the default, so a list that adds a revision must name all six. On the new
+    cell it was proven on one Android phone with the filesystem backend
+    ([`android-cell-f14e16e4`](engine/route_b/evidence/android-cell-f14e16e4/RESULT.md),
+    with the variable set by hand to the new revision); the S3 backend and iOS
+    asset patches were not run on it.
+
+  A server that stays on 2.6.0 must set `PATCH_ASSET_FLUTTER_REVISIONS` to name
+  `54173d77` as well as the five revisions above before you cut a release on
+  `f14e16e4`, or its asset patches are withheld. See the 2.7.0 section of
+  `packages/code_push_server/CHANGELOG.md`.
 
   Pin the version tag rather than `:latest` — the server's compatibility with
   the Shorebird CLI/updater is tracked in `selfhost/compatibility.yaml`, which
@@ -205,9 +224,9 @@ volume (set `DATABASE_URL`, leave `S3_ENDPOINT` unset).
   uncomment the `build:` block above it).
 - **Mirror into your own registry** (air-gapped, or policy requires it):
   ```
-  docker pull ghcr.io/mml555/code-push-server:2.6.0
-  docker tag  ghcr.io/mml555/code-push-server:2.6.0 registry.yourco.com/code-push-server:2.6.0
-  docker push registry.yourco.com/code-push-server:2.6.0
+  docker pull ghcr.io/mml555/code-push-server:2.7.0
+  docker tag  ghcr.io/mml555/code-push-server:2.7.0 registry.yourco.com/code-push-server:2.7.0
+  docker push registry.yourco.com/code-push-server:2.7.0
   ```
 
 ## Full environment variable contract
