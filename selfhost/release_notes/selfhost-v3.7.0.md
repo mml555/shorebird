@@ -48,10 +48,14 @@ The version is 3.7.0, not 4.0.0, by the rule `selfhost-v3.0.0` to
 worked stop working without a change on your side. We found nothing in this
 release that does, with one cost to weigh, the size of a new iOS release (below):
 
-- Apps already released on `ce959aa4` or an earlier cell are not touched. Their
-  patches are analyzed by the compiler of the cell the release was built on, and
-  the old cells stay published (`ce959aa4` is superseded, not withdrawn). They do
-  not gain the wider iOS edits: that takes a new release.
+- Apps already released on `ce959aa4` or an earlier cell keep running as they are.
+  Their patches are analyzed by the compiler of the cell the release was built on,
+  and the old cells stay published (`ce959aa4` is superseded, not withdrawn). They
+  do not gain the wider iOS edits: that takes a new release. This CLI does refuse
+  one group of iOS patches for them that earlier CLIs published, the ones that
+  stop the app as they load (see "Known faults" below). Those never worked, so the
+  refusal takes nothing away, with one exception: a patch with the text
+  `_fromLiteral` in a string is refused too, though it would have worked.
   **Patching such a release with this CLI was not run for this record.**
 - The server image moved from `2.6.0` to `2.7.0`. It needs no configuration
   change, it runs no migration, and the schema is unchanged, so replicas can be
@@ -100,19 +104,30 @@ from the last tag it has. The line is not a sign that the engine is 3.50.2.
   - add fields and methods to a class the release has, if only the patch uses
     them, and `initState`, `didChangeDependencies`, `didUpdateWidget` or
     `dispose` to a screen that had none;
-  - call any instance method of a `dart:` class that the release calls anywhere,
-    not only those on the device-measured list;
+  - call most instance methods of `dart:` classes that the release calls anywhere,
+    not only those on the device-measured list. The CLI checks that the release
+    has the method on every class the value can be, and refuses the patch if not;
   - use `const` widgets, methods as callbacks, `this` as a value, any parameter
     shape, and `super` calls with arguments;
   - change most constants and the starting value of most app-wide variables, and
-    delete or rename code.
+    delete or rename code, except an override (below).
 
   Still refused before upload, with a message that names the change and the way
-  out: an edit inside a dependency, a package or Flutter API the app's own code
-  never used, a changed constructor or instance-field starting value of an
-  existing class, and an app-wide variable that starts as a plain value
-  (`int tries = 3`). The full list, with the limits of each line above, is
-  "What a patch may change" in [`ROUTE_B.md`](../ROUTE_B.md).
+  out. The main ones:
+  - an edit inside a dependency, a new dependency, and a package or Flutter API
+    the app's own code never used;
+  - a changed constructor, header (`class A extends B`) or instance-field starting
+    value of a class the release has;
+  - a new member that Flutter or unpatched code would have to call (other than the
+    four lifecycle methods above), or a new member of an enum, a mixin or a
+    generic class;
+  - an override taken out: keep it, with only its `super` call in it;
+  - a new class that extends a release class the release was not built to extend;
+  - an app-wide variable that starts as a plain value (`int tries = 3`), and a
+    constant that a constructor, a default or a field's starting value uses.
+
+  The full list, with the limits of each line above, is "What a patch may change"
+  in [`ROUTE_B.md`](../ROUTE_B.md).
 - **New setting, off by default: `keep_flutter_widgets: true` (#518).** In the
   checked-in `shorebird.yaml`, before the release. Patches of that release may
   then use Flutter widgets that are in the app but that its own code never names.
@@ -129,11 +144,19 @@ from the last tag it has. The line is not a sign that the engine is 3.50.2.
 
 ### Known faults of iOS patches on earlier cells
 
-Found while this was built and fixed in this cell's tools. A release on an
-earlier cell keeps them, because a patch uses its release's own cell. Try such a
-patch on a test device before you publish it:
+Found while this was built, and fixed for releases built on this cell. A release
+on an earlier cell keeps them, because a patch uses its release's own cell.
 
-- a patch that changes or adds a map literal can crash;
+This CLI now refuses one of them before upload; `selfhost-v3.6.0` and earlier
+published it, and the app stopped while the patch loaded:
+
+- a patch whose changed code has a map literal (`{key: value}`), or calls a factory
+  constructor of a class the release never makes, such as `Future.value`, `Timer`
+  or `RegExp`. The refusal has unit tests; it was not run against a published cell.
+
+The others are not caught. Try a patch for such a release on a test device before
+you publish it:
+
 - some edits are ignored without a message;
 - a patch that deletes a member of a private class may not build;
 - a patch that adds a name used only in debug code may stop the app at launch.
@@ -165,9 +188,11 @@ What was run on the new cell `f14e16e4`:
   and `--profile` built, installed and ran.
 - **Edits on the Mac**, before the cell was minted (#518): 176 edit shapes, of
   which 148 ran correctly and 28 are refused on purpose; none gave a wrong
-  result. Of 30 real commits of the Wonderous app, 9 could be shipped as a patch,
-  10 with `keep_flutter_widgets`. Most of the others use a dependency or Flutter
-  API the release never used.
+  result. The last commit re-ran only the 38 that add code. Of 30 real commits of
+  the Wonderous app, 9 could be shipped as a patch, 10 with
+  `keep_flutter_widgets`; one does not compile on this Flutter, and most of the
+  others use a dependency or Flutter API the release never used. That replay ran
+  before the last two fixes of #518.
 
 What was not shown:
 
