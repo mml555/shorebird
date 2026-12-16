@@ -36,6 +36,7 @@
 // ignore_for_file: avoid_print
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:_fe_analyzer_shared/src/scanner/scanner.dart' show scanString;
 import 'package:_fe_analyzer_shared/src/scanner/token.dart';
@@ -45,10 +46,13 @@ import 'package:dart2bytecode/declarations.dart' as bytecode show Component;
 import 'package:dart2bytecode/recognized_methods.dart' show RecognizedMethods;
 import 'package:kernel/ast.dart';
 import 'package:kernel/binary/ast_from_binary.dart';
+import 'package:kernel/binary/ast_to_binary.dart';
 import 'package:kernel/class_hierarchy.dart';
 import 'package:kernel/core_types.dart';
+import 'package:kernel/src/replacement_visitor.dart';
 import 'package:kernel/text/ast_to_text.dart';
 import 'package:kernel/type_environment.dart';
+import 'package:vm/metadata/direct_call.dart';
 
 /// Bump when a consumer would have to change. The CLI refuses a version it does
 /// not know rather than reading fields that may have moved -- the `*.vmcode`
@@ -430,7 +434,48 @@ import 'package:kernel/type_environment.dart';
 /// `catchError`, `whenComplete` and `timeout` (#291, #295) so that it compiles
 /// them on every `Future` subtype it allocates, which is what covers those.
 /// Additive: every field of 27 means what it did.
-const analysisVersion = 28;
+///
+/// Version 29: three more uses of the receiver in a class member, each with an
+/// access kind of its own so a CLI that does not know it refuses the target.
+/// `tearOff`: `onTap: _submit`. `getterInvoke`: `_format(x)` where `_format` is
+/// a field or getter. `receiver`: `this` as a value (`vsync: this`, `$this`,
+/// `this..x = 1`, `this == other`), which 22 reported for extensions only.
+/// Refused still, each by name: a value or tear-off in a generic class, an
+/// extension applied to `this`, and a type test of `this`.
+///
+/// Also from 29, a target may take optional, named and type parameters: they
+/// are no longer `unsupported`, `signatureTypes` carries the named ones, a
+/// signature includes the bounds of type parameters, and a changed DEFAULT
+/// VALUE is a rejection when the app holds a closure of that name (see
+/// [_changedDefaults]). And a `super` call may have arguments, and may be a
+/// read of a getter (kind `getter`): each site carries `resultType`, the type to
+/// cast the result to, and each of `releaseSuperTargets` carries `shape`, the
+/// parameters the release compiled, when the release kept them as declared.
+/// With the result typed, a `super.` call no longer withholds `inlined` from
+/// the rest of its body.
+///
+/// And from 29 a patch may ADD top-level declarations: a class, enum, variable,
+/// extension or typedef in a library the release has (`carriedUnits`), or a
+/// whole library (`carriedLibraries`). All the replacements of a patch are one
+/// module, so there is one copy of each. What they name outside the patch is
+/// `unitReferences`, and what a class needs the release to have allowed is
+/// `unitRequirements`. None of it can be read off the AOT kernel, which has lost
+/// the members nothing calls while the copied source has not, so it takes
+/// `--patched-full-dill`: `needsFullKernel` says a run without it left new
+/// declarations refused that a run with it may accept. For the same reason a new
+/// top-level function may now be torn off, and may be called from another
+/// library. See [_carriedUnitsOf].
+///
+/// A `dart:` instance reference carries `targetLibrary` and `targetClass` when
+/// the type-flow analysis of the patched program found the one version of the
+/// member every such call reaches (see [_directTarget]), and
+/// `releaseRemovedSdkMembers` lists those the release has without a body. With
+/// a release built to let a patch call what it has in use (`callable-if-used`
+/// for a whole library), the two and the snapshot say what each call runs. A
+/// field of a `dart:` class is named as the interface names it, and `accessor`
+/// is the getter or setter a call of it looks up.
+/// Every other field of 28 means what it did.
+const analysisVersion = 29;
 
 /// How the VM names a member of a given kind. ONE place, so no caller has to
 /// know it. Verbatim from gen_target_manifest.dart.
@@ -444,6 +489,12 @@ void main(List<String> args) {
   String? basePath;
   String? patchedPath;
   String? outPath;
+  // Version 29: the patched program, linked and NOT tree shaken.
+  String? patchedFullPath;
+  // The kernel the patch is compiled against: the release, NOT tree shaken.
+  String? releaseImportPath;
+  // Where to write that kernel with the patch's constants; see `_Constants`.
+  String? patchImportPath;
   // D0.2. Census mode reads ONE dill and asks the lowering contract about every
   // instance procedure in it, rather than about the members a patch changed.
   var census = false;
@@ -473,6 +524,12 @@ void main(List<String> args) {
         basePath = next();
       case '--patched-dill':
         patchedPath = next();
+      case '--patched-full-dill':
+        patchedFullPath = next();
+      case '--release-import-dill':
+        releaseImportPath = next();
+      case '--patch-import-dill':
+        patchImportPath = next();
       case '--out':
         outPath = next();
       case '--include':
@@ -493,6 +550,21 @@ Route B coverage analyzer -- classifies a kernel change against a release.
 analyze_coverage --base-dill <release.dill> --patched-dill <patched.dill>
                  [--include <library-uri-prefix>]... [--out coverage.json]
                  [--carry <library#selector>]...
+                 [--patched-full-dill <patched_full.dill>
+                  [--release-import-dill <release_import.dill>
+                   [--patch-import-dill <to write>]]]
+
+--patched-full-dill is the patched program compiled with --no-aot and its
+platform linked in. Classes, variables and libraries the release does not have
+are accepted only with it; `needsFullKernel` in the document asks for it.
+
+--release-import-dill is the release compiled with --no-aot. A library it holds
+is the release's even where tree shaking left nothing of it.
+
+--patch-import-dill writes that kernel again with the constants the patch
+changed or added in it. The patch must be compiled against the copy: a constant
+is built into the code that names it, so against the release's own kernel it
+would be given the old value. `constants` in the document names them.
 
 --carry analyzes an unchanged member as if it had changed, for a patch that must
 replace callers holding an inlined or folded copy of a changed member. A key
@@ -559,6 +631,29 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     return includePrefixes.any(uri.startsWith);
   }
 
+  // Mixin copy names that collide in EITHER kernel, so both key and print
+  // them alike; see `_comparedClasses` and `_UriPrinter`.
+  final ambiguous = _ambiguousCopyNames(
+    base,
+  ).union(_ambiguousCopyNames(patched));
+  _ambiguousCopies = ambiguous;
+
+  // Version 29: an override the release was given to make room for one of the
+  // app's own; see [_isForwardedOverride].
+  _pairForwardedOverrides(base, patched, isApp);
+
+  // Version 29: a changed starting value is the body of a function from here
+  // on, in every kernel; see [_StartingValues].
+  final startingValues =
+      _StartingValues.changed(
+          base: base,
+          patched: patched,
+          isApp: isApp,
+          carry: carryKeys,
+        )
+        ..expose(base, isApp)
+        ..expose(patched, isApp);
+
   // ---- target manifest, from the RELEASE kernel -------------------------
   //
   // The base dill, never the patched one. The manifest describes what the
@@ -567,12 +662,6 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   final targets = _manifest(base, isApp);
 
   // ---- what changed -----------------------------------------------------
-  // Mixin copy names that collide in EITHER kernel, so both key and print
-  // them alike; see `_comparedClasses` and `_UriPrinter`.
-  final ambiguous = _ambiguousCopyNames(
-    base,
-  ).union(_ambiguousCopyNames(patched));
-  _ambiguousCopies = ambiguous;
   final baseText = _memberText(base, isApp);
   final patchedText = _memberText(patched, isApp);
   // P4.4. The SIGNATURE, separately from the whole printed procedure.
@@ -603,6 +692,11 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   changed.sort();
   added.sort();
   removed.sort();
+  // Not for the release's check of its own two kernels, whose base names no AST
+  // for what a class of the app overrides in the SDK.
+  final removedOverrides = baseIsLinked
+      ? _removedOverrides(base, isApp, removed.toSet())
+      : const <String, Procedure>{};
 
   // Fields and constructors a patch cannot replace. Changed or new, never
   // removed: a patch that stops using a field asks nothing of the release.
@@ -638,9 +732,166 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   ]..sort();
   final subjects = {...changed, ...carried};
   final callers = _callers(patched, isApp, subjects);
+  // Version 29. The declarations the patch adds; see `_carriedUnitsOf`.
+  final full = patchedFullPath == null ? null : _load(patchedFullPath);
+  if (full != null && !componentIsLinked(full)) {
+    _die('--patched-full-dill has no platform linked in');
+  }
+  final releaseImport = full == null || releaseImportPath == null
+      ? null
+      : _load(releaseImportPath);
+  if (full != null) startingValues.expose(full, isApp);
+  if (releaseImport != null) startingValues.expose(releaseImport, isApp);
+  // And the constants it changed or added; see `_Constants`.
+  final constants = full == null || releaseImportPath == null
+      ? null
+      : _Constants.apply(
+          release: _loadOver(_sdkOf(full), releaseImportPath),
+          full: full,
+          aot: [base, patched],
+          isApp: isApp,
+          subjects: subjects,
+        );
+  if (constants != null && patchImportPath != null) {
+    constants.writeTo(patchImportPath);
+  }
+  // And the members it adds to classes the release has; see `_AddedMembers`.
+  final addedMembers = full == null
+      ? null
+      : _AddedMembers.candidatesOf(
+          releases: [base, ?releaseImport],
+          full: full,
+          isApp: isApp,
+        );
+  final units = full == null
+      ? null
+      : _carriedUnitsOf(
+          base: base,
+          patched: patched,
+          full: full,
+          isApp: isApp,
+          subjects: subjects,
+          added: added,
+          released: {
+            if (releaseImport != null)
+              for (final l in releaseImport.libraries) '${l.importUri}',
+          },
+          members: addedMembers!.reachedFrom({
+            ...added,
+            for (final d in declarations)
+              if (d['new'] == true) d['target']! as String,
+          }, subjects),
+          constants: constants?.uncopied ?? const {},
+        );
+  final droppedLibraries = units == null
+      ? const <String>{}
+      : {
+          for (final u in units.units.values) u.library,
+          for (final h in units.helperUses) h.split('#').first,
+          for (final key in added) key.split('#').first,
+        }.difference({..._appLibraries(base, isApp).keys, ...units.libraries});
   // Version 16. Which new members are helpers; see `_helperPlan`.
-  final plan = _helperPlan(base, patched, isApp, added, subjects);
+  var plan = _helperPlan(base, patched, isApp, added, subjects, units);
+  if (addedMembers != null) {
+    // A new function that only a new member calls is a helper once that member
+    // is carried, and a member a helper calls has to be carried: until neither
+    // adds to the other.
+    for (var settled = false; !settled;) {
+      settled = !addedMembers.take(subjects, plan.helpers, units!);
+      if (!settled) {
+        plan = _helperPlan(
+          base,
+          patched,
+          isApp,
+          added,
+          subjects,
+          units,
+          addedMembers.keysInPatch,
+        );
+      }
+    }
+    addedMembers.check(
+      base: base,
+      patched: patched,
+      subjects: subjects,
+      helpers: plan.helpers,
+      units: units!,
+      live: patchedText.keys.toSet(),
+    );
+  }
   callers.addAll(plan.callers);
+
+  // One tree shaking took is not one the edit took.
+  if (full != null && removedOverrides.isNotEmpty) {
+    final classes = {
+      for (final lib in full.libraries.where(isApp))
+        for (final cls in lib.classes) '${lib.importUri}#${cls.name}': cls,
+    };
+    removedOverrides.removeWhere((key, member) {
+      final cls = classes[key.substring(0, key.lastIndexOf('.'))];
+      return cls == null ||
+          [...cls.procedures, ...cls.fields].any(
+            (m) =>
+                m.name.text == member.name.text &&
+                (m is! Procedure || m.isSetter == member.isSetter),
+          );
+    });
+  }
+
+  if (constants != null) {
+    declarations
+      ..removeWhere((d) => constants.applied.contains(d['target']))
+      // One whose new value the copy of the release's kernel cannot hold, and
+      // that no declaration of the patch stands in for.
+      ..removeWhere((d) => constants.problems.containsKey(d['target']))
+      ..addAll([
+        for (final key in constants.problems.keys.toList()..sort())
+          if (!units!.ownsKey(key))
+            {'target': key, 'kind': 'constant', 'new': false},
+      ]);
+  }
+  // What the patch carries whole is not a declaration it fails to carry.
+  if (units != null) {
+    final copies = units.mixinCopiesOf(patched, ambiguous);
+    declarations.removeWhere((d) {
+      final key = d['target']! as String;
+      return d['new'] == true &&
+          (units.ownsKey(key) ||
+              copies.any((c) => key == c || key.startsWith('$c.')));
+    });
+  }
+  if (addedMembers != null) {
+    // A carried field's starting value is the patch's to keep, so a constructor
+    // that differs only by running it has not changed.
+    final withoutThem = addedMembers.members.isEmpty
+        ? const <String, ({String kind, String text})>{}
+        : _declarationText(
+            patched,
+            isApp,
+            sharedFields,
+            ambiguous,
+            addedMembers.members.keys.toSet(),
+          );
+    declarations.removeWhere((d) {
+      final key = d['target']! as String;
+      return d['new'] == true
+          ? addedMembers.members.containsKey(key)
+          : d['kind'] == 'constructor' &&
+                withoutThem[key]?.text == baseDecl[key]?.text;
+    });
+  }
+  final needsFullKernel =
+      units == null &&
+      // A changed constant leaves no trace in a tree-shaken kernel, so whether
+      // a changed member names one can only be asked of the full one.
+      (changed.isNotEmpty ||
+          removedOverrides.isNotEmpty ||
+          declarations.any((d) => d['new'] == true) ||
+          plan.rejected.isNotEmpty ||
+          _namesUnkeptDeclaration(base, patched, isApp, {
+            ...subjects,
+            ...plan.helpers,
+          }));
 
   // ---- where each changed member's new body lives ------------------------
   //
@@ -669,6 +920,10 @@ coverage/census_report.py, for what the numbers may and may not be read as.
         // Inclusive of the closing token, which is what makes the slice a
         // complete declaration.
         'end': end + 1,
+        // Where its name is written (analysis version 29).
+        'nameOffset': p.fileOffset,
+        // The expression a variable starts as, not a declaration (29).
+        'startingValue': ?startingValues.written[key],
       };
     }
 
@@ -693,6 +948,7 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   // compiles and then misbehaves on a device, which is the failure mode this
   // whole project is organised against.
   final lowering = <String, Map<String, Object?>>{};
+  final patchedTypes = TypeEnvironment(CoreTypes(patched), patchedHierarchy);
   // Version 17: the instance helpers a lowered body may call.
   final helperMembers = <Member>{
     for (final lib in patched.libraries.where(isApp))
@@ -704,6 +960,8 @@ coverage/census_report.py, for what the numbers may and may not be read as.
               ))
             p,
   };
+  // Version 29: the new members of existing classes, in this kernel.
+  final ownAdded = addedMembers?.nodesIn(patched, isApp) ?? const <Member>{};
   for (final lib in patched.libraries.where(isApp)) {
     final uri = lib.importUri.toString();
     for (final cls in lib.classes) {
@@ -713,7 +971,15 @@ coverage/census_report.py, for what the numbers may and may not be read as.
             p.isStatic) {
           continue;
         }
-        lowering[key] = _lowering(cls, p, patchedHierarchy, helperMembers);
+        lowering[key] = _lowering(
+          cls,
+          p,
+          patchedHierarchy,
+          helperMembers,
+          patchedTypes,
+          ownAdded,
+        );
+        addedMembers?.completeLowering(key, lowering[key]!, plan.helpers);
         // RELEASE EVIDENCE for the SAME method (analysis version 11).
         //
         // Same-method, never program-wide: the causal argument for the target
@@ -776,7 +1042,8 @@ coverage/census_report.py, for what the numbers may and may not be read as.
       if (!subjects.contains(key)) continue;
       final found = _extensionInstanceMember(p);
       if (found == null) continue;
-      lowering[key] = _extensionLowering(p, found.$1, found.$2);
+      lowering[key] = _extensionLowering(p, found.$1, found.$2, ownAdded);
+      addedMembers?.completeLowering(key, lowering[key]!, plan.helpers);
       if (baseIsLinked) {
         // The same-method construction evidence of version 13, for the
         // release's own version of this member. A release without it has
@@ -804,7 +1071,7 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   // component, because that is the body whose source the replacement slices.
   // A reference to a helper the patch carries is not external: the replacement
   // declares it.
-  final carriedMembers = <Member>{};
+  final carriedMembers = <Member>{...ownAdded};
   final carriedBodies = <String, Procedure>{};
   for (final lib in patched.libraries.where(isApp)) {
     final uri = lib.importUri.toString();
@@ -838,7 +1105,6 @@ coverage/census_report.py, for what the numbers may and may not be read as.
       }
     }
   }
-  final patchedTypes = TypeEnvironment(CoreTypes(patched), patchedHierarchy);
   final futureWorld = futureWorldFor(
     patchedTypes,
     base,
@@ -852,8 +1118,52 @@ coverage/census_report.py, for what the numbers may and may not be read as.
         appMembersByName: appMembersByName,
         types: patchedTypes,
         world: futureWorld,
+        units: units,
       ),
   };
+  final unitReferences = units == null
+      ? const <String, List<Map<String, Object?>>>{}
+      : units.references(
+          helpers: plan.helpers,
+          base: base,
+          baseHierarchy: () => baseHierarchy,
+          members: addedMembers!.members,
+        );
+
+  // Version 29: the compiler is given the SOURCE, and tree shaking had dropped
+  // part of it by now: a branch it proved never runs, an argument no one reads.
+  // What those name is looked up all the same, and at launch.
+  if (units != null) {
+    final written = units.references(
+      helpers: plan.helpers,
+      base: base,
+      baseHierarchy: () => baseHierarchy,
+      members: addedMembers!.members,
+      bodies: {for (final key in carriedBodies.keys) key: ?units.source(key)},
+    );
+    for (final key in carriedBodies.keys) {
+      final found = externalReferences[key]!;
+      String? name(Map<String, Object?> r) =>
+          ((r['member'] ?? r['class']) as String?)?.replaceFirst(
+            RegExp('^(get|set):'),
+            '',
+          );
+      final known = {for (final r in found) name(r)};
+      found.addAll([
+        for (final r in written[key] ?? const <Map<String, Object?>>[])
+          // An instance member is looked up by the call, which is never made.
+          if (r['kind'] != 'instance' &&
+              r['kind'] != 'dynamic' &&
+              !known.contains(name(r)))
+            {...r, 'shaken': true},
+      ]);
+    }
+  }
+
+  _markUnreached(patched, patchedHierarchy, [
+    ...externalReferences.values,
+    ...unitReferences.values,
+  ]);
 
   // ---- classify ---------------------------------------------------------
   final reach = <String, String>{};
@@ -881,6 +1191,16 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     }
   }
 
+  // Nor for that check: what it would visit in [base] is not all there.
+  final changedDefaults = baseIsLinked
+      ? _changedDefaults(
+          base,
+          patched,
+          isApp,
+          {...subjects, ...plan.helpers, ...?addedMembers?.members.keys},
+        )
+      : const <String>[];
+
   // ---- the verdict ------------------------------------------------------
   //
   // Whole-patch, never per-target: 4 changed / 3 representable / 1 rejected
@@ -891,10 +1211,14 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   // Rejection reasons are attributed PER TARGET here, where the reference tool
   // reports counts. Same rule, same strings; a count cannot tell you which
   // function to go look at.
+  final rejectedMembers = addedMembers?.problems ?? const <String, String>{};
   final rejectedAdded = [
     for (final key in added)
-      if (plan.rejected.containsKey(key)) key,
+      if (plan.rejected.containsKey(key) && !rejectedMembers.containsKey(key))
+        key,
+    ...rejectedMembers.keys.toList()..sort(),
   ];
+  final rejectedUnits = units?.problems ?? const <String, String>{};
   final rejections = <Map<String, Object?>>[
     for (final key in unreachable)
       {'target': key, 'category': 'unreachable', 'reason': reasonFor[key]},
@@ -907,15 +1231,48 @@ coverage/census_report.py, for what the numbers may and may not be read as.
             'the same as reachable',
       },
     for (final key in rejectedAdded)
-      {'target': key, 'category': 'added', 'reason': plan.rejected[key]},
+      {
+        'target': key,
+        'category': 'added',
+        'reason': rejectedMembers[key] ?? plan.rejected[key],
+      },
     for (final d in declarations)
       {
         'target': d['target'],
         'category': 'declaration',
-        'reason': _declarationReason(
-          d['kind']! as String,
-          isNew: d['new']! as bool,
-        ),
+        'reason':
+            startingValues.problems[d['target']] ??
+            constants?.problems[d['target']] ??
+            _declarationReason(
+              d['kind']! as String,
+              isNew: d['new']! as bool,
+            ),
+      },
+    for (final key in rejectedUnits.keys.toList()..sort())
+      {
+        'target': key,
+        'category': 'declaration',
+        'reason': rejectedUnits[key],
+      },
+    for (final MapEntry(:key, :value) in removedOverrides.entries)
+      {
+        'target': key,
+        'category': 'removed',
+        'reason':
+            'this override is gone, but the app that is installed still has it '
+            "and goes on calling it. Keep it, with only a call of `super`'s "
+            '`${value.name.text}` in it if it should do nothing of its own',
+      },
+    for (final key in changedDefaults)
+      {
+        'target': key,
+        'category': 'default',
+        'reason':
+            'its default parameter value changed, and the app also uses a '
+            'member of that name as a function value or calls it dynamically. '
+            'Such a call fills in the default the release was compiled with, '
+            'so the old and the new default would both be in use. Keep the '
+            'default as it was, or cut a new release',
       },
   ];
 
@@ -931,9 +1288,8 @@ coverage/census_report.py, for what the numbers may and may not be read as.
   if (rejectedAdded.isNotEmpty) {
     reasons.add(
       '${rejectedAdded.length} member(s) are new and cannot be carried; a '
-      'patch replaces bodies, and only a top-level function or getter, or an '
-      'instance method of an existing class, used by nothing outside the '
-      'patch can be added',
+      'patch can add a function, or an instance member of an existing class, '
+      'that nothing outside the patch uses',
     );
   }
 
@@ -942,6 +1298,26 @@ coverage/census_report.py, for what the numbers may and may not be read as.
       '${declarations.length} field(s), constant(s) or constructor(s) '
       'changed; a patch replaces method bodies only, so the release would '
       'keep its own',
+    );
+  }
+
+  if (rejectedUnits.isNotEmpty) {
+    reasons.add(
+      '${rejectedUnits.length} new declaration(s) cannot be carried',
+    );
+  }
+
+  if (removedOverrides.isNotEmpty) {
+    reasons.add(
+      '${removedOverrides.length} override(s) were removed, which the release '
+      'would keep calling',
+    );
+  }
+
+  if (changedDefaults.isNotEmpty) {
+    reasons.add(
+      '${changedDefaults.length} member(s) changed a default parameter value '
+      'the release would keep using',
     );
   }
 
@@ -994,15 +1370,41 @@ coverage/census_report.py, for what the numbers may and may not be read as.
     'sources': sources,
     'lowering': lowering,
     'externalReferences': externalReferences,
+    'needsFullKernel': needsFullKernel,
+    'droppedLibraries': droppedLibraries.toList()..sort(),
+    'libraryFiles': {
+      for (final lib in patched.libraries.where(isApp))
+        '${lib.importUri}': '${lib.fileUri}',
+    },
+    // Changed or added constants the kernel of `--patch-import-dill` holds (29).
+    'constants': constants?.applied.toList() ?? const <String>[],
+    'carriedUnits': units?.unitsJson() ?? const <String, Object?>{},
+    'carriedLibraries': units?.libraries.toList() ?? const <String>[],
+    'unitReferences': unitReferences,
+    'unitRequirements': units?.requirements() ?? const <Object?>[],
+    'unitVisibility': [
+      ...?units?.visibility(plan.helpers),
+      ...?addedMembers?.visibility(),
+    ],
+    // New members of classes the release has (29).
+    'extensionMembers':
+        addedMembers?.toJson(plan.helpers) ?? const <String, Object?>{},
     // The release's `dart:` classes by abstractness (26), or null when the
     // release kernel has no platform to read.
     'releaseSdkClasses': releaseSdkClassesOf(base),
+    // The `dart:` members the release has by name but not by body (29).
+    'releaseRemovedSdkMembers': releaseRemovedSdkMembersOf(base),
     // What the enclosing class's scope gives a copied body, per class member
     // the patch would carry. Absent on a document from an older analyzer, which
     // the producer reads as "not measured". See `enclosingScopeOf`.
     'enclosingScope': {
       for (final key in carriedBodies.keys.toList()..sort())
-        if (enclosingScopeOf(carriedBodies[key]!) case final scope?) key: scope,
+        if (enclosingScopeOf(
+              units?.source(key) ?? carriedBodies[key]!,
+              whole: units?.source(key) != null,
+            )
+            case final scope?)
+          key: scope,
     },
     'signatures': signatures,
     'rejections': rejections,
@@ -1127,10 +1529,148 @@ Map<String, Object?>? releaseSdkClassesOf(Component base) {
   };
 }
 
+/// Version 29: the public `dart:` instance members of the RELEASE whose body the
+/// compiler threw away, as `library#Class#member`.
+///
+/// The type-flow analysis keeps the declaration of a method nothing can reach
+/// when something still names it, and replaces its body with a `throw`. The
+/// snapshot then has a function with code, which is all the snapshot profile
+/// shows, and a patch that called it would run the `throw`. Null when the
+/// kernel carries no platform, which a CLI reads as "not measured".
+List<String>? releaseRemovedSdkMembersOf(Component base) {
+  if (!componentIsLinked(base)) return null;
+  return [
+    for (final library in base.libraries)
+      if (library.importUri.isScheme('dart'))
+        for (final cls in library.classes)
+          for (final p in cls.procedures)
+            if (!p.isStatic && !p.name.isPrivate && _bodyRemoved(p.function))
+              '${library.importUri}#${cls.name}#'
+                  '${vmMemberName(p.name.text, switch (p.kind) {
+                    ProcedureKind.Getter => 'getter',
+                    ProcedureKind.Setter => 'setter',
+                    _ => 'method',
+                  })}',
+  ]..sort();
+}
+
+/// Version 29: adds to each use of a `dart:` instance member the classes whose
+/// version of it NO call in the patched program reaches, as `unreached`.
+///
+/// `_wonders[i]` on a `List` may in general run any list's `[]`, so the CLI
+/// asks whether the release compiled it for every list class it makes. A class
+/// that is made, and never reaches such a call, has no compiled `[]`, and used
+/// to refuse the patch. The type-flow analysis of the patched program covers
+/// the new call as well: a version of the member it removed is one that no
+/// receiver of any call can have.
+///
+/// A class is listed only on that evidence. One the patched program does not
+/// have at all is not listed, and neither is a mixin application, whose name
+/// carries a counter that differs between two kernels.
+void _markUnreached(
+  Component patched,
+  ClassHierarchy hierarchy,
+  Iterable<List<Map<String, Object?>>> references,
+) {
+  final uses = [
+    for (final list in references)
+      for (final r in list)
+        if (r['kind'] == 'instance' &&
+            r['targetClass'] == null &&
+            (r['library'] as String? ?? '').startsWith('dart:'))
+          r,
+  ];
+  if (uses.isEmpty) return;
+  final computed = <String, List<String>>{};
+  for (final r in uses) {
+    final uri = r['library']! as String;
+    final name = r['class']! as String;
+    final member = r['member']! as String;
+    final list = computed['$uri#$name#$member'] ??= () {
+      final base = _findClass(patched, uri, name);
+      if (base == null) return const <String>[];
+      final setter = member.startsWith('set:');
+      final text = member.replaceFirst(RegExp('^(get|set|tearoff):'), '');
+      // A private one is in what the compiler writes for the app's own code.
+      final called = Name(
+        text,
+        text.startsWith('_') ? base.enclosingLibrary : null,
+      );
+      final out = <String>[];
+      for (final lib in patched.libraries) {
+        for (final c in lib.classes) {
+          if (c.name.contains('&') || !hierarchy.isSubInterfaceOf(c, base)) {
+            continue;
+          }
+          final target = hierarchy.getDispatchTarget(
+            c,
+            called,
+            setter: setter,
+          );
+          if (target == null ||
+              target.isAbstract ||
+              (target is Procedure && _bodyRemoved(target.function))) {
+            out.add('${lib.importUri}#${c.name}');
+          }
+        }
+      }
+      return out..sort();
+    }();
+    if (list.isNotEmpty) r['unreached'] = list;
+  }
+}
+
+/// Whether [function] is what `TreeShaker._makeUnreachableBody` leaves.
+bool _bodyRemoved(FunctionNode function) {
+  final body = function.body;
+  if (body is! ExpressionStatement) return false;
+  final thrown = body.expression;
+  if (thrown is! Throw) return false;
+  final what = thrown.expression;
+  return what is StringLiteral &&
+      what.value.contains('removed by Dart AOT compiler (TFA)');
+}
+
 Component _load(String path) {
+  final c = Component()..addMetadataRepository(DirectCallMetadataRepository());
+  BinaryBuilderWithMetadata(File(path).readAsBytesSync()).readComponent(c);
+  return c;
+}
+
+bool _isSdk(Library library) => library.importUri.isScheme('dart');
+
+/// The `dart:` libraries of [linked], as a kernel of their own.
+Uint8List _sdkOf(Component linked) {
+  final bytes = BytesBuilder(copy: false);
+  BinaryPrinter(
+    _ByteSink(bytes),
+    libraryFilter: _isSdk,
+    includeSources: false,
+  ).writeComponentFile(linked);
+  return bytes.takeBytes();
+}
+
+/// The kernel at [path], which names an SDK it does not carry, over that [sdk].
+/// A kernel can be read without one, but not written.
+Component _loadOver(Uint8List sdk, String path) {
   final c = Component();
+  BinaryBuilder(sdk).readComponent(c);
   BinaryBuilder(File(path).readAsBytesSync()).readComponent(c);
   return c;
+}
+
+/// The one member the type-flow analysis of the patched program found [node]
+/// can call, or null when it found several or was not asked.
+///
+/// It looked at every value that can reach the receiver, so it knows more than
+/// the static type: `_events.add(x)` where `_events` only ever holds a list
+/// literal calls `_GrowableList.add` and no other list's.
+Member? _directTarget(Expression node) {
+  final component = node.enclosingComponent;
+  final repository =
+      component?.metadata[DirectCallMetadataRepository.repositoryTag]
+          as DirectCallMetadataRepository?;
+  return repository?.mapping[node]?.targetMember;
 }
 
 /// Version 15: for each key in [subjects], the app members in [c] whose bodies
@@ -1138,10 +1678,11 @@ Component _load(String path) {
 /// name a member it overrides, since a call through the overridden member can
 /// reach it. A dynamic access counts for every subject of its name. A
 /// reference inside a closure counts for the member the closure is written in.
-/// Constructors and field initializers are included under their own keys
-/// (`Class.new`, `Class.name`, a top-level field's name); no patch can carry
-/// them, so naming them makes the CLI refuse. Sorted, without the member
-/// itself.
+/// Constructors and instance field initializers are included under their own
+/// keys (`Class.new`, `Class.name`); no patch can carry them, so naming them
+/// makes the CLI refuse. A static or top-level variable's starting value is
+/// under the key it can be carried by (`init:name`; see [_StartingValues]).
+/// Sorted, without the member itself.
 Map<String, List<String>> _callers(
   Component c,
   bool Function(Library) isApp,
@@ -1213,7 +1754,8 @@ Map<String, List<String>> _callers(
 
   // NOT ONLY PROCEDURES. A constructor's initializers and body, and a field's
   // initializer, run code too, and a folded target's old value can sit in them.
-  // A patch replaces procedures only, so these callers can never be carried.
+  // A patch replaces procedures and the starting values of static variables, so
+  // the rest of these callers can never be carried.
   // They are reported anyway, under their own keys: the CLI then lacks them as
   // companions and refuses the patch, naming them, instead of shipping one that
   // leaves those paths on the release's value.
@@ -1234,7 +1776,10 @@ Map<String, List<String>> _callers(
 
   void scanField(Library lib, Class? cls, Field f) {
     final init = f.initializer;
-    if (init != null) record(nonProcedureKey(lib, cls, f.name.text), init);
+    if (init == null) return;
+    // Version 29 can carry the starting value of a static one.
+    final name = _StartingValues.runs(f) ? 'init:${f.name.text}' : f.name.text;
+    record(nonProcedureKey(lib, cls, name), init);
   }
 
   for (final lib in c.libraries.where(isApp)) {
@@ -1286,11 +1831,17 @@ _HelperPlan _helperPlan(
   Component patched,
   bool Function(Library) isApp,
   List<String> added,
-  Set<String> subjects,
-) {
+  Set<String> subjects, [
+  _CarriedUnits? units,
+  Set<String> addedMembers = const {},
+]) {
   final rejected = <String, String>{};
   final candidates = <String>{};
-  final addedSet = added.toSet();
+  // A member of a declaration the patch carries whole comes with it.
+  final addedSet = {
+    for (final key in added)
+      if (!(units?.ownsKey(key) ?? false) && !addedMembers.contains(key)) key,
+  };
   for (final lib in patched.libraries.where(isApp)) {
     final uri = lib.importUri.toString();
     void visit(Class? cls, Procedure p) {
@@ -1353,31 +1904,16 @@ _HelperPlan _helperPlan(
     }
   }
   // An added member with no procedure form (should not happen) stays refused.
-  for (final key in added) {
+  for (final key in addedSet) {
     if (!candidates.contains(key) && !rejected.containsKey(key)) {
       rejected[key] = 'new member that this analysis cannot classify';
     }
   }
 
-  // A helper used as a value is refused. Each replacement library carries its
-  // own copy of a helper, so a tear-off taken in one patched function is not
-  // identical to one taken in another: `addListener(_onTick)` in one and
-  // `removeListener(_onTick)` in the other would remove nothing.
-  final values = _References();
-  for (final lib in patched.libraries.where(isApp)) {
-    lib.accept(values);
-  }
-  for (final m in values.tearOffs) {
-    if (m is! Procedure || m.enclosingClass != null) continue;
-    final key = '${m.enclosingLibrary.importUri}#${_selector(null, m)}';
-    if (candidates.remove(key)) {
-      rejected[key] =
-          'new member, and it is used as a value (torn off), not '
-          'only called. Each patched function carries its own copy of a new '
-          'function, so two copies of it would not be identical; call it '
-          'instead, for example through a closure';
-    }
-  }
+  // A helper used as a value was refused before version 29, when each
+  // replacement library carried its own copy of it. One module holds all the
+  // replacements of a patch now, so `addListener(_onTick)` in one patched
+  // function and `removeListener(_onTick)` in another mean one function.
 
   final callers = _callers(patched, isApp, candidates);
   String libraryOf(String key) => key.split('#').first;
@@ -1446,16 +1982,25 @@ _HelperPlan _helperPlan(
         }
       }
       for (final c in bad != null ? const <String>[] : callers[key]!) {
-        if (libraryOf(c) != libraryOf(key)) {
+        // A new declaration the patch carries whole, copied as it is written:
+        // it can call a new function, and cannot call a new instance method,
+        // which is rewritten into a function.
+        if ((units?.ownsKey(c) ?? false) &&
+            !instanceMembers.containsValue(key)) {
+          continue;
+        }
+        if (units == null && libraryOf(c) != libraryOf(key)) {
           bad =
-              '`$c` in another library calls it; a replacement library '
-              'holds one library\'s helpers';
+              '`$c` in another library calls it, which needs the patched '
+              'program\'s full kernel to check';
         } else if (instanceMembers.containsValue(key) &&
             classOf(c) != classOf(key)) {
           bad =
               '`$c` calls it, and an instance method can only be called from '
               'its own class';
-        } else if (!subjects.contains(c) && !accepted.contains(c)) {
+        } else if (!subjects.contains(c) &&
+            !accepted.contains(c) &&
+            !addedMembers.contains(c)) {
           bad =
               '`$c` calls it, and that is neither a changed member nor a '
               'helper the patch can carry, so the release would call a '
@@ -1478,9 +2023,14 @@ _HelperPlan _helperPlan(
     again = false;
     for (final key in accepted) {
       if (reached.contains(key)) continue;
-      if (callers[key]!.any(
-        (c) => subjects.contains(c) || reached.contains(c),
-      )) {
+      if ((units?.helperUses.contains(key) ?? false) ||
+          callers[key]!.any(
+            (c) =>
+                subjects.contains(c) ||
+                reached.contains(c) ||
+                addedMembers.contains(c) ||
+                (units?.ownsKey(c) ?? false),
+          )) {
         reached.add(key);
         again = true;
       }
@@ -2017,8 +2567,9 @@ Map<String, ({String kind, String text})> _declarationText(
   Component c,
   bool Function(Library) isApp,
   Set<String> sharedFields,
-  Set<String> ambiguous,
-) {
+  Set<String> ambiguous, [
+  Set<String> ignoredFields = const {},
+]) {
   final out = <String, ({String kind, String text})>{};
   // A class another class extends, mixes in or implements is named as a type,
   // so tree shaking cannot have stripped its header; see `_classHeaderText`.
@@ -2050,6 +2601,18 @@ Map<String, ({String kind, String text})> _declarationText(
     if (header != null) {
       out[key] = (kind: 'class', text: header);
     }
+    // A mixin of Flutter or another package: its source cannot have changed
+    // here (a dependency's is compared when the analysis is asked about that
+    // package), so a difference is the tree shaker's doing. A new call of a
+    // Flutter function was enough to make one.
+    if (isMixinCopy &&
+        (cls.procedures.isNotEmpty || cls.fields.isNotEmpty) &&
+        [
+          ...cls.procedures,
+          ...cls.fields,
+        ].every((m) => _isOtherPackages(c, m, isApp))) {
+      continue;
+    }
     for (final f in cls.fields) {
       out['$key.${f.name.text}'] = (kind: _fieldKind(f), text: _text(f));
     }
@@ -2057,7 +2620,7 @@ Map<String, ({String kind, String text})> _declarationText(
       final name = k.name.text.isEmpty ? 'new' : k.name.text;
       out['$key.$name'] = (
         kind: 'constructor',
-        text: _constructorText(k, key, sharedFields),
+        text: _constructorText(k, key, sharedFields, ignoredFields),
       );
     }
     if (isMixinCopy) {
@@ -2073,6 +2636,26 @@ Map<String, ({String kind, String text})> _declarationText(
   }
   return out;
 }
+
+/// Whether [m], a member of a mixin copy, is written in a file of a library
+/// that is not compared. A file that cannot be placed answers no.
+bool _isOtherPackages(
+  Component c,
+  Member m,
+  bool Function(Library) isApp,
+) => (_otherFiles[c] ??= {
+  for (final lib in c.libraries)
+    if (!isApp(lib) && '${lib.importUri}' != _mixinLibrary) ...{
+      lib.fileUri,
+      for (final cls in lib.classes) cls.fileUri,
+      for (final p in lib.procedures) p.fileUri,
+    },
+  for (final MapEntry(key: file, value: source) in c.uriToSource.entries)
+    if (source.importUri case final uri?)
+      if (!isApp(Library(uri, fileUri: file))) file,
+}).contains(m.fileUri);
+
+final _otherFiles = Expando<Set<Uri>>();
 
 const _mixinLibrary = 'dart:mixin_deduplication';
 const _tfaRemovedCode =
@@ -2348,8 +2931,9 @@ String _parameterKey(String classKey, Constructor k, FunctionParameter p) =>
 String _constructorText(
   Constructor k,
   String classKey,
-  Set<String> sharedFields,
-) {
+  Set<String> sharedFields, [
+  Set<String> ignoredFields = const {},
+]) {
   // null: printed as it is. Otherwise the value whose storage is dropped.
   Expression? droppedValue(Initializer i) => switch (i) {
     FieldInitializer(:final field, :final value)
@@ -2384,6 +2968,10 @@ String _constructorText(
     printer.writeNode(body);
   }
   for (final i in k.initializers) {
+    if (i is FieldInitializer &&
+        ignoredFields.contains('$classKey.${i.field.name.text}')) {
+      continue;
+    }
     final dropped = droppedValue(i);
     if (dropped == null) {
       buffer.write('\ninitializer ');
@@ -2429,6 +3017,517 @@ bool _mayHaveSideEffects(Expression node) {
 }
 
 String _fieldKind(Field f) => f.isConst ? 'constant' : 'field';
+
+/// Version 29: changed STARTING VALUES of top-level and static variables.
+///
+/// The release runs such a value the first time the variable is read, in a
+/// function of its own, `init:name`, and that function can be replaced like any
+/// other. So each changed one is made a function here, in every kernel, before
+/// anything is compared: it then is a changed static member, and what its
+/// expression uses, calls and adds is found the way it is for any body.
+///
+/// MOVED, not copied: what the type-flow analysis found is keyed by the nodes.
+class _StartingValues {
+  /// `library#[Class.]name` of each variable whose value moves.
+  final _variables = <String>{};
+
+  /// For each function made, the variable's type as written (`type`; null when
+  /// it has none). Keyed like any member, `library#[Class.]init:name`.
+  final written = <String, Map<String, Object?>>{};
+
+  /// Why a changed starting value stays a changed declaration.
+  final problems = <String, String>{};
+
+  final _spans = <String, ({int start, int end})>{};
+
+  /// Whether the release runs code to make the starting value of [f], rather
+  /// than holding it. Mirrors `SimpleExpressionConverter` in kernel_loader.cc:
+  /// the VM makes no function for a literal, and a constant is one to it.
+  static bool runs(Field f) {
+    final value = f.initializer;
+    return f.isStatic &&
+        !f.isConst &&
+        !f.isExtensionMember &&
+        !f.isExtensionTypeMember &&
+        value != null &&
+        value is! BasicLiteral &&
+        value is! ConstantExpression;
+  }
+
+  static Map<String, Field> _staticsOf(
+    Component c,
+    bool Function(Library) isApp,
+  ) => {
+    for (final lib in c.libraries.where(isApp)) ...{
+      for (final f in lib.fields) '${lib.importUri}#${f.name.text}': f,
+      for (final cls in lib.classes)
+        for (final f in cls.fields)
+          if (f.isStatic) '${lib.importUri}#${cls.name}.${f.name.text}': f,
+    },
+  };
+
+  static String _functionKey(String key, Field f) =>
+      '${key.substring(0, key.length - f.name.text.length)}init:${f.name.text}';
+
+  static _StartingValues changed({
+    required Component base,
+    required Component patched,
+    required bool Function(Library) isApp,
+    required Set<String> carry,
+  }) {
+    final found = _StartingValues();
+    final release = _staticsOf(base, isApp);
+    for (final MapEntry(:key, value: f) in _staticsOf(patched, isApp).entries) {
+      final before = release[key];
+      final was = before?.initializer;
+      final now = f.initializer;
+      if (before == null || was == null || now == null || f.isConst) continue;
+      final differs = _nodeText(was) != _nodeText(now);
+      if (!differs && !carry.contains(_functionKey(key, f))) continue;
+      // Anything else that changed about it is a changed declaration.
+      if (before.isConst ||
+          before.isFinal != f.isFinal ||
+          before.isLate != f.isLate ||
+          _typeText(before.type) != _typeText(f.type)) {
+        continue;
+      }
+      if (!runs(before)) {
+        found.problems[key] =
+            before.isExtensionMember || before.isExtensionTypeMember
+            ? 'the starting value of this static variable of an extension '
+                  'changed; a patch can change that of a top-level variable or '
+                  'of a static variable of a class'
+            : 'this variable starts as a plain value (a number, a text, true, '
+                  'false, null or a constant), which the release holds ready '
+                  'made and reads without running any code a patch could '
+                  'replace';
+        continue;
+      }
+      final (source, problem) = _FieldSource.of(f);
+      final value = source?.value;
+      if (source == null || value == null) {
+        found.problems[key] =
+            'its starting value changed, and it is '
+            '${source == null ? problem : 'not where the analysis looked'}';
+        continue;
+      }
+      found._variables.add(key);
+      final function = _functionKey(key, f);
+      found.written[function] = {'type': source.type};
+      found._spans[function] = value;
+    }
+    return found;
+  }
+
+  /// Makes the functions in [c].
+  void expose(Component c, bool Function(Library) isApp) {
+    for (final MapEntry(:key, value: f) in _staticsOf(c, isApp).entries) {
+      final value = f.initializer;
+      if (value == null || !_variables.contains(key)) continue;
+      final span = _spans[_functionKey(key, f)]!;
+      f.initializer = null;
+      final function =
+          Procedure(
+              Name('init:${f.name.text}'),
+              ProcedureKind.Method,
+              FunctionNode(ReturnStatement(value), returnType: f.type),
+              isStatic: true,
+              fileUri: f.fileUri,
+            )
+            // Where the patched source has it. Only the patched kernels' offsets
+            // are read.
+            ..fileStartOffset = span.start
+            ..fileEndOffset = span.end - 1
+            ..fileOffset = f.fileOffset;
+      final cls = f.enclosingClass;
+      if (cls != null) {
+        cls.addProcedure(function);
+      } else {
+        f.enclosingLibrary.addProcedure(function);
+      }
+    }
+  }
+}
+
+/// Version 29: whether [p] is an override the COMPILER added, which only calls
+/// the inherited method (`forwarded-overrides` in the dynamic interface). A
+/// release has one where a class of the app has none of its own, so a patch that
+/// writes one has a body to replace.
+bool _isForwardedOverride(Procedure p) => p.annotations.any(
+  (a) =>
+      a is ConstantExpression &&
+      a.constant is InstanceConstant &&
+      (a.constant as InstanceConstant).fieldValues.values.any(
+        (v) =>
+            v is StringConstant && v.value == 'dyn-module:forwarded-override',
+      ),
+);
+
+/// Takes those out of both kernels, except a release's whose patch has one the
+/// app wrote: that is a changed body like any other.
+void _pairForwardedOverrides(
+  Component base,
+  Component patched,
+  bool Function(Library) isApp,
+) {
+  String key(Procedure p) =>
+      '${p.enclosingLibrary.importUri}#${p.enclosingClass!.name}.'
+      '${p.name.text}';
+  Iterable<Procedure> of(Component c) sync* {
+    for (final lib in c.libraries.where(isApp)) {
+      for (final cls in lib.classes) {
+        yield* cls.procedures.where(
+          (p) => p.kind == ProcedureKind.Method && !p.isStatic,
+        );
+      }
+    }
+  }
+
+  final written = {
+    for (final p in of(patched))
+      if (!_isForwardedOverride(p)) key(p),
+  };
+  for (final p in [...of(base), ...of(patched)]) {
+    if (!_isForwardedOverride(p)) continue;
+    if (p.enclosingComponent == base && written.contains(key(p))) continue;
+    p.enclosingClass!.procedures.remove(p);
+  }
+}
+
+/// Those of [removed] that override something the release's own code can call
+/// them through. Until version 29 such an edit was let through, and the app went
+/// on running the override.
+Map<String, Procedure> _removedOverrides(
+  Component base,
+  bool Function(Library) isApp,
+  Set<String> removed,
+) => {
+  for (final lib in base.libraries.where(isApp))
+    for (final cls in lib.classes)
+      for (final p in cls.procedures)
+        if (!p.isStatic && !p.isAbstract)
+          if ('${lib.importUri}#${_selector(cls.name, p)}' case final key
+              when removed.contains(key) && _overrides(cls, p))
+            key: p,
+};
+
+bool _overrides(Class cls, Procedure p) {
+  final seen = <Class>{};
+  bool declared(Class? k) {
+    if (k == null || !seen.add(k)) return false;
+    return [...k.procedures, ...k.fields].any((m) => m.name == p.name) ||
+        declared(k.superclass) ||
+        declared(k.mixedInClass) ||
+        k.implementedTypes.any((t) => declared(t.classNode));
+  }
+
+  return declared(cls.superclass) ||
+      declared(cls.mixedInClass) ||
+      cls.implementedTypes.any((t) => declared(t.classNode));
+}
+
+/// Version 29: changed and new CONSTANTS.
+///
+/// No code reads a constant: the compiler builds its value into whatever names
+/// it. So the patched program's kernel shows the members that changed with it,
+/// and nothing has to be replaced for the constant itself. But the patch is
+/// compiled against the release's kernel, which holds the OLD value. This gives
+/// a copy of that kernel the values the patched program has, and the compiler
+/// then builds those in wherever the patch names them, from any library.
+///
+/// `final kGap = 16;` outside a class or static in one is the same thing to the
+/// AOT compiler once nothing reads the variable any more, and is made a constant
+/// in the copy where that is so.
+class _Constants {
+  _Constants._(this._release);
+
+  /// The release's import kernel, being changed.
+  final Component _release;
+
+  /// `library#[Class.]name` of each constant now as the patch has it.
+  final applied = <String>{};
+
+  /// Why a CHANGED one is not.
+  final problems = <String, String>{};
+
+  /// Top-level ones the patch must declare again, for a value that needs
+  /// something the release does not have.
+  final uncopied = <String>{};
+
+  static _Constants apply({
+    required Component release,
+    required Component full,
+    required List<Component> aot,
+    required bool Function(Library) isApp,
+    required Set<String> subjects,
+  }) {
+    final out = _Constants._(release);
+    final before = _StartingValues._staticsOf(release, isApp);
+    final classes = {
+      for (final lib in release.libraries.where(isApp))
+        for (final cls in lib.classes)
+          if (!cls.isEnum) '${lib.importUri}#${cls.name}': cls,
+    };
+    final libraries = _appLibraries(release, isApp);
+    final copier = _ConstantCopier(release.root);
+    for (final MapEntry(:key, value: f) in _StartingValues._staticsOf(
+      full,
+      isApp,
+    ).entries) {
+      final uri = '${f.enclosingLibrary.importUri}';
+      final cls = f.enclosingClass;
+      if (cls != null && cls.isEnum) continue;
+      final was = before[key];
+      final now = _valueOf(f);
+      if (now == null) continue;
+      if (was != null) {
+        if (_valueOf(was) == null || was.isConst != f.isConst) continue;
+        if (_nodeText(was.initializer!) == _nodeText(f.initializer!) &&
+            _typeText(was.type) == _typeText(f.type)) {
+          continue;
+        }
+        if (!f.isConst && _isReadOutside(key, aot, isApp, subjects)) continue;
+      } else if (!f.isConst || f.isExtensionMember) {
+        continue;
+      }
+      final Expression value;
+      final DartType type;
+      try {
+        value = ConstantExpression(copier.constant(now), copier.type(f.type))
+          ..fileOffset = f.fileOffset;
+        type = copier.type(f.type);
+      } on _NotInRelease catch (e) {
+        if (was == null) continue;
+        out.problems[key] =
+            'this constant changed, and its new value needs ${e.what}, which '
+            'the release does not have';
+        if (cls == null && f.isConst) out.uncopied.add(key);
+        continue;
+      }
+      if (was != null) {
+        was
+          ..isConst = true
+          ..isFinal = false
+          ..type = type
+          ..initializer = (value..parent = was);
+      } else {
+        final owner = cls == null ? null : classes['$uri#${cls.name}'];
+        final library = libraries[uri];
+        if (library == null || (cls != null && owner == null)) continue;
+        final added = Field.immutable(
+          Name(f.name.text, f.name.isPrivate ? library : null),
+          type: type,
+          initializer: value,
+          isConst: true,
+          isStatic: true,
+          fileUri: f.fileUri,
+        )..fileOffset = f.fileOffset;
+        if (owner != null) {
+          owner.addField(added);
+        } else {
+          library.addField(added);
+        }
+      }
+      out.applied.add(key);
+    }
+    return out;
+  }
+
+  /// The value [f] always has, or null.
+  static Constant? _valueOf(Field f) {
+    if (f.isLate) return null;
+    final value = f.initializer;
+    if (f.isConst) return value is ConstantExpression ? value.constant : null;
+    if (!f.isFinal || f.isExtensionMember) return null;
+    return switch (value) {
+      StringLiteral(:final value) => StringConstant(value),
+      IntLiteral(:final value) => IntConstant(value),
+      DoubleLiteral(:final value) => DoubleConstant(value),
+      BoolLiteral(:final value) => BoolConstant(value),
+      NullLiteral() => NullConstant(),
+      ConstantExpression(:final constant) => constant,
+      _ => null,
+    };
+  }
+
+  /// Whether code the patch leaves alone still reads the variable [key].
+  static bool _isReadOutside(
+    String key,
+    List<Component> components,
+    bool Function(Library) isApp,
+    Set<String> subjects,
+  ) {
+    for (final c in components) {
+      final field = _StartingValues._staticsOf(c, isApp)[key];
+      if (field == null) continue;
+      final reads = _ReadsOf(field);
+      for (final lib in c.libraries) {
+        for (final m in [
+          ...lib.members,
+          for (final cls in lib.classes) ...cls.members,
+        ]) {
+          if (m is Procedure &&
+              isApp(lib) &&
+              subjects.contains(
+                '${lib.importUri}#${_selector(m.enclosingClass?.name, m)}',
+              )) {
+            continue;
+          }
+          m.accept(reads);
+          if (reads.found) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  void writeTo(String path) {
+    final bytes = BytesBuilder(copy: false);
+    BinaryPrinter(
+      _ByteSink(bytes),
+      libraryFilter: (library) => !_isSdk(library),
+    ).writeComponentFile(_release);
+    File(path).writeAsBytesSync(bytes.takeBytes());
+  }
+}
+
+class _ReadsOf extends RecursiveVisitor {
+  _ReadsOf(this.field);
+  final Field field;
+  bool found = false;
+
+  @override
+  void visitStaticGet(StaticGet node) => found |= node.target == field;
+}
+
+class _ByteSink implements Sink<List<int>> {
+  _ByteSink(this._bytes);
+  final BytesBuilder _bytes;
+  @override
+  void add(List<int> data) => _bytes.add(Uint8List.fromList(data));
+  @override
+  void close() {}
+}
+
+class _NotInRelease implements Exception {
+  _NotInRelease(this.what);
+  final String what;
+}
+
+/// Copies a constant from one program's kernel into another's, where each
+/// library, class, field and function it names is the other program's.
+class _ConstantCopier extends ReplacementVisitor {
+  _ConstantCopier(this._root);
+
+  final CanonicalName _root;
+  final _copies = Map<Constant, Constant>.identity();
+
+  Reference _reference(Reference from) {
+    final path = <String>[];
+    for (
+      var name = from.canonicalName;
+      name != null && !name.isRoot;
+      name = name.parent
+    ) {
+      path.add(name.name);
+    }
+    if (path.isEmpty) throw _NotInRelease('`${from.node}`');
+    // The SDK is the release's own, and its libraries are only named in this
+    // kernel, not held.
+    final isSdk = path.last.startsWith('dart:');
+    var at = _root;
+    for (final part in path.reversed) {
+      if (!isSdk &&
+          !(at.childrenOrNull ?? const []).any((c) => c.name == part)) {
+        throw _NotInRelease('`${path.first}`');
+      }
+      at = at.getChild(part);
+    }
+    final reference = at.reference;
+    if (!isSdk && reference.node == null) {
+      throw _NotInRelease('`${path.first}`');
+    }
+    return reference;
+  }
+
+  DartType type(DartType type) =>
+      type.accept1(this, Variance.unrelated) ?? type;
+
+  @override
+  DartType? visitInterfaceType(InterfaceType node, Variance variance) =>
+      InterfaceType.byReference(
+        _reference(node.classReference),
+        node.nullability,
+        _types(node.typeArguments),
+      );
+
+  @override
+  DartType? visitTypedefType(TypedefType node, Variance variance) =>
+      type(node.unalias);
+
+  @override
+  DartType? visitExtensionType(ExtensionType node, Variance variance) =>
+      throw _NotInRelease(
+        'the extension type `${node.extensionTypeDeclaration.name}`, which is '
+        'not supported in a constant a patch changes',
+      );
+
+  DartTypeList _types(List<DartType> types) =>
+      DartTypeList.from([for (final t in types) type(t)]);
+
+  ConstantList _constants(List<Constant> constants) =>
+      ConstantList.from([for (final c in constants) constant(c)]);
+
+  Constant constant(Constant c) => _copies[c] ??= switch (c) {
+    PrimitiveConstant() => c,
+    SymbolConstant(:final name, :final libraryReference) => SymbolConstant(
+      name,
+      libraryReference == null ? null : _reference(libraryReference),
+    ),
+    ListConstant() => ListConstant(
+      type(c.typeArgument),
+      _constants(c.entries),
+    ),
+    SetConstant() => SetConstant(type(c.typeArgument), _constants(c.entries)),
+    MapConstant() => MapConstant(
+      type(c.keyType),
+      type(c.valueType),
+      ConstantMapEntryList.from([
+        for (final e in c.entries)
+          ConstantMapEntry(constant(e.key), constant(e.value)),
+      ]),
+    ),
+    RecordConstant() => RecordConstant(
+      _constants(c.positional),
+      {for (final e in c.named.entries) e.key: constant(e.value)},
+      type(c.recordType) as RecordType,
+    ),
+    InstanceConstant() => InstanceConstant(
+      _reference(c.classReference),
+      _types(c.typeArguments),
+      {
+        for (final e in c.fieldValues.entries)
+          _reference(e.key): constant(e.value),
+      },
+    ),
+    InstantiationConstant() => InstantiationConstant(
+      constant(c.tearOffConstant),
+      _types(c.types),
+    ),
+    StaticTearOffConstant() => StaticTearOffConstant.byReference(
+      _reference(c.targetReference),
+    ),
+    ConstructorTearOffConstant() => ConstructorTearOffConstant.byReference(
+      _reference(c.targetReference),
+    ),
+    RedirectingFactoryTearOffConstant() =>
+      RedirectingFactoryTearOffConstant.byReference(
+        _reference(c.targetReference),
+      ),
+    TypeLiteralConstant() => TypeLiteralConstant(type(c.type)),
+    _ => throw _NotInRelease('a kind of constant a patch cannot change'),
+  };
+}
 
 /// Why a field or constructor edit refuses the patch, in the user's terms.
 String _declarationReason(String kind, {required bool isNew}) {
@@ -2515,9 +3614,138 @@ String _signature(Procedure p) {
     ]..sort((a, b) => a.parameterName.compareTo(b.parameterName)))
       '${n.isRequired ? 'required ' : ''}${n.parameterName}:${type(n.type)}',
   ];
-  return '<${f.typeParameters.length}>(${positional.join(',')}'
+  // The bounds too (version 29, when a generic target was first carried): a
+  // release call site was checked against the bound it was compiled with. The
+  // name stays out, as it is not part of the contract.
+  final bounds = [for (final t in f.typeParameters) type(t.bound)];
+  final generic = bounds.every((b) => b == 'dart.core::Object?')
+      ? '${f.typeParameters.length}'
+      : '${f.typeParameters.length}:${bounds.join(',')}';
+  return '<$generic>(${positional.join(',')}'
       '${named.isEmpty ? '' : '{${named.join(',')}}'})'
       '->${type(f.returnType)}';
+}
+
+/// The members of [keys] whose DEFAULT PARAMETER VALUES the patch changed, and
+/// which the app also holds as a closure (analysis version 29).
+///
+/// A call that omits an argument is answered by the callee, so a replaced
+/// member supplies its own new default. Two things the release compiled do not
+/// ask the callee: the closure of a tear-off (`onTap: _open`) and the forwarder
+/// of a dynamic call each fill in the default they were compiled with and pass
+/// every argument on. The same is true of a synthesized forwarding stub. A
+/// patch cannot recompile those, so the changed default would hold for some
+/// calls and not for others.
+///
+/// By NAME, over both programs and every library: a tear-off reaches an
+/// override through the interface, and a patched body that tears the member
+/// off gets the closure the release compiled.
+List<String> _changedDefaults(
+  Component base,
+  Component patched,
+  bool Function(Library) isApp,
+  Set<String> keys,
+) {
+  Map<String, (String, String)> defaults(Component c) => {
+    for (final lib in c.libraries.where(isApp))
+      for (final (cls, p) in [
+        for (final p in lib.procedures) (null, p),
+        for (final cls in lib.classes)
+          for (final p in cls.procedures) (cls.name, p),
+      ])
+        if (keys.contains('${lib.importUri}#${_selector(cls, p)}'))
+          '${lib.importUri}#${_selector(cls, p)}': (
+            _defaultsText(p.function),
+            p.name.text,
+          ),
+  };
+  final before = defaults(base);
+  final after = defaults(patched);
+  final moved = {
+    for (final e in after.entries)
+      if (before[e.key] != null && before[e.key]!.$1 != e.value.$1)
+        e.key: e.value.$2,
+  };
+  if (moved.isEmpty) return const [];
+  final names = _ClosureNames();
+  base.accept(names);
+  patched.accept(names);
+  // An extension member `E|m` is torn off through `E|get#m`.
+  return [
+    for (final e in moved.entries)
+      if (names.found.contains(e.value) ||
+          names.found.contains(e.value.replaceFirst('|', '|get#')))
+        e.key,
+  ]..sort();
+}
+
+String _defaultsText(FunctionNode f) {
+  String text(Expression? e) => e == null ? 'null' : _nodeText(e);
+  return [
+    for (final p in f.positionalParameters.skip(f.requiredParameterCount))
+      text(p.defaultValue),
+    for (final p in [
+      ...f.namedParameters,
+    ]..sort((a, b) => a.parameterName.compareTo(b.parameterName)))
+      '${p.parameterName}:${text(p.defaultValue)}',
+  ].join(',');
+}
+
+/// Every member name a closure is made of, or that is called by name.
+class _ClosureNames extends RecursiveVisitor {
+  final found = <String>{};
+  final _seen = <Constant>{};
+
+  @override
+  void visitProcedure(Procedure node) {
+    if (node.stubKind != ProcedureStubKind.Regular && !node.isAbstract) {
+      found.add(node.name.text);
+    }
+    super.visitProcedure(node);
+  }
+
+  @override
+  void visitInstanceTearOff(InstanceTearOff node) {
+    found.add(node.name.text);
+    super.visitInstanceTearOff(node);
+  }
+
+  @override
+  void visitSuperPropertyGet(SuperPropertyGet node) {
+    found.add(node.name.text);
+    super.visitSuperPropertyGet(node);
+  }
+
+  @override
+  void visitDynamicGet(DynamicGet node) {
+    found.add(node.name.text);
+    super.visitDynamicGet(node);
+  }
+
+  @override
+  void visitDynamicInvocation(DynamicInvocation node) {
+    found.add(node.name.text);
+    super.visitDynamicInvocation(node);
+  }
+
+  @override
+  void visitStaticTearOff(StaticTearOff node) {
+    found.add(node.target.name.text);
+    super.visitStaticTearOff(node);
+  }
+
+  @override
+  void visitStaticInvocation(StaticInvocation node) {
+    if (node.target.isExtensionMember) found.add(node.target.name.text);
+    super.visitStaticInvocation(node);
+  }
+
+  @override
+  void defaultConstantReference(Constant node) {
+    if (!_seen.add(node)) return;
+    if (node is StaticTearOffConstant) found.add(node.target.name.text);
+    node.visitChildren(this);
+  }
 }
 
 /// The printed member, followed by the VALUE of every constant it uses.
@@ -2531,7 +3759,9 @@ String _signature(Procedure p) {
 ///
 /// The table is walked until it stops growing: printing one constant names the
 /// constants inside it (`Box{v: #C2}`), and those must be printed too.
-String _text(Member m) {
+String _text(Member m) => _nodeText(m);
+
+String _nodeText(Node m) {
   final buffer = StringBuffer();
   final printer = _UriPrinter(buffer)..writeNode(m);
   final named = printer.syntheticNames.constants.map;
@@ -2793,9 +4023,31 @@ void _runCensus(String path, List<String> includePrefixes, String? outPath) {
     (a, b) => (a['target']! as String).compareTo(b['target']! as String),
   );
 
+  // What the members with no row construct: `main`, a static `route()`, a
+  // factory, a field's initializer. A patched method may construct any private
+  // class the release does (version 29), wherever the release does it, so the
+  // release must keep those constructors too.
+  final elsewhere = <String, Map<String, Object?>>{
+    for (final lib in component.libraries.where(isApp))
+      for (final m in <Member>[
+        ...lib.procedures,
+        ...lib.fields,
+        for (final c in lib.classes) ...[
+          ...c.constructors,
+          ...c.fields,
+          ...c.procedures.where((p) => p.isStatic),
+        ],
+      ])
+        for (final made in _privateConstructionsIn(lib, m))
+          made['key']! as String: made,
+  };
+
   final buffer = StringBuffer()
     ..writeln(
       jsonEncode({
+        'privateConstructions': [
+          for (final k in elsewhere.keys.toList()..sort()) elsewhere[k],
+        ],
         // 2: rows carry `fileUri`, `superSites` (each with its resolved
         // target) and `releaseSuperTargets`. Additive -- `lowerable` and every
         // version-1 field mean exactly what they did.
@@ -2913,7 +4165,11 @@ String? _writableType(DartType type, Library target) {
       final lib = cls.enclosingLibrary;
       final name = cls.name;
       if (name.startsWith('_')) return null;
-      final isCore = lib.importUri.toString() == 'dart:core';
+      // `dart:core` re-exports these two of `dart:async`.
+      final isCore =
+          lib.importUri.toString() == 'dart:core' ||
+          (lib.importUri.toString() == 'dart:async' &&
+              const {'Future', 'Stream'}.contains(name));
       if (isCore) {
         if (target.classes.any((c) => c.name == name) ||
             target.typedefs.any((t) => t.name == name)) {
@@ -3067,8 +4323,9 @@ class _ExtensionReceiver {
 Map<String, Object?> _extensionLowering(
   Procedure p,
   Extension ext,
-  ExtensionMemberDescriptor descriptor,
-) {
+  ExtensionMemberDescriptor descriptor, [
+  Set<Member> addedMembers = const {},
+]) {
   final unsupported = <String>[];
   final library = p.enclosingLibrary;
   final name = ext.name;
@@ -3103,22 +4360,13 @@ Map<String, Object?> _extensionLowering(
       'receiverType': 'dynamic',
       'extension': name,
       'nameOffset': p.fileOffset,
-      'accesses': const <Object>[],
-      'privateConstructions': const <Object>[],
-      'superInvocations': const <Object>[],
+      'accesses': <Map<String, Object?>>[],
+      'privateConstructions': <Map<String, Object?>>[],
+      'superInvocations': <Map<String, Object?>>[],
       'unsupported': unsupported,
     };
   }
   final receiver = positional.first;
-  if (function.namedParameters.isNotEmpty) {
-    unsupported.add('the method takes named parameters');
-  }
-  if (function.requiredParameterCount != positional.length) {
-    unsupported.add('the method takes optional positional parameters');
-  }
-  if (ext.typeParameters.isEmpty && function.typeParameters.isNotEmpty) {
-    unsupported.add('the method is generic');
-  }
   final receiverType = _writableType(receiver.type, library);
   if (receiverType == null) {
     unsupported.add(
@@ -3154,19 +4402,24 @@ Map<String, Object?> _extensionLowering(
       'params': [
         for (final v in positional.skip(1)) _writableType(v.type, library),
       ],
+      'named': {
+        for (final v in function.namedParameters)
+          v.parameterName: _writableType(v.type, library),
+      },
       'returnType': _writableType(function.returnType, library),
     },
-    'accesses': [
+    'accesses': <Map<String, Object?>>[
       for (final a in visitor.accesses)
         {
           'offset': a.offset,
           'member': a.member,
           'kind': a.kind,
           if (a.private != null) 'private': a.private,
+          if (a.added) 'added': true,
         },
     ],
     'privateConstructions': _privateConstructionsIn(library, p),
-    'superInvocations': const <Object>[],
+    'superInvocations': <Map<String, Object?>>[],
     'unsupported': unsupported,
   };
 }
@@ -3191,35 +4444,50 @@ Map<String, Object?> _lowering(
   Procedure p,
   ClassHierarchy hierarchy, [
   Set<Member> helperMembers = const {},
+  TypeEnvironment? types,
+  Set<Member> addedMembers = const {},
 ]) {
   final unsupported = <String>[];
 
   final function = p.function;
-  // G3.7: the method's OWN required positional parameters are now supported. The
-  // entry-point contract permits any number of them, so the receiver no longer has
-  // to be the only parameter, and the producer copies the source's parameter list
-  // verbatim while inserting the receiver in front of it.
-  //
-  // These three stay refused, and each mirrors a clause of the compiler contract
-  // rather than a separate opinion. Keeping them aligned is the point: an analyzer
-  // that reported a shape the compiler rejects would move the refusal from patch
-  // time to compile time, where the message talks about bytecode instead of about
-  // the patch.
-  if (function.namedParameters.isNotEmpty) {
-    unsupported.add('the method takes named parameters');
-  }
-  if (function.requiredParameterCount != function.positionalParameters.length) {
-    // Their default values live in the AOT function the replacement stands in
-    // for, and nothing carries them across.
-    unsupported.add('the method takes optional positional parameters');
-  }
-  if (function.typeParameters.isNotEmpty) {
-    unsupported.add('the method is generic');
-  }
+  // ANY parameter list (version 29; required positionals only before it). The
+  // producer copies the source's list verbatim and puts the receiver in front,
+  // and the compiler's entry prologue reads optional, named and type arguments
+  // from the caller's ArgumentsDescriptor. What a copied DEFAULT can get wrong
+  // is [_changedDefaults]'s question.
 
-  final visitor = _ReceiverUses(helperMembers);
+  final visitor = _ReceiverUses(
+    helperMembers,
+    null,
+    cls.typeParameters.isNotEmpty,
+    addedMembers,
+  );
   function.accept(visitor);
   unsupported.addAll(visitor.unsupported);
+
+  // THE TYPE OF A SUPER CALL'S RESULT (version 29). The intrinsic that stands
+  // in for it returns `Object?`, and a result left `dynamic` changes what is
+  // around it: `var x = super.n; x + 1` is a lookup by name, and
+  // `[super.n]` another type of list. So the producer casts to the type the
+  // call has here. One it cannot write is fine only where nothing is inferred
+  // from it: the result is unused, returned, or cast by the source itself.
+  final resultTypes = <_SuperSite, String>{};
+  for (final site in visitor.superInvocations) {
+    if (types == null) break;
+    final type = site.node.getStaticType(StaticTypeContext(p, types));
+    final written = type is VoidType
+        ? 'dynamic'
+        : _writableType(type, cls.enclosingLibrary) ??
+              (_resultIsPlain(site.node) ? 'dynamic' : null);
+    if (written == null) {
+      unsupported.add(
+        'uses the result of `super.${site.member}`, whose type '
+        '(${_typeLabel(type)}) cannot be written in the replacement library',
+      );
+    } else {
+      resultTypes[site] = written;
+    }
+  }
 
   // ONE SOURCE TOKEN, ONE EDIT. `label += 'X'`, `count++` and
   // `maybe ??= 'Z'` each report a read AND a write at the SAME offset, because
@@ -3263,6 +4531,10 @@ Map<String, Object?> _lowering(
         for (final v in function.positionalParameters)
           _writableType(v.type, cls.enclosingLibrary),
       ],
+      'named': {
+        for (final v in function.namedParameters)
+          v.parameterName: _writableType(v.type, cls.enclosingLibrary),
+      },
       'returnType': _writableType(function.returnType, cls.enclosingLibrary),
     },
     'accesses': [
@@ -3272,6 +4544,7 @@ Map<String, Object?> _lowering(
           'member': a.member,
           'kind': a.kind,
           if (a.private != null) 'private': a.private,
+          if (a.added) 'added': true,
         },
     ],
     // Private-class constructions (version 12). Reported with the manifest key
@@ -3290,6 +4563,7 @@ Map<String, Object?> _lowering(
       for (final site in visitor.superInvocations)
         {
           'offset': site.offset,
+          'resultType': ?resultTypes[site],
           'member': site.member,
           'kind': site.kind,
           // The RESOLVED target, as provenance only (analysis version 11).
@@ -3368,9 +4642,64 @@ List<Map<String, Object?>> _superTargets(
         : Name(site.member);
     final resolved = hierarchy.getDispatchTarget(superclass, name);
     final provenance = _provenance(resolved);
-    if (provenance != null) out.add(provenance);
+    if (provenance != null) {
+      out.add({...provenance, 'shape': ?_releaseShape(resolved)});
+    }
   }
   return out;
+}
+
+/// The parameters of the release's [m] as `dart2bytecode` spells them
+/// (`shorebirdParameterShape` there), or null when the release may have
+/// compiled it with another calling convention (analysis version 29).
+///
+/// The tree shaker drops parameters nothing uses and passes numbers unboxed,
+/// and an interpreted caller knows about neither. It does neither to a member
+/// on the release's dynamic interface, which is what the annotation says.
+String? _releaseShape(Member? m) {
+  if (m is! Procedure) return null;
+  final kept = m.annotations.any(
+    (a) =>
+        a is ConstantExpression &&
+        switch (a.constant) {
+          final InstanceConstant c => c.fieldValues.values.any(
+            (v) =>
+                v is StringConstant &&
+                const {
+                  'vm:entry-point',
+                  'dyn-module:callable',
+                  'dyn-module:implicitly-callable',
+                  'dyn-module:dynamically-callable',
+                  'dyn-module:implicitly-dynamically-callable',
+                }.contains(v.value),
+          ),
+          _ => false,
+        },
+  );
+  if (!kept) return null;
+  final f = m.function;
+  final named = [
+    for (final p in f.namedParameters)
+      '${p.isRequired ? '!' : ''}${p.parameterName}',
+  ]..sort();
+  return '${f.typeParameters.length}/${f.requiredParameterCount}/'
+      '${f.positionalParameters.length}/${named.join(',')}';
+}
+
+/// Whether nothing is inferred from the static type of [node]'s result.
+bool _resultIsPlain(Expression node) {
+  TreeNode? parent = node.parent;
+  // The tree shaker narrows a result with a cast of its own.
+  while (parent is AwaitExpression ||
+      (parent is Arguments &&
+          parent.parent is StaticInvocation &&
+          (parent.parent! as StaticInvocation).target.name.text ==
+              'unsafeCast')) {
+    parent = parent is Arguments ? parent.parent!.parent : parent!.parent;
+  }
+  return parent is ExpressionStatement ||
+      parent is ReturnStatement ||
+      parent is AsExpression;
 }
 
 /// Every private-class construction in [p]'s body, keyed as the manifest keys
@@ -3382,13 +4711,13 @@ List<Map<String, Object?>> _superTargets(
 List<Map<String, Object?>> _privateConstructions(Class cls, Procedure p) =>
     _privateConstructionsIn(cls.enclosingLibrary, p);
 
-/// [_privateConstructions] for a member that has no class (an extension's).
+/// [_privateConstructions] for any member of [library].
 List<Map<String, Object?>> _privateConstructionsIn(
   Library library,
-  Procedure p,
+  Member m,
 ) {
   final visitor = _ReceiverUses();
-  p.function.accept(visitor);
+  (m is Procedure ? m.function : m).accept(visitor);
   final own = library.importUri.toString();
   return [
     for (final c in visitor.privateConstructions)
@@ -3420,14 +4749,21 @@ class _PrivateConstruction {
 /// Deliberately NOT the resolved target, its owner, or its arity. See the
 /// `analysisVersion` 10 note.
 class _SuperSite {
-  _SuperSite(this.offset, this.member, this.kind);
-  final int offset;
+  _SuperSite(this.node, this.member, this.kind);
+  final Expression node;
+  int get offset => node.fileOffset;
   final String member;
   final String kind;
 }
 
 class _Access {
-  _Access(this.offset, this.member, this.kind, {this.private});
+  _Access(
+    this.offset,
+    this.member,
+    this.kind, {
+    this.private,
+    this.added = false,
+  });
   final int offset;
   final String member;
   final String kind;
@@ -3440,6 +4776,9 @@ class _Access {
   /// the compiler cell, resolved by engine hash. So it reports the key and the
   /// CLI matches it against the manifest the release actually published.
   final Map<String, Object?>? private;
+
+  /// Whether the patch adds [member] to the class (analysis version 29).
+  final bool added;
 }
 
 /// The manifest key for a private member reached off the receiver.
@@ -3606,6 +4945,7 @@ List<Map<String, Object?>> _externalReferences(
   Map<String, List<Member>> appMembersByName = const {},
   TypeEnvironment? types,
   FutureWorld? world,
+  _CarriedUnits? units,
 }) {
   final context = types == null ? null : StaticTypeContext(p, types);
   final uses = _ExternalUses(
@@ -3616,14 +4956,10 @@ List<Map<String, Object?>> _externalReferences(
     recognized: context == null ? null : RecognizedMethods(context),
     staticTypes: context,
     futureWorld: world,
+    units: units,
   );
   try {
     p.function.accept(uses);
-    if (uses.hasSuper) {
-      for (final r in uses.found.values) {
-        r.remove('inlined');
-      }
-    }
   } catch (error) {
     return [
       {'kind': 'unanalyzed', 'reason': 'the body could not be walked: $error'},
@@ -3665,13 +5001,24 @@ List<Map<String, Object?>> _externalReferences(
 ///
 /// Null for a member outside a class or extension. [source] is the declaring
 /// file's text (read from disk when omitted).
-Map<String, Object?>? enclosingScopeOf(Procedure p, {String? source}) {
+///
+/// [whole] says [p] is from a kernel nothing was shaken out of (version 29), so
+/// that every local it declares can be seen: an own static CONST is then placed
+/// where the front end folded the expression around it, as in
+/// `const EdgeInsets.all(pad)`.
+Map<String, Object?>? enclosingScopeOf(
+  Member p, {
+  bool whole = false,
+  String? source,
+  ({int start, int end})? span,
+}) {
   final owner = _ScopeOwner.of(p);
   if (owner == null) return null;
   final problems = <String>[...owner.problems];
   final uses = _ScopeUses(owner);
   try {
-    p.function.accept(uses);
+    if (p is Procedure) p.function.accept(uses);
+    if (p is Field) p.initializer?.accept(uses);
   } catch (error) {
     problems.add('the body could not be walked: $error');
   }
@@ -3689,7 +5036,19 @@ Map<String, Object?>? enclosingScopeOf(Procedure p, {String? source}) {
     if (text == null) {
       problems.add('its source file could not be read to place the statics');
     } else {
-      _placeStatics(owner, p, uses, text, references, problems);
+      _placeStatics(
+        owner,
+        (
+          start: span?.start ?? (p as Procedure).fileStartOffset,
+          end: span?.end ?? (p as Procedure).fileEndOffset,
+          name: p.fileOffset,
+        ),
+        uses,
+        text,
+        references,
+        problems,
+        whole: whole,
+      );
     }
   }
   return {
@@ -3700,7 +5059,8 @@ Map<String, Object?>? enclosingScopeOf(Procedure p, {String? source}) {
     // An instance member of an extension takes its receiver first, so a
     // consumer that finds no `lowering` for it must refuse, not carry it as a
     // top-level function of the wrong arity.
-    if (_extensionInstanceMember(p) != null) 'extensionInstance': true,
+    if (p is Procedure && _extensionInstanceMember(p) != null)
+      'extensionInstance': true,
   };
 }
 
@@ -3731,12 +5091,13 @@ bool _isQualifier(Token? t) =>
 
 void _placeStatics(
   _ScopeOwner owner,
-  Procedure p,
+  ({int start, int end, int name}) span,
   _ScopeUses uses,
   String source,
   List<Map<String, Object?>> references,
-  List<String> problems,
-) {
+  List<String> problems, {
+  bool whole = false,
+}) {
   final tokens = _tokensOf(source);
   final byOffset = {for (final t in tokens) t.charOffset: t};
   final accounted = <int>{};
@@ -3776,10 +5137,27 @@ void _placeStatics(
   // innermost bracket, and refuse any identifier that is the name of an own
   // static, is not qualified, and was not placed above. `name:` is an argument
   // label only directly inside parentheses; in a `{` or `[` it is a map key.
+  //
+  // Unless it can only be that static: a const one, in a member that declares
+  // nothing of the name.
+  final folded = {
+    if (whole)
+      for (final (name, _) in owner.constants)
+        if (!uses.locals.contains(name)) name,
+  };
+  for (final t in tokens) {
+    if (t.charOffset < span.start || t.charOffset > span.end) continue;
+    if (t.charOffset != span.name &&
+        folded.contains(t.lexeme) &&
+        !_isQualifier(t.previous) &&
+        _mayDeclare(t)) {
+      folded.remove(t.lexeme);
+    }
+  }
   final stack = <TokenType>[];
   for (final t in tokens) {
-    if (t.charOffset < p.fileStartOffset) continue;
-    if (t.charOffset > p.fileEndOffset) break;
+    if (t.charOffset < span.start) continue;
+    if (t.charOffset > span.end) break;
     final type = t.type;
     if (type == TokenType.OPEN_PAREN ||
         type == TokenType.OPEN_SQUARE_BRACKET ||
@@ -3797,7 +5175,7 @@ void _placeStatics(
     }
     if (!owner.staticNames.contains(t.lexeme) || !t.isIdentifier) continue;
     if (accounted.contains(t.charOffset) ||
-        t.charOffset == p.fileOffset ||
+        t.charOffset == span.name ||
         _isQualifier(t.previous)) {
       continue;
     }
@@ -3808,6 +5186,16 @@ void _placeStatics(
         (t.previous?.type == TokenType.OPEN_PAREN ||
             t.previous?.type == TokenType.COMMA);
     if (label) continue;
+    if (folded.contains(t.lexeme)) {
+      references.add({
+        'offset': t.charOffset,
+        'member': t.lexeme,
+        'kind': 'constant',
+        if (t.previous?.type == TokenType.STRING_INTERPOLATION_IDENTIFIER)
+          'interpolated': true,
+      });
+      continue;
+    }
     problems.add(
       'its body spells `${t.lexeme}`, which is also a static of `${owner.name}`, '
       'where no use of that static is reported to qualify (offset '
@@ -3816,6 +5204,25 @@ void _placeStatics(
     );
     break;
   }
+}
+
+/// Whether the identifier [t] could be the name of a local being declared. The
+/// front end drops a `const` one from the kernel once it is folded. What it
+/// cannot tell is yes: `a > k` reads like the end of `List<int> k`.
+bool _mayDeclare(Token t) {
+  if (t.next?.type == TokenType.EQ) return true;
+  final before = t.previous;
+  if (before == null) return true;
+  if (before.isIdentifier || before.isKeyword) {
+    return !const {
+      'return', 'await', 'in', 'case', 'yield', 'throw', 'else', 'when', //
+    }.contains(before.lexeme);
+  }
+  // `int? k` ends there; `x ? k : 0` goes on.
+  if (before.lexeme == '?') {
+    return const {';', ',', ')', ']', '}', 'in'}.contains(t.next?.lexeme);
+  }
+  return const {'>', '>>', '>>>', ')', ']', '}'}.contains(before.lexeme);
 }
 
 /// The class or extension whose scope a member's body is written in.
@@ -3833,7 +5240,7 @@ class _ScopeOwner {
   final Class? cls;
   final List<String> problems;
 
-  static _ScopeOwner? of(Procedure p) {
+  static _ScopeOwner? of(Member p) {
     final cls = p.enclosingClass;
     if (cls != null) {
       final statics = <String>{
@@ -3866,7 +5273,9 @@ class _ScopeOwner {
       return owner;
     }
     final bar = p.name.text.indexOf('|');
-    if (bar < 0 || !(p.isExtensionMember || p.isExtensionTypeMember)) {
+    if (bar < 0 ||
+        p is! Procedure ||
+        !(p.isExtensionMember || p.isExtensionTypeMember)) {
       return null;
     }
     final extName = p.name.text.substring(0, bar);
@@ -3953,6 +5362,37 @@ class _ScopeUses extends RecursiveVisitor {
   final references = <(int, String, String)>[];
   final typeParameters = <String>{};
 
+  /// The names the body declares, its parameters among them.
+  final locals = <String>{};
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    locals.add(node.variable.cosmeticName ?? '');
+    super.visitVariableDeclaration(node);
+  }
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    locals.add(node.variable.cosmeticName ?? '');
+    super.visitFunctionDeclaration(node);
+  }
+
+  @override
+  void visitVariableGet(VariableGet node) {
+    locals.add(node.variable.cosmeticName ?? '');
+    super.visitVariableGet(node);
+  }
+
+  @override
+  void visitFunctionNode(FunctionNode node) {
+    locals.addAll([
+      for (final p in node.positionalParameters) p.cosmeticName ?? '',
+      for (final p in node.namedParameters) p.parameterName,
+      for (final t in node.typeParameters) t.name ?? '',
+    ]);
+    super.visitFunctionNode(node);
+  }
+
   void _static(Member m, int offset, String kind) {
     final name = owner.own(m);
     if (name != null) references.add((offset, name, kind));
@@ -4009,6 +5449,53 @@ class _ScopeUses extends RecursiveVisitor {
   }
 }
 
+/// Walks what the bytecode compiler makes code of: no `assert`, and no branch
+/// whose condition is a constant that rules it out (`_constantConditionValue`
+/// there). `if (kDebugMode)` is the usual one.
+class _CompiledCode extends RecursiveVisitor {
+  static bool? _constant(Expression condition) => switch (condition) {
+    Not(:final operand) => switch (_constant(operand)) {
+      final bool value => !value,
+      null => null,
+    },
+    BoolLiteral(:final value) => value,
+    ConstantExpression(constant: BoolConstant(:final value)) => value,
+    _ => null,
+  };
+
+  @override
+  void visitIfStatement(IfStatement node) {
+    final value = _constant(node.condition);
+    if (value == null) return super.visitIfStatement(node);
+    (value ? node.then : node.otherwise)?.accept(this);
+  }
+
+  @override
+  void visitConditionalExpression(ConditionalExpression node) {
+    final value = _constant(node.condition);
+    if (value == null) return super.visitConditionalExpression(node);
+    (value ? node.then : node.otherwise).accept(this);
+  }
+
+  @override
+  void visitLogicalExpression(LogicalExpression node) {
+    final value = _constant(node.left);
+    if (value == null) return super.visitLogicalExpression(node);
+    if (value == (node.operatorEnum == LogicalExpressionOperator.AND)) {
+      node.right.accept(this);
+    }
+  }
+
+  @override
+  void visitAssertStatement(AssertStatement node) {}
+
+  @override
+  void visitAssertBlock(AssertBlock node) {}
+
+  @override
+  void visitAssertInitializer(AssertInitializer node) {}
+}
+
 /// Every symbol a body asks the loader to find by name.
 ///
 /// The twin of `gen_dynamic_interface.dart`'s `_FrameworkUseCollector`, on
@@ -4017,7 +5504,23 @@ class _ScopeUses extends RecursiveVisitor {
 /// the difference is stated: this one skips a local's declared type (the
 /// collector keeps it as a type) and does not walk class headers (a patch
 /// carries only procedure bodies).
-class _ExternalUses extends RecursiveVisitor {
+/// The private classes of [library] that a type names.
+class _OwnPrivateClasses extends RecursiveVisitor {
+  _OwnPrivateClasses(this.library);
+
+  final Library library;
+  final found = <Class>{};
+
+  @override
+  void visitClassReference(Class node) {
+    if (node.name.startsWith('_') &&
+        identical(node.enclosingLibrary, library)) {
+      found.add(node);
+    }
+  }
+}
+
+class _ExternalUses extends _CompiledCode {
   _ExternalUses(
     this.carried,
     this.owner,
@@ -4026,7 +5529,19 @@ class _ExternalUses extends RecursiveVisitor {
     this.recognized,
     this.staticTypes,
     this.futureWorld,
-  });
+    this.units,
+    this.inMixinCopy = false,
+    Map<String, Map<String, Object?>>? found,
+  }) : found = found ?? {};
+
+  /// What the patch carries whole (analysis version 29): no use of it, or of a
+  /// member of it, is external.
+  final _CarriedUnits? units;
+
+  /// Whether the body is the copy of another library's mixin in a class of
+  /// the patch. Its private names are that library's, spelled by no token of the
+  /// patch and looked up by name all the same, so they are reported here.
+  final bool inMixinCopy;
 
   /// The classes that can be a `Future`, for [_thenOf]; null asks nothing.
   final FutureWorld? futureWorld;
@@ -4059,15 +5574,8 @@ class _ExternalUses extends RecursiveVisitor {
   /// private field is looked up by name like any other.
   final Library ownerLibrary;
 
-  final found = <String, Map<String, Object?>>{};
+  final Map<String, Map<String, Object?>> found;
 
-  /// Whether the body contains a `super.` call, getter or setter. The producer
-  /// does not give dart2bytecode this kernel: it rewrites each one to
-  /// `$routeBSuper(...) as dynamic` (route_b_producer.dart, `_lower`), so an
-  /// operand derived from a super member is `dynamic` there however it is
-  /// typed here (`super.n + 1`, `1 + super.m()`, `var x = super.n; x + 1`).
-  /// No `inlined` is reported for a body that has one.
-  bool hasSuper = false;
   final _seenConstants = <Constant>{};
 
   bool _skipLibrary(Library lib) {
@@ -4081,8 +5589,11 @@ class _ExternalUses extends RecursiveVisitor {
     final cls = ref?.node;
     if (cls is! Class || identical(cls, owner)) return;
     if (_skipLibrary(cls.enclosingLibrary)) return;
+    if (_isEnumBase(cls)) return;
+    if (units?.owns(cls.enclosingLibrary, cls.name) ?? false) return;
     if (cls.name.startsWith('_') &&
         !viaConstant &&
+        !inMixinCopy &&
         !identical(cls.enclosingLibrary, ownerLibrary)) {
       return;
     }
@@ -4103,14 +5614,30 @@ class _ExternalUses extends RecursiveVisitor {
     bool viaConstant = false,
     bool tearOff = false,
     String? inlined,
+    Expression? call,
   }) {
     final m = ref?.node;
     if (m is! Member || carried.contains(m)) return;
     if (_skipLibrary(m.enclosingLibrary)) return;
+    // Which class's version the call reaches matters for `dart:` members only:
+    // any other is kept on every class or on none.
+    final direct =
+        call == null ||
+            inlined != null ||
+            !m.enclosingLibrary.importUri.isScheme('dart')
+        ? null
+        : _directTarget(call);
+    final reached = direct?.enclosingClass;
+    if (reached != null &&
+        (units?.owns(reached.enclosingLibrary, reached.name) ?? false)) {
+      return;
+    }
     final cls = m.enclosingClass;
     if (cls != null && (cls.name.contains('&') || cls.name.contains('#'))) {
       return;
     }
+    if (cls != null && _isEnumBase(cls)) return;
+    if (units?.owns(m.enclosingLibrary, _topLevelName(m)) ?? false) return;
     // A `#` name is a compiler synthetic and nothing a patch spells, EXCEPT an
     // extension getter, setter or tear-off (`Ext|get#wait`): that one is
     // spelled by `record.wait` and looked up by name at load, and the loader
@@ -4123,6 +5650,7 @@ class _ExternalUses extends RecursiveVisitor {
     final isPrivate = m.name.isPrivate || (cls?.name.startsWith('_') ?? false);
     if (isPrivate &&
         !viaConstant &&
+        !inMixinCopy &&
         !identical(m.enclosingLibrary, ownerLibrary)) {
       return;
     }
@@ -4148,7 +5676,18 @@ class _ExternalUses extends RecursiveVisitor {
     // A tear-off needs a method extractor the AOT compiler emits only where
     // some code tears that selector off, so it is its own key.
     if (tearOff) name = 'tearoff:$name';
-    final key = '$kind|$library|${cls?.name}|$name|${viaConstant ? 'c' : 'd'}';
+    final reachedLibrary = reached?.enclosingLibrary.importUri.toString();
+    // The interface names a field plainly; what a call looks up is its getter
+    // or its setter.
+    final accessor =
+        m is! Field || kind != 'instance' || !library.startsWith('dart:')
+        ? null
+        : call is InstanceSet
+        ? 'set:$name'
+        : 'get:$name';
+    final key =
+        '$kind|$library|${cls?.name}|${accessor ?? name}|${viaConstant ? 'c' : 'd'}'
+        '${reached == null ? '' : '|=$reachedLibrary#${reached.name}'}';
     final seen = found[key];
     if (seen != null) {
       // `inlined` holds only while EVERY site of the member is an opcode: a
@@ -4174,7 +5713,17 @@ class _ExternalUses extends RecursiveVisitor {
       'private': isPrivate,
       if (viaConstant) 'viaConstant': true,
       if (inlined != null) 'inlined': inlined,
+      if (reached != null) 'targetLibrary': reachedLibrary,
+      if (reached != null) 'targetClass': reached.name,
+      if (accessor != null) 'accessor': accessor,
     };
+    // A site that is a call makes every site of the member one: the compiler
+    // is asked about the selector, not the site.
+    if (reached != null) {
+      found['$kind|$library|${cls?.name}|${accessor ?? name}|d']?.remove(
+        'inlined',
+      );
+    }
   }
 
   @override
@@ -4205,6 +5754,13 @@ class _ExternalUses extends RecursiveVisitor {
   // signature (the first `build()` patch on a device died on `BuildContext`).
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
+    // A private class it spells is reported (version 29), so that the producer
+    // knows the name for this library's own and not for one it cannot place.
+    final types = _OwnPrivateClasses(ownerLibrary);
+    node.variable.type.accept(types);
+    for (final c in types.found) {
+      _class(c.reference);
+    }
     node.initializer?.accept(this);
   }
 
@@ -4264,6 +5820,13 @@ class _ExternalUses extends RecursiveVisitor {
     node.arguments.accept(this);
   }
 
+  // A constructor is walked only for a class the patch carries whole.
+  @override
+  void visitSuperInitializer(SuperInitializer node) {
+    _member(node.targetReference);
+    node.arguments.accept(this);
+  }
+
   @override
   void visitConstructorTearOff(ConstructorTearOff node) {
     _member(node.targetReference);
@@ -4284,6 +5847,7 @@ class _ExternalUses extends RecursiveVisitor {
     _member(
       node.interfaceTargetReference,
       inlined: opcode == null ? null : opcode.name.substring(1),
+      call: node,
     );
     _thenChains(node.interfaceTarget, node.arguments, node.receiver);
     node.receiver.accept(this);
@@ -4311,7 +5875,7 @@ class _ExternalUses extends RecursiveVisitor {
         receiver: _iterableReceiver(node.receiver),
       );
     } else {
-      _member(node.interfaceTargetReference);
+      _member(node.interfaceTargetReference, call: node);
     }
     node.receiver.accept(this);
   }
@@ -4333,7 +5897,7 @@ class _ExternalUses extends RecursiveVisitor {
 
   @override
   void visitInstanceSet(InstanceSet node) {
-    _member(node.interfaceTargetReference);
+    _member(node.interfaceTargetReference, call: node);
     // `controller.onCancel = () => ticker` (analysis version 28).
     if (_handedChain(node.interfaceTarget, set: true) == _Handed.onCancel) {
       _thenOfCallbackArgs([node.value], member: 'whenComplete');
@@ -4895,7 +6459,6 @@ class _ExternalUses extends RecursiveVisitor {
 
   @override
   void visitSuperMethodInvocation(SuperMethodInvocation node) {
-    hasSuper = true;
     _member(node.interfaceTargetReference);
     // `super.pipe(c)`, `super.then(cb)` (analysis 28). The receiver is
     // `this`, which is not walked, so `super.asStream()` is not narrowed.
@@ -4905,14 +6468,12 @@ class _ExternalUses extends RecursiveVisitor {
 
   @override
   void visitSuperPropertyGet(SuperPropertyGet node) {
-    hasSuper = true;
     _member(node.interfaceTargetReference);
     _thenOfTearOff(node.interfaceTarget);
   }
 
   @override
   void visitSuperPropertySet(SuperPropertySet node) {
-    hasSuper = true;
     _member(node.interfaceTargetReference);
     if (_handedChain(node.interfaceTarget, set: true) == _Handed.onCancel) {
       _thenOfCallbackArgs([node.value], member: 'whenComplete');
@@ -4995,7 +6556,34 @@ class _ThisExpressions extends RecursiveVisitor {
 
 /// Every use of the receiver, and a reason for each one that is not supported.
 class _ReceiverUses extends RecursiveVisitor {
-  _ReceiverUses([this.helperMembers = const {}, this.extension]);
+  _ReceiverUses([
+    this.helperMembers = const {},
+    this.extension,
+    this.genericClass = false,
+    this.addedMembers = const {},
+  ]);
+
+  /// Version 29: members the patch adds to classes the release has. It declares
+  /// them itself, so no release has to have kept them.
+  final Set<Member> addedMembers;
+
+  /// Whether the member's class has type parameters (analysis version 29).
+  ///
+  /// The lowered receiver is `Box self`, which is `Box<dynamic>`: in the class,
+  /// `[this]` is a `List<Box<T>>` and in the replacement a `List<Box<dynamic>>`,
+  /// so a generic class's receiver is not carried as a value, nor its methods
+  /// as tear-offs.
+  final bool genericClass;
+
+  /// Whether [e] is the receiver, or a synthesized variable holding it: a
+  /// cascade, a null-aware call or a `switch` binds it to one first. A variable
+  /// the author declared is promoted in the original too, so it is not one.
+  bool _holdsReceiver(Expression e) {
+    if (_isReceiver(e)) return true;
+    if (e is! VariableGet || e.variable.cosmeticName != null) return false;
+    final initializer = e.variable.initializer;
+    return initializer != null && _holdsReceiver(initializer);
+  }
 
   /// Set when the body is an instance member of an extension (analysis version
   /// 22): its receiver is the `#this` parameter rather than a `this`.
@@ -5069,6 +6657,19 @@ class _ReceiverUses extends RecursiveVisitor {
   /// an access with no key is indistinguishable from a public one downstream,
   /// and that is the one direction where the mistake is silent.
   void _record(int offset, String name, String kind, Member? target) {
+    if (addedMembers.contains(target)) {
+      accesses.add(
+        _Access(
+          offset,
+          name,
+          // Each tear-off of an extension method is a new, unequal function,
+          // so the producer keeps one per object.
+          kind == 'tearOff' ? 'addedTearOff' : kind,
+          added: true,
+        ),
+      );
+      return;
+    }
     if (!name.startsWith('_')) {
       accesses.add(_Access(offset, name, kind));
       return;
@@ -5087,7 +6688,8 @@ class _ReceiverUses extends RecursiveVisitor {
 
   static String _phrase(String kind) => switch (kind) {
     'set' => 'assigns to',
-    'invoke' => 'calls',
+    'invoke' || 'getterInvoke' => 'calls',
+    'tearOff' => 'tears off',
     _ => 'reads',
   };
 
@@ -5132,10 +6734,61 @@ class _ReceiverUses extends RecursiveVisitor {
   static bool _isOperator(String name) =>
       name == 'unary-' || !RegExp(r'^[A-Za-z_$]').hasMatch(name);
 
+  /// `onTap: _submit` (analysis version 29). One identifier, so the edit is the
+  /// one a read gets: `self._submit`, whose closure holds the same receiver and
+  /// the same method as the original's and so compares equal to it. Its own
+  /// kind, so a CLI that does not know it refuses instead of guessing.
+  @override
+  void visitInstanceTearOff(InstanceTearOff node) {
+    final receiver = node.receiver;
+    if (_isReceiver(receiver)) {
+      _consume(receiver);
+      final name = node.name.text;
+      if (helperMembers.contains(node.interfaceTarget)) {
+        unsupported.add(
+          'tears off `$name`, a method the release does not have',
+        );
+      } else if (genericClass) {
+        unsupported.add(
+          'tears off `$name` in a generic class, where its type would change',
+        );
+      } else {
+        _record(node.fileOffset, name, 'tearOff', node.interfaceTarget);
+      }
+    }
+    node.visitChildren(this);
+  }
+
+  /// A test of `this` would PROMOTE the replacement's `self`, where `this` is
+  /// never promoted: after `if (this is Sub)`, `this.name` and `self.name` can
+  /// be different members (an extension's, and the subclass's own).
+  void _refusePromotion(Expression operand, String how) {
+    if (_holdsReceiver(operand)) {
+      unsupported.add(
+        'tests the type of `this` ($how), which a replacement cannot do '
+        'without changing what a later use of it means',
+      );
+    }
+  }
+
+  @override
+  void visitIsExpression(IsExpression node) {
+    _refusePromotion(node.operand, '`is` or a pattern');
+    node.visitChildren(this);
+  }
+
+  @override
+  void visitAsExpression(AsExpression node) {
+    if (!node.isTypeError && !node.isCovarianceCheck) {
+      _refusePromotion(node.operand, '`as` or a pattern');
+    }
+    node.visitChildren(this);
+  }
+
   @override
   void visitInstanceInvocation(InstanceInvocation node) {
     final receiver = node.receiver;
-    if (extension != null && _isOperator(node.name.text)) {
+    if (_isOperator(node.name.text)) {
       node.visitChildren(this);
       return;
     }
@@ -5165,14 +6818,31 @@ class _ReceiverUses extends RecursiveVisitor {
   void visitInstanceGetterInvocation(InstanceGetterInvocation node) {
     if (_isReceiver(node.receiver)) {
       _consume(node.receiver);
-      unsupported.add('invokes the getter `${node.name.text}` on the receiver');
+      // `_format(x)` where `_format` is a field or a getter: lexically a call,
+      // so the prefix goes in the same place (analysis version 29).
+      _record(
+        node.fileOffset,
+        node.name.text,
+        'getterInvoke',
+        node.interfaceTarget,
+      );
     }
     node.visitChildren(this);
   }
 
   @override
   void visitSuperPropertyGet(SuperPropertyGet node) {
-    unsupported.add('reads `super.${node.name.text}`');
+    // A getter (version 29) is a call with no arguments. A field has no body to
+    // call, and a method read this way is a tear-off of the superclass's own
+    // version, which no closure of the release can stand in for.
+    final target = node.interfaceTarget;
+    if (target is Procedure && target.isGetter) {
+      superInvocations.add(_SuperSite(node, node.name.text, 'getter'));
+    } else if (target is Procedure) {
+      unsupported.add('tears off `super.${node.name.text}`');
+    } else {
+      unsupported.add('reads the field `super.${node.name.text}`');
+    }
     node.visitChildren(this);
   }
 
@@ -5315,7 +6985,7 @@ class _ReceiverUses extends RecursiveVisitor {
     // The offset is the site's own, measured to be identical in the AOT and
     // import kernels (`super0/s2b0/`), which is what makes it usable as the key
     // the other two stages read from.
-    superInvocations.add(_SuperSite(node.fileOffset, node.name.text, 'method'));
+    superInvocations.add(_SuperSite(node, node.name.text, 'method'));
     node.visitChildren(this);
   }
 
@@ -5339,9 +7009,30 @@ class _ReceiverUses extends RecursiveVisitor {
     }
     // A `this` that is not the receiver of a supported access -- passed as an
     // argument, captured by a closure, stored. Each is its own question.
-    if (!consumed.contains(node)) {
-      unsupported.add('uses `this` other than to read a member');
+    //
+    // Reported with its offset (analysis version 29), as an extension's is: the
+    // producer replaces the token with `self`, and refuses when the source has
+    // no `this` there, which is how a synthesized one (an extension called on
+    // the implicit receiver) is told apart.
+    if (consumed.contains(node)) return;
+    if (genericClass) {
+      unsupported.add('uses `this` as a value in a generic class');
+      return;
     }
+    if (parent is Arguments && parent.parent is StaticInvocation) {
+      final target = (parent.parent! as StaticInvocation).target;
+      if ((target.isExtensionMember || target.isExtensionTypeMember) &&
+          parent.positional.isNotEmpty &&
+          identical(parent.positional.first, node)) {
+        unsupported.add(
+          'applies the extension `${target.name.text.split('|').first}` to '
+          '`this`, which the replacement library cannot be shown to resolve '
+          'the same way',
+        );
+        return;
+      }
+    }
+    accesses.add(_Access(node.fileOffset, 'this', 'receiver'));
   }
 }
 
@@ -5373,4 +7064,1997 @@ enum _Handed {
 
   /// `Stream.pipe(consumer)`: `then` on what `consumer.addStream` returns.
   pipe,
+}
+
+// ---- declarations a patch adds (analysis version 29) ----------------------
+
+/// The top-level name [m] is declared under: its class, the extension it is a
+/// member of (`Ext|get#x`), or itself.
+String _topLevelName(Member m) =>
+    m.enclosingClass?.name ?? m.name.text.split('|').first;
+
+/// The same, for a member key's selector (`Cls.get:x`, `get:x`, `Ext|get#x`).
+String _topLevelNameOfSelector(String selector) {
+  final dot = selector.indexOf('.');
+  final head = dot < 0 ? selector : selector.substring(0, dot);
+  return head.replaceFirst(RegExp('^(get|set):'), '').split('|').first;
+}
+
+/// A file's tokens, with what brackets they sit in.
+class _FileTokens {
+  _FileTokens(String source) {
+    for (
+      Token t = scanString(source).tokens;
+      t.type != TokenType.EOF;
+      t = t.next!
+    ) {
+      tokens.add(t);
+      byOffset[t.charOffset] = tokens.length - 1;
+    }
+    Token? closes;
+    for (var i = 0; i < tokens.length; i++) {
+      final t = tokens[i];
+      if (closes == null) topLevel.add(i);
+      if (closes == null && t is BeginToken && t.endToken != null) {
+        // `<` opens a group too, and has no end when it is a comparison.
+        closes = t.endToken;
+        open = i;
+      } else if (identical(t, closes)) {
+        topLevel.add(i);
+        opener[i] = open;
+        closes = null;
+      }
+    }
+  }
+
+  final tokens = <Token>[];
+  final byOffset = <int, int>{};
+
+  /// Tokens outside every bracket, the outermost brackets themselves included.
+  final topLevel = <int>{};
+
+  /// From an outermost closing bracket to the one that opens it.
+  final opener = <int, int>{};
+  int open = 0;
+
+  static final _cache = <Uri, _FileTokens?>{};
+
+  static _FileTokens? of(Uri uri) => _cache.putIfAbsent(uri, () {
+    try {
+      return _FileTokens(
+        utf8.decode(
+          File.fromUri(uri).readAsBytesSync(),
+          allowMalformed: true,
+        ),
+      );
+    } on Object {
+      return null;
+    }
+  });
+
+  /// From any closing bracket to the outermost one it closes (`>>` closes two).
+  late final closers = () {
+    final out = <int, int>{};
+    for (var i = 0; i < tokens.length; i++) {
+      final t = tokens[i];
+      if (t is! BeginToken || t.endToken == null) continue;
+      final end = byOffset[t.endToken!.charOffset];
+      if (end != null) out.putIfAbsent(end, () => i);
+    }
+    return out;
+  }();
+
+  /// The whole top-level declaration whose name is at [nameOffset], annotations
+  /// included: from after the previous declaration to its `}` or `;`. Null when
+  /// [name] is not declared there.
+  ({int start, int end})? declarationAt(int nameOffset, String name) {
+    final at = byOffset[nameOffset];
+    if (at == null || tokens[at].lexeme != name || !topLevel.contains(at)) {
+      return null;
+    }
+    var first = at;
+    while (first > 0) {
+      final before = first - 1;
+      final lexeme = tokens[before].lexeme;
+      if (lexeme == ';' ||
+          lexeme == '}' ||
+          tokens[before].type == TokenType.SCRIPT_TAG) {
+        break;
+      }
+      first = opener[before] ?? before;
+    }
+    // A variable ends at its `;`, whatever braces its value has.
+    final isVariable =
+        at + 1 < tokens.length &&
+        const {'=', ';', ','}.contains(tokens[at + 1].lexeme);
+    for (var i = at + 1; i < tokens.length; i++) {
+      if (!topLevel.contains(i)) continue;
+      final lexeme = tokens[i].lexeme;
+      if (lexeme == ';' || (lexeme == '}' && !isVariable)) {
+        return (start: tokens[first].charOffset, end: tokens[i].charEnd);
+      }
+    }
+    return null;
+  }
+
+  /// Every identifier written between [start] and [end].
+  Iterable<String> namesIn(int start, int end) sync* {
+    for (final t in tokens) {
+      if (t.charOffset < start) continue;
+      if (t.charOffset >= end) break;
+      if (t.isIdentifier) yield t.lexeme;
+    }
+  }
+
+  late final Set<String> topLevelNames = {
+    for (final i in topLevel)
+      if (tokens[i].isIdentifier) tokens[i].lexeme,
+  };
+}
+
+/// The app libraries of [c] by import URI.
+Map<String, Library> _appLibraries(
+  Component c,
+  bool Function(Library) isApp,
+) => {for (final lib in c.libraries.where(isApp)) '${lib.importUri}': lib};
+
+/// `library#name` for each top-level declaration the kernel [c] holds.
+Set<String> _topLevelKeys(Component c, bool Function(Library) isApp) => {
+  for (final lib in c.libraries.where(isApp)) ...{
+    for (final cls in lib.classes) '${lib.importUri}#${cls.name}',
+    for (final f in lib.fields) '${lib.importUri}#${f.name.text}',
+    for (final p in lib.procedures) '${lib.importUri}#${_topLevelName(p)}',
+  },
+};
+
+/// Whether one of [keys] names a private declaration of its own library that
+/// the release's kernel does not hold: a new one, or a `const` or a type the
+/// compiler folded away. Only the full kernel can tell what it is, so the
+/// document asks for it.
+bool _namesUnkeptDeclaration(
+  Component base,
+  Component patched,
+  bool Function(Library) isApp,
+  Set<String> keys,
+) {
+  final kept = _topLevelKeys(base, isApp);
+  for (final MapEntry(key: uri, value: lib) in _appLibraries(
+    patched,
+    isApp,
+  ).entries) {
+    for (final (key, p) in _proceduresOf(uri, lib)) {
+      if (!keys.contains(key)) continue;
+      final file = _FileTokens.of(p.fileUri);
+      if (file == null) continue;
+      for (final name in file.namesIn(p.fileStartOffset, p.fileEndOffset)) {
+        if (name.startsWith('_') &&
+            file.topLevelNames.contains(name) &&
+            !kept.contains('$uri#$name') &&
+            !keys.contains('$uri#$name')) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+Iterable<(String, Procedure)> _proceduresOf(String uri, Library lib) sync* {
+  for (final p in lib.procedures) {
+    yield ('$uri#${_selector(null, p)}', p);
+  }
+  for (final cls in lib.classes) {
+    for (final p in cls.procedures) {
+      yield ('$uri#${_selector(cls.name, p)}', p);
+    }
+  }
+}
+
+/// A top-level declaration a patch carries, as it is written.
+class _Unit {
+  _Unit(this.library, this.name, this.kind, this.node, this.fileUri);
+
+  final String library;
+  final String name;
+  final String kind;
+
+  /// The declaration in the full kernel.
+  final TreeNode node;
+  final Uri fileUri;
+  int start = -1;
+  int end = -1;
+
+  String get key => '$library#$name';
+}
+
+/// Works out what the patch must carry whole. Null is never returned: a patch
+/// that adds nothing carries nothing.
+///
+/// The roots are what the patched AOT kernel has and the release's does not: an
+/// app library, a class, a variable, an extension. From there the FULL patched
+/// kernel is walked, because tree shaking drops from the AOT kernel what
+/// nothing calls, and the copied source still has it: a `toString` nobody
+/// calls names functions the loader then looks up all the same. Whatever else
+/// that reaches and the release lacks is carried too.
+///
+/// And two kinds leave no trace in any kernel reference, a `const` (folded into
+/// its value) and a typedef. Those are found by name in the source of what is
+/// carried. A copy of one the release also has is harmless: it has no state, and
+/// equal constants are equal.
+///
+/// [released] is every library of the release before tree shaking. One that
+/// shaking emptied is the release's all the same: the compiler reads it from the
+/// release's kernel and not from its file, so what the patch uses of it is
+/// carried a declaration at a time, like anything else its snapshot lacks.
+_CarriedUnits _carriedUnitsOf({
+  required Component base,
+  required Component patched,
+  required Component full,
+  required bool Function(Library) isApp,
+  required Set<String> subjects,
+  required List<String> added,
+  required Set<String> released,
+  required Iterable<Member> members,
+  required Set<String> constants,
+}) {
+  final out = _CarriedUnits(full, isApp);
+  final baseLibraries = {..._appLibraries(base, isApp).keys, ...released};
+  final patchedLibraries = _appLibraries(patched, isApp);
+  final fullLibraries = _appLibraries(full, isApp);
+  final kept = _topLevelKeys(base, isApp);
+  final addedTop = {
+    for (final key in added)
+      '${key.split('#').first}#'
+          '${_topLevelNameOfSelector(key.substring(key.indexOf('#') + 1))}',
+  };
+  final queue = <void Function()>[];
+
+  late final void Function(String uri) addLibrary;
+  late final void Function(String uri, String name, {bool byName}) addUnit;
+
+  // What [node], written in [from], reaches.
+  void walk(String from, TreeNode node) {
+    final refs = _DeclarationReferences();
+    node.accept(refs);
+    void reach(Library lib, String name, {Procedure? procedure}) {
+      final uri = '${lib.importUri}';
+      if (!isApp(lib) || name.contains('&')) return;
+      if (!baseLibraries.contains(uri)) {
+        addLibrary(uri);
+        return;
+      }
+      final key = '$uri#$name';
+      if (kept.contains(key)) return;
+      if (out.libraries.contains(from)) {
+        out.problems['$from#'] =
+            'this new library uses `$name`, which the patch adds to $uri. A '
+            'new library is compiled against the release, which has no '
+            '`$name`. Declare `$name` in a new library too, or use it from a '
+            'library the release has';
+      }
+      if (procedure != null && addedTop.contains(key) && !name.contains('|')) {
+        if (!procedure.isExtensionMember) {
+          out.helperUses.add('$uri#${_selector(null, procedure)}');
+          return;
+        }
+      }
+      addUnit(uri, name);
+    }
+
+    for (final m in refs.members) {
+      reach(
+        m.enclosingLibrary,
+        _topLevelName(m),
+        procedure: m is Procedure && m.enclosingClass == null ? m : null,
+      );
+    }
+    for (final c in refs.classes) {
+      reach(c.enclosingLibrary, c.name);
+    }
+  }
+
+  // The variables, typedefs and classes of other app libraries of the release
+  // that [lib] sees through its imports.
+  final imported = <Library, Map<String, Set<String>>>{};
+  Map<String, Set<String>> importedBy(Library lib) => imported[lib] ??= () {
+    final found = <String, Set<String>>{};
+    for (final d in lib.dependencies) {
+      if (!d.isImport || d.isDeferred) continue;
+      final seen = <Library>{};
+      void visit(Library? target, bool Function(String) shown) {
+        if (target == null || !isApp(target) || !seen.add(target)) return;
+        final from = '${target.importUri}';
+        if (!identical(target, lib) && baseLibraries.contains(from)) {
+          (found[from] ??= {}).addAll(
+            [
+              for (final f in target.fields) f.name.text,
+              for (final t in target.typedefs) t.name,
+              for (final c in target.classes) c.name,
+            ].where((n) => !n.startsWith('_') && shown(n)),
+          );
+        }
+        for (final e in target.dependencies) {
+          if (!e.isExport) continue;
+          visit(
+            e.importedLibraryReference.node as Library?,
+            (n) => shown(n) && _CarriedUnits._combined(e.combinators, n),
+          );
+        }
+      }
+
+      visit(
+        d.importedLibraryReference.node as Library?,
+        (n) => _CarriedUnits._combined(d.combinators, n),
+      );
+    }
+    return found;
+  }();
+
+  // What the source between two offsets names and no kernel reference shows.
+  void names(String uri, Uri fileUri, int start, int end) {
+    final lib = fullLibraries[uri];
+    final file = _FileTokens.of(fileUri);
+    if (lib == null || file == null) return;
+    final spelled = file.namesIn(start, end).toSet();
+    for (final name in [
+      for (final f in lib.fields) f.name.text,
+      for (final t in lib.typedefs) t.name,
+      for (final c in lib.classes) c.name,
+    ]) {
+      if (spelled.contains(name) && !kept.contains('$uri#$name')) {
+        addUnit(uri, name, byName: true);
+      }
+    }
+    // Or another library of the release declares it, and this one imports it. A
+    // name both declare is taken from both: `a.k` and `k` are spelled alike.
+    for (final MapEntry(key: from, value: names) in importedBy(lib).entries) {
+      for (final name in names) {
+        if (spelled.contains(name) && !kept.contains('$from#$name')) {
+          addUnit(from, name, byName: true);
+        }
+      }
+    }
+  }
+
+  // An import of a new library makes the compiler read it, used or not.
+  void dependencies(Library lib) {
+    for (final d in lib.dependencies) {
+      final target = d.importedLibraryReference.node;
+      if (target is Library &&
+          isApp(target) &&
+          !baseLibraries.contains('${target.importUri}')) {
+        addLibrary('${target.importUri}');
+      }
+    }
+  }
+
+  addLibrary = (uri) {
+    if (!out.libraries.add(uri)) return;
+    final lib = fullLibraries[uri];
+    if (lib == null || lib.importUri.scheme != 'package') {
+      out.problems['$uri#'] =
+          'this library is not in the release, and a patch can add one only '
+          'under the package\'s `lib` folder';
+      return;
+    }
+    queue.add(() {
+      dependencies(lib);
+      walk(uri, lib);
+    });
+  };
+
+  // [byName]: found by its name in the source, which a local variable may have
+  // too. One that cannot be carried is then left to the compiler, which knows.
+  addUnit = (uri, name, {byName = false}) {
+    final key = '$uri#$name';
+    if (out.units.containsKey(key) || out.problems.containsKey(key)) return;
+    final lib = fullLibraries[uri];
+    final unit = lib == null ? null : _unitNamed(uri, lib, name);
+    String? problem;
+    ({int start, int end})? span;
+    if (unit == null) {
+      problem =
+          'the patched program\'s full kernel has no such declaration, so its '
+          'source cannot be found';
+    } else if (unit.fileUri != lib!.fileUri) {
+      problem =
+          'declared in a `part` file, which a replacement library cannot '
+          'reproduce; move it into the library file';
+    } else {
+      span = _FileTokens.of(
+        unit.fileUri,
+      )?.declarationAt(_nameOffsetOf(unit.node), name);
+      if (span == null) {
+        problem = 'its declaration could not be found in its source file';
+      }
+    }
+    if (problem != null) {
+      if (byName) return;
+      out.problems[key] = 'new declaration, and $problem';
+      return;
+    }
+    unit!
+      ..start = span!.start
+      ..end = span.end;
+    out.units[key] = unit;
+    queue.add(() {
+      if (unit.kind == 'variable') {
+        // `int a = 0, b = 0;` is copied as one, and a second copy of a
+        // variable the release has would be a second variable.
+        for (final f in lib!.fields) {
+          if (f.fileUri != unit.fileUri ||
+              f.fileOffset < unit.start ||
+              f.fileOffset >= unit.end ||
+              f.name.text == name) {
+            continue;
+          }
+          if (!f.isConst && kept.contains('$uri#${f.name.text}')) {
+            out.problems[key] =
+                'new declaration, and it is declared together with '
+                '`${f.name.text}`, which the release has; declare it on its '
+                'own';
+          } else {
+            addUnit(uri, f.name.text);
+          }
+        }
+      }
+      names(uri, unit.fileUri, unit.start, unit.end);
+      for (final node in _partsOf(unit.node, lib!)) {
+        walk(uri, node);
+      }
+    });
+  };
+
+  void drain() {
+    while (queue.isNotEmpty) {
+      queue.removeLast()();
+    }
+  }
+
+  final touched = <String>{};
+  for (final MapEntry(key: uri, value: lib) in patchedLibraries.entries) {
+    if (!baseLibraries.contains(uri)) {
+      addLibrary(uri);
+      continue;
+    }
+    for (final name in [
+      for (final c in lib.classes)
+        if (!c.name.contains('&')) c.name,
+      for (final f in lib.fields) f.name.text,
+      for (final p in lib.procedures)
+        if (p.name.text.contains('|')) _topLevelName(p),
+    ]) {
+      if (!kept.contains('$uri#$name')) {
+        addUnit(uri, name);
+        touched.add(uri);
+      }
+    }
+    for (final (key, p) in _proceduresOf(uri, lib)) {
+      if (!subjects.contains(key) && !addedTop.contains(key)) {
+        if (!added.contains(key)) continue;
+      }
+      touched.add(uri);
+      names(uri, p.fileUri, p.fileStartOffset, p.fileEndOffset);
+    }
+  }
+  // A changed constant the release's kernel cannot be given; see `_Constants`.
+  for (final key in constants) {
+    final at = key.indexOf('#');
+    addUnit(key.substring(0, at), key.substring(at + 1));
+  }
+  // A new member of a class the release has, as its source has it.
+  for (final m in members) {
+    final uri = '${m.enclosingLibrary.importUri}';
+    touched.add(uri);
+    final span = _memberSpan(m);
+    if (span != null) names(uri, m.fileUri, span.start, span.end);
+    walk(uri, m);
+  }
+  drain();
+  for (final uri in {...touched, for (final u in out.units.values) u.library}) {
+    final lib = fullLibraries[uri];
+    if (lib != null) dependencies(lib);
+  }
+  drain();
+  return out;
+}
+
+int _nameOffsetOf(TreeNode node) => node.fileOffset;
+
+_Unit? _unitNamed(String uri, Library lib, String name) {
+  for (final c in lib.classes) {
+    if (c.name == name) {
+      return _Unit(uri, name, c.isEnum ? 'enum' : 'class', c, c.fileUri);
+    }
+  }
+  for (final f in lib.fields) {
+    if (f.name.text == name) return _Unit(uri, name, 'variable', f, f.fileUri);
+  }
+  for (final e in lib.extensions) {
+    if (e.name == name) return _Unit(uri, name, 'extension', e, e.fileUri);
+  }
+  for (final t in lib.typedefs) {
+    if (t.name == name) return _Unit(uri, name, 'typedef', t, t.fileUri);
+  }
+  for (final p in lib.procedures) {
+    if (p.name.text == name) return _Unit(uri, name, 'function', p, p.fileUri);
+  }
+  return null;
+}
+
+/// The kernel nodes that hold what [node]'s source compiles to: a class with the
+/// mixin applications the compiler made for its `with` clause, an extension's
+/// members.
+List<TreeNode> _partsOf(TreeNode node, Library lib) => switch (node) {
+  Class() => _withApplications(node),
+  Extension() => [
+    for (final p in lib.procedures)
+      if (p.name.text.startsWith('${node.name}|')) p,
+  ],
+  Typedef() => const [],
+  _ => [node],
+};
+
+/// [cls] and the anonymous mixin applications between it and the class its
+/// source names after `extends`.
+List<Class> _withApplications(Class cls) {
+  final out = [cls];
+  for (
+    var s = cls.supertype?.classNode;
+    s != null &&
+        s.name.contains('&') &&
+        identical(s.enclosingLibrary, cls.enclosingLibrary);
+    s = s.supertype?.classNode
+  ) {
+    out.add(s);
+  }
+  return out;
+}
+
+/// Every app member and class a declaration reaches, constants included.
+class _DeclarationReferences extends RecursiveVisitor {
+  final members = <Member>{};
+  final classes = <Class>{};
+  final _constants = <Constant>{};
+
+  @override
+  void defaultMemberReference(Member node) => members.add(node);
+
+  @override
+  void visitClassReference(Class node) => classes.add(node);
+
+  @override
+  void defaultConstantReference(Constant node) {
+    if (_constants.add(node)) node.visitChildren(this);
+  }
+}
+
+/// `_Enum`, which every `enum` extends without naming it. The SDK marks it, its
+/// constructor and its fields `dyn-module:language-impl:callable`, so every
+/// release built for patching keeps them.
+bool _isEnumBase(Class c) =>
+    c.name == '_Enum' && '${c.enclosingLibrary.importUri}' == 'dart:core';
+
+/// What a patch carries whole: single declarations added to libraries the
+/// release has, and whole libraries it does not.
+class _CarriedUnits {
+  _CarriedUnits(this.full, this.isApp);
+
+  final Component full;
+  final bool Function(Library) isApp;
+
+  /// By `library#name`.
+  final units = <String, _Unit>{};
+
+  /// Import URIs.
+  final libraries = <String>{};
+
+  /// New functions ([_HelperPlan]'s) that a carried declaration names.
+  final helperUses = <String>{};
+
+  /// Why one cannot be carried, by `library#name` (`library#` for a library).
+  final problems = <String, String>{};
+
+  bool owns(Library lib, String name) =>
+      libraries.contains('${lib.importUri}') ||
+      units.containsKey('${lib.importUri}#$name');
+
+  /// Whether the member key [key] is, or is inside, something carried whole.
+  bool ownsKey(String key) {
+    final at = key.indexOf('#');
+    if (at < 0) return false;
+    final uri = key.substring(0, at);
+    return libraries.contains(uri) ||
+        units.containsKey(
+          '$uri#${_topLevelNameOfSelector(key.substring(at + 1))}',
+        );
+  }
+
+  /// The copies AOT made of mixins for classes the patch carries and for no
+  /// other, keyed as [_comparedClasses] keys them.
+  Set<String> mixinCopiesOf(Component patched, Set<String> ambiguous) {
+    final users = <Class, List<Class>>{};
+    for (final lib in patched.libraries) {
+      for (final cls in lib.classes) {
+        for (final s in [?cls.supertype, ...cls.implementedTypes]) {
+          (users[s.classNode] ??= []).add(cls);
+        }
+      }
+    }
+    final copies = _mixinCopies(patched).toSet();
+    bool carriedOnly(Class copy, Set<Class> seen) {
+      if (!seen.add(copy)) return true;
+      final by = users[copy] ?? const <Class>[];
+      return by.isNotEmpty &&
+          by.every(
+            (c) => copies.contains(c)
+                ? carriedOnly(c, seen)
+                : owns(c.enclosingLibrary, c.name),
+          );
+    }
+
+    return {
+      for (final (:cls, :key, :isMixinCopy) in _comparedClasses(
+        patched,
+        (_) => false,
+        ambiguous,
+      ))
+        if (isMixinCopy && carriedOnly(cls, {})) key,
+    };
+  }
+
+  /// `library` -> its declarations, in source order.
+  Map<String, Object?> unitsJson() {
+    final out = <String, List<Map<String, Object?>>>{};
+    for (final u
+        in units.values.toList()..sort((a, b) => a.start.compareTo(b.start))) {
+      (out[u.library] ??= []).add({
+        'name': u.name,
+        'kind': u.kind,
+        'fileUri': '${u.fileUri}',
+        'start': u.start,
+        'end': u.end,
+        // The private names its members declare. A patched function that names
+        // one means this class's.
+        'privateMembers': {
+          if (u.node case final Class c)
+            for (final m in c.members)
+              if (m.name.isPrivate && m is! Constructor) m.name.text,
+          if (u.node case final Class c)
+            for (final k in c.constructors)
+              if (k.name.isPrivate) k.name.text,
+          if (u.node case final Extension e)
+            for (final m in e.memberDescriptors)
+              if (m.name.isPrivate) m.name.text,
+        }.toList()..sort(),
+      });
+    }
+    return {for (final k in out.keys.toList()..sort()) k: out[k]};
+  }
+
+  late final _hierarchy = ClassHierarchy(full, CoreTypes(full));
+  late final _types = TypeEnvironment(CoreTypes(full), _hierarchy);
+
+  /// The function [key] names as the author wrote it, with what tree shaking
+  /// takes out still in. Null for a starting value, which is not one here.
+  Procedure? source(String key) => _sources[key];
+
+  late final _sources = {
+    for (final lib in full.libraries.where(isApp)) ...{
+      for (final (key, p) in _proceduresOf('${lib.importUri}', lib)) key: p,
+    },
+  };
+
+  /// The nodes carried, by the key they are reported under.
+  late final Map<String, List<TreeNode>> _nodes = {
+    for (final u in units.values)
+      u.key: _partsOf(u.node, (u.node.parent)! as Library),
+    for (final lib in full.libraries)
+      if (libraries.contains('${lib.importUri}')) ...{
+        for (final c in lib.classes)
+          if (!c.name.contains('&'))
+            '${lib.importUri}#${c.name}': _withApplications(c),
+        for (final f in lib.fields) '${lib.importUri}#${f.name.text}': [f],
+        for (final p in lib.procedures)
+          '${lib.importUri}#${_selector(null, p)}': [p],
+      },
+  };
+
+  /// What each carried declaration names outside the patch, in the form of
+  /// `externalReferences`.
+  Map<String, List<Map<String, Object?>>> references({
+    required Set<String> helpers,
+    required Component base,
+    required ClassHierarchy Function() baseHierarchy,
+    Map<String, Member> members = const {},
+    Map<String, Member>? bodies,
+  }) {
+    final carried = <Member>{...members.values};
+    final byName = <String, List<Member>>{};
+    for (final lib in full.libraries.where(isApp)) {
+      for (final (key, p) in _proceduresOf('${lib.importUri}', lib)) {
+        if (helpers.contains(key)) carried.add(p);
+      }
+      for (final cls in lib.classes) {
+        if (cls.name.contains('&')) continue;
+        for (final m in cls.members) {
+          if (m is Constructor || !m.isInstanceMember) continue;
+          (byName[m.name.text] ??= []).add(m);
+        }
+      }
+    }
+    final world = futureWorldFor(_types, base, baseHierarchy: baseHierarchy);
+    Map<String, Map<String, Object?>> walk(List<TreeNode> nodes) {
+      final found = <String, Map<String, Object?>>{};
+      _ExternalUses usesFor(Member m, {bool inMixinCopy = false}) {
+        final context = StaticTypeContext(m, _types);
+        return _ExternalUses(
+          carried,
+          m.enclosingClass,
+          m.enclosingLibrary,
+          byName,
+          recognized: RecognizedMethods(context),
+          staticTypes: context,
+          futureWorld: world,
+          units: this,
+          inMixinCopy: inMixinCopy,
+          found: found,
+        );
+      }
+
+      void member(Member m, {bool inMixinCopy = false}) {
+        final uses = usesFor(m, inMixinCopy: inMixinCopy);
+        switch (m) {
+          case Field():
+            m.type.accept(uses);
+            m.initializer?.accept(uses);
+          case Constructor():
+            for (final i in m.initializers) {
+              i.accept(uses);
+            }
+            m.function.accept(uses);
+          case Procedure():
+            m.function.accept(uses);
+        }
+      }
+
+      for (final node in nodes) {
+        // What keeps a new field's values, and the one function a new method
+        // used as a value has to be; see `_AddedMembers`.
+        if (node is Member && members.containsValue(node)) {
+          final uses = usesFor(node);
+          final expando = _types.coreTypes.index.getClass(
+            'dart:core',
+            'Expando',
+          );
+          uses._class(expando.reference);
+          for (final m in expando.members) {
+            if (m is Constructor || const {'[]', '[]='}.contains(m.name.text)) {
+              uses._member(m.reference);
+            }
+          }
+        }
+        if (node is Class) {
+          final copy = node.name.contains('&');
+          final header = node.members.firstOrNull;
+          if (header != null) {
+            final uses = usesFor(header, inMixinCopy: copy);
+            for (final s in [
+              ?node.supertype,
+              ?node.mixedInType,
+              ...node.implementedTypes,
+            ]) {
+              uses._class(s.className);
+              for (final t in s.typeArguments) {
+                t.accept(uses);
+              }
+            }
+            for (final t in node.typeParameters) {
+              t.accept(uses);
+            }
+          }
+          for (final m in node.members) {
+            member(m, inMixinCopy: copy);
+          }
+        } else if (node is Member) {
+          member(node);
+        }
+      }
+      return found;
+    }
+
+    final nodes = {
+      if (bodies == null) ..._nodes,
+      for (final e in (bodies ?? members).entries) e.key: [e.value],
+    };
+    return {
+      for (final key in nodes.keys.toList()..sort())
+        key: () {
+          try {
+            final found = walk(nodes[key]!);
+            return [for (final k in found.keys.toList()..sort()) found[k]!];
+          } on Object catch (error) {
+            return [
+              {
+                'kind': 'unanalyzed',
+                'reason': 'the declaration could not be walked: $error',
+              },
+            ];
+          }
+        }(),
+    };
+  }
+
+  /// What the release must have allowed for each carried class.
+  ///
+  /// The release's code was compiled for the classes it had. A subclass it was
+  /// not told to expect is missed by a type test, or, worse, gets another
+  /// class's override run for it. `dyn-module:extendable` and
+  /// `can-be-overridden` are how a release is told, and the rule for which it
+  /// needs is the front end's own (`_verifyExtendable` and `_verifyOverrides` of
+  /// `dynamic_module_validator.dart`): every class or interface named, and every
+  /// member of one that the class answers with a different member. `Object` is
+  /// open in every release, and so is the base of an `enum`.
+  List<Map<String, Object?>> requirements() {
+    final out = <Map<String, Object?>>[];
+    bool inPatch(Class c) =>
+        owns(c.enclosingLibrary, c.name) ||
+        (c.name.contains('&') && _applications.contains(c));
+    for (final key in _nodes.keys.toList()..sort()) {
+      final named = <Class>{};
+      final classes = _nodes[key]!.whereType<Class>().toList();
+      for (final c in classes) {
+        for (final s in [
+          ?c.supertype,
+          ?c.mixedInType,
+          ...c.implementedTypes,
+        ]) {
+          final sc = s.classNode;
+          if (!inPatch(sc) && !_alwaysOpen(sc)) named.add(sc);
+        }
+      }
+      if (named.isEmpty) continue;
+      final overrides = <String, Map<String, Object?>>{};
+      final cls = classes.first;
+      for (final s in named) {
+        for (final setters in [false, true]) {
+          for (final m in _hierarchy.getInterfaceMembers(
+            s,
+            setters: setters,
+          )) {
+            final owner = m.enclosingClass;
+            if (owner == null || inPatch(owner) || _alwaysOpen(owner)) continue;
+            final own = _hierarchy.getDispatchTarget(
+              cls,
+              m.name,
+              setter: setters,
+            );
+            if (own == null || identical(own, m)) continue;
+            // Another release class answering is the release's own override.
+            final by = own.enclosingClass;
+            if (by == null || !inPatch(by)) continue;
+            final library = '${owner.enclosingLibrary.importUri}';
+            overrides['$library#${owner.name}#${m.name.text}'] = {
+              'library': library,
+              'class': owner.name,
+              'member': m.name.text,
+            };
+          }
+        }
+      }
+      out.add({
+        'class': key,
+        'extends': [
+          for (final s in named)
+            {'library': '${s.enclosingLibrary.importUri}', 'class': s.name},
+        ],
+        'overrides': [
+          for (final k in overrides.keys.toList()..sort()) overrides[k],
+        ],
+      });
+    }
+    return out;
+  }
+
+  late final _applications = {
+    for (final nodes in _nodes.values)
+      for (final c in nodes.whereType<Class>())
+        if (c.name.contains('&')) c,
+  };
+
+  static bool _alwaysOpen(Class c) =>
+      '${c.enclosingLibrary.importUri}' == 'dart:core' &&
+      (c.name == 'Object' || c.name == '_Enum' || c.name == 'Enum');
+
+  /// New names a library the release has takes from another library of the
+  /// patch. Its replacement imports the release's copy of that library, which
+  /// does not have them.
+  List<Map<String, Object?>> visibility(Set<String> helpers) {
+    final names = <String, Set<String>>{};
+    for (final u in units.values) {
+      if (u.name.startsWith('_')) continue;
+      (names[u.library] ??= {}).add(u.name);
+    }
+    for (final key in helpers) {
+      final at = key.indexOf('#');
+      final selector = key.substring(at + 1);
+      final name = _topLevelNameOfSelector(selector);
+      if (selector.contains('.') || name.startsWith('_')) continue;
+      (names[key.substring(0, at)] ??= {}).add(name);
+    }
+    for (final lib in full.libraries) {
+      if (!libraries.contains('${lib.importUri}')) continue;
+      names['${lib.importUri}'] = {
+        for (final n in [
+          for (final c in lib.classes) c.name,
+          for (final f in lib.fields) f.name.text,
+          for (final t in lib.typedefs) t.name,
+          for (final e in lib.extensions) e.name,
+          for (final p in lib.procedures)
+            if (!p.name.text.contains('|')) p.name.text,
+        ])
+          if (!n.startsWith('_') && !n.contains('&') && !n.contains('#')) n,
+      };
+    }
+    if (names.isEmpty) return const [];
+
+    final out = <Map<String, Object?>>[];
+    for (final lib in full.libraries.where(isApp)) {
+      final uri = '${lib.importUri}';
+      if (libraries.contains(uri)) continue;
+      for (final d in lib.dependencies) {
+        if (!d.isImport || d.isDeferred) continue;
+        final seen = <Library>{};
+        void visit(Library target, bool Function(String) shown, int depth) {
+          if (!seen.add(target)) return;
+          final from = '${target.importUri}';
+          // A new library imported by name needs no help.
+          if (from != uri && !(depth == 0 && libraries.contains(from))) {
+            final visible = [
+              for (final n in names[from] ?? const <String>{})
+                if (shown(n)) n,
+            ]..sort();
+            if (visible.isNotEmpty) {
+              out.add({
+                'library': uri,
+                'from': from,
+                'prefix': d.name,
+                'names': visible,
+              });
+            }
+          }
+          for (final e in target.dependencies) {
+            if (!e.isExport) continue;
+            final next = e.importedLibraryReference.node;
+            if (next is! Library) continue;
+            visit(
+              next,
+              (n) => shown(n) && _combined(e.combinators, n),
+              depth + 1,
+            );
+          }
+        }
+
+        final target = d.importedLibraryReference.node;
+        if (target is Library) {
+          visit(target, (n) => _combined(d.combinators, n), 0);
+        }
+      }
+    }
+    return out;
+  }
+
+  static bool _combined(List<Combinator> combinators, String name) =>
+      combinators.every((c) => c.isShow == c.names.contains(name));
+}
+
+// ---- new members of classes the release has (analysis version 29) ---------
+
+/// Where a member is written, its annotations included; null when the kernel or
+/// the source does not say.
+({int start, int end})? _memberSpan(Member m) {
+  if (m is Procedure) {
+    final (start, end) = (m.fileStartOffset, m.fileEndOffset);
+    return start < 0 || end <= start ? null : (start: start, end: end + 1);
+  }
+  if (m is! Field) return null;
+  return switch (_FieldSource.of(m)) {
+    (final f?, _) => (start: f.start, end: f.end),
+    _ => null,
+  };
+}
+
+/// A field's declaration, taken apart.
+class _FieldSource {
+  _FieldSource({
+    required this.start,
+    required this.end,
+    required this.type,
+    required this.isLate,
+    required this.isFinal,
+    required this.value,
+  });
+
+  final int start;
+  final int end;
+
+  /// Its type as written, or null when it has none.
+  final String? type;
+  final bool isLate;
+  final bool isFinal;
+
+  /// Its initializer.
+  final ({int start, int end})? value;
+
+  /// The declaration of [f], or why it cannot be taken apart.
+  static (_FieldSource?, String) of(Field f) {
+    final file = _FileTokens.of(f.fileUri);
+    final at = file?.byOffset[f.fileOffset];
+    if (file == null || at == null || file.tokens[at].lexeme != f.name.text) {
+      return (null, 'its declaration could not be found in its source file');
+    }
+    const together =
+        'declared together with another field; declare it on its own';
+    final tokens = file.tokens;
+    var first = at;
+    while (first > 0) {
+      final before = first - 1;
+      final lexeme = tokens[before].lexeme;
+      if (const {';', '{', '}'}.contains(lexeme)) break;
+      if (lexeme == ',') return (null, together);
+      first = file.closers[before] ?? before;
+    }
+
+    // Annotations, then modifiers, then what is left is the type.
+    var i = first;
+    while (i < at && tokens[i].lexeme == '@') {
+      i += 2;
+      while (i < at && tokens[i].lexeme == '.') {
+        i += 2;
+      }
+      for (final open in const ['<', '(']) {
+        // `@a (int, int) x` is an annotation and a record type.
+        final t = tokens[i];
+        if (i >= at ||
+            t.lexeme != open ||
+            t.charOffset != tokens[i - 1].charEnd) {
+          continue;
+        }
+        final close = t is BeginToken ? t.endToken : null;
+        final end = close == null ? null : file.byOffset[close.charOffset];
+        if (end == null) return (null, 'its annotations could not be read');
+        i = end + 1;
+      }
+    }
+    final modifiers = <String>{};
+    while (i < at &&
+        const {
+          'late',
+          'final',
+          'var',
+          'covariant',
+          'external',
+          'abstract',
+          'static',
+        }.contains(tokens[i].lexeme)) {
+      modifiers.add(tokens[i].lexeme);
+      i++;
+    }
+    if (modifiers.contains('external') || modifiers.contains('abstract')) {
+      return (null, 'abstract or external, so it has no value to keep');
+    }
+    final source = utf8.decode(
+      File.fromUri(f.fileUri).readAsBytesSync(),
+      allowMalformed: true,
+    );
+    final type = i < at
+        ? source.substring(tokens[i].charOffset, tokens[at - 1].charEnd)
+        : null;
+
+    int? value;
+    for (var j = at + 1; j < tokens.length; j++) {
+      final t = tokens[j];
+      switch (t.lexeme) {
+        case ';':
+          return (
+            _FieldSource(
+              start: tokens[first].charOffset,
+              end: t.charEnd,
+              type: type,
+              isLate: modifiers.contains('late'),
+              isFinal: modifiers.contains('final'),
+              value: value == null
+                  ? null
+                  : (
+                      start: tokens[value].charOffset,
+                      end: tokens[j - 1].charEnd,
+                    ),
+            ),
+            '',
+          );
+        case ',':
+          return (null, together);
+        case '=' when value == null:
+          value = j + 1;
+      }
+      if (t is BeginToken && t.endToken != null) {
+        final end = file.byOffset[t.endToken!.charOffset];
+        if (end == null) break;
+        j = end;
+      }
+    }
+    return (null, 'its declaration could not be found in its source file');
+  }
+}
+
+/// The instance members a patch adds to classes the release has.
+///
+/// A class of the release cannot be given a member, so the patch declares an
+/// EXTENSION on it, and Dart binds `x.member` to that because the release's
+/// class has no such member. The call is bound when the patch is compiled, so
+/// this works for exactly the uses the patch compiles and for no other: one in
+/// a constructor, in code the patch does not carry, or by name at run time
+/// would miss it, and is refused here. A field has no storage in the release's
+/// objects, so its values are kept beside them, in an `Expando`.
+///
+/// All of it is read from the FULL kernel. Tree shaking drops the write to a
+/// field nothing reads, or folds one that never changes, and the copied source
+/// has the write all the same.
+class _AddedMembers {
+  _AddedMembers._(this.full, this.isApp, this._keys);
+
+  /// Every instance member of [full] whose class one of [releases] has, and
+  /// has without it.
+  factory _AddedMembers.candidatesOf({
+    required List<Component> releases,
+    required Component full,
+    required bool Function(Library) isApp,
+  }) {
+    final had = <String, Set<String>>{};
+    for (final lib in releases.expand((c) => c.libraries).where(isApp)) {
+      for (final c in lib.classes) {
+        (had['${lib.importUri}#${c.name}'] ??= {}).addAll([
+          for (final m in c.members)
+            if (m is! Constructor) m.name.text,
+        ]);
+      }
+    }
+    final keys = <Member, String>{};
+    for (final lib in full.libraries.where(isApp)) {
+      final uri = '${lib.importUri}';
+      for (final c in lib.classes) {
+        final names = had['$uri#${c.name}'];
+        if (names == null || c.name.contains('&')) continue;
+        for (final m in c.members) {
+          if (m is Constructor ||
+              !m.isInstanceMember ||
+              m.name.text.contains('#') ||
+              names.contains(m.name.text) ||
+              (m is Procedure && m.stubKind != ProcedureStubKind.Regular)) {
+            continue;
+          }
+          keys[m] = switch (m) {
+            Procedure() => '$uri#${_selector(c.name, m)}',
+            _ => '$uri#${c.name}.${m.name.text}',
+          };
+        }
+      }
+    }
+    return _AddedMembers._(full, isApp, keys);
+  }
+
+  final Component full;
+  final bool Function(Library) isApp;
+
+  /// Every candidate, in the full kernel, with its key.
+  final Map<Member, String> _keys;
+
+  /// What the patch carries, by key, in the full kernel.
+  final members = <String, Member>{};
+
+  /// Why one it would have to carry cannot be.
+  final problems = <String, String>{};
+
+  /// [members], and what tree shaking makes of a field whose value nothing
+  /// reads: accessors with no storage behind them.
+  Set<String> get keysInPatch => {
+    for (final MapEntry(:key, :value) in members.entries) ...[
+      key,
+      if (value is Field)
+        for (final kind in const ['get', 'set'])
+          '${key.substring(0, key.length - value.name.text.length)}'
+              '$kind:${value.name.text}',
+    ],
+  };
+
+  late final _hierarchy = ClassHierarchy(full, CoreTypes(full));
+
+  final _lowerings = <String, Map<String, Object?>>{};
+
+  late final _procedures = {
+    for (final lib in full.libraries.where(isApp))
+      for (final (key, p) in _proceduresOf('${lib.importUri}', lib)) key: p,
+  };
+
+  Set<Member> _named(TreeNode node) {
+    final refs = _DeclarationReferences();
+    node.accept(refs);
+    return refs.members.where(_keys.containsKey).toSet();
+  }
+
+  Set<Member> _closure(Iterable<TreeNode> roots) {
+    final out = <Member>{};
+    final pending = [...roots];
+    while (pending.isNotEmpty) {
+      _named(pending.removeLast()).where(out.add).forEach(pending.add);
+    }
+    return out;
+  }
+
+  /// The candidates [keys] lists, and what [subjects] and those reach.
+  Set<Member> reachedFrom(Set<String> keys, Set<String> subjects) {
+    final listed = {
+      for (final e in _keys.entries)
+        if (keys.contains(e.value)) e.key,
+    };
+    return listed..addAll(
+      _closure([
+        ...listed,
+        for (final key in {...keys, ...subjects}) ?_procedures[key],
+      ]),
+    );
+  }
+
+  /// Takes every candidate the patch's source names and [helpers] does not
+  /// already cover. Returns whether that added one.
+  bool take(Set<String> subjects, Set<String> helpers, _CarriedUnits units) {
+    final before = members.length;
+    for (final m in _closure([
+      for (final key in {...subjects, ...helpers}) ?_procedures[key],
+      for (final nodes in units._nodes.values) ...nodes,
+      ...members.values,
+    ])) {
+      final key = _keys[m]!;
+      if (!helpers.contains(key)) members[key] = m;
+    }
+    return members.length > before;
+  }
+
+  /// The carried members in another kernel of the same program.
+  Set<Member> nodesIn(Component component, bool Function(Library) isApp) {
+    final keys = keysInPatch;
+    return {
+      for (final lib in component.libraries.where(isApp))
+        for (final c in lib.classes)
+          for (final m in c.members)
+            if (m is! Constructor && m.isInstanceMember)
+              if (keys.contains(
+                m is Procedure
+                    ? '${lib.importUri}#${_selector(c.name, m)}'
+                    : '${lib.importUri}#${c.name}.${m.name.text}',
+              ))
+                m,
+    };
+  }
+
+  /// Fills [problems]. [live] is every procedure of the patched program after
+  /// tree shaking: one that is not there runs nowhere.
+  void check({
+    required Component base,
+    required Component patched,
+    required Set<String> subjects,
+    required Set<String> helpers,
+    required _CarriedUnits units,
+    required Set<String> live,
+  }) {
+    if (members.isEmpty) return;
+    final nodes = {for (final e in members.entries) e.value: e.key};
+    void bad(String? key, String why) {
+      if (key != null) problems.putIfAbsent(key, () => 'new member, and $why');
+    }
+
+    for (final MapEntry(:key, :value) in members.entries) {
+      if (_shapeProblem(base, value) case final why?) bad(key, why);
+    }
+
+    // Who uses them.
+    final tearOffs = <Member, _TearOffs>{};
+    for (final lib in full.libraries.where(isApp)) {
+      final uri = '${lib.importUri}';
+      void scan(Member m, String key, {required bool runs}) {
+        final uses = _AddedUses(nodes);
+        m.accept(uses);
+        for (final e in uses.tearOffs.entries) {
+          // The source of a new class is copied, its `this` too.
+          final copied = units.ownsKey(key);
+          final had = tearOffs[e.key] ?? _noTearOffs;
+          final (:own, :other, :ownKept, :otherKept) = e.value;
+          tearOffs[e.key] = (
+            own: had.own + (copied ? 0 : own),
+            other: had.other + other + (copied ? own : 0),
+            ownKept: had.ownKept + (copied ? 0 : ownKept),
+            otherKept: had.otherKept + otherKept + (copied ? ownKept : 0),
+          );
+        }
+        for (final s in uses.supers) {
+          bad(nodes[s], 'it is used through `super`');
+        }
+        if (uses.used.isEmpty) return;
+        final String why;
+        if (units.libraries.contains(uri)) {
+          why =
+              'the new library $uri uses it. A new library is compiled '
+              'against the release, whose class has no such member';
+        } else if (!runs ||
+            subjects.contains(key) ||
+            helpers.contains(key) ||
+            members.containsKey(key) ||
+            units.ownsKey(key)) {
+          return;
+        } else {
+          why =
+              '`${key.substring(key.indexOf('#') + 1)}` uses it, which the '
+              'patch cannot replace';
+        }
+        for (final u in uses.used) {
+          bad(nodes[u], why);
+        }
+      }
+
+      for (final (key, p) in _proceduresOf(uri, lib)) {
+        scan(p, key, runs: live.contains(key));
+      }
+      for (final f in lib.fields) {
+        scan(f, '$uri#${f.name.text}', runs: true);
+      }
+      for (final c in lib.classes) {
+        for (final k in c.constructors) {
+          final name = k.name.text.isEmpty ? 'new' : k.name.text;
+          scan(k, '$uri#${c.name}.$name', runs: true);
+        }
+        for (final f in c.fields) {
+          scan(f, '$uri#${c.name}.${f.name.text}', runs: true);
+        }
+      }
+    }
+    for (final MapEntry(:key, :value) in tearOffs.entries) {
+      if (value.own > 0 && key.function!.typeParameters.isNotEmpty) {
+        bad(
+          nodes[key],
+          'it is generic and used as a value (torn off), which is not '
+          'supported',
+        );
+      }
+      if (value.other > 0 && value.own + value.other > 1) {
+        bad(
+          nodes[key],
+          'it is used as a value (torn off) in more than one place, one of '
+          'them on another object. The two would not be equal',
+        );
+      } else if (value.otherKept > 0) {
+        bad(
+          nodes[key],
+          'it is used as a value (torn off) on another object, and not '
+          'straight as an argument of a constructor. Each run of that code '
+          'would make a function that is not equal to the last',
+        );
+      }
+    }
+
+    // Calls by name find nothing: the object's class has no such member.
+    final dynamicNames = _References();
+    for (final lib in patched.libraries) {
+      lib.accept(dynamicNames);
+    }
+    for (final lib in full.libraries.where(isApp)) {
+      lib.accept(dynamicNames);
+    }
+    final extensions = {
+      for (final lib in full.libraries)
+        for (final e in lib.extensions)
+          for (final d in e.memberDescriptors)
+            if (!d.isStatic) d.name.text: e.name,
+    };
+    for (final MapEntry(:key, :value) in members.entries) {
+      final name = value.name.text;
+      if (dynamicNames.dynamicNames.contains(name)) {
+        bad(
+          key,
+          'something calls a `$name` on a value of unknown type (`dynamic`), '
+          'which would not find it',
+        );
+      }
+      if (extensions[name] case final e?) {
+        bad(key, 'the extension `$e` has a `$name` too, which could be used');
+      }
+    }
+
+    for (final MapEntry(:key, :value) in members.entries) {
+      if (problems.containsKey(key)) continue;
+      final lowering = _lower(value, helpers);
+      final why = (lowering['unsupported']! as List<String>).firstOrNull;
+      if (why != null) bad(key, 'it $why');
+      _lowerings[key] = lowering;
+    }
+  }
+
+  String? _shapeProblem(Component base, Member m) {
+    final cls = m.enclosingClass!;
+    final lib = m.enclosingLibrary;
+    if (cls.isEnum) return 'a member of an enum, which is not supported';
+    if (cls.isMixinDeclaration) {
+      return 'a member of a mixin, which is not supported';
+    }
+    if (cls.typeParameters.isNotEmpty) {
+      return 'a member of the generic class `${cls.name}`, which is not '
+          'supported';
+    }
+    if (m is Procedure) {
+      if (m.kind == ProcedureKind.Operator) {
+        return 'an operator, which is not supported';
+      }
+      if (m.isAbstract || m.isExternal) {
+        return 'abstract or external, so it has no body to carry';
+      }
+    }
+    if (m.fileUri != lib.fileUri) {
+      return 'declared in a `part` file, which a replacement library cannot '
+          'reproduce; move it into the library file';
+    }
+    for (final (label, component) in [('release', base), ('patch', full)]) {
+      final clash = _hierarchyClash(
+        component,
+        '${lib.importUri}',
+        cls.name,
+        m.name,
+      );
+      if (clash != null) {
+        return 'overriding or overridden ($clash in the $label kernel); the '
+            "release's own calls would not reach it";
+      }
+    }
+    if (m is! Field) {
+      return _memberSpan(m) == null
+          ? 'the kernel records no source span for it, so its source cannot be '
+                'carried'
+          : null;
+    }
+    final (source, why) = _FieldSource.of(m);
+    if (source == null) return why;
+    if (source.type == null && _spelled(m.type, lib) == null) {
+      return 'its type is not written down, and the patch cannot name it; '
+          'write the type in its declaration';
+    }
+    if (!source.isLate && source.value == null && !_holdsNull(m.type)) {
+      return 'it has no starting value. Objects the app already made would '
+          'have none';
+    }
+    if (!source.isLate && source.value != null) {
+      final start = _StartingValue(isApp);
+      m.initializer?.accept(start);
+      if (start.problem case final why?) {
+        return 'its starting value $why. The patch works a starting value out '
+            'when it is first read, not when the object is made; declare it '
+            '`late` if that is fine';
+      }
+    }
+    return null;
+  }
+
+  static bool _holdsNull(DartType type) =>
+      type is DynamicType ||
+      type is VoidType ||
+      type is NullType ||
+      type.declaredNullability == Nullability.nullable;
+
+  Map<String, Object?> _lower(Member m, Set<String> helpers) {
+    final cls = m.enclosingClass!;
+    final uses = _ReceiverUses(
+      {for (final key in helpers) ?_procedures[key]},
+      null,
+      false,
+      members.values.toSet(),
+    );
+    (m is Procedure ? m.function : (m as Field).initializer)?.accept(uses);
+    final span = _memberSpan(m)!;
+    final scope = enclosingScopeOf(
+      m,
+      whole: true,
+      span: (start: span.start, end: span.end - 1),
+    );
+    return {
+      'accesses': [
+        for (final a in uses.accesses)
+          {
+            'offset': a.offset,
+            'member': a.member,
+            'kind': a.kind,
+            'private': ?a.private,
+            if (a.added) 'added': true,
+          },
+      ],
+      'scope': scope,
+      'unsupported': <String>[
+        ...uses.unsupported,
+        if (uses.superInvocations.isNotEmpty)
+          'calls `super.${uses.superInvocations.first.member}`, and a patch '
+              'can do that only in a method the release has',
+        ..._offsetCollisions(uses.accesses),
+        if (cls.name.contains('#')) 'is in a class the compiler made',
+      ],
+    };
+  }
+
+  late final _loweredNodes = {
+    for (final e in members.entries) e.value,
+  };
+
+  /// Adds to [lowering], which was read from the tree-shaken body of [key],
+  /// what shaking dropped from it. The producer edits the source, where a use in
+  /// a branch that never runs needs its receiver like any other.
+  void completeLowering(
+    String key,
+    Map<String, Object?> lowering,
+    Set<String> helpers,
+  ) {
+    final p = _procedures[key];
+    if (p == null) return;
+    final cls = p.enclosingClass;
+    final Map<String, Object?> written;
+    if (cls != null) {
+      written = _lowering(
+        cls,
+        p,
+        _hierarchy,
+        {for (final h in helpers) ?_procedures[h]},
+        null,
+        _loweredNodes,
+      );
+    } else if (_extensionInstanceMember(p) case (final ext, final descriptor)) {
+      written = _extensionLowering(p, ext, descriptor, _loweredNodes);
+    } else {
+      return;
+    }
+    for (final list in ['accesses', 'privateConstructions']) {
+      final found = lowering[list]! as List<Map<String, Object?>>;
+      final known = {for (final a in found) a['offset']};
+      found.addAll([
+        for (final a in written[list]! as List<Map<String, Object?>>)
+          if (!known.contains(a['offset'])) a,
+      ]);
+    }
+    final supers = {
+      for (final s
+          in lowering['superInvocations']! as List<Map<String, Object?>>)
+        s['offset'],
+    };
+    final unsupported = lowering['unsupported']! as List<String>;
+    unsupported.addAll([
+      for (final reason in written['unsupported']! as List<String>)
+        if (!unsupported.contains(reason)) reason,
+      for (final s
+          in written['superInvocations']! as List<Map<String, Object?>>)
+        if (!supers.contains(s['offset']))
+          'calls `super.${s['member']}` in code that never runs in a release '
+              'build',
+    ]);
+  }
+
+  /// What the producer writes them from, by key.
+  Map<String, Object?> toJson(Set<String> helpers) => {
+    for (final key in members.keys.toList()..sort())
+      if (!problems.containsKey(key))
+        key: {
+          'library': '${members[key]!.enclosingLibrary.importUri}',
+          'class': members[key]!.enclosingClass!.name,
+          'name': members[key]!.name.text,
+          'fileUri': '${members[key]!.fileUri}',
+          'start': _memberSpan(members[key]!)!.start,
+          'end': _memberSpan(members[key]!)!.end,
+          'nameOffset': members[key]!.fileOffset,
+          if (members[key] case final Field f)
+            ...() {
+              final source = _FieldSource.of(f).$1!;
+              return {
+                'kind': 'field',
+                'type': source.type ?? _spelled(f.type, f.enclosingLibrary),
+                'late': source.isLate,
+                'final': source.isFinal,
+                'valueStart': ?source.value?.start,
+                'valueEnd': ?source.value?.end,
+              };
+            }()
+          else
+            'kind': (members[key]! as Procedure).kind.name.toLowerCase(),
+          ...?_lowerings[key],
+        },
+  };
+
+  /// The extension an importing library has to be shown.
+  static String extensionNameOf(String className) => 'rb\$ext_$className';
+
+  /// The extensions each library of the patch needs from another. By use and
+  /// not by import: a library can hold an object whose class it never imports.
+  List<Map<String, Object?>> visibility() {
+    final nodes = {for (final e in members.entries) e.value: e.key};
+    if (nodes.isEmpty) return const [];
+    final needed = <(String, String), Set<String>>{};
+    for (final lib in full.libraries.where(isApp)) {
+      final uses = _AddedUses(nodes);
+      lib.accept(uses);
+      for (final m in uses.used) {
+        if (identical(m.enclosingLibrary, lib) || m.name.isPrivate) continue;
+        (needed[('${lib.importUri}', '${m.enclosingLibrary.importUri}')] ??= {})
+            .add(extensionNameOf(m.enclosingClass!.name));
+      }
+    }
+    return [
+      for (final MapEntry(key: (library, from), value: names) in needed.entries)
+        {
+          'library': library,
+          'from': from,
+          'prefix': null,
+          'names': names.toList()..sort(),
+        },
+    ];
+  }
+}
+
+/// How often an added method is used as a value: on `this` and on another
+/// object, and how many of each are not straight an argument of a constructor.
+typedef _TearOffs = ({int own, int other, int ownKept, int otherKept});
+
+const _TearOffs _noTearOffs = (own: 0, other: 0, ownKept: 0, otherKept: 0);
+
+/// How a body uses the members in [targets].
+class _AddedUses extends RecursiveVisitor {
+  _AddedUses(this.targets);
+
+  final Map<Member, String> targets;
+  final used = <Member>{};
+  final supers = <Member>{};
+  final tearOffs = <Member, _TearOffs>{};
+
+  /// `Button(onTap: item.open)` hands the function to a new object. Anywhere
+  /// else it may be returned, stored or compared, and the same code run twice
+  /// is then expected to give equal functions.
+  static bool _toConstructor(TreeNode node) {
+    final named = node.parent;
+    final arguments = named is NamedExpression ? named.parent : named;
+    if (arguments is! Arguments) return false;
+    return switch (arguments.parent) {
+      ConstructorInvocation() || SuperInitializer() => true,
+      StaticInvocation(:final target) => target.isFactory,
+      _ => false,
+    };
+  }
+
+  @override
+  void defaultMemberReference(Member node) {
+    if (targets.containsKey(node)) used.add(node);
+  }
+
+  @override
+  void visitInstanceTearOff(InstanceTearOff node) {
+    final target = node.interfaceTarget;
+    if (targets.containsKey(target)) {
+      final had = tearOffs[target] ?? _noTearOffs;
+      final own = node.receiver is ThisExpression ? 1 : 0;
+      final kept = _toConstructor(node) ? 0 : 1;
+      tearOffs[target] = (
+        own: had.own + own,
+        other: had.other + 1 - own,
+        ownKept: had.ownKept + own * kept,
+        otherKept: had.otherKept + (1 - own) * kept,
+      );
+    }
+    super.visitInstanceTearOff(node);
+  }
+
+  void _super(Member m) {
+    if (targets.containsKey(m)) supers.add(m);
+  }
+
+  @override
+  void visitSuperMethodInvocation(SuperMethodInvocation node) {
+    _super(node.interfaceTarget);
+    super.visitSuperMethodInvocation(node);
+  }
+
+  @override
+  void visitSuperPropertyGet(SuperPropertyGet node) {
+    _super(node.interfaceTarget);
+    super.visitSuperPropertyGet(node);
+  }
+
+  @override
+  void visitSuperPropertySet(SuperPropertySet node) {
+    _super(node.interfaceTarget);
+    super.visitSuperPropertySet(node);
+  }
+}
+
+/// Whether a field's starting value is the same whenever it is worked out.
+///
+/// A list of what is, not of what is not: anything else is [problem].
+class _StartingValue extends RecursiveVisitor {
+  _StartingValue(this.isApp);
+
+  final bool Function(Library) isApp;
+  String? problem;
+
+  @override
+  void defaultTreeNode(TreeNode node) =>
+      problem ??= 'is not a plain value or a new object';
+
+  @override
+  void defaultBasicLiteral(BasicLiteral node) {}
+
+  @override
+  void visitConstantExpression(ConstantExpression node) {}
+
+  /// Runs later, if at all.
+  @override
+  void visitFunctionExpression(FunctionExpression node) {}
+
+  @override
+  void visitStaticTearOff(StaticTearOff node) {}
+
+  @override
+  void visitTypeLiteral(TypeLiteral node) {}
+
+  @override
+  void visitListLiteral(ListLiteral node) => node.visitChildren(this);
+
+  @override
+  void visitSetLiteral(SetLiteral node) => node.visitChildren(this);
+
+  @override
+  void visitMapLiteral(MapLiteral node) => node.visitChildren(this);
+
+  @override
+  void visitMapLiteralEntry(MapLiteralEntry node) => node.visitChildren(this);
+
+  @override
+  void visitStringConcatenation(StringConcatenation node) =>
+      node.visitChildren(this);
+
+  @override
+  void visitAsExpression(AsExpression node) => node.visitChildren(this);
+
+  @override
+  void visitNot(Not node) => node.visitChildren(this);
+
+  @override
+  void visitArguments(Arguments node) => node.visitChildren(this);
+
+  @override
+  void visitNamedExpression(NamedExpression node) => node.visitChildren(this);
+
+  @override
+  void visitStaticGet(StaticGet node) {
+    final target = node.target;
+    if (target is Field && target.isFinal) return;
+    problem ??= 'reads `${target.name.text}`, which can change';
+  }
+
+  @override
+  void visitInstanceInvocation(InstanceInvocation node) {
+    final owner = node.interfaceTarget.enclosingClass;
+    if (owner != null &&
+        '${owner.enclosingLibrary.importUri}' == 'dart:core' &&
+        const {'int', 'double', 'num'}.contains(owner.name)) {
+      node.visitChildren(this);
+    } else {
+      problem ??= 'calls `${node.name.text}`';
+    }
+  }
+
+  /// Whether making one does nothing but make it. `Timer()` starts something,
+  /// and `DateTime.now()` is another time when it is worked out later.
+  static bool _onlyMakes(Member m) {
+    final uri = m.enclosingLibrary.importUri;
+    final name = m.enclosingClass!.name;
+    return switch ('$uri') {
+      'dart:core' => !(name == 'DateTime' && m.name.text != 'utc'),
+      'dart:async' => const {
+        'Completer',
+        '_AsyncCompleter',
+        '_SyncCompleter',
+        'StreamController',
+      }.contains(name),
+      'dart:_compact_hash' ||
+      'dart:collection' ||
+      'dart:convert' ||
+      'dart:math' ||
+      'dart:typed_data' ||
+      'dart:ui' => true,
+      _ => const {'flutter', 'listen'}.contains(
+        uri.isScheme('package') ? uri.pathSegments.first : null,
+      ),
+    };
+  }
+
+  @override
+  void visitConstructorInvocation(ConstructorInvocation node) {
+    final target = node.target;
+    if (!_onlyMakes(target) && !_isPlain(target)) {
+      problem ??= 'runs the constructor of `${target.enclosingClass.name}`';
+      return;
+    }
+    node.visitChildren(this);
+  }
+
+  /// Whether [k] has no body, here or above, and fills its object with values
+  /// that pass too.
+  bool _isPlain(Constructor k) {
+    final cls = k.enclosingClass;
+    if ('${cls.enclosingLibrary.importUri}' == 'dart:core' &&
+        cls.name == 'Object') {
+      return true;
+    }
+    if (cls.enclosingLibrary.importUri.isScheme('dart')) return false;
+    final body = k.function.body;
+    if (body != null && body is! EmptyStatement) return false;
+    final known = _plain[k];
+    if (known != null) return known;
+    _plain[k] = false; // One that makes another of itself never ends.
+    final values = _StartingValue(isApp);
+    for (final f in cls.fields) {
+      if (!f.isStatic && !f.isLate) f.initializer?.accept(values);
+    }
+    for (final i in k.initializers) {
+      switch (i) {
+        case FieldInitializer(:final value):
+          value.accept(values);
+        case SuperInitializer(:final target, :final arguments):
+          if (!_isPlain(target) && !_onlyMakes(target)) return false;
+          arguments.accept(values);
+        case RedirectingInitializer(:final target, :final arguments):
+          if (!_isPlain(target)) return false;
+          arguments.accept(values);
+        case AssertInitializer():
+          break;
+        default:
+          return false;
+      }
+    }
+    return _plain[k] = values.problem == null;
+  }
+
+  static final _plain = <Constructor, bool>{};
+
+  /// A parameter of a constructor [_isPlain] reads: its argument passed.
+  @override
+  void visitVariableGet(VariableGet node) {}
+
+  @override
+  void visitConditionalExpression(ConditionalExpression node) =>
+      node.visitChildren(this);
+
+  @override
+  void visitEqualsNull(EqualsNull node) => node.visitChildren(this);
+
+  @override
+  void visitLogicalExpression(LogicalExpression node) =>
+      node.visitChildren(this);
+
+  @override
+  void visitStaticInvocation(StaticInvocation node) {
+    final target = node.target;
+    if (!target.isFactory || !_onlyMakes(target)) {
+      problem ??= target.isFactory
+          ? 'runs the constructor of `${target.enclosingClass!.name}`'
+          : 'calls `${target.name.text}`';
+      return;
+    }
+    node.visitChildren(this);
+  }
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) =>
+      defaultTreeNode(node);
+}
+
+/// [type] as source in the replacement of [target], which has the imports
+/// [target] has; null when it cannot be written. Wider than [_writableType],
+/// whose users write types next to source the compiler has to agree with.
+String? _spelled(DartType type, Library target) {
+  final nullable = switch (type.declaredNullability) {
+    Nullability.nullable => '?',
+    Nullability.nonNullable => '',
+    _ => null,
+  };
+  switch (type) {
+    case DynamicType():
+      return 'dynamic';
+    case VoidType():
+      return 'void';
+    case NullType():
+      return 'Null';
+    case InterfaceType():
+      final name = _nameIn(target, type.classNode);
+      if (name == null || nullable == null) return null;
+      final args = [for (final a in type.typeArguments) _spelled(a, target)];
+      if (args.contains(null)) return null;
+      return '$name${args.isEmpty ? '' : '<${args.join(', ')}>'}$nullable';
+    case FunctionType():
+      if (nullable == null ||
+          type.typeParameters.isNotEmpty ||
+          type.namedParameters.isNotEmpty ||
+          type.requiredParameterCount != type.positionalParameters.length) {
+        return null;
+      }
+      final result = _spelled(type.returnType, target);
+      final args = [
+        for (final a in type.positionalParameters) _spelled(a, target),
+      ];
+      if (result == null || args.contains(null)) return null;
+      return '$result Function(${args.join(', ')})$nullable';
+    default:
+      return null;
+  }
+}
+
+/// How [target]'s source can name the class [c], or null.
+String? _nameIn(Library target, Class c) {
+  final name = c.name;
+  if (identical(c.enclosingLibrary, target)) {
+    return _importedNameClashes(target, name) ? null : name;
+  }
+  if (name.startsWith('_') || !_importsAccountedFor(target)) return null;
+  Set<NamedNode> exposed(Library lib, Set<Library> seen) {
+    if (!seen.add(lib)) return const {};
+    return {
+      for (final d in <NamedNode>[
+        ...lib.classes.where((k) => k.name == name),
+        ...lib.typedefs.where((t) => t.name == name),
+        ...lib.extensionTypeDeclarations.where((t) => t.name == name),
+        ...lib.extensions.where((e) => e.name == name),
+        ...lib.fields.where((f) => f.name.text == name),
+        ...lib.procedures.where((p) => p.name.text == name),
+      ])
+        d,
+      for (final r in lib.additionalExports)
+        if (r.canonicalName?.name == name) ?r.node,
+      for (final d in lib.dependencies)
+        if (d.isExport && _CarriedUnits._combined(d.combinators, name))
+          ...exposed(d.targetLibrary, seen),
+    };
+  }
+
+  final byPrefix = <String?, Set<NamedNode>>{};
+  for (final d in target.dependencies) {
+    if (!d.isImport ||
+        d.isDeferred ||
+        !_CarriedUnits._combined(d.combinators, name)) {
+      continue;
+    }
+    (byPrefix[d.name] ??= {}).addAll(exposed(d.targetLibrary, {}));
+  }
+  bool only(Set<NamedNode>? found) =>
+      found != null && found.length == 1 && identical(found.first, c);
+  final declared = [
+    for (final k in target.classes) k.name,
+    for (final t in target.typedefs) t.name,
+    for (final e in target.extensions) e.name,
+    for (final e in target.extensionTypeDeclarations) e.name,
+    for (final f in target.fields) f.name.text,
+    for (final p in target.procedures) p.name.text,
+  ].contains(name);
+  if (!declared) {
+    final plain = byPrefix[null] ?? const {};
+    if (only(plain)) return name;
+    // `dart:core` is imported without saying so, and loses to anything else.
+    if (plain.isEmpty &&
+        ('${c.enclosingLibrary.importUri}' == 'dart:core' ||
+            ('${c.enclosingLibrary.importUri}' == 'dart:async' &&
+                const {'Future', 'Stream'}.contains(name)))) {
+      return name;
+    }
+  }
+  for (final e in byPrefix.entries) {
+    if (e.key != null && only(e.value)) return '${e.key}.$name';
+  }
+  return null;
 }

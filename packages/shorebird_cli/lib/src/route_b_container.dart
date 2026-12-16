@@ -57,10 +57,12 @@ class RouteBPatchTarget {
 
   /// The compiled replacement body.
   ///
-  /// One payload is one function: `Dart_RouteBActivatePatch` calls
-  /// `BytecodeLoader::LoadBytecode()`, takes the single `Function` it returns,
-  /// and attaches that function's bytecode to the resolved target. A payload
-  /// carrying a whole program has nothing to select from.
+  /// Up to analysis version 28 one payload is one function:
+  /// `Dart_RouteBActivatePatch` calls `BytecodeLoader::LoadBytecode()`, takes
+  /// the single `Function` it returns, and attaches that function's bytecode to
+  /// the resolved target. From 29 one payload holds the replacements of every
+  /// target, each named for the target it replaces (`routeBReplacementName`),
+  /// and the runtime picks by that name.
   final Uint8List bytecode;
 
   /// The payload's hash, as the header records it.
@@ -82,15 +84,24 @@ Uint8List writeRouteBContainer({
 
   final payloads = BytesBuilder();
   final entries = <Map<String, Object?>>[];
+  // A payload is written once however many targets name it. From analysis
+  // version 29 every target of a patch shares one, and the device takes targets
+  // that overlap: it reads each entry's bytes on their own.
+  final written = <String, int>{};
   for (final target in targets) {
+    final digest = target.sha256Hex;
+    final offset = written[digest] ??= () {
+      final at = payloads.length;
+      payloads.add(target.bytecode);
+      return at;
+    }();
     entries.add({
       'library': target.library,
       'selector': target.selector,
-      'offset': payloads.length,
+      'offset': offset,
       'length': target.bytecode.length,
-      'sha256': target.sha256Hex,
+      'sha256': digest,
     });
-    payloads.add(target.bytecode);
   }
 
   final header = utf8.encode(

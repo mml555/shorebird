@@ -20,6 +20,7 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 import 'package:scoped_deps/scoped_deps.dart';
+import 'package:shorebird_cli/src/route_b_additions.dart';
 
 import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_sdk_kept.dart';
@@ -72,6 +73,7 @@ const supportedRouteBAnalysisVersion = 11;
 /// [RouteBLowering.privateConstructions] for the asymmetry that matters.
 const knownRouteBAnalysisVersions = {
   11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, //
+  29,
 };
 
 /// The first analyzer version that compares fields, `const`s, constructors and
@@ -161,6 +163,26 @@ const routeBProvableFutureAnalysisVersion = 25;
 /// snapshot profile. A document below it never has the field, and one that
 /// carries it anyway is not believed.
 const routeBKernelClassesAnalysisVersion = 27;
+
+/// The first analyzer version whose cell takes a target with optional, named or
+/// type parameters, and a `super` call with arguments. The analyzer and the
+/// bytecode compiler of a cell are published together.
+const routeBAnyParametersAnalysisVersion = 29;
+
+/// The first analyzer version whose engine loads a patch that calls a factory
+/// of a class the release never allocates. The engine before it stops the app
+/// (`unreachable code`) while the patch loads, because it treats the factory as
+/// an allocation of its class. An abstract class is never allocated, so a map
+/// literal (a factory of `Map`), `Future.value`, `Timer` and `RegExp` all do.
+const routeBFactoryCallsAnalysisVersion = 29;
+
+/// The analysis version from which all the replacements of a patch compile into
+/// ONE module, and the patch may carry declarations the release does not have:
+/// a class, a variable, a whole library.
+///
+/// It is the runtime and the bytecode compiler in the cell that make one module
+/// possible, and they ship with the analyzer, so its version speaks for them.
+const routeBOneModuleAnalysisVersion = 29;
 
 /// A construction of a private class inside a replaced body.
 ///
@@ -290,6 +312,8 @@ class RouteBSourceSpan {
     required this.fileUri,
     required this.start,
     required this.end,
+    this.nameOffset,
+    this.startingValue,
   });
 
   /// The file the frontend read, as a URI.
@@ -300,6 +324,15 @@ class RouteBSourceSpan {
 
   /// Byte offset just past its closing token.
   final int end;
+
+  /// Where the declaration's name is written, in code units from the start of
+  /// the file. Null before analysis version 29.
+  final int? nameOffset;
+
+  /// Set when the span is the expression a top-level or static variable starts
+  /// as, and not a declaration: the variable's type as written, or null when it
+  /// has none (analysis version 29).
+  final ({String? type})? startingValue;
 }
 
 /// What the release would have had to retain for a private access to bind.
@@ -336,6 +369,22 @@ class RouteBReceiverAccess {
     this.privateTarget,
   });
 
+  /// Parses one entry of a member's `accesses`.
+  factory RouteBReceiverAccess.fromJson(Map<String, dynamic> json) =>
+      RouteBReceiverAccess(
+        offset: json['offset']! as int,
+        member: json['member']! as String,
+        kind: json['kind']! as String,
+        privateTarget: switch (json['private']) {
+          final Map<String, dynamic> t => RouteBPrivateTarget(
+            library: t['library']! as String,
+            className: t['class']! as String,
+            name: t['name']! as String,
+          ),
+          _ => null,
+        },
+      );
+
   /// Where the member's IDENTIFIER starts, in code units of the decoded
   /// source. `label` and `this.label` are the same Kernel node and report the
   /// same offset, so only the source text distinguishes them.
@@ -347,7 +396,10 @@ class RouteBReceiverAccess {
   /// `get` for `label`, `set` for `label = x`, `invoke` for `helper()` with or
   /// without arguments, `helperCall` for a call to a NEW instance method the
   /// patch carries (version 17), which takes the receiver as its first
-  /// argument instead of being prefixed by it. The
+  /// argument instead of being prefixed by it; `tearOff` for `onTap: _submit`,
+  /// `addedTearOff` for the same of a method the patch adds in an extension,
+  /// `getterInvoke` for a call of what a field or getter holds, and `receiver`
+  /// for `this` as a value (version 29; version 22 in an extension). The
   /// argument list is copied verbatim and never interpreted, so its shape is
   /// not part of what the lowering has to understand. The surface
   /// widens one form at a time, and the producer refuses a kind it does not
@@ -575,11 +627,18 @@ class RouteBLowering {
 @immutable
 class RouteBSignatureTypes {
   /// {@macro route_b_signature_types}
-  const RouteBSignatureTypes({required this.params, required this.returnType});
+  const RouteBSignatureTypes({
+    required this.params,
+    required this.returnType,
+    this.named = const {},
+  });
 
   /// One entry per positional parameter, in order: the type as source, or null
   /// when it cannot be written in the replacement library.
   final List<String?> params;
+
+  /// The same for each named parameter, by name (analysis version 29).
+  final Map<String, String?> named;
 
   /// The return type as source, or null when it cannot be written.
   final String? returnType;
@@ -625,6 +684,7 @@ class RouteBSuperInvocation {
     required this.member,
     required this.kind,
     this.target,
+    this.resultType,
   });
 
   /// Source offset of the member name at the call site.
@@ -633,8 +693,12 @@ class RouteBSuperInvocation {
   /// The member `super.` names.
   final String member;
 
-  /// Always `method` at version 10; getters and setters stay `unsupported`.
+  /// `method`, or from version 29 `getter`; setters stay `unsupported`.
   final String kind;
+
+  /// The type to cast the call's result to, as source (analysis version 29).
+  /// Null from an older analyzer: the result is then `dynamic`.
+  final String? resultType;
 
   /// The resolved super target, as provenance (analysis version 11).
   ///
@@ -654,6 +718,7 @@ class RouteBProvenance {
     required this.fileOffset,
     required this.name,
     required this.kind,
+    this.shape,
   });
 
   /// Where the declaration was written.
@@ -667,6 +732,12 @@ class RouteBProvenance {
 
   /// `Method`, `Getter`, `Setter`, … — Kernel's `ProcedureKind.name`.
   final String kind;
+
+  /// The parameters the release compiled for it, as the compiler spells them
+  /// (analysis version 29). On a release target only, and null when the release
+  /// may have compiled it with another calling convention. Not part of the
+  /// identity.
+  final String? shape;
 
   /// Value equality: this is compared, not identified.
   @override
@@ -691,6 +762,7 @@ RouteBProvenance? _provenance(Object? value) => switch (value) {
     fileOffset: m['fileOffset']! as int,
     name: m['name']! as String,
     kind: m['kind']! as String,
+    shape: m['shape'] as String?,
   ),
   _ => null,
 };
@@ -713,6 +785,10 @@ class RouteBExternalReference {
     this.inlined,
     this.receiverLibrary,
     this.receiverClass,
+    this.targetLibrary,
+    this.targetClass,
+    this.accessor,
+    this.unreached = const {},
     this.reason,
   });
 
@@ -730,6 +806,7 @@ class RouteBExternalReference {
     bool readInlined = false,
     bool readReceiver = false,
     bool readFutureReceiver = false,
+    bool readTarget = false,
   }) {
     final kind = json['kind'];
     if (kind is! String || !_kinds.contains(kind)) {
@@ -767,6 +844,12 @@ class RouteBExternalReference {
           : null,
       receiverLibrary: receiver?.$1,
       receiverClass: receiver?.$2,
+      targetLibrary: readTarget ? json['targetLibrary'] as String? : null,
+      targetClass: readTarget ? json['targetClass'] as String? : null,
+      accessor: readTarget ? json['accessor'] as String? : null,
+      unreached: readTarget
+          ? {...?(json['unreached'] as List<dynamic>?)?.cast<String>()}
+          : const {},
     );
   }
 
@@ -895,6 +978,22 @@ class RouteBExternalReference {
   /// which case the receiver is any `Iterable`.
   final String? receiverClass;
 
+  /// The library of [targetClass] (analysis 29 and later).
+  final String? targetLibrary;
+
+  /// The class whose version of this `dart:` instance member every such call
+  /// in the body reaches, when the compiler could tell (analysis 29 and
+  /// later); null when several can be reached or it could not.
+  final String? targetClass;
+
+  /// The classes, as `library#Class`, whose version of the member no call in
+  /// the patched program reaches (analysis 29 and later).
+  final Set<String> unreached;
+
+  /// For a field of a `dart:` class, the accessor the call looks up (`get:key`)
+  /// where [member] is the field's own name (analysis 29 and later).
+  final String? accessor;
+
   /// Why the body could not be walked, for `unanalyzed`.
   final String? reason;
 
@@ -935,6 +1034,7 @@ class RouteBCoverage {
     required this.rejections,
     required this.refusalSummary,
     this.releaseSdkClasses,
+    this.releaseRemovedSdkMembers,
     this.signatures = const {},
     this.sources = const {},
     this.lowering = const {},
@@ -945,6 +1045,7 @@ class RouteBCoverage {
     this.unusedHelpers = const [],
     this.externalReferences,
     this.enclosingScope,
+    this.additions = RouteBAdditions.none,
   });
 
   /// Parses the analyzer's JSON document.
@@ -1020,7 +1121,11 @@ class RouteBCoverage {
             'unreachable' => RouteBRepresentability.unreachable,
             'unknown' => RouteBRepresentability.unknown,
             'added' => RouteBRepresentability.added,
-            'declaration' => RouteBRepresentability.declaration,
+            // A changed default value and an override taken out (analysis
+            // version 29) are changes to a declaration, like a field's.
+            'declaration' ||
+            'default' ||
+            'removed' => RouteBRepresentability.declaration,
             final Object? other => throw FormatException(
               'the analysis carries an unknown rejection category "$other"',
             ),
@@ -1047,6 +1152,11 @@ class RouteBCoverage {
           fileUri: span['fileUri']! as String,
           start: span['start']! as int,
           end: span['end']! as int,
+          nameOffset: span['nameOffset'] as int?,
+          startingValue: switch (span['startingValue']) {
+            {'type': final String? type} => (type: type),
+            _ => null,
+          },
         );
       }
     }
@@ -1060,19 +1170,7 @@ class RouteBCoverage {
           nameOffset: l['nameOffset']! as int,
           accesses: [
             for (final a in (l['accesses'] as List<Object?>? ?? const []))
-              RouteBReceiverAccess(
-                offset: (a! as Map<String, dynamic>)['offset']! as int,
-                member: (a as Map<String, dynamic>)['member']! as String,
-                kind: a['kind']! as String,
-                privateTarget: switch (a['private']) {
-                  final Map<String, dynamic> t => RouteBPrivateTarget(
-                    library: t['library']! as String,
-                    className: t['class']! as String,
-                    name: t['name']! as String,
-                  ),
-                  _ => null,
-                },
-              ),
+              RouteBReceiverAccess.fromJson(a! as Map<String, dynamic>),
           ],
           unsupported: [
             for (final u in (l['unsupported'] as List<Object?>? ?? const []))
@@ -1105,6 +1203,10 @@ class RouteBCoverage {
                   for (final v in t['params']! as List<Object?>) v as String?,
                 ],
                 returnType: t['returnType'] as String?,
+                named: {
+                  if (t['named'] case final Map<String, dynamic> named)
+                    for (final e in named.entries) e.key: e.value as String?,
+                },
               ),
             _ => null,
           },
@@ -1117,6 +1219,7 @@ class RouteBCoverage {
                   member: site['member']! as String,
                   kind: site['kind']! as String,
                   target: _provenance(site['target']),
+                  resultType: site['resultType'] as String?,
                 ),
           ],
           // ABSENT is preserved as null. `?? const []` here would erase the
@@ -1214,6 +1317,7 @@ class RouteBCoverage {
                     analysisVersion >= routeBForInReceiverAnalysisVersion,
                 readFutureReceiver:
                     analysisVersion >= routeBProvableFutureAnalysisVersion,
+                readTarget: analysisVersion >= routeBOneModuleAnalysisVersion,
               ),
           ],
       };
@@ -1239,10 +1343,17 @@ class RouteBCoverage {
       final raw = map['releaseSdkClasses'];
       if (raw != null) releaseSdkClasses = RouteBSdkClasses.fromJson(raw);
     }
+    // VERSION 29. Null means "not measured" here too.
+    final removedSdkMembers =
+        analysisVersion >= routeBOneModuleAnalysisVersion &&
+            map['releaseRemovedSdkMembers'] != null
+        ? strings('releaseRemovedSdkMembers').toSet()
+        : null;
 
     return RouteBCoverage(
       analysisVersion: analysisVersion,
       releaseSdkClasses: releaseSdkClasses,
+      releaseRemovedSdkMembers: removedSdkMembers,
       verdict: verdict,
       canCarry: analysisVersion >= routeBCarryAnalysisVersion,
       carried: analysisVersion >= routeBCarryAnalysisVersion
@@ -1262,6 +1373,9 @@ class RouteBCoverage {
           : const [],
       externalReferences: externalReferences,
       enclosingScope: enclosingScope,
+      additions: analysisVersion >= routeBOneModuleAnalysisVersion
+          ? RouteBAdditions.fromJson(map)
+          : RouteBAdditions.none,
       removed: strings('removed'),
       representable: strings('patchable'),
       conditional: strings('conditional'),
@@ -1277,6 +1391,11 @@ class RouteBCoverage {
   /// The release kernel's `dart:` classes by abstractness (analysis 27), or
   /// null when the analyzer did not measure them.
   final RouteBSdkClasses? releaseSdkClasses;
+
+  /// The `dart:` instance members the release has without a body, as
+  /// `library#Class#member` (analysis 29): its snapshot shows each as a
+  /// function with code, and calling it throws. Null when not measured.
+  final Set<String>? releaseRemovedSdkMembers;
 
   /// The whole-patch outcome.
   final RouteBVerdict verdict;
@@ -1345,6 +1464,9 @@ class RouteBCoverage {
   /// What each carried class member's body takes from its class scope, keyed by
   /// `library#selector`. Null when the analyzer did not report it.
   final Map<String, RouteBEnclosingScope>? enclosingScope;
+
+  /// The declarations this patch adds and carries whole (analysis version 29).
+  final RouteBAdditions additions;
 
   /// Members the patch drops. Reported, never fatal: the release keeps them and
   /// nothing calls them from the patch's own code.
@@ -1449,6 +1571,15 @@ class RouteBCoverageAnalyzer {
 
   /// Analyze the change between [baseDill] and [patchedDill].
   ///
+  /// [patchedFullDill] is the patched program with nothing shaken out, which an
+  /// analysis asks for with [RouteBAdditions.needsFullKernel]. With it goes
+  /// [releaseImportDill], the release's: a library in that one is not new,
+  /// however little of it the release's snapshot holds.
+  ///
+  /// [patchImportDill] is written: [releaseImportDill] with the constants the
+  /// patch changed or added. A patch whose [RouteBAdditions.constants] is not
+  /// empty is compiled against it.
+  ///
   /// [carry] names unchanged members to analyze as if they had changed. Only
   /// an analyzer of [routeBCarryAnalysisVersion] or later takes it; pass it
   /// only when an earlier analysis said [RouteBCoverage.canCarry].
@@ -1458,6 +1589,9 @@ class RouteBCoverageAnalyzer {
     required File patchedDill,
     List<String> includePrefixes = const [],
     Set<String> carry = const {},
+    File? patchedFullDill,
+    File? releaseImportDill,
+    File? patchImportDill,
   }) {
     final result = Process.runSync(compiler.runtime.path, [
       compiler.analyzer.path,
@@ -1467,6 +1601,18 @@ class RouteBCoverageAnalyzer {
       patchedDill.path,
       for (final prefix in includePrefixes) ...['--include', prefix],
       for (final key in carry.toList()..sort()) ...['--carry', key],
+      if (patchedFullDill != null) ...[
+        '--patched-full-dill',
+        patchedFullDill.path,
+        if (releaseImportDill != null) ...[
+          '--release-import-dill',
+          releaseImportDill.path,
+          if (patchImportDill != null) ...[
+            '--patch-import-dill',
+            patchImportDill.path,
+          ],
+        ],
+      ],
     ]);
 
     if (result.exitCode != 0) {

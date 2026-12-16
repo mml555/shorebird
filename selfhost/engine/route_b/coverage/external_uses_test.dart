@@ -83,7 +83,7 @@ Map<String, Object?>? _find(
 Arguments get _noArgs => Arguments(ExpressionList.empty);
 
 void main() {
-  check(analysisVersion == 28, 'analysis version is 28');
+  check(analysisVersion == 29, 'analysis version is 29');
 
   final app = _lib('package:app/a.dart');
   final core = _lib('dart:core');

@@ -280,7 +280,7 @@ void main() {
     final core = CoreTypes(c);
     final env = TypeEnvironment(core, ClassHierarchy(c, core));
 
-    check(analysisVersion == 28, 'analysis version is 28');
+    check(analysisVersion == 29, 'analysis version is 29');
 
     List<Map<String, Object?>> then(String n) =>
         _then(c, env, n, world: FutureWorld(env));

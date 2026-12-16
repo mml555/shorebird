@@ -42,6 +42,7 @@ import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_coverage.dart';
+import 'package:shorebird_cli/src/route_b_extendable.dart';
 import 'package:shorebird_cli/src/shorebird_env.dart';
 
 /// A reference to a [RouteBReleaseKernelBuilder] instance.
@@ -184,6 +185,10 @@ const routeBHeavySdkMembers = <String>[
 /// The checked-in shorebird.yaml key that keeps [routeBHeavySdkMembers].
 const routeBKeepCollectionMethodsKey = 'keep_sdk_collection_methods';
 
+/// The checked-in shorebird.yaml key that lets a patch use every Flutter widget
+/// the release has.
+const routeBKeepFlutterWidgetsKey = 'keep_flutter_widgets';
+
 /// The SDK members a release keeps, given whether the app opted in to the
 /// heavy set.
 List<String> routeBSdkMembersFor({required bool keepCollectionMethods}) => [
@@ -296,6 +301,9 @@ class RouteBReleaseKernelBuilder {
 
   /// Generates the import kernel for [entrypoint], or returns null with a
   /// warning explaining why the release will not be patchable.
+  ///
+  /// [linkPlatform] puts the SDK in it too, which an analysis that walks the
+  /// kernel needs and one that is compiled against does not.
   File? build({
     required RouteBCompiler compiler,
     required Directory projectRoot,
@@ -304,6 +312,7 @@ class RouteBReleaseKernelBuilder {
     required File outputFile,
     String? flavor,
     Map<String, String>? injectedDefines,
+    bool linkPlatform = false,
     RouteBKernelRunner run = Process.runSync,
   }) => _compile(
     compiler: compiler,
@@ -314,7 +323,7 @@ class RouteBReleaseKernelBuilder {
     flavor: flavor,
     injectedDefines: injectedDefines,
     // The only intentional difference from the release's own compilation.
-    modeArgs: const ['--no-aot', '--no-link-platform'],
+    modeArgs: ['--no-aot', if (!linkPlatform) '--no-link-platform'],
     run: run,
   );
 
@@ -537,6 +546,7 @@ ${result.stderr}''',
     String? appPackageName,
     File? privateEnumerationKernel,
     File? manifestFile,
+    bool keepFlutterWidgets = false,
     RouteBKernelRunner run = Process.runSync,
   }) {
     outputFile.parent.createSync(recursive: true);
@@ -590,7 +600,12 @@ ${result.stderr}''',
       run: run,
     );
 
-    List<String> arguments({required bool withPlatform}) => [
+    List<String> arguments({
+      required bool withPlatform,
+      required bool withCallableIfUsed,
+      required bool withExtendable,
+      required bool withWidgets,
+    }) => [
       compiler.interfaceGenerator.path,
       '--dill',
       prepassKernel.path,
@@ -650,18 +665,65 @@ ${result.stderr}''',
       for (final grant in constructorGrants) ...['--grant-constructor', grant],
       '--sdk-members',
       sdkMembers.join(','),
+      // What `RouteBRetention` lets a patch call because the release happens to
+      // use it. Not kept by this; see the generator's `callable-if-used`.
+      if (withCallableIfUsed) ...[
+        '--sdk-callable-if-used',
+        routeBSdkCallableIfUsed.join(','),
+      ],
+      // What a class a patch ADDS may extend: each makes the release's own code
+      // allow for a kind of it that did not exist when it was compiled.
+      if (withExtendable)
+        for (final spec in routeBExtendableClasses) ...[
+          '--extendable-if-used',
+          spec,
+        ],
+      // Opt-in, because unlike the others it makes the app bigger.
+      if (withWidgets) '--keep-used-widgets',
     ];
 
-    var result = run(
-      compiler.runtime.path,
-      arguments(withPlatform: privateEnumerationKernel != null),
-    );
-    // A cell minted before the generator took --platform rejects it as an
-    // unknown argument. Its generator walks both kernels instead, which is
-    // what it did before, so run it the old way rather than lose the interface.
-    if (result.exitCode == 2 &&
-        '${result.stderr}'.contains('unknown argument: --platform')) {
-      result = run(compiler.runtime.path, arguments(withPlatform: false));
+    // An older cell's generator rejects a flag it does not know, so each is
+    // dropped when it is the one named, rather than losing the interface.
+    //
+    // Without --platform the generator walks both kernels instead, which is
+    // what it did before it took the flag. Without --sdk-callable-if-used the
+    // release's SDK calls are optimized as the only ones, as they always were
+    // on that cell. Without --extendable-if-used no patch can add a widget,
+    // which that cell's analyzer refuses anyway.
+    var withPlatform = privateEnumerationKernel != null;
+    var withCallableIfUsed = true;
+    var withExtendable = true;
+    var withWidgets = keepFlutterWidgets;
+    late ProcessResult result;
+    while (true) {
+      result = run(
+        compiler.runtime.path,
+        arguments(
+          withPlatform: withPlatform,
+          withCallableIfUsed: withCallableIfUsed,
+          withExtendable: withExtendable,
+          withWidgets: withWidgets,
+        ),
+      );
+      if (result.exitCode != 2) break;
+      final error = '${result.stderr}';
+      if (withPlatform && error.contains('unknown argument: --platform')) {
+        withPlatform = false;
+      } else if (withCallableIfUsed &&
+          error.contains('unknown argument: --sdk-callable-if-used')) {
+        withCallableIfUsed = false;
+      } else if (withExtendable &&
+          error.contains('unknown argument: --extendable-if-used')) {
+        withExtendable = false;
+      } else if (withWidgets &&
+          error.contains('unknown argument: --keep-used-widgets')) {
+        withWidgets = false;
+        logger.warn(
+          '''$routeBKeepFlutterWidgetsKey in shorebird.yaml has no effect on this Flutter version. Patches of this release can only use the widgets its own code uses.''',
+        );
+      } else {
+        break;
+      }
     }
     if (result.exitCode != 0 || !outputFile.existsSync()) {
       logger.warn(
@@ -744,3 +806,22 @@ ${consequence.substring(0, 1).toUpperCase()}${consequence.substring(1)}.''',
     return false;
   }
 }
+
+/// The public `dart:` libraries whose instance members a patch may call where
+/// the release has them in use.
+///
+/// Nothing is kept on this account. The compiler is only told that the
+/// release's own calls are not the only ones, so it does not fit a member to
+/// the arguments the release happens to pass; what a given release has is then
+/// read from its own snapshot (`RouteBRetention`). The cost is in ROUTE_B.md.
+const routeBSdkCallableIfUsed = [
+  'dart:async',
+  'dart:collection',
+  'dart:convert',
+  'dart:core',
+  'dart:io',
+  'dart:isolate',
+  'dart:math',
+  'dart:typed_data',
+  'dart:ui',
+];

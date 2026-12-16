@@ -66,6 +66,8 @@ String describeResult(Result r) => switch (r) {
   Err() => 'err',
 };
 
+final startedAs = describeResult(const Ok(1));
+
 String formatStamp(DateTime t) => DateFormat('yyyy-MM-dd').format(t);
 
 Future<String> loadGreeting() async {
@@ -145,6 +147,7 @@ class _HomeState extends State<Home> {
     }
     log('mood', mood);
     log('const', kTitle);
+    log('started', startedAs);
     log('level', levelName(Level.high));
     log('result', describeResult(const Ok(7)));
     log('stars', 3.stars);
@@ -153,6 +156,7 @@ class _HomeState extends State<Home> {
     log('stamp', formatStamp(DateTime(2026, 11, 15)));
     log('tally', tallyLabel(_count));
     log('events', _events.length);
+    log('contains', mood.contains('M'));
     log('done', 'START-DONE');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(navKey.currentState!.pushNamed('/detail'));
@@ -212,8 +216,27 @@ class DetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     log('detail', 'D1');
-    return const Scaffold(
-      body: Center(child: Text('D1', style: TextStyle(fontSize: 48))),
+    return Scaffold(
+      body: Center(
+        child: CustomPaint(
+          foregroundPainter: const Dot('P1'),
+          child: const Text('D1', style: TextStyle(fontSize: 48)),
+        ),
+      ),
     );
   }
+}
+
+class Dot extends CustomPainter {
+  const Dot(this.tag);
+  final String tag;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    log('paint', tag);
+    canvas.drawCircle(Offset.zero, 6, Paint()..color = const Color(0xFFCC2200));
+  }
+
+  @override
+  bool shouldRepaint(Dot oldDelegate) => oldDelegate.tag != tag;
 }

@@ -180,34 +180,19 @@ release, the patch and the installs.
 The same steps with `shorebird release ios` (the same signing rule applies) and `shorebird patch ios`, on macOS with
 Xcode. What differs:
 
-- iOS patches use this fork's interpreter (Route B, [`ROUTE_B.md`](ROUTE_B.md)), not
-  upstream's, and **far fewer changes can be patched than on Android**. A refused patch
+- iOS patches run in this fork's interpreter (Route B, [`ROUTE_B.md`](ROUTE_B.md)), not
+  upstream's, and **fewer changes can be patched than on Android**. A refused patch
   uploads nothing and names what it refused; a release can always be shipped instead.
-- **Expect a change inside a widget's `build()` to be refused on iOS.** Route B replaces
-  a function at the places the release calls it directly. The framework calls `build()`
-  indirectly, through an overridden method, and on the counter app the release had no
-  such call left: changing the app bar colour in `build()` was refused with `no surviving
-  call site`. A function the compiler inlined, such as the closure passed to `setState`,
-  was refused the same way (`_counter++` changed to `_counter += 2`), and a change to the
-  text of a `const Text(...)` was refused as "nothing differs" (see below).
-- What can be patched is a function the release calls directly. For code you expect to
-  change by patch, put it in a top-level function the compiler keeps, and call it from
-  `build()`, **before you release**:
-
-  ```dart
-  @pragma('vm:never-inline')
-  @pragma('vm:entry-point')
-  String greeting() => 'Hello';
-
-  // in build(), not inside a const expression:
-  Text(greeting()),
-  ```
-
-  A later patch that changes only `greeting()`'s body is published (measured on a Mac,
-  [`evidence/a5-macos/RESULT.md`](evidence/a5-macos/RESULT.md)). The same shape,
-  `marker()` in [`ci/ios_device_e2e.sh`](ci/ios_device_e2e.sh), is what the iPhone run in
-  [`UPSTREAM_PARITY.md`](UPSTREAM_PARITY.md) (IOS-E2E) patched, and those patches booted
-  and showed the new value.
+- You can change what a function does: `build()` methods, `setState` and other
+  callbacks, `initState`, getters, async code, and the text of a `const Text(...)`.
+- You can add functions, variables, classes, widgets and files. This and several of the
+  finer points need a release made with a recent engine; the list is in
+  [`ROUTE_B.md`](ROUTE_B.md#what-a-patch-may-change-analysis-version-29).
+- You cannot change a class's fields or constructors, change a `const` declaration, add a
+  public method to a class the release already has, or add a package. Ship a release for
+  those.
+- Patched functions are interpreted, so they run slower than released ones. Put a fix in
+  the function that needs it rather than in one that runs for every pixel.
 - The app reaches your server over the local network, so iOS asks the user once per
   install to allow it.
 - Native changes are not refused, as upstream: only a changed `Podfile.lock` stops a
@@ -221,11 +206,8 @@ Xcode. What differs:
   (`docker compose -f ~/shorebird-selfhost/shorebird/selfhost/cdn/docker-compose.cdn.yaml ps`).
 - `setup.sh` stops with `no matching manifest for linux/arm64/v8`: an older `setup.sh`
   (`selfhost-v1.2.1` and before) on Apple silicon. Run it as `DOCKER_DEFAULT_PLATFORM=linux/amd64 ./setup.sh`.
-- `shorebird patch ios` says `Nothing in this patch differs from the release` when you did
-  change something: measured when the only change was the text of a `const Text(...)`.
-  A change inside a `const` expression is not seen, and is not patched; ship a release.
 - `shorebird patch ios` says `the release contains no surviving call site`: the changed
-  function is called through the dispatch table or was inlined (see section 5).
+  function was compiled into its callers, and they are not in the patch. Ship a release.
 - `setup.sh` stops with `The Docker Compose plugin is required`: install the Compose
   plugin (step 1).
 - `Using insecure protocols with repositories, without explicit opt-in, is unsupported` from

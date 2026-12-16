@@ -27,6 +27,7 @@ class ShorebirdYaml {
     this.patchVerification,
     this.channel,
     this.keepSdkCollectionMethods,
+    this.keepFlutterWidgets,
     this.crashReporting,
     this.flutterVersionValue,
   });
@@ -100,6 +101,15 @@ class ShorebirdYaml {
   /// into every typed-data list class, so it is opt-in per app. The value is
   /// read at release time; set it before running `shorebird release ios`.
   final bool? keepSdkCollectionMethods;
+
+  /// Whether an iOS release lets a later patch use any Flutter widget that is
+  /// already inside the app, and not only the ones the app's own code uses.
+  ///
+  /// Flutter's widgets are built from others, so an app holds many it never
+  /// names. `null` and `false` leave those out of a patch's reach. `true` costs
+  /// about 3.4 % of the AOT app size. The value is read at release time; set it
+  /// before running `shorebird release ios`.
+  final bool? keepFlutterWidgets;
 
   /// Whether or not to enable crash reporting for the app.
   final bool? crashReporting;

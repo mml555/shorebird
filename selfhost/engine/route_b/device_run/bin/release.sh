@@ -32,6 +32,8 @@ perl -0pi -e 's/^dependencies:\n/dependencies:\n  tally:\n    path: packages\/ta
 grep -q "PRODUCT_BUNDLE_IDENTIFIER = $BUNDLE;" "$APP/ios/Runner.xcodeproj/project.pbxproj" || die "bundle id"
 APP_ID=$(curl -fsS -m 20 -X POST "$BASE/api/v1/apps" -H @<(printf 'Authorization: Bearer %s\n' "$API_KEY") -H 'Content-Type: application/json' -d "{\"display_name\":\"shapes-${ENGINE_REV:0:8}\"}" | python3 -c 'import json,sys;print(json.load(sys.stdin)["id"])') || die "create app"
 printf 'app_id: %s\nbase_url: %s\n' "$APP_ID" "$BASE" > "$APP/shorebird.yaml"
+# KEEP_WIDGETS=1: a release whose patches may use any Flutter widget it holds (for steps4.sh).
+[ "${KEEP_WIDGETS:-0}" != 1 ] || echo 'keep_flutter_widgets: true' >> "$APP/shorebird.yaml"
 python3 -I "$CLI/selfhost/scripts/lib/add_shorebird_asset.py" "$APP/pubspec.yaml"
 echo "APP_ID=$APP_ID" > "$R/app.env"
 python3 -I "$SH/variants.py" "$SH/main.dart" "$SH/tally.dart" base "$APP/lib/main.dart" "$APP/packages/tally/lib/tally.dart" || die "base"

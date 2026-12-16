@@ -16,7 +16,202 @@ Background lives in [`IOS_CODE_PUSH.md`](IOS_CODE_PUSH.md) (evidence chain) and
 executes). [`HANDOFF.md`](HANDOFF.md) is the working log — useful, long, and
 not required reading before you start.
 
+## What a patch may change (analysis version 29)
+
+The current statement. It holds for a RELEASE cut with a compiler cell whose
+analyzer is version 29 or later; a patch uses its release's own cell, so an app
+already in users' hands keeps the rules it was built with. Where an older section
+below says one of these is refused, this one is right and that one is history.
+
+Each row is an arm of `engine/route_b/probes/edit_shapes.py`, which edits a small
+program, runs the real analyzer and the CLI's own lowering, and runs the result
+against the release's snapshot.
+
+**A changed body** may be a top-level function, a static, an instance or extension
+member, an operator, a getter or a setter, of a class public or private, and may:
+
+- have named, optional and generic parameters, and change the default of one;
+- pass a method as a callback (`onTap: _bump`), compare it, or store it. It is the
+  same function the release tears off, so `removeListener` finds it;
+- pass, store, capture or interpolate `this`, and cascade on it;
+- call a function held in a field or a getter;
+- call `super.m(...)` with arguments, if the release's version of the method makes
+  the same call with the same arguments present, and read `super.x`;
+- construct a private class of the app, if its constructor is in the release's
+  manifest;
+- call a method of a `dart:` class the release calls anywhere, its packages and
+  Flutter included, with any arguments (see below);
+- write `const` before a widget the release builds without it;
+- use another object's private members, as a widget does its `State`'s.
+
+**A patch may add** top-level functions, variables, classes, enums, extensions and
+typedefs, and whole files. A new class may be a widget. It may also:
+
+- **add fields, getters, setters and methods to a class the release has**, public or
+  private, if only the patch uses them. A new field's value is kept beside the
+  object (an `Expando`). Its starting value is worked out when the field is first
+  read, for every object, not when the object is made. That value must be plain or a new empty object, or the field
+  `late`;
+- **give a screen a lifecycle method it did not have**: `initState`,
+  `didChangeDependencies`, `didUpdateWidget` and `dispose` on a `State`, and
+  `dispose` on a `ChangeNotifier`. See "A method Flutter calls" below;
+- **change what an app-wide or static variable starts as**, if the release works it
+  out when the variable is first read (`final router = GoRouter(...)`). Patches go
+  in before `main`, so the first read sees the new one;
+- **change or add a constant.** Everything that names it is recompiled with the new
+  value and is part of the patch.
+
+**Refused, each with a message that names it and the way out:**
+
+| change | why |
+|---|---|
+| a changed field or constructor, or header (`class A extends B`), of a class the release has | the release's objects are already laid out |
+| a new member of a class the release has that Flutter or unpatched code would have to call, or of an enum, a mixin or a generic class | the release's class cannot gain one; the patch's own code can call it |
+| an override taken out | the installed app still has it and goes on calling it. Keep it, with only `super.x()` in it |
+| a variable that starts as a plain value (`int tries = 3`) | the release holds the value ready made and runs nothing to get it |
+| a constant that a constructor, a default or a field's starting value uses | that code cannot be replaced |
+| a new class over a release class the release was not built to extend | see below |
+| a package the release does not have, and an edit inside one it has | nothing has checked it against the release |
+| a Flutter or package member the app's own code never named | the release kept only what the app uses |
+| a `dart:` method nothing in the release calls | it is not in the app |
+| a whole number passed to a `double` parameter of `super.m(...)`, as in `super.m(2)` | in the patch it is an `int`. Write `2.0` |
+| `super.x = v`, a torn-off `super.m`, and `super` inside a closure | not built |
+| a local `const` with the name of a constant of its class | the two cannot be told apart once the compiler has worked them out. Rename it, or write `Class.name` for the other |
+| an added method used as a value on another object (`return peer.onTap;`), unless it goes straight to a constructor (`Button(onTap: peer.onTap)`) | each run would make a new function, not equal to the last. Write the constructor call, or a closure |
+| a type test of `this`, and a torn-off method whose own default changed | the rewritten code could not be shown to mean the same |
+| native code, plugins, assets an app has not opted in to | not Dart |
+
+### One patch is one module
+
+From version 29 every replacement of a patch, and everything the patch adds, is
+compiled together: one library for each library the patch touches and a root that
+imports them (`route_b_module.dart`). A new class must be ONE class. Compiled
+apart, as before, two patched functions using it would each have had their own,
+and an object made by one would fail the other's type test. The runtime finds a
+replacement in the module by name: `rb$$`, then `library#member` with every byte
+outside `[A-Za-z0-9_]` written `$xx`. The CLI (`routeBReplacementName`) and the
+runtime (`RouteBReplacementName`, `runtime/lib/object.cc`) compute it separately
+and must agree.
+
+The container still lists a payload for each target; they share its bytes.
+
+### Adding a class
+
+A class over `Object`, over another new class, or an enum needs nothing of the
+release. A class over a RELEASE class needs the release to have been compiled
+for one it had never seen. Without that the failure is silent: the release's code
+calls another class's override. So the release names the classes a patch may
+extend (`extendable` and `can-be-overridden` in its interface), and the CLI refuses
+a class over any other.
+
+`routeBExtendableClasses` (`route_b_extendable.dart`) is the list: `StatelessWidget`,
+`StatefulWidget`, `State`, `InheritedWidget`, `InheritedNotifier`,
+`PreferredSizeWidget`, the ticker and keep-alive mixins, `WidgetsBindingObserver`,
+`SliverPersistentHeaderDelegate`, `ChangeNotifier`, `CustomPainter` and
+`CustomClipper`. The generator grants each only where the app uses it
+(`--extendable-if-used`), with its public constructors.
+
+A library the release was compiled with and kept nothing of is carried the way a
+new one is, a declaration at a time.
+
+### A method Flutter calls
+
+Flutter calls `dispose` on every `State`. A class with none of its own runs the
+inherited one, which a patch may not replace, because every other screen runs it
+too. So the release's interface lists such methods (`forwarded-overrides`), and the
+compiler gives each app class that lacks one an override that only calls `super`.
+A patch that writes the method replaces that one.
+
+### What the release must not work out in advance
+
+The compiler reads `bool isBeta() => false;`, writes `false` into the callers and
+drops the call. A patch of `isBeta` would then change nothing. The `replaceable`
+section of the interface names the app's libraries, and what their functions return
+is not written into other code.
+
+**A release built before version 29 can still have such an answer written in.** Its
+patch is published and that edit has no effect. Nothing in the release says so, so
+the CLI cannot warn. The same holds for an override taken out. The way out is a new
+release.
+
+### Deleting code
+
+A patch may delete or rename a method, a class or a file. The release keeps its own
+copy, which nothing calls any more.
+
+**Against a release built before version 29 such a patch may not build.** The release's
+interface names the members of its private classes one by one, and the compiler stops
+at the first one that is gone: `A member with disambiguated name '_old' was not found in
+class '_HomeState'`. Nothing is uploaded. Put the member back, unused, and patch again.
+
+### Code a release build never runs
+
+`if (kDebugMode) { … }` is not in a release build, so what the app calls only in
+there is not either. A patch may have such a branch, new or old: it is left out of
+the patch as well. What the compiler cannot rule out from the constants alone, such
+as a branch no caller reaches, is in the patch, and every name in it must be in the
+release.
+
+**A patch of a release built before version 29 must not ADD to a debug-only branch a
+name the app uses nowhere else.** That release's check does not see the name, the patch is
+published, and the phone stops at launch when it looks the name up. Leave the debug
+code out of the patch.
+
+### Calling `dart:` methods
+
+This replaces the device-measured list of the next section for a release built
+from version 29. That list existed because the compiler fits a `dart:` method to
+the calls a release makes: it drops a parameter everyone passes the same value
+for, passes numbers raw, and folds small methods into their callers. The method
+was then in the app and still stopped it, or gave a wrong answer, when a patch
+called it.
+
+The release now tells the compiler that its own calls are not the only ones: the
+`callable-if-used` section of its interface names nine whole libraries
+(`routeBSdkCallableIfUsed`). That keeps nothing. A method the release uses stays
+callable as it was written, and one it folded everywhere is compiled as well
+(`AddInlinedRouteBSdk`, `runtime/vm/compiler/aot/precompiler.cc`). What a given
+release has is then read from its own snapshot: the method must have real code on
+every class the value can be. Where the compiler can tell which class that is
+(`_events.add(x)`, and `_events` only ever holds a growable list), only that one
+is asked.
+
+### What it costs
+
+Wonderous for iPhone, code and data of the app snapshot, before compression:
+
+| release | bytes | over a release before version 29 |
+|---|---|---|
+| before version 29 | 16,475,439 | |
+| version 29 | 17,094,287 | +3.8% |
+| version 29 with `keep_flutter_widgets: true` | 17,681,919 | +7.3% (+3.4% over version 29 without it) |
+
+`keep_sdk_collection_methods` still matters, for a method nothing in the release
+calls.
+
+### Flutter widgets the app does not use itself
+
+Flutter builds its widgets from others, so a release holds many the app's own code
+never names. By default a patch cannot use those. An app turns it on in the
+checked-in `shorebird.yaml`, before the release:
+
+```yaml
+keep_flutter_widgets: true
+```
+
+Patches of that release may then use every Flutter widget the release contains, with
+the paddings, borders, decorations, text styles and icons those widgets take
+(`usedWidgetMembers`, `gen_dynamic_interface.dart`). It is off by default because it
+makes the app bigger (the table above).
+
+It does not add a widget. One nothing in the release builds, such as a `Row` in an
+app without one, still needs a new release. The same goes for other classes a widget
+takes, such as a `ScrollController`, unless the app uses them: those cost another 4.5%.
+
 ## SDK instance members: what a patch may call (device list AND this release)
+
+For a release built before analysis version 29, and for a dynamic call in any
+release. See "Calling `dart:` methods" above for the rest.
 
 A patch that calls an instance member of a `dart:` class binds it by selector
 when it runs, so it works only if THIS release kept that member. The CLI accepts
@@ -168,8 +363,8 @@ metadata (`allow_unchecked_sdk_calls`).
 - A dynamic call (`declaredClass == null`) is checked against every instance
   class of the snapshot; a declared type with no class in the snapshot, or only
   in another library, is refused.
-- A patch cannot add a class, so the receiver's class is always one of the
-  release's: `analyze_coverage.dart` refuses a class that is not in the release
+- Before analysis version 29 a patch cannot add a class, so the receiver's class
+  is always one of the release's: `analyze_coverage.dart` refuses a class that is not in the release
   (the `declaration` category, "a patch cannot add one") and a member of it
   (`_instanceHelperReason`, 'a member of `X`, which the release does not
   have'). A `class Ring extends ListBase<int>` calling `add` is refused on the
@@ -202,15 +397,13 @@ metadata (`allow_unchecked_sdk_calls`).
 > `engine/route_b/verify_supported_state.sh` — 24 checks, every one falsifiable.
 > **Diff future upgrades against that file, not against this prose.**
 
-**Capability expansion is PARKED.** Not blocked, not deferred pending a fix —
-parked on evidence. D-PRODUCER-DEMAND-2 replayed 252 real changed methods from
-Wonderous and LocalSend history through the shipping producer: **50.00 %** and
-**92.67 %** producer-level compatibility. The remaining refusals are fragmented
-across four unrelated causes, and the only blocker class replicated across both
-corpora — private *non-construction* references — is **one distinct method in
-each**. There is no next capability whose measured demand justifies another
-compiler programme. Do not open tear-offs, private references, or named/optional
-parameter work without new real demand.
+**Capability expansion was PARKED here, and was reopened in December 2026.** The
+owner asked for iOS patches to cover more kinds of change; the result is ["What a
+patch may change"](#what-a-patch-may-change-analysis-version-29) above. The numbers
+it was parked on stand: D-PRODUCER-DEMAND-2 replayed 252 real changed methods from
+Wonderous and LocalSend history through the producer of the day, **50.00 %** and
+**92.67 %** compatible. They count methods that existed on both sides, so they say
+nothing of the patches that add a widget or a file.
 
 **What closed since the 2026-08-11 statement below**, which is stale in two ways
 and kept for the record rather than edited:
@@ -397,6 +590,9 @@ and any access kind the producer does not recognise.
 
 ### The instance surface, FROZEN 2026-08-11
 
+> Superseded for a release with an analysis version 29 cell: see ["What a patch may
+> change"](#what-a-patch-may-change-analysis-version-29).
+
 Widening stops here. Not because the next rungs are hard, but because the ones
 after this one stop being the same kind of problem.
 
@@ -475,6 +671,10 @@ rather than of use.
   and refuses it.
 
 ### What a patch may add (cell `2fc41d3f`, analysis version 17)
+
+> Superseded for a release with an analysis version 29 cell, which takes classes,
+> variables and files too: see ["What a patch may
+> change"](#what-a-patch-may-change-analysis-version-29).
 
 A patch is a set of replaced bodies. From the cell `2fc41d3f` it may also carry
 members the release does not have, as helpers of the replaced code:
@@ -959,6 +1159,9 @@ and what those block on is better evidence than what a ladder suggests next.
 > costs a mint; fold it into the next mint that happens for another reason.
 
 ### A new class in a patch — host results and cost (go/no-go)
+
+> The study that came before ["Adding a class"](#adding-a-class), kept for its
+> measurements. "The analyzer refuses a new class" is no longer so.
 
 Question: can a patch module declare a NEW class, and what does the release pay
 for the interface that makes the interesting case work? Host only; no device was

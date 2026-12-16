@@ -880,8 +880,10 @@ Found an .ipa older than the .xcarchive this build just produced: ${ipa.path}. I
     // it describes this release's emitted set rather than the policy's intent
     // -- the two diverge exactly when the fallback above happens.
     final manifest = File(p.join(work.path, routeBCapabilityManifestFileName));
+    final shorebirdYaml = shorebirdEnv.getShorebirdYaml();
     final keepCollectionMethods =
-        shorebirdEnv.getShorebirdYaml()?.keepSdkCollectionMethods ?? false;
+        shorebirdYaml?.keepSdkCollectionMethods ?? false;
+    final keepFlutterWidgets = shorebirdYaml?.keepFlutterWidgets ?? false;
     final sdkMembers = routeBSdkMembersFor(
       keepCollectionMethods: keepCollectionMethods,
     );
@@ -892,6 +894,7 @@ Found an .ipa older than the .xcarchive this build just produced: ${ipa.path}. I
       outputFile: File(p.join(work.path, 'dynamic_interface.yaml')),
       privateEnumerationKernel: privateEnumerationKernel,
       manifestFile: manifest,
+      keepFlutterWidgets: keepFlutterWidgets,
     );
     if (interface == null) return;
     // Only if it was actually written. A generator too old to know --manifest
@@ -940,7 +943,7 @@ Found an .ipa older than the .xcarchive this build just produced: ${ipa.path}. I
     // retention measured at +0.006-0.009 % on the A0 probe; a whole `dart:core`
     // library item measured at +310 %, which is why this list is names.
     logger.info(
-      '''Route B retention: ${sdkMembers.length} named SDK members kept (${keepCollectionMethods ? 'default set plus the heavy collection methods, from $routeBKeepCollectionMethodsKey in shorebird.yaml' : 'default set only; set $routeBKeepCollectionMethodsKey: true in shorebird.yaml to also keep Iterable.where, map, toList, List.addAll, sort and the other heavy methods'}), interface ${interface.lengthSync()} bytes.''',
+      '''Route B retention: ${sdkMembers.length} named SDK members kept (${keepCollectionMethods ? 'default set plus the heavy collection methods, from $routeBKeepCollectionMethodsKey in shorebird.yaml' : 'default set only; set $routeBKeepCollectionMethodsKey: true in shorebird.yaml to also keep Iterable.where, map, toList, List.addAll, sort and the other heavy methods'})${keepFlutterWidgets ? ', and every Flutter widget in the app, from $routeBKeepFlutterWidgetsKey' : ''}, interface ${interface.lengthSync()} bytes.''',
     );
   }
 

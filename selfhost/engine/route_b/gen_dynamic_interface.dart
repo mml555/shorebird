@@ -106,12 +106,22 @@ enum _Policy {
   bool get retainsPrivateStatics => true;
 }
 
+/// See `--forwarded-overrides`.
+const defaultForwardedOverrides = [
+  'package:flutter/src/widgets/framework.dart#State.initState',
+  'package:flutter/src/widgets/framework.dart#State.didChangeDependencies',
+  'package:flutter/src/widgets/framework.dart#State.didUpdateWidget',
+  'package:flutter/src/widgets/framework.dart#State.dispose',
+  'package:listen/src/listen.dart#ChangeNotifier.dispose',
+];
+
 void main(List<String> args) {
   String? dillPath;
   String? privateDillPath;
   String? platformPath;
   String outPath = 'dynamic_interface.yaml';
   var sdkMembers = _defaultSdkMembers;
+  var sdkCallableIfUsed = const <String>[];
   var sdkLibraries = const <String>[];
   var includeSdk = true;
   var retainPrivate = true;
@@ -120,12 +130,15 @@ void main(List<String> args) {
   final constructorGrants = <String>{};
   var policy = _Policy.p2;
   var retainFrameworkUses = true;
+  var keepUsedWidgets = false;
+  Iterable<String> forwardedOverrides = defaultForwardedOverrides;
   // Which framework MEMBERS to retain alongside the types. A measurement knob:
   // `calls` leaves out the fields named only by constants.
   var frameworkMembersScope = 'all';
   String? manifestPath;
   final includePrefixes = <String>[];
   final extendableSpecs = <String>[];
+  final extendableIfUsedSpecs = <String>[];
 
   for (var i = 0; i < args.length; i++) {
     final a = args[i];
@@ -169,6 +182,13 @@ void main(List<String> args) {
         // Repeatable. A library URI prefix to treat as "the app", e.g.
         // package:your_app/ -- so a monorepo can retain several packages.
         includePrefixes.add(next());
+      case '--sdk-callable-if-used':
+        // `library#Class#member`, or a whole `dart:` library: nothing is kept
+        // on its account, so a library costs what it has in use.
+        sdkCallableIfUsed = next()
+            .split(',')
+            .where((s) => s.isNotEmpty)
+            .toList();
       case '--sdk-members':
         // Comma separated. `library#member` for a top-level member,
         // `library#Class.member` for a class member. The member half may carry
@@ -233,6 +253,17 @@ void main(List<String> args) {
         // devirtualize calls on these classes -- so nothing passes this by
         // default. See extendableSections.
         extendableSpecs.add(next());
+      case '--extendable-if-used':
+        // The same for a class the release uses (it is in --dill, the --aot
+        // prepass), and nothing for one it does not: the list is the CLI's and
+        // the same for every app, and a class tree shaking dropped has no
+        // release code that could meet a patch's subclass of it.
+        extendableIfUsedSpecs.add(next());
+      case '--forwarded-overrides':
+        // `library#Class.method`, comma-separated, in place of the default.
+        forwardedOverrides = next().split(',').where((s) => s.isNotEmpty);
+      case '--keep-used-widgets':
+        keepUsedWidgets = true;
       case '--no-framework-uses':
         // Present so the cost of framework-use retention stays measurable.
         // Without it a patch that names a framework type or member the app
@@ -291,6 +322,18 @@ void main(List<String> args) {
   // --extendable is checked against the kernels in hand before anything is
   // written: a spec that names nothing would otherwise be a silent no-op.
   final extendableParsed = <ExtendableSpec>[];
+  if (extendableIfUsedSpecs.isNotEmpty) {
+    final List<ExtendableSpec> parsed;
+    try {
+      parsed = parseExtendableSpecs(extendableIfUsedSpecs);
+    } on FormatException catch (e) {
+      _die(e.message);
+    }
+    extendableSpecs.addAll([
+      for (final i in usedSpecIndexes(parsed, component))
+        extendableIfUsedSpecs[i],
+    ]);
+  }
   if (extendableSpecs.isNotEmpty) {
     try {
       extendableParsed.addAll(parseExtendableSpecs(extendableSpecs));
@@ -452,6 +495,11 @@ void main(List<String> args) {
   if (retainPrivate) {
     for (final lib in privateComponent.libraries.where(isApp)) {
       final uri = lib.importUri.toString();
+      // A library nothing uses gets no `library:` item, so its private members
+      // alone would keep half of it: classes with no constructor, which no
+      // patch can use and none can replace. With none of it kept, a patch that
+      // starts using it brings its own copy.
+      if (!appLibraries.contains(uri)) continue;
 
       for (final cls in lib.classes) {
         // NO EARLY BREAK. P1 withholds private classes AND private instance members
@@ -693,6 +741,85 @@ void main(List<String> args) {
     }
   }
 
+  // The widgets Flutter itself builds in this release, which the app's own code
+  // never names. They are in the app already; a patch needs their constructors.
+  var usedWidgets = 0;
+  if (keepUsedWidgets) {
+    final kept = usedWidgetMembers(component, privateComponent);
+    usedWidgets = kept.widgets;
+    for (final member in kept.members) {
+      final [uri, cls, name] = member.split('#');
+      if (resolvableMember(uri, cls, name)) frameworkMembers.add(member);
+    }
+    for (final type in kept.types) {
+      final [uri, cls] = type.split('#');
+      if (index.tryGetClass(uri, cls) == null) continue;
+      (frameworkTypes[uri] ??= <String>{}).add(cls);
+    }
+  }
+
+  // A class a patch may extend, its new class constructs through `super`. The
+  // app's own code grants those constructors only where it extends it too.
+  frameworkMembers.addAll(
+    extendableConstructors(extendableParsed, privateComponent),
+  );
+  // And what it inherits, it uses: a `State` no code of the release reads
+  // `widget` of is still the one a new widget's state needs it from.
+  frameworkMembers.addAll(
+    extendableMembers(
+      extendableParsed,
+      privateComponent,
+    ).where(
+      (m) => resolvableMember(
+        m.split('#')[0],
+        m.split('#')[1],
+        m.split('#')[2],
+      ),
+    ),
+  );
+
+  // What keeps the values of a field the patch adds to a release class: its
+  // objects have no room for one.
+  if (retainFrameworkUses) {
+    for (final member in const ['', '[]', '[]=']) {
+      frameworkMembers.add('dart:core#Expando#$member');
+    }
+    (frameworkTypes['dart:core'] ??= <String>{}).add('Expando');
+  }
+
+  // What the release gives each class of the app calls the inherited method, and
+  // so does what a patch writes in its place.
+  final forwarded = <({String library, String cls, String member})>[];
+  if (appLibraries.isNotEmpty) {
+    final used = LibraryIndex.all(component);
+    for (final spec in forwardedOverrides) {
+      final at = spec.indexOf('#');
+      final dot = spec.indexOf('.', at);
+      if (at < 0 || dot < 0) _die('not a library#Class.method: $spec');
+      final library = spec.substring(0, at);
+      final cls = spec.substring(at + 1, dot);
+      final member = spec.substring(dot + 1);
+      // Of a class this release has: one it lacks has no subclass in the app.
+      if (used.tryGetClass(library, cls) == null) continue;
+      if (index.tryGetProcedure(library, cls, member) == null) continue;
+      forwarded.add((library: library, cls: cls, member: member));
+      frameworkMembers.add('$library#$cls#$member');
+    }
+  }
+  // A private class's are granted by name, like the members it was written with,
+  // in the manifest only: this interface is read before the class has them.
+  final privateForwarded = <String>[
+    if (retainPrivateClasses)
+      for (final lib in privateComponent.libraries.where(isApp))
+        for (final cls in lib.classes)
+          if (cls.name.startsWith('_') &&
+              !cls.isEnum &&
+              !cls.isMixinDeclaration)
+            for (final m in forwarded)
+              if (inheritsFrom(cls, m.library, m.cls, m.member))
+                '${lib.importUri}#${cls.name}#${m.member}',
+  ];
+
   final members = includeSdk ? sdkMembers : const <String>[];
   final wholeSdk = includeSdk ? sdkLibraries : const <String>[];
 
@@ -706,6 +833,13 @@ void main(List<String> args) {
     ..writeln('#   app libraries -> whole-library  (measured +0.89%)')
     ..writeln('#   SDK           -> named members  (whole dart:core is +310%)')
     ..writeln('# Re-run measure_retention.sh if you widen either half.')
+    ..writeln('')
+    ..writeln(
+      '# Every name below was found in this program. A patch is compiled',
+    )
+    ..writeln('# against the same file, and may have deleted some of them.')
+    ..writeln('allow-missing: true')
+    ..writeln('')
     ..writeln('callable:');
 
   for (final uri in appLibraries) {
@@ -848,6 +982,91 @@ void main(List<String> args) {
     }
   }
 
+  // SDK instance members a patch is allowed to call where this release uses
+  // them (the CLI's measured list). They are not kept on that account, which
+  // is what makes them cheap; the optimizer is only told that the release's
+  // calls are not the only ones. Without it a patch's call can run code fitted
+  // to the one argument the release ever passed, and give a wrong answer.
+  final ifUsed = <({String library, String cls, String member})>[];
+  final ifUsedLibraries = <String>[];
+  if (includeSdk && sdkCallableIfUsed.isNotEmpty) {
+    for (final entry in sdkCallableIfUsed.toSet().toList()..sort()) {
+      final parts = entry.split('#');
+      if (parts.length == 1 && entry.startsWith('dart:')) {
+        // A plain Dart program has no `dart:ui`, and the frontend stops at a
+        // library it cannot find.
+        if (!privateIsComplete ||
+            privateComponent.libraries.any((l) => '${l.importUri}' == entry)) {
+          ifUsedLibraries.add(entry);
+        }
+        continue;
+      }
+      if (parts.length != 3) {
+        _die(
+          "--sdk-callable-if-used must be 'library#Class#member' or a 'dart:' "
+          'library, got: $entry',
+        );
+      }
+      final [library, cls, member] = parts;
+      // Named under `callable:` already, which keeps it as well.
+      if (sdkMembers.contains('$library#$cls.$member')) continue;
+      if (frameworkMembers.contains(entry)) continue;
+      // The frontend stops at a name it cannot find. Asked only of a kernel
+      // that has the whole SDK: the prepass has lost members that are in use
+      // through an implementation, and leaving one out would be silent.
+      if (privateIsComplete && !resolvableMember(library, cls, member)) {
+        continue;
+      }
+      ifUsed.add((library: library, cls: cls, member: member));
+    }
+  }
+  if (ifUsed.isNotEmpty || ifUsedLibraries.isNotEmpty) {
+    buf
+      ..writeln('')
+      ..writeln('# SDK members a patch may call where this release uses them.')
+      ..writeln('callable-if-used:');
+    for (final uri in ifUsedLibraries) {
+      buf.writeln("  - library: '$uri'");
+    }
+    for (final m in ifUsed) {
+      buf
+        ..writeln("  - library: '${m.library}'")
+        ..writeln("    class: '${m.cls}'")
+        ..writeln("    member: '${m.member}'");
+    }
+  }
+
+  // Everything in an app library can be patched, so what it answers in this
+  // release is not a fact about the next one. Left to itself the optimizer
+  // writes a constant answer into the callers -- Flutter's own among them, which
+  // no patch replaces -- and a patched `shouldRepaint` is then called and
+  // ignored.
+  if (appLibraries.isNotEmpty) {
+    buf
+      ..writeln('')
+      ..writeln('# Libraries whose functions and variables a patch replaces.')
+      ..writeln('replaceable:');
+    for (final uri in appLibraries) {
+      buf.writeln("  - library: '$uri'");
+    }
+  }
+
+  // The methods a screen's `State` most often gains in an edit. Flutter calls
+  // them on every `State`, so a class with none of its own runs the inherited
+  // one, which a patch may not touch: it belongs to every other screen too.
+  if (forwarded.isNotEmpty) {
+    buf
+      ..writeln('')
+      ..writeln('# Given to each app class that does not write its own.')
+      ..writeln('forwarded-overrides:');
+    for (final m in forwarded) {
+      buf
+        ..writeln("  - library: '${m.library}'")
+        ..writeln("    class: '${m.cls}'")
+        ..writeln("    member: '${m.member}'");
+    }
+  }
+
   if (frameworkTypes.isNotEmpty) {
     // A type item keeps the class findable by name and nothing else: the VM
     // reads it as EntryPointPragma::kTypeOnly, which retains the class without
@@ -896,15 +1115,13 @@ void main(List<String> args) {
       '${const JsonEncoder.withIndent('  ').convert({
         'policy': policy.name,
         'policyDescription': policy.describe,
-        'privateEnumerationSource': privateDillPath == null
-            ? 'dill (the --aot prepass)'
-            : 'private-dill (non-AOT)',
+        'privateEnumerationSource': privateDillPath == null ? 'dill (the --aot prepass)' : 'private-dill (non-AOT)',
         'appLibraries': appLibraries.length,
         'counts': {
           'privateTopLevelCallable': privateMembers.length,
           'privateStaticsCallable': privateStatics.length,
           'privateInstanceCallable': instanceCallable.length,
-          'privateClassPublicMembers': privateClassPublicMembers.length,
+          'privateClassPublicMembers': privateClassPublicMembers.length + privateForwarded.length,
           'privateClassesConstructible': constructorGrants.length,
           'implicitlyConstructible': implicitlyConstructible.length,
           'constructionWithheld': constructionWithheld.length,
@@ -914,10 +1131,11 @@ void main(List<String> args) {
             (n, s) => n + s.length,
           ),
           'frameworkMembers': frameworkMembers.length,
+          if (keepUsedWidgets) 'usedWidgets': usedWidgets,
+          'sdkCallableIfUsed': ifUsed.length + ifUsedLibraries.length,
           'frameworkSkipped': frameworkSkipped.length,
           'extendable': extendableGrants(extendableParsed).extendable.length,
-          'canBeOverridden':
-              extendableGrants(extendableParsed).overridable.length,
+          'canBeOverridden': extendableGrants(extendableParsed).overridable.length,
         },
         'privateTopLevelCallable': privateMembers,
         'privateStaticsCallable': privateStatics,
@@ -925,7 +1143,10 @@ void main(List<String> args) {
         // PUBLIC members of PRIVATE classes. New category, because these used
         // to arrive inside a bare `class:` item and the manifest could not tell
         // them apart from the construction authority that came with them.
-        'privateClassPublicMembers': privateClassPublicMembers,
+        'privateClassPublicMembers': [
+          ...privateClassPublicMembers,
+          ...privateForwarded,
+        ],
         // NOW MEANS WHAT IT SAYS: the constructors this release explicitly
         // granted, not "every private class, because a class item grants its
         // public constructors". Empty unless --grant-constructor was passed.
@@ -940,12 +1161,10 @@ void main(List<String> args) {
         // instance members it may override (`member: null` means every public
         // instance member the class declares). Empty unless the flag was passed.
         'extendable': [
-          for (final e in extendableGrants(extendableParsed).extendable)
-            {'library': e.library, 'class': e.cls},
+          for (final e in extendableGrants(extendableParsed).extendable) {'library': e.library, 'class': e.cls},
         ],
         'canBeOverridden': [
-          for (final o in extendableGrants(extendableParsed).overridable)
-            {'library': o.library, 'class': o.cls, 'member': o.member},
+          for (final o in extendableGrants(extendableParsed).overridable) {'library': o.library, 'class': o.cls, 'member': o.member},
         ],
       })}\n',
     );
@@ -971,7 +1190,7 @@ void main(List<String> args) {
     ..writeln(
       '  unresolvable (skipped): $unresolvable'
       '${unresolvable > 0 ? "  <- named in kernel, not indexable; see the "
-          "LibraryIndex note in this file" : ""}',
+                "LibraryIndex note in this file" : ""}',
     )
     ..writeln(
       '  framework uses       : '
@@ -1027,6 +1246,26 @@ List<ExtendableSpec> parseExtendableSpecs(List<String> specs) {
   return out;
 }
 
+/// Whether [cls], which does not declare [member], gets a body for it from
+/// [owner] of [library] or a class between them.
+bool inheritsFrom(Class cls, String library, String owner, String member) {
+  bool declares(Class c) =>
+      c.procedures.any((p) => p.name.text == member && !p.isAbstract) ||
+      c.fields.any((f) => f.name.text == member);
+  if (cls.procedures.any((p) => p.name.text == member) ||
+      cls.fields.any((f) => f.name.text == member)) {
+    return false;
+  }
+  var found = false;
+  for (Class? c = cls.superclass; c != null; c = c.superclass) {
+    found = found || declares(c);
+    if (c.name == owner && '${c.enclosingLibrary.importUri}' == library) {
+      return found;
+    }
+  }
+  return false;
+}
+
 /// What [specs] grant, normalised: a bare `library#C` anywhere makes every
 /// public instance member declared by C overridable and subsumes any
 /// `library#C.m`. Sorted; duplicates collapse. Used for both the yaml and the
@@ -1066,6 +1305,192 @@ extendableGrants(List<ExtendableSpec> specs) {
   );
 }
 
+/// Which of [specs] name a class [component] holds, by index.
+List<int> usedSpecIndexes(List<ExtendableSpec> specs, Component component) {
+  final used = {
+    for (final l in component.libraries)
+      for (final c in l.classes) '${l.importUri}#${c.name}',
+  };
+  return [
+    for (final (i, s) in specs.indexed)
+      if (used.contains('${s.library}#${s.cls}')) i,
+  ];
+}
+
+/// The public constructors of the classes [specs] name, as
+/// `library#Class#constructor`. A mixin's is the frontend's own, not one a
+/// subclass can call.
+List<String> extendableConstructors(
+  List<ExtendableSpec> specs,
+  Component component,
+) => [
+  for (final s in specs)
+    for (final lib in component.libraries)
+      if ('${lib.importUri}' == s.library)
+        for (final cls in lib.classes)
+          if (cls.name == s.cls)
+            for (final c in cls.constructors)
+              if (!c.name.isPrivate &&
+                  !(c.isSynthetic && cls.isMixinDeclaration))
+                '${s.library}#${s.cls}#${c.name.text}',
+];
+
+/// What a patch needs to use any Flutter widget [shaken], the release's
+/// tree-shaken kernel, still builds: the public constructors of those widgets
+/// and of the painting classes their parameters take (`Padding` takes an
+/// `EdgeInsets`), as `library#Class#member`, and the classes the parameters are
+/// declared with, as `library#Class`. [complete] is the kernel the source says,
+/// which has the parameters shaking dropped.
+///
+/// A class built only as a constant has no constructor left in [shaken], so
+/// there it is the `const` ones: the release has the class, not the call. And
+/// a constant names every field of its class, private ones included, so those
+/// of a class with a `const` constructor go with it.
+({int widgets, Set<String> members, Set<String> types}) usedWidgetMembers(
+  Component shaken,
+  Component complete,
+) {
+  final left = <String, Set<String>>{};
+  for (final lib in shaken.libraries) {
+    final uri = '${lib.importUri}';
+    if (!uri.startsWith('package:flutter/')) continue;
+    for (final cls in lib.classes) {
+      // Shaking marks a class nothing creates as abstract.
+      if (cls.isAbstract || cls.name.startsWith('_')) continue;
+      left['$uri#${cls.name}'] = {
+        for (final c in cls.constructors) c.name.text,
+        for (final p in cls.procedures)
+          if (p.isFactory) p.name.text,
+      };
+    }
+  }
+  String id(Class c) => '${c.enclosingLibrary.importUri}#${c.name}';
+  // A superclass in the SDK is unbound in a kernel without one.
+  Iterable<Class> supertypes(Class c) sync* {
+    for (final s in [c.supertype, c.mixedInType, ...c.implementedTypes]) {
+      if (s?.className.node case final Class up) {
+        yield up;
+        yield* supertypes(up);
+      }
+    }
+  }
+
+  final built = [
+    for (final lib in complete.libraries)
+      for (final cls in lib.classes)
+        if (!cls.isAbstract && left.containsKey(id(cls))) cls,
+  ];
+  const widget = 'package:flutter/src/widgets/framework.dart#Widget';
+  final widgets = [
+    for (final c in built)
+      if (supertypes(c).any((s) => id(s) == widget)) c,
+  ];
+
+  final members = <String>{};
+  final named = <Class>{};
+  final taken = <Class>{};
+  void keep(Class cls) {
+    final still = left[id(cls)]!;
+    final kept = [
+      for (final c in cls.constructors)
+        if (!c.name.isPrivate &&
+            (still.isEmpty ? c.isConst : still.contains(c.name.text)))
+          c,
+      for (final p in cls.procedures)
+        if (p.isFactory && !p.name.isPrivate && still.contains(p.name.text)) p,
+    ];
+    for (final m in kept) {
+      members.add('${id(cls)}#${m.name.text}');
+      for (final v in [
+        ...m.function!.positionalParameters,
+        ...m.function!.namedParameters,
+      ]) {
+        v.type.accept(_NamedClasses(named));
+        v.type.accept(_NamedClasses(taken, callbacks: false));
+      }
+    }
+    if (!cls.constructors.any((c) => c.isConst && !c.name.isPrivate)) return;
+    for (final c in [cls, ...supertypes(cls)]) {
+      if (!'${c.enclosingLibrary.importUri}'.startsWith('package:flutter/')) {
+        continue;
+      }
+      for (final f in c.fields) {
+        if (!f.isStatic) members.add('${id(c)}#${f.name.text}');
+      }
+    }
+  }
+
+  for (final w in widgets) {
+    keep(w);
+  }
+  // One step: what the widgets take, not what those in turn are made from.
+  final values = {...taken};
+  for (final c in built) {
+    if (widgets.contains(c) || !_holdsWidgetValues(c)) continue;
+    if (values.contains(c) || supertypes(c).any(values.contains)) {
+      keep(c);
+    }
+  }
+  return (
+    widgets: widgets.length,
+    members: members,
+    types: {
+      for (final c in named)
+        if (!c.name.startsWith('_')) id(c),
+    },
+  );
+}
+
+/// Whether [c] is one of the plain values widgets are given: paddings, borders,
+/// decorations, text styles and icons. With every class widgets take the option
+/// cost 7.9 % on Wonderous; with these, 3.4 %.
+bool _holdsWidgetValues(Class c) {
+  final uri = '${c.enclosingLibrary.importUri}';
+  return uri.startsWith('package:flutter/src/painting/') ||
+      uri == 'package:flutter/src/widgets/icon_data.dart';
+}
+
+/// Collects the classes a type names: those of a function type too, unless
+/// [callbacks] is false. One the kernel does not hold is skipped.
+class _NamedClasses extends RecursiveVisitor {
+  _NamedClasses(this.classes, {this.callbacks = true});
+
+  final Set<Class> classes;
+  final bool callbacks;
+
+  @override
+  void visitFunctionType(FunctionType node) {
+    if (callbacks) super.visitFunctionType(node);
+  }
+
+  @override
+  void visitInterfaceType(InterfaceType node) {
+    if (node.classReference.node case final Class c) classes.add(c);
+    for (final t in node.typeArguments) {
+      t.accept(this);
+    }
+  }
+}
+
+/// The public instance members, with a body or a field of their own, of the
+/// classes [specs] name whole, as `library#Class#member`: what a new class over
+/// one inherits. One it must write itself (`build`) is not inherited.
+List<String> extendableMembers(
+  List<ExtendableSpec> specs,
+  Component component,
+) => [
+  for (final s in specs)
+    if (s.member == null)
+      for (final lib in component.libraries)
+        if ('${lib.importUri}' == s.library)
+          for (final cls in lib.classes)
+            if (cls.name == s.cls)
+              for (final m in cls.members)
+                if (m.isInstanceMember && !m.name.isPrivate && !m.isAbstract)
+                  '${s.library}#${s.cls}#'
+                      '${m is Procedure ? _vmName(m) : m.name.text}',
+];
+
 /// Problems with [specs] against the kernels the generator holds; empty when
 /// every spec is safe to emit. Refused, because the annotator would otherwise
 /// silently do nothing (a typo, a rename in a framework bump) or skip the
@@ -1095,7 +1520,8 @@ List<String> checkExtendableSpecs(
   }
 
   for (final s in specs) {
-    final label = '${s.library}#${s.cls}${s.member == null ? '' : '.${s.member}'}';
+    final label =
+        '${s.library}#${s.cls}${s.member == null ? '' : '.${s.member}'}';
     final cls = find(s.library, s.cls);
     if (cls == null) {
       problems.add('--extendable $label: no class ${s.cls} in ${s.library}');
@@ -1206,6 +1632,19 @@ gen_dynamic_interface.dart --dill <app.dill> [options]
                            (name the declaring class). Refused: a class not in
                            the kernels, a final or sealed class, a member C does
                            not declare. Recorded in --manifest
+  --extendable-if-used <l#C[.m]>
+                           repeatable: --extendable for a class --dill holds,
+                           and nothing for one it does not
+  --sdk-callable-if-used <l#C#m,...>
+                           dart: instance members a patch may call only where
+                           the release uses them: kept by nothing here, but
+                           the optimizer may not fit them to the release's own
+                           arguments. A bare `dart:` library is every public
+                           one of it
+  --keep-used-widgets      also retain the constructors of every Flutter widget
+                           the release builds anywhere, Flutter's own code
+                           included, and of the painting classes those take, so a
+                           patch may use one the app does not
   --no-framework-uses      do not retain the framework and SDK classes and
                            members the app's own code uses. Without them a
                            patch naming one (BuildContext in a build()
@@ -1362,8 +1801,44 @@ class _FrameworkUseCollector extends RecursiveVisitor {
   void visitConstructorInvocation(ConstructorInvocation node) {
     _member(node.targetReference);
     final target = node.targetReference.node;
-    if (target is Constructor) _class(target.enclosingClass.reference);
+    if (target is Constructor) {
+      _class(target.enclosingClass.reference);
+      _constructible(target);
+    }
     node.arguments.accept(this);
+  }
+
+  final _constructed = <Constructor>{};
+
+  /// What `const` before a call of [target] would name. `Scaffold(body: b)`
+  /// and `const Scaffold(body: c)` are the same edit to whoever writes it, but
+  /// the second is an object the loader builds field by field: each field of
+  /// the class and of its superclasses, and each value the constructors fill
+  /// in by themselves, has to be there. An app's own class is followed for what
+  /// it extends: `const Label()` names `Widget.key`.
+  void _constructible(Constructor target) {
+    if (!target.isConst || !_constructed.add(target)) return;
+    for (final f in target.enclosingClass.fields) {
+      if (!f.isStatic) {
+        _member(f.fieldReference, allowPrivate: true, fromConstant: true);
+      }
+    }
+    final filledIn = _ConstantCollector(_constant);
+    for (final p in [
+      ...target.function.positionalParameters,
+      ...target.function.namedParameters,
+    ]) {
+      p.initializer?.accept(filledIn);
+    }
+    for (final i in target.initializers) {
+      i.accept(filledIn);
+      final next = switch (i) {
+        SuperInitializer() => i.targetReference.node,
+        RedirectingInitializer() => i.targetReference.node,
+        _ => null,
+      };
+      if (next is Constructor) _constructible(next);
+    }
   }
 
   @override
@@ -1541,4 +2016,25 @@ class _FrameworkUseCollector extends RecursiveVisitor {
         break;
     }
   }
+}
+
+/// Hands every constant of the visited tree to [onConstant].
+class _ConstantCollector extends RecursiveVisitor {
+  _ConstantCollector(this.onConstant);
+
+  final void Function(Constant) onConstant;
+
+  @override
+  void visitConstantExpression(ConstantExpression node) =>
+      onConstant(node.constant);
+
+  // Not super: kernel's own visitChildren dereferences each target, and a
+  // target in the SDK may be unbound.
+  @override
+  void visitSuperInitializer(SuperInitializer node) =>
+      node.arguments.accept(this);
+
+  @override
+  void visitRedirectingInitializer(RedirectingInitializer node) =>
+      node.arguments.accept(this);
 }

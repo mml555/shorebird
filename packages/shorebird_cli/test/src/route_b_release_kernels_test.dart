@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_compiler.dart';
+import 'package:shorebird_cli/src/route_b_extendable.dart';
 import 'package:shorebird_cli/src/route_b_release_kernels.dart';
 import 'package:test/test.dart';
 
@@ -767,6 +768,120 @@ void main() {
           containsAllInOrder(['--private-dill', privates.path]),
         );
         verifyNever(() => logger.warn(any()));
+      });
+
+      test('asks for the classes a patch may extend', () {
+        final args = interfaceArgs();
+        final asked = [
+          for (final (i, a) in args.indexed)
+            if (a == '--extendable-if-used') args[i + 1],
+        ];
+        expect(asked, routeBExtendableClasses);
+        expect(
+          asked,
+          everyElement(matches(RegExp(r'^package:\S+\.dart#\w+$'))),
+        );
+      });
+
+      test('opens the public SDK libraries to what a patch calls', () {
+        final args = interfaceArgs();
+        final at = args.indexOf('--sdk-callable-if-used');
+        expect(args[at + 1].split(','), routeBSdkCallableIfUsed);
+        expect(
+          routeBSdkCallableIfUsed,
+          everyElement(matches(RegExp(r'^dart:[a-z]\w*$'))),
+        );
+      });
+
+      test('an older generator is asked again without them', () {
+        final calls = <List<String>>[];
+        final result = runWithOverrides(
+          () => const RouteBReleaseKernelBuilder().generateDynamicInterface(
+            compiler: compiler(),
+            prepassKernel: prepass,
+            outputFile: output,
+            appPackageName: 'my_app',
+            run: (executable, arguments) {
+              if (arguments.contains('--census')) {
+                return ProcessResult(0, 0, '', '');
+              }
+              calls.add(arguments);
+              for (final flag in [
+                '--sdk-callable-if-used',
+                '--extendable-if-used',
+              ]) {
+                if (arguments.contains(flag)) {
+                  return ProcessResult(0, 2, '', 'unknown argument: $flag');
+                }
+              }
+              output.writeAsStringSync('callable:');
+              return ProcessResult(0, 0, '', '');
+            },
+          ),
+        );
+
+        expect(result, isNotNull);
+        expect(calls, hasLength(3));
+        expect(calls.last, isNot(contains('--extendable-if-used')));
+      });
+
+      group('keepFlutterWidgets', () {
+        List<List<String>> callsWith({required bool keep, bool old = false}) {
+          final calls = <List<String>>[];
+          final result = runWithOverrides(
+            () => const RouteBReleaseKernelBuilder().generateDynamicInterface(
+              compiler: compiler(),
+              prepassKernel: prepass,
+              outputFile: output,
+              appPackageName: 'my_app',
+              keepFlutterWidgets: keep,
+              run: (executable, arguments) {
+                if (arguments.contains('--census')) {
+                  return ProcessResult(0, 0, '', '');
+                }
+                calls.add(arguments);
+                if (old && arguments.contains('--keep-used-widgets')) {
+                  return ProcessResult(
+                    0,
+                    2,
+                    '',
+                    'unknown argument: --keep-used-widgets',
+                  );
+                }
+                output.writeAsStringSync('callable:');
+                return ProcessResult(0, 0, '', '');
+              },
+            ),
+          );
+          expect(result, isNotNull);
+          return calls;
+        }
+
+        test('is off unless asked for', () {
+          final calls = callsWith(keep: false);
+          expect(calls.single, isNot(contains('--keep-used-widgets')));
+        });
+
+        test('asks for the widgets the release has', () {
+          final calls = callsWith(keep: true);
+          expect(calls.single, contains('--keep-used-widgets'));
+          verifyNever(() => logger.warn(any()));
+        });
+
+        test('says so when the Flutter version cannot', () {
+          final calls = callsWith(keep: true, old: true);
+          expect(calls, hasLength(2));
+          expect(calls.last, isNot(contains('--keep-used-widgets')));
+          verify(
+            () => logger.warn(
+              any(
+                that: contains(
+                  'keep_flutter_widgets in shorebird.yaml has no effect',
+                ),
+              ),
+            ),
+          ).called(1);
+        });
       });
 
       test('does not retry a generator that failed for another reason', () {

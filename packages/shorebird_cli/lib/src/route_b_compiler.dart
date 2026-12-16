@@ -67,7 +67,12 @@ class RouteBCompiler {
     required this.flutterPlatformDill,
     required this.provenance,
     this.supportsDirectSuperDualKernel = false,
+    this.supportsDirectSuperArguments = false,
   });
+
+  /// Whether this cell's compiler takes a `super` call with arguments and a
+  /// `super` getter. Asked of the binary like [supportsDirectSuperDualKernel].
+  final bool supportsDirectSuperArguments;
 
   /// Whether this cell's compiler implements `routeBDirectSuperDualKernelV1`.
   ///
@@ -471,6 +476,9 @@ the release or with your Dart changes.''',
   final supportsDirectSuperDualKernel = output.contains(
     'patched-verification-dill',
   );
+  final supportsDirectSuperArguments = output.contains(
+    'shorebird:direct-super-args',
+  );
 
   // Atomic promotion: rename onto the final path only once everything passed.
   final cell = Directory(p.join(cacheRoot.path, engineHash));
@@ -492,6 +500,7 @@ the release or with your Dart changes.''',
     ),
     provenance: provenance,
     supportsDirectSuperDualKernel: supportsDirectSuperDualKernel,
+    supportsDirectSuperArguments: supportsDirectSuperArguments,
   );
 }
 

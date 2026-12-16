@@ -1,5 +1,5 @@
-// Route B (selfhost): is a `super.member(...)` call site written with NO
-// arguments, decided from the SOURCE.
+// Route B (selfhost): how a `super.member(...)` site is WRITTEN, decided from
+// the SOURCE: with no arguments, with some, or (a getter) with no call at all.
 //
 // WHY THE SOURCE AND NOT THE KERNEL. TFA specialises a callee for its call
 // sites, and when it does it erases the arguments from the AOT kernel. Measured
@@ -45,10 +45,17 @@ enum RouteBSuperArgs {
 /// `source.substring(start, end)` is the whole call and nothing else.
 class RouteBSuperCallSpan {
   /// {@macro route_b_super_call_span}
-  const RouteBSuperCallSpan({required this.start, required this.end});
+  const RouteBSuperCallSpan({
+    required this.start,
+    required this.end,
+    this.open,
+  });
 
   /// Offset of the `super` keyword.
   final int start;
+
+  /// Offset of the `(` of a call written with arguments, or null.
+  final int? open;
 
   /// One past the closing `)`.
   final int end;
@@ -66,6 +73,31 @@ RouteBSuperCallSpan? routeBSuperCallSpan({
 }) {
   final result = _read(source: source, offset: offset, member: member);
   return result.args == RouteBSuperArgs.zeroArguments ? result.span : null;
+}
+
+/// The span of the `super.[member](a, b)` call at [offset], with its
+/// parentheses, or null when it is not one, has type arguments, or its closing
+/// `)` cannot be found.
+RouteBSuperCallSpan? routeBSuperCallWithArgumentsSpan({
+  required String source,
+  required int offset,
+  required String member,
+}) {
+  final result = _read(source: source, offset: offset, member: member);
+  return result.args == RouteBSuperArgs.hasArguments ? result.span : null;
+}
+
+/// The span of `super.[member]` at [offset] read as a getter: whatever follows
+/// it stays. Null when the source is not written that way.
+RouteBSuperCallSpan? routeBSuperGetterSpan({
+  required String source,
+  required int offset,
+  required String member,
+}) {
+  final start = _superPrefix(source, offset, member);
+  return start == null
+      ? null
+      : RouteBSuperCallSpan(start: start, end: offset + member.length);
 }
 
 /// Reads the `super.[member](…)` call at [offset] in [source].
@@ -86,42 +118,39 @@ class _Read {
   final RouteBSuperCallSpan? span;
 }
 
-_Read _read({
-  required String source,
-  required int offset,
-  required String member,
-}) {
-  if (offset < 0 || offset + member.length > source.length) {
-    return const _Read(RouteBSuperArgs.unverifiable);
-  }
+/// Where the `super` of `super.[member]` starts, when [offset] names [member]
+/// and that is what precedes it.
+int? _superPrefix(String source, int offset, String member) {
+  if (offset < 0 || offset + member.length > source.length) return null;
   // The offset must actually name the member. If it does not, the analyzer and
   // this scanner disagree about where the site is, and nothing below can be
   // trusted.
-  if (!source.startsWith(member, offset)) {
-    return const _Read(RouteBSuperArgs.unverifiable);
-  }
+  if (!source.startsWith(member, offset)) return null;
   // An identifier character immediately before or after would mean the offset
   // landed inside a longer name (`tagged` when looking for `tag`).
   if (_isIdentifierPart(_charAt(source, offset - 1)) ||
       _isIdentifierPart(_charAt(source, offset + member.length))) {
-    return const _Read(RouteBSuperArgs.unverifiable);
+    return null;
   }
 
   // Confirm the prefix really is `super` `.` — the producer refuses unusual
   // `this` spacing for the same reason, and this is the same class of guess.
   var i = _skipTriviaBackward(source, offset - 1);
-  if (_charAt(source, i) != '.') {
-    return const _Read(RouteBSuperArgs.unverifiable);
-  }
+  if (_charAt(source, i) != '.') return null;
   i = _skipTriviaBackward(source, i - 1);
   const keyword = 'super';
   final start = i - keyword.length + 1;
-  if (start < 0 || !source.startsWith(keyword, start)) {
-    return const _Read(RouteBSuperArgs.unverifiable);
-  }
-  if (_isIdentifierPart(_charAt(source, start - 1))) {
-    return const _Read(RouteBSuperArgs.unverifiable);
-  }
+  if (start < 0 || !source.startsWith(keyword, start)) return null;
+  return _isIdentifierPart(_charAt(source, start - 1)) ? null : start;
+}
+
+_Read _read({
+  required String source,
+  required int offset,
+  required String member,
+}) {
+  final start = _superPrefix(source, offset, member);
+  if (start == null) return const _Read(RouteBSuperArgs.unverifiable);
 
   // Forward to the argument list.
   var j = _skipTriviaForward(source, offset + member.length);
@@ -132,15 +161,74 @@ _Read _read({
   if (source[j] == '<') return const _Read(RouteBSuperArgs.hasArguments);
   if (source[j] != '(') return const _Read(RouteBSuperArgs.unverifiable);
 
-  // Only trivia may sit between the parentheses. No nesting to track: the first
-  // thing that is not trivia or `)` means arguments are present.
+  // The first thing that is not trivia or `)` means arguments are present.
+  final open = j;
   j = _skipTriviaForward(source, j + 1);
   if (j >= source.length) return const _Read(RouteBSuperArgs.unverifiable);
-  if (source[j] != ')') return const _Read(RouteBSuperArgs.hasArguments);
+  if (source[j] != ')') {
+    final close = _closing(source, open);
+    return _Read(
+      RouteBSuperArgs.hasArguments,
+      close == null
+          ? null
+          : RouteBSuperCallSpan(start: start, end: close + 1, open: open),
+    );
+  }
   return _Read(
     RouteBSuperArgs.zeroArguments,
     RouteBSuperCallSpan(start: start, end: j + 1),
   );
+}
+
+/// The bracket closing the one at [open], past nested brackets, comments and
+/// strings (with their interpolations), or null.
+int? _closing(String s, int open) {
+  final closers = <String>[];
+  var i = open;
+  while (i < s.length) {
+    final skipped = _skipTriviaForward(s, i);
+    if (skipped != i) {
+      i = skipped;
+      continue;
+    }
+    final c = s[i];
+    if (c == "'" || c == '"') {
+      final raw =
+          _charAt(s, i - 1) == 'r' && !_isIdentifierPart(_charAt(s, i - 2));
+      final end = _stringEnd(s, i, raw: raw);
+      if (end == null) return null;
+      i = end;
+      continue;
+    }
+    if (c == '(') closers.add(')');
+    if (c == '[') closers.add(']');
+    if (c == '{') closers.add('}');
+    if (c == ')' || c == ']' || c == '}') {
+      if (closers.isEmpty || closers.removeLast() != c) return null;
+      if (closers.isEmpty) return i;
+    }
+    i++;
+  }
+  return null;
+}
+
+/// One past the string literal starting with the quote at [from], or null.
+int? _stringEnd(String s, int from, {required bool raw}) {
+  final quote = s.startsWith(s[from] * 3, from) ? s[from] * 3 : s[from];
+  var i = from + quote.length;
+  while (i < s.length) {
+    if (s.startsWith(quote, i)) return i + quote.length;
+    if (!raw && s[i] == r'\') {
+      i += 2;
+    } else if (!raw && s.startsWith(r'${', i)) {
+      final close = _closing(s, i + 1);
+      if (close == null) return null;
+      i = close + 1;
+    } else {
+      i++;
+    }
+  }
+  return null;
 }
 
 String? _charAt(String s, int i) => (i < 0 || i >= s.length) ? null : s[i];

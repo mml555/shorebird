@@ -104,6 +104,47 @@ JSON
         ]);
       });
 
+      test('passes the full kernel and the release it adds to', () {
+        final out = File(p.join(cell.path, 'args.txt'));
+        const RouteBCoverageAnalyzer().analyze(
+          compiler: fakeCompiler(out),
+          baseDill: File('base.dill'),
+          patchedDill: File('patched.dill'),
+          patchedFullDill: File('full.dill'),
+          releaseImportDill: File('import.dill'),
+        );
+        expect(
+          out.readAsLinesSync(),
+          containsAllInOrder([
+            '--patched-full-dill',
+            File('full.dill').path,
+            '--release-import-dill',
+            File('import.dill').path,
+          ]),
+        );
+      });
+
+      test('asks for the import kernel with the constants of the patch', () {
+        final out = File(p.join(cell.path, 'args.txt'));
+        const RouteBCoverageAnalyzer().analyze(
+          compiler: fakeCompiler(out),
+          baseDill: File('base.dill'),
+          patchedDill: File('patched.dill'),
+          patchedFullDill: File('full.dill'),
+          releaseImportDill: File('import.dill'),
+          patchImportDill: File('patch_import.dill'),
+        );
+        expect(
+          out.readAsLinesSync(),
+          containsAllInOrder([
+            '--release-import-dill',
+            File('import.dill').path,
+            '--patch-import-dill',
+            File('patch_import.dill').path,
+          ]),
+        );
+      });
+
       test('passes no --include when there is no prefix', () {
         final out = File(p.join(cell.path, 'args.txt'));
         const RouteBCoverageAnalyzer().analyze(
@@ -627,16 +668,16 @@ JSON
 
       test('an unknown version is refused, and names what is understood', () {
         expect(
-          () => RouteBCoverage.fromJson(doc(29, body)),
+          () => RouteBCoverage.fromJson(doc(30, body)),
           throwsA(
             isA<FormatException>().having(
               (e) => e.message,
               'message',
               allOf(
-                contains('version 29'),
+                contains('version 30'),
                 contains(
                   '11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, '
-                  '25, 26, 27, 28',
+                  '25, 26, 27, 28, 29',
                 ),
               ),
             ),
@@ -764,6 +805,22 @@ JSON
             ),
           ),
         );
+      });
+
+      test('reads an override taken out as a change of a declaration', () {
+        final coverage = RouteBCoverage.fromJson(
+          document(
+            verdict: 'reject',
+            rejections: [
+              {'target': target, 'category': 'removed', 'reason': 'gone'},
+            ],
+          ),
+        );
+        expect(
+          coverage.rejections.single.category,
+          RouteBRepresentability.declaration,
+        );
+        expect(coverage.rejections.single.reason, 'gone');
       });
 
       test('refuses an unknown rejection category', () {

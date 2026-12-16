@@ -351,7 +351,14 @@ Verdict classify(Profile p, TargetId id, {required bool countSwitchable}) {
   final matches = <int>[];
   for (final fn in p.nodesOfType('Function')) {
     if (!_nameMatches(p.nameOf(fn), id.member)) continue;
-    final owner = p.property(fn, 'owner_');
+    var owner = p.property(fn, 'owner_');
+    // The function of a starting value belongs to its class through the file the
+    // variable is in.
+    if (owner != null &&
+        id.member.startsWith('init:') &&
+        p.typeOf(owner) == 'PatchClass') {
+      owner = p.property(owner, 'wrapped_class_');
+    }
     if (owner == null) continue;
     // THE OWNING CLASS IS MANGLED TOO when it is library-private: the profile
     // calls it `_FooState@306106223`, exactly as it does a private member. An
@@ -405,6 +412,22 @@ Verdict classify(Profile p, TargetId id, {required bool countSwitchable}) {
       ev.callerOwnedPools++;
       ev.callers.addAll(owners.map(p.nameOf));
     }
+  }
+
+  // THE STARTING VALUE of a top-level or static variable (`init:name`). No code
+  // calls it: every read of the variable goes to a stub that finds the function
+  // through the Field when the variable has no value yet. So what a call site is
+  // for another target, the function and its code being in the release is here.
+  if (id.member.startsWith('init:')) {
+    final hasCode = p.property(fn, 'code_') != null;
+    return Verdict(
+      '$id',
+      hasCode
+          ? ProbeResult.oneOrMoreQualifyingCallsites
+          : ProbeResult.zeroQualifyingCallsites,
+      ev,
+      hasCode ? null : 'the variable has no compiled starting value to replace',
+    );
   }
 
   // Inlined copies. The edge from a Code to the Array of functions inlined into

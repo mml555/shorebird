@@ -348,6 +348,36 @@ callable:
         expect(reason, contains('new release'));
       }
 
+      test('and the setting that keeps Flutter widgets, where it can help', () {
+        String? reason(
+          String library,
+          String cls, {
+          int version = routeBOneModuleAnalysisVersion,
+          bool already = false,
+        }) =>
+            RouteBRetention(
+              capabilities: RouteBCapabilities.fromJson(
+                jsonEncode({
+                  if (already) 'counts': {'usedWidgets': 3},
+                }),
+              ),
+            ).refusalForTarget(
+              _analysis([_ref('class', library, cls: cls)], version: version),
+              _target,
+            );
+        final hint = contains('keep_flutter_widgets: true');
+        const basic = 'package:flutter/src/widgets/basic.dart';
+        expect(reason(basic, 'Padding'), hint);
+        for (final other in [
+          reason('package:charts/charts.dart', 'Chart'),
+          reason('package:flutter/src/services/clipboard.dart', 'Clipboard'),
+          reason(basic, 'Padding', version: 28),
+          reason(basic, 'Padding', already: true),
+        ]) {
+          expect(other, allOf(contains('never used'), isNot(hint)));
+        }
+      });
+
       test('a dependency API the release never called', () {
         expectKeptNothing(
           refusal([
@@ -1809,6 +1839,171 @@ can-be-used-as-type:
           isNull,
         );
       });
+    });
+  });
+
+  group('what a patch adds whole', () {
+    const base = 'package:flutter/src/widgets/framework.dart';
+    const badge = 'package:app/main.dart#Badge';
+
+    RouteBCoverage added({
+      List<Map<String, Object?>> bases = const [],
+      List<Map<String, Object?>> overrides = const [],
+      List<Map<String, Object?>> references = const [],
+    }) => RouteBCoverage.fromJson(
+      jsonEncode({
+        'analysisVersion': 29,
+        'verdict': 'accept',
+        'changed': <String>[],
+        'carried': <String>[],
+        'callers': <String, Object?>{},
+        'added': <String>[],
+        'helpers': <String>[],
+        'unusedHelpers': <String>[],
+        'removed': <String>[],
+        'patchable': <String>[],
+        'conditional': <String>[],
+        'sources': <String, Object?>{},
+        'externalReferences': <String, Object?>{},
+        'rejections': <Object>[],
+        'refusalSummary': null,
+        'carriedUnits': {
+          'package:app/main.dart': [
+            {
+              'name': 'Badge',
+              'kind': 'class',
+              'fileUri': 'file:///main.dart',
+              'start': 0,
+              'end': 1,
+            },
+          ],
+        },
+        'unitReferences': {badge: references},
+        'unitRequirements': [
+          {'class': badge, 'extends': bases, 'overrides': overrides},
+        ],
+      }),
+    );
+
+    RouteBRetention release({
+      String sections = '',
+      List<String> constructible = const [],
+    }) => RouteBRetention.parse(
+      '$_interface$sections',
+      capabilities: RouteBCapabilities.fromJson(
+        jsonEncode({
+          ...jsonDecode(_grants) as Map<String, dynamic>,
+          'privateClassesConstructible': constructible,
+        }),
+      ),
+      skipKeptCheck: true,
+    );
+
+    const widget = {'library': base, 'class': 'StatelessWidget'};
+    const build = {...widget, 'member': 'build'};
+    const extendable =
+        """
+extendable:
+  - library: '$base'
+    class: 'StatelessWidget'
+""";
+
+    test('a class over nothing of the release is taken', () {
+      expect(release().refusalForAdditions(added()), isNull);
+    });
+
+    test('a class over one the release was not built to take more of', () {
+      final refused = release().refusalForAdditions(added(bases: [widget]));
+      expect(refused?.key, badge);
+      expect(
+        refused?.reason,
+        allOf(contains('`StatelessWidget`'), contains('Cut a new release')),
+      );
+    });
+
+    test('extendable without can-be-overridden is not enough', () {
+      // The release would treat it as a widget and run some other widget's
+      // `build`, without a word.
+      expect(
+        release(
+          sections: extendable,
+        ).refusalForAdditions(added(bases: [widget], overrides: [build])),
+        isA<({String key, String reason})>().having(
+          (r) => r.reason,
+          'reason',
+          contains('overrides `StatelessWidget.build`'),
+        ),
+      );
+    });
+
+    test('a class whose base and overrides are both granted is taken', () {
+      for (final member in ['', "    member: 'build'\n"]) {
+        expect(
+          release(
+            sections:
+                '${extendable}can-be-overridden:\n'
+                "  - library: '$base'\n"
+                "    class: 'StatelessWidget'\n$member",
+          ).refusalForAdditions(added(bases: [widget], overrides: [build])),
+          isNull,
+          reason: 'member: "$member"',
+        );
+      }
+    });
+
+    test('a whole-class grant does not cover a private member', () {
+      expect(
+        release(
+          sections:
+              '${extendable}can-be-overridden:\n'
+              "  - library: '$base'\n"
+              "    class: 'StatelessWidget'\n",
+        ).refusalForAdditions(
+          added(
+            bases: [widget],
+            overrides: [
+              {...widget, 'member': '_build'},
+            ],
+          ),
+        ),
+        isNotNull,
+      );
+    });
+
+    test('what it uses is held to what the release kept', () {
+      final refused = release().refusalForAdditions(
+        added(
+          references: [
+            _ref('static', 'dart:core', cls: 'DateTime', member: 'utcTime'),
+          ],
+        ),
+      );
+      expect(refused?.key, badge);
+      expect(refused?.reason, contains('utcTime'));
+    });
+
+    test('a private constructor needs the manifest to list it', () {
+      final uses = added(
+        references: [
+          _ref(
+            'constructor',
+            'package:app/main.dart',
+            cls: '_Dot',
+            member: '',
+            private: true,
+          ),
+        ],
+      );
+      expect(
+        release().refusalForAdditions(uses)?.reason,
+        contains('private constructor'),
+      );
+      expect(
+        release(
+          constructible: ['package:app/main.dart#_Dot.new'],
+        ).refusalForAdditions(uses),
+        isNull,
+      );
     });
   });
 }

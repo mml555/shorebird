@@ -47,12 +47,14 @@ import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:shorebird_cli/src/logging/logging.dart';
 import 'package:shorebird_cli/src/route_b_abi.dart';
+import 'package:shorebird_cli/src/route_b_additions.dart';
 import 'package:shorebird_cli/src/route_b_binding.dart';
 import 'package:shorebird_cli/src/route_b_build_config.dart';
 import 'package:shorebird_cli/src/route_b_capabilities.dart';
 import 'package:shorebird_cli/src/route_b_compiler.dart';
 import 'package:shorebird_cli/src/route_b_container.dart';
 import 'package:shorebird_cli/src/route_b_coverage.dart';
+import 'package:shorebird_cli/src/route_b_module.dart';
 import 'package:shorebird_cli/src/route_b_retention.dart';
 import 'package:shorebird_cli/src/route_b_super_source.dart';
 import 'package:shorebird_cli/src/route_b_survival.dart';
@@ -148,7 +150,8 @@ String _memberNameOf(String key) {
 /// Why a top-level or static target's `declaration` cannot be an entry point,
 /// or null when it can.
 ///
-/// The compiler takes an entry point whose parameters are all required
+/// Asked only of a cell older than [routeBAnyParametersAnalysisVersion], whose
+/// compiler takes an entry point whose parameters are all required
 /// positionals and which has no type parameters (patch 0006). Anything else
 /// used to reach `dart2bytecode` and come back as a raw front-end stack trace
 /// that names nothing the developer wrote. This reads the declaration's own
@@ -380,6 +383,33 @@ Object? $_superIntrinsicName(
 ) => throw StateError('Route B direct-super intrinsic was not lowered');
 ''';
 
+  static const _superArgsIntrinsicName = r'$routeBSuperArgs';
+
+  /// [_superIntrinsicDeclaration] for a call with arguments, and for a getter
+  /// (analysis version 29). `expectedTargetShape` is the parameter list the
+  /// release compiled, and `arguments` is a record whose first field is a
+  /// filler, so that the call's own argument list can be copied as written:
+  /// `super.f(a, b: c)` becomes `(0, a, b: c)`.
+  static const _superArgsIntrinsicDeclaration =
+      '''
+@pragma('shorebird:direct-super-args')
+Object? $_superArgsIntrinsicName(
+  dynamic receiver,
+  String originLibrary,
+  String originClass,
+  String originMember,
+  String originMemberKind,
+  int siteOffset,
+  String superMember,
+  String expectedTargetFileUri,
+  int expectedTargetFileOffset,
+  String expectedTargetName,
+  String expectedTargetKind,
+  String expectedTargetShape,
+  Record arguments,
+) => throw StateError('Route B direct-super intrinsic was not lowered');
+''';
+
   /// The annotation that makes a declaration loadable as a dynamic module
   /// entry point, which is how an attached function is entered.
   static const entryPointPragma = "@pragma('dyn-module:entry-point')";
@@ -446,6 +476,12 @@ Object? $_superIntrinsicName(
     workingDirectory.createSync(recursive: true);
     final targets = <RouteBPatchTarget>[];
     final receipts = <RouteBTargetReceipt>[];
+    // From analysis version 29 the replacements of every target are one module;
+    // see [RouteBModule]. An older cell's runtime takes one function a payload.
+    final module = coverage.analysisVersion >= routeBOneModuleAnalysisVersion
+        ? RouteBModule(workingDirectory)
+        : null;
+    final moduleKeys = <String>{};
     for (var i = 0; i < selectors.length; i++) {
       final key = selectors[i];
       final source = coverage.sources[key];
@@ -612,9 +648,11 @@ Object? $_superIntrinsicName(
             'reported no lowering for it',
           );
         }
-        if (routeBEntryShapeProblem(key, _slice(key, source))
-            case final problem?) {
-          throw RouteBUnsupportedTarget(key, problem);
+        if (coverage.analysisVersion < routeBAnyParametersAnalysisVersion) {
+          if (routeBEntryShapeProblem(key, _slice(key, source))
+              case final problem?) {
+            throw RouteBUnsupportedTarget(key, problem);
+          }
         }
       }
       final lowered = lowering != null
@@ -625,12 +663,39 @@ Object? $_superIntrinsicName(
               capabilities,
               compiler,
               patchedVerificationKernel,
-              _helperNamesCalledBy(key, coverage),
+              {
+                ..._helperNamesCalledBy(key, coverage),
+                if (module != null) ...{
+                  ...coverage.additions.privateNamesOf(targetLibrary),
+                  ..._privateNamesReferenced(coverage, key, retention),
+                },
+              },
               _scopeOf(key, coverage),
+              constants: coverage.additions.constants,
+              replacementName: module == null
+                  ? null
+                  : routeBReplacementName(targetLibrary, selector),
+              anyRetainedConstruction: module != null,
+            )
+          : source.startingValue != null
+          ? _Lowered(
+              _startingValue(
+                key,
+                source,
+                _scopeOf(key, coverage),
+                routeBReplacementName(targetLibrary, selector),
+              ),
             )
           : _Lowered(
               topLevelForm(
-                _qualifiedStaticSlice(key, source, _scopeOf(key, coverage)),
+                _qualifiedStaticSlice(
+                  key,
+                  source,
+                  _scopeOf(key, coverage),
+                  replacementName: module == null
+                      ? null
+                      : routeBReplacementName(targetLibrary, selector),
+                ),
               ),
             );
       // HELPERS this target transitively needs, as source, after the entry.
@@ -679,7 +744,7 @@ Object? $_superIntrinsicName(
       // The granted private statics of the instance helpers, which are
       // compiled in this replacement and so need the flag like the entry's.
       final helperGrantedStatics = <String>{};
-      final helperText = _helperSources(
+      final helperSources = _helperSources(
         key,
         neededHelpers,
         coverage,
@@ -688,12 +753,16 @@ Object? $_superIntrinsicName(
         patchedVerificationKernel,
         resolvesPrivateNames: resolvesBeforeHelpers,
         grantedStatics: helperGrantedStatics,
+        retention: retention,
       );
+      final helperText = helperSources.values.map((t) => '\n$t\n').join();
       // Instance helpers exist only from analysis version 17, which is also
       // where `_helperSources` stops refusing on this flag, so deciding it
       // after the helpers are lowered changes no refusal there.
       final resolvesPrivateNames =
-          resolvesBeforeHelpers || helperGrantedStatics.isNotEmpty;
+          module != null ||
+          resolvesBeforeHelpers ||
+          helperGrantedStatics.isNotEmpty;
       // A target with no lowering (a static or top-level one) has no private-
       // name backstop of its own, and with private names resolved against the
       // release library every private name in its body would resolve. Scan it
@@ -711,6 +780,13 @@ Object? $_superIntrinsicName(
             ], capabilities),
           },
           capabilities,
+          constants: coverage.additions.constants,
+          declared: module == null
+              ? const {}
+              : {
+                  ...coverage.additions.privateNamesOf(targetLibrary),
+                  ..._privateNamesReferenced(coverage, key, retention),
+                },
         );
       }
       // THE ENTRY HIDES WHATEVER OF ITS OWN NAME THE HELPERS MEAN. A class or
@@ -722,7 +798,10 @@ Object? $_superIntrinsicName(
       // spells that name would now reach the entry. Judged on the helpers'
       // text, wherever the name could come from; a helper that merely names
       // the member is refused too, which is the safe direction.
-      if (lowered.declaration.isNotEmpty &&
+      //
+      // In one module the entry has a name nothing else is written with.
+      if (module == null &&
+          lowered.declaration.isNotEmpty &&
           (_selectorOf(key).contains('.') || _selectorOf(key).contains('|')) &&
           helperText.isNotEmpty) {
         final entryName = _helperName(key);
@@ -762,15 +841,7 @@ Object? $_superIntrinsicName(
       if (_readsCompileTimeEnvironment('$declaration\n$helperText') &&
           buildConfig != null &&
           !buildConfig.recordsInjectedDefines) {
-        throw RouteBUnsupportedTarget(
-          key,
-          'its replacement reads the compile-time environment, and this '
-          'release predates the record of the defines Flutter injected into '
-          'it. The replacement would compile against a default value while '
-          'the release holds a different one, and nothing downstream could '
-          'detect it. Cut a new release with a current CLI and patch that '
-          'instead',
-        );
+        throw RouteBUnsupportedTarget(key, _unrecordedDefines);
       }
       // ONLY WHERE A GRANTED PRIVATE REFERENCE IS ACTUALLY CARRIED. The flag
       // changes how the whole compile resolves private names, so it is not free
@@ -817,6 +888,41 @@ Object? $_superIntrinsicName(
       // feature was reading Flutter's `appFlavor`. P1/P2 never hit it because
       // those bodies touched only the target's own members and dart:core, which
       // is auto-imported. Almost any real patch would.
+      if (module != null) {
+        final library = _moduleLibrary(module, key, targetLibrary, coverage);
+        if (lowered.preamble.isNotEmpty) {
+          library.preambles.addAll(
+            lowered.preamble
+                .split(RegExp('(?=^@pragma)', multiLine: true))
+                .where((t) => t.trim().isNotEmpty),
+          );
+        }
+        library.declarations.add((key, '$entryPointPragma\n$declaration'));
+        for (final helper in helperSources.entries) {
+          if (!moduleKeys.add(helper.key)) continue;
+          _moduleLibrary(
+            module,
+            key,
+            helper.key.split('#').first,
+            coverage,
+          ).declarations.add((helper.key, helper.value));
+        }
+        moduleKeys.add(key);
+        module.needsSuperVerification |= lowered.needsSuperVerification;
+        if (releaseEvidence != null) {
+          receipts.add(
+            _receipt(
+              targetLibrary,
+              selector,
+              signature,
+              [?lowering, ...helperLowerings],
+              survivalVerdicts?[key],
+              releaseEvidence,
+            ),
+          );
+        }
+        continue;
+      }
       final inherited = _inheritedImports(key, source.fileUri);
       final library = File(p.join(workingDirectory.path, 'replacement_$i.dart'))
         ..writeAsStringSync(
@@ -835,58 +941,21 @@ Object? $_superIntrinsicName(
         p.join(workingDirectory.path, 'replacement_$i.bytecode'),
       );
 
-      final result = run(compiler.runtime.path, [
-        compiler.compilerSnapshot.path,
-        // The FLUTTER platform and the RELEASE's import kernel. Both from the
-        // cell resolved by the release's engine hash, so the bytecode is bound
-        // against the program that actually shipped.
-        '--platform',
-        compiler.flutterPlatformDill.path,
-        '--target',
-        'flutter',
-        // BINDING. The RELEASE's kernel, always: this is the shipped program
-        // the whole replacement resolves against, which is why it is not
-        // swapped for the patched one when a super call is present.
-        '--import-dill',
-        releaseImportKernel.path,
-        // VERIFICATION ONLY, and only when a super call is being lowered. Never
-        // merged into the binding universe by the compiler; it exists so the
-        // patched BODY can be checked against itself rather than against a
-        // different source version (2B.1c-SITE).
-        if (lowered.needsSuperVerification) ...[
-          '--patched-verification-dill',
-          patchedVerificationKernel!.path,
-        ],
-        // G4.1: THE RELEASE'S DEFINES, threaded into the replacement's own
-        // compilation. `const String.fromEnvironment` resolves at compile time,
-        // so without these a replacement reading a define would silently bake
-        // in the DEFAULT while the release around it holds the real value -- a
-        // divergence no runtime check can see, because both are literals by
-        // then.
-        //
-        // Emitted in sorted key order because order is not semantic (measured
-        // by probes/g41_define_semantics.sh), which also makes the recorded
-        // compile command reproducible.
-        //
-        // The patcher has already refused a mismatch before reaching here, so
-        // these are the release's values and the patch's values at once.
-        ...?buildConfig?.compilerArgs,
-        // The CFE resolves the replacement's private names AS IF it were the
-        // target library, which is what makes `self._controller` mean the app's
-        // member rather than an unresolvable name in a synthetic library.
-        // Rung D proved this on host; the release must still have retained the
-        // member, which is what the manifest gate above establishes.
-        if (resolvesPrivateNames) ...[
-          '--resolve-private-names-in-library',
-          targetLibrary,
-        ],
-        // Needed for the `import` above to resolve a package: URI.
-        '--packages',
-        p.join(projectRoot.path, '.dart_tool', 'package_config.json'),
-        '-o',
-        payload.path,
-        library.path,
-      ]);
+      final result = run(
+        compiler.runtime.path,
+        _compileArguments(
+          compiler: compiler,
+          releaseImportKernel: releaseImportKernel,
+          projectRoot: projectRoot,
+          buildConfig: buildConfig,
+          verificationKernel: lowered.needsSuperVerification
+              ? patchedVerificationKernel
+              : null,
+          privateNameOrigins: [if (resolvesPrivateNames) targetLibrary],
+          output: payload,
+          source: library,
+        ),
+      );
       if (result.exitCode != 0 || !payload.existsSync()) {
         // Deliberately distinct from a coverage rejection: coverage said this
         // target CAN be carried, so a failure here is the compiler's, and
@@ -904,6 +973,19 @@ Object? $_superIntrinsicName(
           key,
           'the bytecode compiler refused its replacement body '
           '(exit ${result.exitCode})${output.isEmpty ? '' : '\n$output'}',
+        );
+      }
+
+      // A MAP LITERAL is a call of a factory of `Map`, which the analysis does
+      // not report: the compiler writes the call. So it is looked for in what
+      // was compiled. See [routeBFactoryCallsAnalysisVersion].
+      if (coverage.analysisVersion < routeBFactoryCallsAnalysisVersion &&
+          latin1
+              .decode(payload.readAsBytesSync())
+              .contains(_mapLiteralFactory)) {
+        throw RouteBUnsupportedTarget(
+          key,
+          describeRouteBFactoryCalls(const ['a map literal (`{key: value}`)']),
         );
       }
 
@@ -954,32 +1036,46 @@ Object? $_superIntrinsicName(
       // verdict is only about the artifact it was measured on, so the digest it
       // was measured against travels WITH the verdict rather than beside it.
       if (releaseEvidence != null) {
-        final dotted = selector.indexOf('.');
         receipts.add(
-          RouteBTargetReceipt(
-            library: targetLibrary,
-            className: dotted > 0 ? selector.substring(0, dotted) : null,
-            member: dotted > 0 ? selector.substring(dotted + 1) : selector,
-            releaseSignature: signature?.release,
-            replacementSignature: signature?.patch,
-            capabilitiesConsumed: {
-              for (final access in [
-                ...?lowering?.accesses,
-                for (final l in helperLowerings) ...l.accesses,
-              ])
-                if (access.privateTarget case final t?)
-                  '${t.library}#${t.className}#${t.name}',
-            }.toList(),
-            survivalResult:
-                survivalVerdicts?[key]?.instrumentResult ?? 'NOT_ASKED',
-            measuredAgainstArtifactSha256:
-                releaseEvidence.releaseArtifactSha256,
+          _receipt(
+            targetLibrary,
+            selector,
+            signature,
+            [?lowering, ...helperLowerings],
+            survivalVerdicts?[key],
+            releaseEvidence,
           ),
         );
       }
       logger.detail(
         '[route-b] compiled ${_selectorOf(key)} -> ${payload.path}',
       );
+    }
+
+    if (module != null && selectors.isNotEmpty) {
+      final bytecode = _compileModule(
+        module,
+        selectors: selectors,
+        carriedKeys: moduleKeys,
+        coverage: coverage,
+        compiler: compiler,
+        releaseImportKernel: releaseImportKernel,
+        projectRoot: projectRoot,
+        buildConfig: buildConfig,
+        patchedVerificationKernel: patchedVerificationKernel,
+        capabilities: capabilities,
+        retention: retention,
+        run: run,
+      );
+      for (final key in selectors) {
+        targets.add(
+          RouteBPatchTarget(
+            library: key.split('#').first,
+            selector: _selectorOf(key),
+            bytecode: bytecode,
+          ),
+        );
+      }
     }
 
     return writeRouteBContainer(
@@ -995,6 +1091,372 @@ Object? $_superIntrinsicName(
           : RouteBPatchBinding(evidence: releaseEvidence, receipts: receipts),
     );
   }
+
+  static const _unrecordedDefines =
+      'its replacement reads the compile-time environment, and this '
+      'release predates the record of the defines Flutter injected into '
+      'it. The replacement would compile against a default value while '
+      'the release holds a different one, and nothing downstream could '
+      'detect it. Cut a new release with a current CLI and patch that '
+      'instead';
+
+  static List<String> _compileArguments({
+    required RouteBCompiler compiler,
+    required File releaseImportKernel,
+    required Directory projectRoot,
+    required RouteBBuildConfig? buildConfig,
+    required File? verificationKernel,
+    required List<String> privateNameOrigins,
+    required File output,
+    required File source,
+    List<String> newLibraries = const [],
+  }) => [
+    compiler.compilerSnapshot.path,
+    // The FLUTTER platform and the RELEASE's import kernel. Both from the
+    // cell resolved by the release's engine hash, so the bytecode is bound
+    // against the program that actually shipped.
+    '--platform',
+    compiler.flutterPlatformDill.path,
+    '--target',
+    'flutter',
+    // BINDING. The RELEASE's kernel, always: this is the shipped program
+    // the whole replacement resolves against, which is why it is not
+    // swapped for the patched one when a super call is present.
+    '--import-dill',
+    releaseImportKernel.path,
+    // VERIFICATION ONLY, and only when a super call is being lowered. Never
+    // merged into the binding universe by the compiler; it exists so the
+    // patched BODY can be checked against itself rather than against a
+    // different source version (2B.1c-SITE).
+    if (verificationKernel != null) ...[
+      '--patched-verification-dill',
+      verificationKernel.path,
+    ],
+    // G4.1: THE RELEASE'S DEFINES, threaded into the replacement's own
+    // compilation. `const String.fromEnvironment` resolves at compile time,
+    // so without these a replacement reading a define would silently bake
+    // in the DEFAULT while the release around it holds the real value -- a
+    // divergence no runtime check can see, because both are literals by
+    // then.
+    //
+    // Emitted in sorted key order because order is not semantic (measured
+    // by probes/g41_define_semantics.sh), which also makes the recorded
+    // compile command reproducible.
+    //
+    // The patcher has already refused a mismatch before reaching here, so
+    // these are the release's values and the patch's values at once.
+    ...?buildConfig?.compilerArgs,
+    // The CFE resolves the replacement's private names AS IF it were the
+    // target library, which is what makes `self._controller` mean the app's
+    // member rather than an unresolvable name in a synthetic library.
+    // Rung D proved this on host; the release must still have retained the
+    // member, which is what the manifest gate above establishes.
+    for (final origin in privateNameOrigins) ...[
+      '--resolve-private-names-in-library',
+      origin,
+    ],
+    // A library the patch adds is compiled into the module. One the
+    // compiler finds in the release's kernel is not new, and the analysis
+    // that said so is wrong.
+    for (final uri in newLibraries) ...['--require-source-library', uri],
+    // Needed for the `import` above to resolve a package: URI.
+    '--packages',
+    p.join(projectRoot.path, '.dart_tool', 'package_config.json'),
+    '-o',
+    output.path,
+    source.path,
+  ];
+
+  /// P4.4 layer 2, for one target.
+  static RouteBTargetReceipt _receipt(
+    String library,
+    String selector,
+    RouteBSignatureChange? signature,
+    List<RouteBLowering> lowerings,
+    RouteBSurvivalVerdict? survival,
+    RouteBReleaseEvidence evidence,
+  ) {
+    final dotted = selector.indexOf('.');
+    return RouteBTargetReceipt(
+      library: library,
+      className: dotted > 0 ? selector.substring(0, dotted) : null,
+      member: dotted > 0 ? selector.substring(dotted + 1) : selector,
+      releaseSignature: signature?.release,
+      replacementSignature: signature?.patch,
+      capabilitiesConsumed: {
+        for (final l in lowerings)
+          for (final access in l.accesses)
+            if (access.privateTarget case final t?)
+              '${t.library}#${t.className}#${t.name}',
+      }.toList(),
+      survivalResult: survival?.instrumentResult ?? 'NOT_ASKED',
+      measuredAgainstArtifactSha256: evidence.releaseArtifactSha256,
+    );
+  }
+
+  /// The replacement for [library] in [module], made when first needed.
+  RouteBModuleLibrary _moduleLibrary(
+    RouteBModule module,
+    String key,
+    String library,
+    RouteBCoverage coverage,
+  ) => module.libraries[library] ??= RouteBModuleLibrary(
+    library,
+    module.libraries.length,
+    _inheritedImports(
+      key,
+      // The library's own file: a member may be written in a `part`, which has
+      // no imports.
+      coverage.additions.libraryFiles[library] ??
+          coverage.sources[key]?.fileUri ??
+          [
+            for (final u in coverage.additions.units)
+              if (u.library == library) u.source.fileUri,
+            for (final m in coverage.additions.members)
+              if (m.library == library) m.source.fileUri,
+          ].first,
+    ),
+    dropped: coverage.additions.droppedLibraries.contains(library),
+  );
+
+  /// Compiles the replacements of every target, and what the patch adds, and
+  /// checks the result.
+  Uint8List _compileModule(
+    RouteBModule module, {
+    required List<String> selectors,
+    required Set<String> carriedKeys,
+    required RouteBCoverage coverage,
+    required RouteBCompiler compiler,
+    required File releaseImportKernel,
+    required Directory projectRoot,
+    required RouteBBuildConfig? buildConfig,
+    required File? patchedVerificationKernel,
+    required RouteBCapabilities? capabilities,
+    required RouteBRetention? retention,
+    required RouteBCompileRunner run,
+  }) {
+    final additions = coverage.additions;
+    if (!additions.isEmpty) {
+      final refused = retention == null
+          ? (
+              key: additions.firstKey,
+              reason: routeBNoInterfaceReason,
+            )
+          : retention.refusalForAdditions(coverage);
+      if (refused != null) {
+        throw RouteBUnsupportedTarget(refused.key, refused.reason);
+      }
+    }
+    // New functions only a carried declaration uses: no target brought them.
+    final left = coverage.helpers.toSet().difference(carriedKeys);
+    if (left.isNotEmpty) {
+      final unkept = retention == null
+          ? routeBNoInterfaceReason
+          : retention.refusal(coverage, left);
+      if (unkept != null) throw RouteBUnsupportedTarget(left.first, unkept);
+      for (final helper in left) {
+        final source = _helperSources(
+          helper,
+          {helper},
+          coverage,
+          capabilities,
+          compiler,
+          patchedVerificationKernel,
+          resolvesPrivateNames: true,
+          grantedStatics: {},
+          retention: retention,
+        );
+        _moduleLibrary(
+          module,
+          helper,
+          helper.split('#').first,
+          coverage,
+        ).declarations.add((helper, source[helper]!));
+        carriedKeys.add(helper);
+      }
+    }
+    void checkDefines(String key, String text) {
+      if (buildConfig != null &&
+          !buildConfig.recordsInjectedDefines &&
+          _readsCompileTimeEnvironment(text)) {
+        throw RouteBUnsupportedTarget(key, _unrecordedDefines);
+      }
+    }
+
+    // `int a = 0, b = 0;` is two units and one piece of source.
+    final copied = <String>{};
+    for (final unit in additions.units) {
+      if (!copied.add('${unit.source.fileUri}@${unit.source.start}')) continue;
+      final text = _slice(unit.key, unit.source);
+      checkDefines(unit.key, text);
+      if (text.contains('dyn-module:entry-point')) {
+        throw RouteBUnsupportedTarget(
+          unit.key,
+          "is annotated as a dynamic module entry point; only the patch's "
+          'replacements may be one',
+        );
+      }
+      _moduleLibrary(
+        module,
+        unit.key,
+        unit.library,
+        coverage,
+      ).declarations.add((unit.key, text));
+    }
+    final extensions = <(String, String), List<RouteBAddedMember>>{};
+    for (final member in additions.members) {
+      checkDefines(member.key, _slice(member.key, member.source));
+      (extensions[(member.library, member.className)] ??= []).add(member);
+    }
+    for (final members in extensions.values) {
+      final first = members.first;
+      _moduleLibrary(module, first.key, first.library, coverage)
+        ..preambles.addAll([
+          if (members.any((m) => m.kind == 'field')) routeBAddedStateSource,
+        ])
+        // One extension: a getter and a setter of one name in two of them
+        // would be ambiguous. One entry each, so that an error finds its
+        // member.
+        ..declarations.addAll([
+          (
+            first.key,
+            'extension ${first.extensionName} on ${first.className} {',
+          ),
+          for (final member in members) ...[
+            (
+              member.key,
+              _addedMember(member, coverage, capabilities, retention),
+            ),
+            if (_addedMemberExtras(member, coverage).inside case final extra?)
+              (member.key, extra),
+          ],
+          (first.key, '}'),
+          for (final member in members)
+            if (_addedMemberExtras(member, coverage).outside case final extra?)
+              (member.key, extra),
+        ]);
+    }
+    for (final uri in additions.libraries) {
+      if (additions.libraryFiles[uri] case final file?) {
+        final source = File.fromUri(Uri.parse(file));
+        if (source.existsSync()) checkDefines(uri, source.readAsStringSync());
+      }
+    }
+    // A library that is only imported still needs a file to import.
+    module.write(
+      newLibraries: additions.libraries,
+      names: [
+        for (final v in additions.visibility)
+          if (module.libraries.containsKey(v.library) &&
+              (module.libraries.containsKey(v.from) ||
+                  additions.libraries.contains(v.from)))
+            (
+              library: v.library,
+              from: v.from,
+              prefix: v.prefix,
+              names: v.names,
+            ),
+      ],
+    );
+
+    final payload = File(p.join(module.directory.path, 'module.bytecode'));
+    final result = run(
+      compiler.runtime.path,
+      _compileArguments(
+        compiler: compiler,
+        releaseImportKernel: releaseImportKernel,
+        projectRoot: projectRoot,
+        buildConfig: buildConfig,
+        verificationKernel: module.needsSuperVerification
+            ? patchedVerificationKernel
+            : null,
+        privateNameOrigins: module.privateNameOrigins,
+        newLibraries: additions.libraries,
+        output: payload,
+        source: module.root,
+      ),
+    );
+    if (result.exitCode != 0 || !payload.existsSync()) {
+      final output = [
+        '${result.stdout}'.trim(),
+        '${result.stderr}'.trim(),
+      ].where((s) => s.isNotEmpty).join('\n');
+      throw RouteBUnsupportedTarget(
+        module.keyOfError(output) ?? selectors.first,
+        'the bytecode compiler refused its replacement body '
+        '(exit ${result.exitCode})${output.isEmpty ? '' : '\n$output'}',
+      );
+    }
+
+    // FAIL-CLOSED CHECK OF THE `inlined` CLAIM; see the per-target one above.
+    // One module is one list of calls, so a name called anywhere in it counts
+    // against every target, which can only refuse more.
+    final keys = [...selectors, ...carriedKeys.difference(selectors.toSet())];
+    if (retention != null &&
+        (_hasInlinedReference(coverage, keys) ||
+            additions.references.values.any(
+              (l) => l.any((r) => r.inlined != null),
+            ))) {
+      final calls = _selectorsCalledByName(compiler, payload, run);
+      bool holds(RouteBExternalReference r) =>
+          calls != null && !calls.contains(r.member);
+      final why = calls == null
+          ? 'could not be read to check it'
+          : 'still looks it up by name';
+      for (final key in keys) {
+        final unkept = retention.refusal(coverage, [key], inlinedHolds: holds);
+        if (unkept != null) {
+          throw RouteBUnsupportedTarget(
+            key,
+            '$unkept. The analysis expected the compiler to turn it into an '
+            'opcode, but the compiled replacement $why',
+          );
+        }
+      }
+      final added = retention.refusalForAdditions(
+        coverage,
+        inlinedHolds: holds,
+      );
+      if (added != null) {
+        throw RouteBUnsupportedTarget(
+          added.key,
+          '${added.reason}. The analysis expected the compiler to turn it into '
+          'an opcode, but the compiled patch $why',
+        );
+      }
+    }
+    logger.detail(
+      '[route-b] compiled ${selectors.length} replacement(s) -> '
+      '${payload.path}',
+    );
+    return payload.readAsBytesSync();
+  }
+
+  /// The private names of the release that the analysis says [key] uses.
+  ///
+  /// Retention has refused the ones the release did not keep: a member of any
+  /// object of the library (`state._open()`), and a class named as a type, a
+  /// qualifier or a construction. A constructor is left to the manifest's own
+  /// list of them.
+  static Set<String> _privateNamesReferenced(
+    RouteBCoverage coverage,
+    String key,
+    RouteBRetention? retention,
+  ) => {
+    for (final r
+        in coverage.externalReferences?[key] ??
+            coverage.additions.references[key] ??
+            const <RouteBExternalReference>[])
+      if (r.isPrivate && !r.viaConstant)
+        if (r.kind != 'constructor' ||
+            (retention?.constructible(r) ?? false)) ...{
+          if (r.member case final m? when r.kind != 'constructor')
+            m.replaceFirst(RegExp('^(get|set|tearoff):'), '').split('|').last,
+          if (r.className case final c?
+              when r.kind != 'instance' && c.startsWith('_'))
+            c,
+        },
+  };
 
   /// The helpers `key` reaches: named by its body, or by a helper that is, per
   /// the analysis' `callers`.
@@ -1079,7 +1541,7 @@ Object? $_superIntrinsicName(
   /// helper named like a top-level declaration of its library is refused by
   /// the analysis. A top-level helper's text may name no other private
   /// identifier: a dynamic `d._secret` would compile and fail on the device.
-  String _helperSources(
+  Map<String, String> _helperSources(
     String key,
     Set<String> needed,
     RouteBCoverage coverage,
@@ -1088,8 +1550,9 @@ Object? $_superIntrinsicName(
     File? patchedVerificationKernel, {
     required bool resolvesPrivateNames,
     required Set<String> grantedStatics,
+    RouteBRetention? retention,
   }) {
-    final buffer = StringBuffer();
+    final out = <String, String>{};
     for (final helper in needed.toList()..sort()) {
       final span = coverage.sources[helper];
       if (span == null) {
@@ -1118,11 +1581,10 @@ Object? $_superIntrinsicName(
           capabilities,
           compiler,
           patchedVerificationKernel,
+          retention,
         );
         grantedStatics.addAll(lowered.grantedStatics);
-        buffer
-          ..writeln()
-          ..writeln(lowered.declaration);
+        out[helper] = lowered.declaration;
         continue;
       }
       // Before analysis version 17 nothing showed that a private name binds
@@ -1155,6 +1617,12 @@ Object? $_superIntrinsicName(
       final carried = {
         ..._helperNamesCalledBy(helper, coverage),
         _helperName(helper),
+        // In one module every replacement resolves private names in its own
+        // library, and the analysis has judged each use (analysis version 29).
+        if (coverage.analysisVersion >= routeBOneModuleAnalysisVersion) ...{
+          ...coverage.additions.privateNamesOf(helper.split('#').first),
+          ..._privateNamesReferenced(coverage, helper, retention),
+        },
       };
       for (final private in _privateIdentifiers(text)) {
         if (carried.contains(private)) continue;
@@ -1166,11 +1634,9 @@ Object? $_superIntrinsicName(
           'functions',
         );
       }
-      buffer
-        ..writeln()
-        ..writeln(text);
+      out[helper] = text;
     }
-    return buffer.toString();
+    return out;
   }
 
   /// The top-level function an instance helper becomes; see `_helperSources`.
@@ -1181,6 +1647,7 @@ Object? $_superIntrinsicName(
     RouteBCapabilities? capabilities,
     RouteBCompiler compiler,
     File? patchedVerificationKernel,
+    RouteBRetention? retention,
   ) {
     final name = _selectorOf(helper);
     Never refuse(String why) => throw RouteBUnsupportedTarget(
@@ -1205,8 +1672,17 @@ Object? $_superIntrinsicName(
         capabilities,
         compiler,
         patchedVerificationKernel,
-        _helperNamesCalledBy(helper, coverage),
+        {
+          ..._helperNamesCalledBy(helper, coverage),
+          if (coverage.analysisVersion >= routeBOneModuleAnalysisVersion) ...{
+            ...coverage.additions.privateNamesOf(helper.split('#').first),
+            ..._privateNamesReferenced(coverage, helper, retention),
+          },
+        },
         _scopeOf(helper, coverage),
+        constants: coverage.additions.constants,
+        anyRetainedConstruction:
+            coverage.analysisVersion >= routeBOneModuleAnalysisVersion,
       );
     } on RouteBUnsupportedTarget catch (e) {
       // The reason is the lowering's own, with the helper named in front.
@@ -1215,41 +1691,20 @@ Object? $_superIntrinsicName(
   }
 
   /// The import directives of the library being patched, for the replacement
-  /// to reuse.
-  ///
-  /// Only `dart:` and `package:` imports are carried. A RELATIVE import is
-  /// REFUSED rather than dropped: copied verbatim it would resolve against the
-  /// replacement's own directory, and rewritten to a file URI it would make the
-  /// CFE see one library twice -- once by package URI and once by file URI --
-  /// whose declarations then collide. Dropping it silently would reproduce the
-  /// original failure with a message about bytecode instead of about imports.
+  /// to reuse; see [routeBInheritedImports].
   List<String> _inheritedImports(String key, String fileUri) {
     final file = File(Uri.parse(fileUri).toFilePath());
     if (!file.existsSync()) return const [];
-    final directives = <String>[];
-    // Scanned rather than parsed: the producer has no analyzer, and an import
-    // directive is terminated by `;`. Combinators and prefixes are carried
-    // VERBATIM, because they are part of the resolution the body was written
-    // against.
-    for (final match in RegExp(
-      r'''^\s*import\s+(['"])([^'"]+)\1[^;]*;''',
-      multiLine: true,
-    ).allMatches(file.readAsStringSync())) {
-      final uri = match.group(2)!;
-      if (uri.startsWith('dart:') || uri.startsWith('package:')) {
-        directives.add(match.group(0)!.trim());
-      } else {
-        throw RouteBUnsupportedTarget(
-          key,
-          'the library it lives in has a RELATIVE import '
-          '(`${match.group(0)!.trim()}`), and a replacement cannot reuse one: '
-          'copied as-is it resolves against a different directory, and '
-          'rewritten to a file URI it makes the compiler see that library '
-          'twice. Convert it to a `package:` import and cut a new release',
-        );
-      }
-    }
-    return directives;
+    return routeBInheritedImports(
+      key.split('#').first,
+      file.readAsStringSync(),
+      onProblem: (directive) => throw RouteBUnsupportedTarget(
+        key,
+        'the library it lives in has an import (`$directive`) that cannot be '
+        'written as a `package:` import, and a replacement cannot reuse it: '
+        'the compiler would see that library twice',
+      ),
+    );
   }
 
   /// The declaration, rewritten so the receiver is an explicit parameter.
@@ -1275,8 +1730,11 @@ Object? $_superIntrinsicName(
     RouteBCompiler compiler,
     File? patchedVerificationKernel,
     Set<String> helperNames,
-    RouteBEnclosingScope? scope,
-  ) {
+    RouteBEnclosingScope? scope, {
+    required bool anyRetainedConstruction,
+    required Set<String> constants,
+    String? replacementName,
+  }) {
     // ANALYSIS VERSION 10: `super.member()`, admitted from the SOURCE.
     if (lowering.unsupported.isNotEmpty) {
       // P4.3. The analyzer's wording is kept verbatim -- it is the part that
@@ -1395,24 +1853,45 @@ Object? $_superIntrinsicName(
         );
       }
       for (final site in lowering.superInvocations) {
-        if (site.kind != 'method') {
+        final isGetter = site.kind == 'getter';
+        if (site.kind != 'method' && !isGetter) {
           throw RouteBUnsupportedTarget(
             key,
             'super `${site.kind}` access to `${site.member}` is not supported',
           );
         }
-        final args = routeBSuperCallArgs(
-          source: source,
-          offset: site.offset,
-          member: site.member,
-        );
+        final getterSpan = isGetter
+            ? routeBSuperGetterSpan(
+                source: source,
+                offset: site.offset,
+                member: site.member,
+              )
+            : null;
+        final args = isGetter
+            ? (getterSpan == null
+                  ? RouteBSuperArgs.unverifiable
+                  : RouteBSuperArgs.zeroArguments)
+            : routeBSuperCallArgs(
+                source: source,
+                offset: site.offset,
+                member: site.member,
+              );
+        // The second intrinsic: a getter, or a call with arguments.
+        final extended = isGetter || args == RouteBSuperArgs.hasArguments;
+        if (extended && !compiler.supportsDirectSuperArguments) {
+          throw RouteBUnsupportedTarget(
+            key,
+            isGetter
+                ? 'reads `super.${site.member}`, and the compiler cell of this '
+                      'release does not carry a super getter'
+                : 'super.${site.member}(…) is written with arguments, and the '
+                      'compiler cell of this release supports only a '
+                      'zero-argument super call',
+          );
+        }
         switch (args) {
           case RouteBSuperArgs.hasArguments:
-            throw RouteBUnsupportedTarget(
-              key,
-              'super.${site.member}(…) is written with arguments, and only a '
-              'zero-argument super call is supported',
-            );
+            break;
           case RouteBSuperArgs.unverifiable:
             // Fail-closed, and its own message: an unreadable site is not the
             // same finding as a site read and rejected.
@@ -1468,7 +1947,10 @@ Object? $_superIntrinsicName(
             'not a negative result',
           );
         }
-        if (!releaseTargets.contains(target)) {
+        final releaseTarget = releaseTargets
+            .where((t) => t == target)
+            .firstOrNull;
+        if (releaseTarget == null) {
           throw RouteBUnsupportedTarget(
             key,
             'super.${site.member}() resolves to a target this release never '
@@ -1479,11 +1961,29 @@ Object? $_superIntrinsicName(
           );
         }
 
-        final callSpan = routeBSuperCallSpan(
-          source: source,
-          offset: site.offset,
-          member: site.member,
-        );
+        final shape = releaseTarget.shape;
+        if (extended && shape == null) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'super.${site.member} reaches a member the release did not keep '
+            'for patches to call, so the release may have compiled it with '
+            'other parameters than its source declares',
+          );
+        }
+
+        final callSpan = isGetter
+            ? getterSpan
+            : args == RouteBSuperArgs.hasArguments
+            ? routeBSuperCallWithArgumentsSpan(
+                source: source,
+                offset: site.offset,
+                member: site.member,
+              )
+            : routeBSuperCallSpan(
+                source: source,
+                offset: site.offset,
+                member: site.member,
+              );
         if (callSpan == null ||
             callSpan.start < span.start ||
             callSpan.end > span.end) {
@@ -1493,9 +1993,20 @@ Object? $_superIntrinsicName(
             'inside the declaration being replaced',
           );
         }
+        // Where the edit that opens the call ends: after the `(` when its
+        // arguments stay where they are, so that edits inside them still
+        // apply, and after the whole call otherwise.
+        final open = callSpan.open;
+        final openEnd = open == null ? callSpan.end : open + 1;
+        final resultType = site.resultType ?? 'dynamic';
+        // The record is closed after the arguments, or at once when there are
+        // none (`(0,)` is a record of the filler alone).
+        final tail =
+            '${open == null && extended ? ',' : ''}'
+            '${extended ? ')' : ''}) as $resultType)';
         superEdits.add((
           callSpan.start,
-          callSpan.end - callSpan.start,
+          openEnd - callSpan.start,
           // ORIGIN IDENTITY, verbatim from the analyzer. `originMemberKind`
           // travels because a class may hold a method, a getter and a setter of
           // one name, and the compiler resolves on name AND kind.
@@ -1505,7 +2016,7 @@ Object? $_superIntrinsicName(
           // PARENTHESISED: `as` binds looser than `+`, so a bare
           // `1 + $routeBSuper(...) as dynamic` casts the whole sum and does not
           // compile (`Object?` is not a `num`).
-          '($_superIntrinsicName('
+          '(${extended ? _superArgsIntrinsicName : _superIntrinsicName}('
               '@RECEIVER@, '
               "'${origin.library}', "
               "'${origin.className}', "
@@ -1516,8 +2027,11 @@ Object? $_superIntrinsicName(
               "'${target.fileUri}', "
               '${target.fileOffset}, '
               "'${target.name}', "
-              "'${target.kind}') as dynamic)",
+              "'${target.kind}'"
+              "${extended ? ", '$shape', (0" : ''}"
+              '${open == null ? tail : ', '}',
         ));
+        if (open != null) superEdits.add((callSpan.end - 1, 1, tail));
       }
     }
 
@@ -1689,11 +2203,17 @@ Object? $_superIntrinsicName(
           written == null ? '' : '$written ',
         ))
         ..add((nameEnd, 0, '($receiverParameter)'));
+      if (replacementName != null) {
+        edits.add((lowering.nameOffset, getterName.length, replacementName));
+      }
     } else {
       // The receiver parameter goes into the method's own parameter list, found
       // by scanning from the NAME — an annotation's parentheses come earlier
       // and would otherwise match first.
-      final open = source.indexOf('(', lowering.nameOffset);
+      final open = source.indexOf(
+        '(',
+        _afterTypeParameters(source, lowering.nameOffset, span.end),
+      );
       if (open < 0 || open >= span.end) {
         throw RouteBUnsupportedTarget(
           key,
@@ -1719,14 +2239,15 @@ Object? $_superIntrinsicName(
       // (analysis 21) and they are written in; one that cannot be named in the
       // replacement library refuses the target.
       //
-      // The analyzer refuses named parameters, optional positionals and
-      // generics, so what is here is a list of required positionals. A
-      // separator is needed only when there is something to separate from.
+      // A separator is needed only when there is something to separate from.
+      // `[b = 1]` and `{c}` follow the receiver as they follow any required
+      // parameter.
       final separator = listed.parameters.isEmpty ? '' : ', ';
       final typeEdits = _parameterTypeEdits(
         key,
         source,
         listed.parameters,
+        listed.named,
         lowering.signatureTypes,
       );
       var receiverEditLength = 0;
@@ -1743,15 +2264,23 @@ Object? $_superIntrinsicName(
       edits
         ..add((open + 1, receiverEditLength, receiverEditText))
         ..addAll(typeEdits);
+      final (start, length) = replacementName == null
+          ? (lowering.nameOffset, 0)
+          : _writtenName(key, source, span, lowering.nameOffset);
       final returnWritten = _returnTypeToWrite(
         key,
         source,
         span.start,
-        lowering.nameOffset,
+        start,
         lowering.signatureTypes,
       );
-      if (returnWritten != null) {
-        edits.add((lowering.nameOffset, 0, '$returnWritten '));
+      if (returnWritten != null || replacementName != null) {
+        edits.add((
+          start,
+          length,
+          '${returnWritten == null ? '' : '$returnWritten '}'
+              '${replacementName ?? ''}',
+        ));
       }
     }
 
@@ -1761,10 +2290,18 @@ Object? $_superIntrinsicName(
       // kind added later may not work that way, so refuse rather than guess --
       // the analyzer and the producer are versioned together for this reason,
       // and this is the backstop when that pairing is somehow wrong.
-      if (!const {'get', 'set', 'invoke', 'helperCall'}.contains(access.kind) &&
+      if (!const {
+            'get',
+            'set',
+            'invoke',
+            'helperCall',
+            'receiver',
+            'tearOff',
+            'addedTearOff',
+            'getterInvoke',
+          }.contains(access.kind) &&
           !(extensionName != null &&
               const {
-                'receiver',
                 'extensionGet',
                 'extensionInvoke',
               }.contains(access.kind))) {
@@ -1774,10 +2311,10 @@ Object? $_superIntrinsicName(
           'rewrite (`${access.kind}` on `${access.member}`)',
         );
       }
-      // THE BARE RECEIVER of an extension member: `this` as a value, an
-      // argument or `$this`. It is the `#this` parameter, which the lowered
-      // function names `self`. The token is checked rather than assumed: an
-      // implicit use has none, and rewriting at the wrong place would compile.
+      // THE BARE RECEIVER: `this` as a value, an argument or `$this`, which
+      // the lowered function names `self`. The token is checked rather than
+      // assumed: an implicit use has none, and rewriting at the wrong place
+      // would compile.
       if (access.kind == 'receiver') {
         final end = access.offset + 'this'.length;
         // `$this` in a string: the `$` before the token is the interpolation,
@@ -1800,6 +2337,14 @@ Object? $_superIntrinsicName(
             '${access.offset}), so it cannot be rewritten',
           );
         }
+        if (_promotesReceiver(source, access.offset, end, span)) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'tests the type of `this`. In the class that changes nothing about '
+            '`this`, and the receiver parameter that replaces it would be '
+            'promoted',
+          );
+        }
         final dollar = access.offset - 1;
         if (dollar >= span.start && source[dollar] == r'$') {
           // `$this` is an interpolation of the receiver: `${self}`.
@@ -1807,6 +2352,32 @@ Object? $_superIntrinsicName(
         } else {
           edits.add((access.offset, 'this'.length, receiverName));
         }
+        continue;
+      }
+      // The edit goes immediately before the name, so the name must be there.
+      // Asked of the kinds added with analysis version 29; the older ones are
+      // only ever reported on an identifier.
+      if (const {
+        'tearOff',
+        'addedTearOff',
+        'getterInvoke',
+      }.contains(access.kind)) {
+        final end = access.offset + access.member.length;
+        if (access.offset < span.start ||
+            end > span.end ||
+            !source.startsWith(access.member, access.offset) ||
+            (end < source.length &&
+                _isIdentifierPart(source.codeUnitAt(end)) &&
+                source[end] != r'$')) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'its use of `${access.member}` is not where the analyzer reported '
+            'it',
+          );
+        }
+      }
+      if (access.kind == 'addedTearOff') {
+        edits.add(_addedTearOff(key, source, span, access, receiverName));
         continue;
       }
       // A sibling of the same extension is applied explicitly, so it cannot
@@ -2009,8 +2580,14 @@ Object? $_superIntrinsicName(
       // never performed it would pass a program-wide check with no evidence
       // behind it. This is the constructor equivalent of the exact-super
       // same-method rule.
+      //
+      // Both, that is, before version 29. Retained, with its signature kept and
+      // its class allocatable, is everything the call needs, and it is all that
+      // is asked of a public class; the method it is called from adds nothing.
       final releaseEvidence = lowering.releasePrivateConstructions;
       for (final construction in constructions) {
+        // A class the patch brings itself.
+        if (helperNames.contains(construction.className)) continue;
         if (releaseEvidence == null) {
           // A version-11 or version-12 document, or a version-13 one whose
           // base could not be examined. Nothing was measured, so nothing may
@@ -2023,7 +2600,8 @@ Object? $_superIntrinsicName(
             'evidence the construction cannot be carried.',
           );
         }
-        if (!releaseEvidence.any((c) => c.key == construction.key)) {
+        if (!anyRetainedConstruction &&
+            !releaseEvidence.any((c) => c.key == construction.key)) {
           throw RouteBUnsupportedTarget(
             key,
             'its body constructs `${construction.className}`, which the '
@@ -2072,7 +2650,14 @@ Object? $_superIntrinsicName(
       // an instance member. Exempt by OCCURRENCE: every spelling of the name
       // must be one the analysis reported, so `Other._k`, `d._k` and another
       // library's member of that name are not covered by the grant.
-      if (_ownStaticGranted(name, entry.value, key, scope, capabilities)) {
+      if (_ownStaticGranted(
+        name,
+        entry.value,
+        key,
+        scope,
+        capabilities,
+        constants,
+      )) {
         grantedStatics.add(name);
         continue;
       }
@@ -2088,6 +2673,16 @@ Object? $_superIntrinsicName(
     // one placeholder must be present: the one inserted above. Any other count
     // means the author's own text spelled it, and a substitution could land in
     // the wrong place.
+    // `this is Foo` and a `this` the tree shaker proved something about leave
+    // no use for the analyzer to report. The compiler would refuse the token
+    // with a syntax error.
+    if (RegExp(r'(?<![\w$.])this(?![\w$])').hasMatch(_codeOnly(text))) {
+      throw RouteBUnsupportedTarget(
+        key,
+        'uses `this` where the analysis reports no use of it (a type test of '
+        '`this` is one), so it cannot be rewritten',
+      );
+    }
     if (_receiverTypePlaceholder.allMatches(text).length != 1) {
       throw RouteBUnsupportedTarget(
         key,
@@ -2104,10 +2699,284 @@ Object? $_superIntrinsicName(
         );
     return _Lowered(
       text,
-      preamble: superEdits.isEmpty ? '' : '$_superIntrinsicDeclaration\n',
+      preamble: [
+        if (superEdits.any((e) => e.$3.startsWith('($_superIntrinsicName(')))
+          '$_superIntrinsicDeclaration\n',
+        if (superEdits.any(
+          (e) => e.$3.startsWith('($_superArgsIntrinsicName('),
+        ))
+          '$_superArgsIntrinsicDeclaration\n',
+      ].join(),
       needsSuperVerification: superEdits.isNotEmpty,
       grantedStatics: grantedStatics,
     );
+  }
+
+  /// The edit that writes `this._m` as a value, where `_m` is a method the
+  /// patch adds in an extension.
+  ///
+  /// Each read of an extension method makes a new function, equal to no other,
+  /// so `removeListener(_m)` would not remove what `addListener(_m)` added. The
+  /// function is kept per object, by what [_addedMemberExtras] declares.
+  (int, int, String) _addedTearOff(
+    String key,
+    String source,
+    RouteBSourceSpan span,
+    RouteBReceiverAccess access,
+    String receiver,
+  ) {
+    final name = access.member;
+    var start = access.offset;
+    if (start - 5 >= span.start && source.startsWith('this.', start - 5)) {
+      start -= 5;
+    } else {
+      var back = start - 1;
+      while (back >= 0 && _isBlank(source.codeUnitAt(back))) {
+        back--;
+      }
+      if (source[start - 1] == r'$' || (back >= 0 && source[back] == '.')) {
+        throw RouteBUnsupportedTarget(
+          key,
+          'uses the new method `$name` as a value in a place this lowering '
+          'cannot rewrite safely',
+        );
+      }
+    }
+    return (
+      start,
+      access.offset + name.length - start,
+      '$receiver.$_addedTearOffPrefix$name($receiver.$name)',
+    );
+  }
+
+  static const _addedTearOffPrefix = r'rb$tear_';
+
+  /// What an added field keeps its values in, or null.
+  static String _addedFieldStore(RouteBAddedMember member) =>
+      'rb\$field_${_storeName(member)}';
+
+  static String _addedTearOffStore(RouteBAddedMember member) =>
+      'rb\$kept_${_storeName(member)}';
+
+  /// One name for a class and a member of it. The length keeps `A.b_c` and
+  /// `A_b.c` apart.
+  static String _storeName(RouteBAddedMember member) =>
+      '${member.className.length}_${member.className}_${member.name}';
+
+  /// What [member] needs beside it: in the extension, and outside it.
+  static ({String? inside, String? outside}) _addedMemberExtras(
+    RouteBAddedMember member,
+    RouteBCoverage coverage,
+  ) {
+    if (member.kind == 'field') {
+      return (
+        inside: null,
+        outside:
+            'final ${_addedFieldStore(member)} = '
+            'Expando<rb\$Box<${member.type}>>();',
+      );
+    }
+    bool torn(List<RouteBReceiverAccess> accesses) => accesses.any(
+      (a) => a.kind == 'addedTearOff' && a.member == member.name,
+    );
+    if (!coverage.lowering.values.any((l) => torn(l.accesses)) &&
+        !coverage.additions.members.any((m) => torn(m.accesses))) {
+      return (inside: null, outside: null);
+    }
+    final store = _addedTearOffStore(member);
+    return (
+      inside:
+          'T $_addedTearOffPrefix${member.name}<T extends Function>(T made) => '
+          '($store[this] ??= made) as T;',
+      outside: 'final $store = Expando<Function>();',
+    );
+  }
+
+  /// The source of [member] inside an extension on its class.
+  ///
+  /// `this` is still the object there, so far less changes than in [_lower]. An
+  /// unqualified name does: an extension looks it up among top-level names
+  /// before it asks the class, so each one gets the `this.` it stood for.
+  String _addedMember(
+    RouteBAddedMember member,
+    RouteBCoverage coverage,
+    RouteBCapabilities? capabilities,
+    RouteBRetention? retention,
+  ) {
+    final key = member.key;
+    for (final access in member.accesses) {
+      final target = access.privateTarget;
+      if (target == null) continue;
+      final refusal = capabilities?.refuseInstanceMember(
+        library: target.library,
+        className: target.className,
+        member: target.name,
+      );
+      if (capabilities == null || refusal != null) {
+        throw RouteBUnsupportedTarget(
+          key,
+          refusal == null
+              ? 'references the private member `${access.member}`, and this '
+                    'release published no capability manifest, so there is no '
+                    'evidence it was retained. Re-release with a toolchain '
+                    'that records one.'
+              : describeRouteBRefusal(refusal, access.member),
+        );
+      }
+    }
+    final isField = member.kind == 'field';
+    final span = isField ? member.value : member.source;
+    final source = utf8.decode(
+      File.fromUri(Uri.parse(member.source.fileUri)).readAsBytesSync(),
+    );
+    final edits = <(int, int, String)>[];
+    if (span != null) {
+      final accesses = <int, RouteBReceiverAccess>{};
+      for (final a in member.accesses) {
+        final earlier = accesses[a.offset];
+        if (earlier != null && earlier.member != a.member) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'uses `${earlier.member}` and `${a.member}` at one place, which '
+            'this lowering cannot rewrite',
+          );
+        }
+        accesses[a.offset] = a;
+      }
+      for (final access in accesses.values) {
+        if (access.kind == 'receiver') continue;
+        final name = access.member;
+        final end = access.offset + name.length;
+        if (!const {
+              'get',
+              'set',
+              'invoke',
+              'helperCall',
+              'tearOff',
+              'addedTearOff',
+              'getterInvoke',
+            }.contains(access.kind) ||
+            access.offset < span.start ||
+            end > span.end ||
+            !source.startsWith(name, access.offset)) {
+          throw RouteBUnsupportedTarget(
+            key,
+            'its use of `$name` (`${access.kind}`) is not where the analyzer '
+            'reported it, or not one this lowering knows',
+          );
+        }
+        if (access.kind == 'addedTearOff') {
+          edits.add(_addedTearOff(key, source, span, access, 'this'));
+          continue;
+        }
+        var back = access.offset - 1;
+        while (back >= span.start && _isBlank(source.codeUnitAt(back))) {
+          back--;
+        }
+        final qualified = back >= span.start && source[back] == '.';
+        if (access.kind == 'helperCall') {
+          var open = end;
+          while (open < span.end && _isBlank(source.codeUnitAt(open))) {
+            open++;
+          }
+          final explicit =
+              access.offset - 5 >= span.start &&
+              source.startsWith('this.', access.offset - 5);
+          if (open >= span.end ||
+              source[open] != '(' ||
+              (qualified && !explicit)) {
+            throw RouteBUnsupportedTarget(
+              key,
+              'its call to `$name` is not written as a plain call, which this '
+              'lowering will not rewrite',
+            );
+          }
+          var after = open + 1;
+          while (after < span.end && _isBlank(source.codeUnitAt(after))) {
+            after++;
+          }
+          final empty = after < span.end && source[after] == ')';
+          edits.add((open, 1, empty ? '(this' : '(this, '));
+          if (explicit) edits.add((access.offset - 5, 5, ''));
+          continue;
+        }
+        // Written `this.name`, which means the same here.
+        if (qualified) continue;
+        final dollar = access.offset - 1;
+        if (dollar >= span.start && source[dollar] == r'$') {
+          if (dollar - 1 >= span.start && source[dollar - 1] == r'$') {
+            throw RouteBUnsupportedTarget(
+              key,
+              'reads `$name` inside an escaped `\$\$` sequence, which this '
+              'lowering will not rewrite',
+            );
+          }
+          edits.add((dollar, 1 + name.length, '\${this.$name}'));
+        } else {
+          edits.add((access.offset, 0, 'this.'));
+        }
+      }
+      edits
+        ..addAll(
+          _staticQualification(
+            key,
+            source,
+            span,
+            member.scope,
+            member.className,
+            instance: false,
+          ),
+        )
+        ..sort((a, b) => b.$1.compareTo(a.$1));
+    }
+    var text = span == null ? '' : source.substring(span.start, span.end);
+    for (final (offset, length, replacement) in edits) {
+      final at = offset - span!.start;
+      text = text.replaceRange(at, at + length, replacement);
+    }
+    _refuseUngrantedPrivateNames(
+      key,
+      '${isField ? '${member.type} ' : ''}$text',
+      member.scope,
+      const {},
+      capabilities,
+      constants: coverage.additions.constants,
+      declared: {
+        member.name,
+        member.className,
+        ..._helperNamesCalledBy(key, coverage),
+        ...coverage.additions.privateNamesOf(member.library),
+        ..._privateNamesReferenced(coverage, key, retention),
+        for (final a in member.accesses)
+          if (a.privateTarget != null) a.member,
+      },
+    );
+    if (!isField) {
+      // It overrides nothing in an extension, and says so in the release's
+      // terms only.
+      return text;
+    }
+    final store = _addedFieldStore(member);
+    final type = member.type!;
+    final box = 'rb\$Box<$type>';
+    final name = member.name;
+    // Dart's own error is made by a class no release keeps for a patch.
+    String error(String what) =>
+        'throw "LateInitializationError: Field \'$name\' has $what."';
+    final empty = error('not been initialized');
+    final full = error('already been initialized');
+    return [
+      if (member.value != null)
+        '$type get $name => ($store[this] ??= $box($text)).value;'
+      else if (member.isLate)
+        '$type get $name => ($store[this] ?? ($empty)).value;'
+      else
+        '$type get $name => $store[this]?.value;',
+      if (!member.isFinal)
+        'set $name($type v) { $store[this] = $box(v); }'
+      else if (member.isLate && member.value == null)
+        '''set $name($type v) { if ($store[this] != null) $full; $store[this] = $box(v); }''',
+    ].join('\n');
   }
 
   /// Stands in for the class name where a static is qualified, until the
@@ -2154,13 +3023,15 @@ Object? $_superIntrinsicName(
   /// The class is the member's own, hence in the target's library. The key is
   /// the one instance members use, `library#Class#name`, looked up in the
   /// statics the release kept (`get:`/`set:` for an accessor; a bare name is a
-  /// method or a field).
+  /// method or a field). One of [constants], those the patch changed or added,
+  /// needs no grant.
   static bool _ownStaticGranted(
     String name,
     int occurrences,
     String key,
     RouteBEnclosingScope? scope,
     RouteBCapabilities? capabilities,
+    Set<String> constants,
   ) {
     if (scope == null || capabilities == null) return false;
     final uses = [
@@ -2176,6 +3047,8 @@ Object? $_superIntrinsicName(
       return false;
     }
     final library = key.split('#').first;
+    // The patch is compiled with its value, and the release is never asked.
+    if (constants.contains('$library#${scope.className}.$name')) return true;
     final prefix = '$library#${scope.className}#';
     bool granted(String member) =>
         capabilities.staticsCallable.contains('$prefix$member') &&
@@ -2206,8 +3079,10 @@ Object? $_superIntrinsicName(
     String text,
     RouteBEnclosingScope? scope,
     Set<String> exempt,
-    RouteBCapabilities? capabilities,
-  ) {
+    RouteBCapabilities? capabilities, {
+    required Set<String> constants,
+    Set<String> declared = const {},
+  }) {
     final own = _memberNameOf(key);
     for (final entry in _privateIdentifierCounts(text).entries) {
       final name = entry.key;
@@ -2215,7 +3090,15 @@ Object? $_superIntrinsicName(
           !_spelledQualified(text, name)) {
         continue;
       }
-      if (_ownStaticGranted(name, entry.value, key, scope, capabilities)) {
+      if (declared.contains(name) ||
+          _ownStaticGranted(
+            name,
+            entry.value,
+            key,
+            scope,
+            capabilities,
+            constants,
+          )) {
         continue;
       }
       throw RouteBUnsupportedTarget(
@@ -2254,27 +3137,122 @@ Object? $_superIntrinsicName(
   String _qualifiedStaticSlice(
     String key,
     RouteBSourceSpan span,
-    RouteBEnclosingScope? scope,
-  ) {
+    RouteBEnclosingScope? scope, {
+    String? replacementName,
+  }) {
     final slice = _slice(key, span);
-    if (scope == null) return slice;
+    if (scope == null && replacementName == null) return slice;
     final source = utf8.decode(
       File.fromUri(Uri.parse(span.fileUri)).readAsBytesSync(),
     );
-    final edits = _staticQualification(
-      key,
-      source,
-      span,
-      scope,
-      scope.className,
-      instance: false,
-    )..sort((a, b) => b.$1.compareTo(a.$1));
+    final edits = [
+      if (scope != null)
+        ..._staticQualification(
+          key,
+          source,
+          span,
+          scope,
+          scope.className,
+          instance: false,
+        ),
+      if (replacementName != null)
+        ..._renamed(key, source, span, replacementName),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
     var text = slice;
     for (final (offset, length, replacement) in edits) {
       final at = offset - span.start;
       text = text.replaceRange(at, at + length, replacement);
     }
     return text;
+  }
+
+  /// The function that makes the starting value in [span], named [name].
+  ///
+  /// The value goes through a variable declared as the app's is, so that what
+  /// the declaration gives an expression (`final Set<int> seen = {}`) it still
+  /// gives it.
+  String _startingValue(
+    String key,
+    RouteBSourceSpan span,
+    RouteBEnclosingScope? scope,
+    String name,
+  ) {
+    final value = _qualifiedStaticSlice(key, span, scope);
+    final type = span.startingValue!.type;
+    return 'dynamic $name() {\n'
+        '  final ${type == null ? '' : '$type '}rb\$value = $value;\n'
+        '  return rb\$value;\n'
+        '}';
+  }
+
+  /// Where the name reported at [offset] starts, and its length. An operator's
+  /// is `operator` and the symbol, up to the parameter list.
+  static (int, int) _writtenName(
+    String key,
+    String source,
+    RouteBSourceSpan span,
+    int offset,
+  ) {
+    final selector = _selectorOf(key);
+    final name = selector.substring(selector.lastIndexOf('.') + 1);
+    if (RegExp(r'^\W').hasMatch(name) && !name.startsWith(r'$')) {
+      final written = RegExp(
+        r'\boperator\s*(==|\[\]=?|[^\w\s(]+)\s*(?=\()',
+      ).firstMatch(_maskComments(source.substring(span.start, span.end)));
+      if (written != null) {
+        return (span.start + written.start, written.group(0)!.length);
+      }
+    } else {
+      var end = offset;
+      while (end < span.end && _isIdentifierPart(source.codeUnitAt(end))) {
+        end++;
+      }
+      if (end > offset) return (offset, end - offset);
+    }
+    throw RouteBUnsupportedTarget(
+      key,
+      'its name is not where the analyzer reported it',
+    );
+  }
+
+  /// The edits that give the member in [span] the name [name], and make a
+  /// getter or a setter an ordinary function: the runtime looks a replacement
+  /// up by its name, and an accessor's is prefixed.
+  static List<(int, int, String)> _renamed(
+    String key,
+    String source,
+    RouteBSourceSpan span,
+    String name,
+  ) {
+    final at = span.nameOffset;
+    if (at == null || at < span.start || at >= span.end) {
+      throw RouteBUnsupportedTarget(
+        key,
+        'the analysis does not say where its name is written',
+      );
+    }
+    final (nameStart, length) = _writtenName(key, source, span, at);
+    final selector = _selectorOf(key);
+    final accessor = RegExp('(?:^|[.|])(get|set)[:#]').firstMatch(selector);
+    if (accessor == null) return [(nameStart, length, name)];
+    final keyword = accessor.group(1)!;
+    var end = at;
+    while (end > span.start && _isBlank(source.codeUnitAt(end - 1))) {
+      end--;
+    }
+    final start = end - keyword.length;
+    if (end == at ||
+        start < span.start ||
+        source.substring(start, end) != keyword) {
+      throw RouteBUnsupportedTarget(
+        key,
+        'its `$keyword` keyword could not be found ahead of its name',
+      );
+    }
+    return [
+      (start, at - start, ''),
+      (at, length, keyword == 'get' ? '$name()' : name),
+    ];
   }
 
   /// The edits that write [qualifier] in front of every unqualified use of a
@@ -2356,6 +3334,10 @@ Object? $_superIntrinsicName(
     }
     return edits;
   }
+
+  /// The private factory of `Map` that dart2bytecode calls for a map literal,
+  /// as it appears in a compiled replacement's string table.
+  static const _mapLiteralFactory = '_fromLiteral';
 
   /// Whether any reference of [keys] is marked `inlined`.
   static bool _hasInlinedReference(
@@ -2521,10 +3503,55 @@ Object? $_superIntrinsicName(
     return null;
   }
 
+  /// Where to look for the parameter list of the member named at [nameOffset]:
+  /// past its type parameters, whose bounds may hold a `(`.
+  static int _afterTypeParameters(String source, int nameOffset, int limit) {
+    final masked = _maskComments(source.substring(nameOffset, limit));
+    final head = RegExp(r'[A-Za-z_$][\w$]*\s*(?=<)').matchAsPrefix(masked);
+    if (head == null) return nameOffset;
+    final close = _closing(masked, head.end);
+    return close == null ? nameOffset : nameOffset + close + 1;
+  }
+
+  /// Whether the `this` at [start] is the operand of `is`, `as` or a `case`, or
+  /// the subject of a `switch`, also inside parentheses of its own. A local
+  /// variable is promoted there and `this` is not.
+  static bool _promotesReceiver(
+    String source,
+    int start,
+    int end,
+    RouteBSourceSpan span,
+  ) {
+    final masked = _maskComments(source.substring(span.start, span.end));
+    var from = start - span.start;
+    var to = end - span.start;
+    while (true) {
+      final after = masked.substring(to).trimLeft();
+      if (RegExp(r'(is|as|case)(?![\w$])').matchAsPrefix(after) != null) {
+        return true;
+      }
+      final before = masked.substring(0, from).trimRight();
+      if (!before.endsWith('(') || !after.startsWith(')')) return false;
+      final head = before.substring(0, before.length - 1).trimRight();
+      if (RegExp(r'(?<![\w$])switch$').hasMatch(head)) return true;
+      // A call's argument list, not parentheses around the `this`.
+      if (head.isNotEmpty &&
+          (_isIdentifierPart(head.codeUnitAt(head.length - 1)) ||
+              ')]>'.contains(head[head.length - 1])) &&
+          !RegExp(r'(?<![\w$])(return|await|in|yield|throw)$').hasMatch(head)) {
+        return false;
+      }
+      from = head.length;
+      to = masked.length - after.length + 1;
+    }
+  }
+
   /// The parameters of the list opening at [open], split on top-level commas
   /// (commas inside `<>`, `()`, `[]`, `{}` belong to a type), and where it
-  /// closes. Null when it is not closed before [limit].
-  static ({List<(int, int)> parameters, int close})? _parameterList(
+  /// closes. The optional ones, `[b = 1]` or `{required c}`, are entries of
+  /// their own after the required ones, from `named` on when they are named.
+  /// Null when it is not closed before [limit].
+  static ({List<(int, int)> parameters, int close, int named})? _parameterList(
     String source,
     int open,
     int limit,
@@ -2532,6 +3559,29 @@ Object? $_superIntrinsicName(
     final masked = _maskComments(source.substring(0, limit));
     final close = _closing(masked, open);
     if (close == null) return null;
+    final parameters = _commaSeparated(masked, open, close);
+    var named = parameters.length;
+    if (parameters.lastOrNull case (final from, final to)) {
+      var at = from;
+      while (_isBlank(masked.codeUnitAt(at))) {
+        at++;
+      }
+      if (masked[at] == '[' || masked[at] == '{') {
+        final end = _closing(masked, at);
+        if (end == null || masked.substring(end + 1, to).trim().isNotEmpty) {
+          return null;
+        }
+        parameters.removeLast();
+        if (masked[at] == '{') named = parameters.length;
+        parameters.addAll(_commaSeparated(masked, at, end));
+        if (masked[at] == '[') named = parameters.length;
+      }
+    }
+    return (parameters: parameters, close: close, named: named);
+  }
+
+  /// The non-blank entries between the brackets at [open] and [close].
+  static List<(int, int)> _commaSeparated(String masked, int open, int close) {
     final ranges = <(int, int)>[];
     var depth = 0;
     var from = open + 1;
@@ -2554,13 +3604,10 @@ Object? $_superIntrinsicName(
       }
     }
     ranges.add((from, close));
-    return (
-      parameters: [
-        for (final r in ranges)
-          if (masked.substring(r.$1, r.$2).trim().isNotEmpty) r,
-      ],
-      close: close,
-    );
+    return [
+      for (final r in ranges)
+        if (masked.substring(r.$1, r.$2).trim().isNotEmpty) r,
+    ];
   }
 
   /// The edits that write the INFERRED type of each parameter whose type the
@@ -2569,23 +3616,25 @@ Object? $_superIntrinsicName(
     String key,
     String source,
     List<(int, int)> parameters,
+    int firstNamed,
     RouteBSignatureTypes? types,
   ) {
     if (types == null) return [];
-    if (types.params.length != parameters.length) {
+    final reported = types.params.length + types.named.length;
+    if (reported != parameters.length || types.params.length != firstNamed) {
       throw RouteBUnsupportedTarget(
         key,
         'its parameter list does not match the analysis '
-        '(${parameters.length} written, ${types.params.length} reported)',
+        '(${parameters.length} written, $reported reported)',
       );
     }
     final untyped = RegExp(
-      r'^(covariant\s+)?(?:(final|var)\s+)?([A-Za-z_$][\w$]*)$',
+      r'^((?:required\s+)?(?:covariant\s+)?)(?:(final|var)\s+)?'
+      r'([A-Za-z_$][\w$]*)\s*(?:=.*)?$',
+      dotAll: true,
     );
     final edits = <(int, int, String)>[];
     for (var i = 0; i < parameters.length; i++) {
-      final inferred = types.params[i];
-      if (inferred == 'dynamic') continue;
       final (start, end) = parameters[i];
       final masked = _maskComments(source.substring(start, end));
       final first = _skipAnnotations(masked, 0);
@@ -2594,6 +3643,10 @@ Object? $_superIntrinsicName(
           : untyped.firstMatch(masked.substring(first).trim());
       // A written type, however complicated, is copied as it is.
       if (first != null && match == null) continue;
+      final inferred = i < firstNamed
+          ? types.params[i]
+          : types.named[match?.group(3)];
+      if (inferred == 'dynamic') continue;
       if (first == null || inferred == null) {
         throw RouteBUnsupportedTarget(
           key,
@@ -2604,9 +3657,17 @@ Object? $_superIntrinsicName(
         );
       }
       final name = match!.group(3)!;
-      final nameAt = start + masked.lastIndexOf(name);
+      final entry = start + masked.indexOf(match.group(0)!, first);
+      final nameAt =
+          entry +
+          match
+              .group(0)!
+              .indexOf(
+                RegExp('(?<![\\w\$])${RegExp.escape(name)}(?![\\w\$])'),
+                match.group(1)!.length,
+              );
       if (match.group(2) == 'var') {
-        final varAt = start + masked.indexOf(RegExp(r'\bvar\b'), first);
+        final varAt = entry + match.group(1)!.length;
         edits.add((varAt, 'var'.length, inferred));
       } else {
         edits.add((nameAt, 0, '$inferred '));

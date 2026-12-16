@@ -252,15 +252,15 @@ void main() {
     'a call to another member leaves this one inlined',
   );
 
-  // `super.` anywhere in the body clears every flag: the producer compiles
-  // `$routeBSuper(...) as dynamic` instead.
+  // A `super.` call leaves the flags alone from version 29: the producer casts
+  // its result to the `resultType` the site carries, not to `dynamic`.
   check(
-    flag(refOf([('+', numC, i, i)], member: '+', withSuper: true)) == null,
-    'a super call in the body clears inlined',
+    flag(refOf([('+', numC, i, i)], member: '+', withSuper: true)) == 'AddInt',
+    'a super call in the body keeps inlined',
   );
 
-  // The producer rewrites every super form, not only a getter, and a closure in
-  // the body holds its own: each clears the flags of the whole body.
+  // Whatever the form, and in a closure too: one the producer cannot give a type
+  // to is refused there, so none is compiled against `dynamic`.
   for (final kind in [
     'get',
     'method',
@@ -271,8 +271,9 @@ void main() {
     'closure-operator',
   ]) {
     check(
-      flag(refOf([('+', numC, i, i)], member: '+', superKind: kind)) == null,
-      'a super $kind in the body clears inlined',
+      flag(refOf([('+', numC, i, i)], member: '+', superKind: kind)) ==
+          'AddInt',
+      'a super $kind in the body keeps inlined',
     );
   }
   check(
@@ -663,7 +664,7 @@ void main() {
       'a lowered for-in over $what names no receiver ($refs)',
     );
   }
-  check(analysisVersion == 28, 'analysis version is 28');
+  check(analysisVersion == 29, 'analysis version is 29');
 
   if (_failures > 0) exit(1);
   stdout.writeln('all passed');

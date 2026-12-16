@@ -18,6 +18,64 @@ class Badge2 extends StatelessWidget {
 }
 '''
 
+TAPPER = '''
+class Tapper extends StatefulWidget {
+  const Tapper({super.key, required this.start});
+
+  final int start;
+
+  @override
+  State<Tapper> createState() => _TapperState();
+}
+
+class _TapperState extends State<Tapper> {
+  late int _n = widget.start;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => setState(() => _n++));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    log('tapper', 'W$_n');
+    return Text('W$_n');
+  }
+}
+'''
+
+RING = '''
+class _Ring extends CustomPainter {
+  const _Ring(this.width);
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    log('paint', 'RING$width');
+    canvas.drawCircle(Offset.zero, 30, Paint()..color = const Color(0xFF0044CC));
+  }
+
+  @override
+  bool shouldRepaint(_Ring oldDelegate) => oldDelegate.width != width;
+}
+'''
+
+PLAIN = '''
+enum _Tone { calm, loud }
+
+class _Note {
+  const _Note(this.text, this.tone);
+  final String text;
+  final _Tone tone;
+
+  @override
+  String toString() => tone == _Tone.loud ? text.toUpperCase() : text;
+}
+
+final _notes = <_Note>[];
+'''
+
 EXTRA_PAGE = '''
 class ExtraPage extends StatelessWidget {
   const ExtraPage({super.key});
@@ -95,15 +153,68 @@ V = {
         ('main', "    log('label', 'L1');\n", "    log('label', 'L1 ${_increment()}');\n"),
         ('main', "    return const Text('L1');\n  }\n}\n",
          "    return const Text('L1');\n  }\n\n  String _increment() => 'dup';\n}\n")],
+    # --- what analysis version 29 added.
+    'n1_new_stateful_widget': [
+        ('main', '            const Label(),\n', '            const Label(),\n            const Tapper(start: 3),\n'),
+        ('main', '\nclass DetailPage', TAPPER + '\nclass DetailPage')],
+    'n2_map_literal': [('main', "log('contains', mood.contains('M'));",
+                        "log('contains', mood.contains('M'));\n    log('map', {'count': _count, 'mood': mood});")],
+    # The release's `contains` calls all leave the start position out.
+    'n3_sdk_other_args': [('main', "log('contains', mood.contains('M'));", "log('contains', mood.contains('M', 1));")],
+    'n4_method_as_callback': [('main', "log('contains', mood.contains('M'));",
+                               "log('contains', mood.contains('M'));\n    await Future<void>.delayed(Duration.zero, _increment);\n"
+                               "    log('torn', '$_count ${_increment == _increment}');")],
+    'n5_new_painter': [('main', "foregroundPainter: const Dot('P1'),", 'foregroundPainter: const _Ring(2.5),'),
+                       ('main', '\nclass Dot', RING + '\nclass Dot')],
+    'n6_new_class_enum_variable': [
+        ('main', "log('contains', mood.contains('M'));",
+         "log('contains', mood.contains('M'));\n    _notes\n      ..add(const _Note('quiet', _Tone.calm))\n"
+         "      ..add(const _Note('shout', _Tone.loud));\n    log('notes', _notes.join(','));"),
+        # A second function of the patch sees the same list.
+        ('main', "    log('detail', 'D1');", "    log('detail', 'D1 ${_notes.length}');"),
+        ('main', '\nclass DetailPage', PLAIN + '\nclass DetailPage')],
+    # The release gives each lifecycle method a place for a patch's own.
+    'n7_new_lifecycle_override': [
+        ('main', "  Future<void> _start() async {",
+         "  @override\n  void didChangeDependencies() {\n    super.didChangeDependencies();\n"
+         "    log('deps', 'DC1 $mounted');\n  }\n\n  Future<void> _start() async {")],
+    'n8_starting_value': [('main', 'startedAs = describeResult(const Ok(1));', "startedAs = '${describeResult(const Err())}!';")],
+    'n9_new_public_method': [
+        ('main', "log('contains', mood.contains('M'));",
+         "log('contains', mood.contains('M'));\n    final say = shout;\n    log('shout', '${shout('a')} ${say('b')} ${say == shout}');"),
+        ('main', "  void _increment() {", "  String shout(String s) => '$s$_count!';\n\n  void _increment() {")],
+    'n10_deleted': [
+        ('main', "  String get mood => 'M1';\n\n", ''),
+        ('main', "log('mood', mood);", "log('mood', 'gone');"),
+        ('main', "log('contains', mood.contains('M'));", "log('contains', 'gone');"),
+        ('main', "class Square extends Shape {\n  @override\n  String describe() => 'square1';\n}\n\n", ''),
+        ('main', "<Shape>[Circle(), Square()]", "<Shape>[Circle()]")],
+    'n11_new_object_const': [
+        ('main', "const Text('D1', style: TextStyle(fontSize: 48))", "const Text('D1', style: TextStyle(fontSize: 64))"),
+        ('main', "log('detail', 'D1');", "log('detail', 'D1 ${const TextStyle(fontSize: 64).fontSize}');")],
+    # Widgets of Flutter's own the app never names: in reach only of a release
+    # built with `keep_flutter_widgets: true`.
+    'w1_other_widgets': [
+        ('main', "    log('label', 'L1');\n    return const Text('L1');",
+         "    log('label', 'W1');\n    return const Stack(\n      alignment: Alignment.topRight,\n"
+         "      clipBehavior: Clip.none,\n      children: [\n        Padding(padding: EdgeInsets.all(8), child: Text('W1')),\n"
+         "        Opacity(opacity: 0.5, child: Text('half')),\n      ],\n    );")],
+    'w2_other_widgets_built': [
+        ('main', "    log('label', 'L1');\n    return const Text('L1');",
+         "    log('label', 'W2');\n    final pad = DateTime.now().year > 2000 ? 4.0 : 2.0;\n    return Stack(\n      clipBehavior: Clip.none,\n"
+         "      children: [\n        for (var i = 0; i < 2; i++)\n          Padding(\n            padding: EdgeInsets.only(left: pad * i),\n"
+         "            child: DecoratedBox(\n              decoration: BoxDecoration(color: const Color(0xFFFFC107), borderRadius: BorderRadius.circular(pad)),\n"
+         "              child: Text('W2 $i'),\n            ),\n          ),\n      ],\n    );")],
     'p29_const_only': [('main', "    log('label', 'L1');\n    return const Text('L1');", "    log('label', 'L1');\n    return const Text('L2');")],
     'p30_field_initializer': [('main', 'final List<String> _events = <String>[];', "final List<String> _events = <String>['seed'];")],
 }
 
 # Every edit expected to patch with carrying, the const fix and super support,
 # applied together: one release, one install, one launch shows them all.
+# Not p15: the CLI refuses a patch that edits a dependency.
 COMBO = ['p01_stateless_build', 'p02_stateful_build', 'p04_method_body', 'p05_init_state',
          'p06_async_return', 'p08_async_star', 'p09_route_page_build', 'p10_route_table',
-         'p13_dep_same_api', 'p15_dep_body', 'p17_sdk_chain', 'p18_polymorphic', 'p19_getter',
+         'p13_dep_same_api', 'p17_sdk_chain', 'p18_polymorphic', 'p19_getter',
          'p21_enum_switch', 'p23_closure_in_build', 'p24_pattern_switch',
          'p26_static_method', 'p27_generic']
 V['combo'] = [sub for name in COMBO for sub in V[name]]

@@ -42,6 +42,7 @@ RouteBCoverage _analysis(
   List<String> helpers = const [],
   Map<String, List<String>> callers = const {},
   Object? releaseSdkClasses,
+  List<String>? releaseRemovedSdkMembers,
 }) => RouteBCoverage.fromJson(
   jsonEncode({
     'analysisVersion': version,
@@ -58,6 +59,7 @@ RouteBCoverage _analysis(
     'sources': <String, Object?>{},
     'externalReferences': {_target: references, ...otherBodies},
     'releaseSdkClasses': ?releaseSdkClasses,
+    'releaseRemovedSdkMembers': ?releaseRemovedSdkMembers,
     'rejections': <Object>[],
     'refusalSummary': null,
   }),
@@ -1999,6 +2001,256 @@ callable:
       }, readReceiver: true);
       expect(reference.receiverClass, isNull);
       expect(reference.receiverLibrary, isNull);
+    });
+  });
+
+  // A release built from analysis 29: its SDK code is not fitted to its own
+  // calls, so its snapshot alone says what a patch may call.
+  group('a release with the SDK open', () {
+    const open =
+        """
+$_interface
+callable-if-used:
+  - library: 'dart:core'
+  - library: 'dart:async'
+    class: 'Future'
+    member: 'then'
+""";
+    RouteBProfileClass sdk(
+      String name, {
+      String? parent = 'Object',
+      List<String> ifaces = const [],
+      Map<String, String> fns = const {},
+      bool allocated = false,
+    }) => RouteBProfileClass(
+      name,
+      routeBCoreLibrary,
+      parent: parent,
+      ifaces: ifaces,
+      fns: fns,
+      allocated: allocated,
+    );
+    final profile = routeBProfile({
+      'Object': sdk('Object', parent: null, fns: {'==': '[Optimized] =='}),
+      'List': sdk('List'),
+      'Growable': sdk(
+        '_GrowableList',
+        ifaces: ['List'],
+        allocated: true,
+        fns: {'sort': '[Optimized] sort', 'fill': '[Optimized] fill'},
+      ),
+      'Const': sdk(
+        '_ImmutableList',
+        ifaces: ['List'],
+        allocated: true,
+        fns: {'fill': '[Optimized] fill'},
+      ),
+      'MapEntry': sdk('MapEntry', fns: {'get:key': '[Optimized] key'}),
+    });
+
+    RouteBRetention release({
+      String interface = open,
+      bool skipKeptCheck = false,
+    }) => RouteBRetention.parse(
+      interface,
+      kept: RouteBSnapshotKept.fromProfileJson(profile),
+      skipKeptCheck: skipKeptCheck,
+    );
+
+    String? refusal(
+      List<Map<String, Object?>> references, {
+      RouteBRetention? with_,
+      List<String>? removed = const [],
+    }) {
+      final document =
+          jsonDecode(
+                jsonEncode({
+                  'analysisVersion': 29,
+                  'verdict': 'accept',
+                  'changed': [_target],
+                  'carried': <String>[],
+                  'callers': <String, Object?>{},
+                  'added': <String>[],
+                  'helpers': <String>[],
+                  'unusedHelpers': <String>[],
+                  'removed': <String>[],
+                  'patchable': [_target],
+                  'conditional': <String>[],
+                  'sources': <String, Object?>{},
+                  'externalReferences': {_target: references},
+                  'releaseSdkClasses': {
+                    'abstract': ['dart:core#List'],
+                    'concrete': [
+                      'dart:core#_GrowableList',
+                      'dart:core#_ImmutableList',
+                      'dart:core#MapEntry',
+                    ],
+                  },
+                  'releaseRemovedSdkMembers': ?removed,
+                  'rejections': <Object>[],
+                  'refusalSummary': null,
+                }),
+              )
+              as Map<String, dynamic>;
+      return (with_ ?? release()).refusalForTarget(
+        RouteBCoverage.fromJson(jsonEncode(document)),
+        _target,
+      );
+    }
+
+    Map<String, Object?> call(String member, {String? on}) => {
+      ..._ref('instance', routeBCoreLibrary, cls: 'List', member: member),
+      if (on != null) ...{
+        'targetLibrary': routeBCoreLibrary,
+        'targetClass': on,
+      },
+    };
+
+    test('takes a member every list it makes has, measured or not', () {
+      expect(refusal([call('fill')]), isNull);
+      expect(
+        refusal([call('fill')], with_: release(interface: _interface)),
+        isNotNull,
+        reason: 'the older rule: nobody measured it',
+      );
+    });
+
+    test('refuses one a list it makes lacks, naming the list', () {
+      expect(refusal([call('sort')]), contains('`_ImmutableList`'));
+    });
+
+    test('asks only the version the call was found to reach', () {
+      expect(refusal([call('sort', on: '_GrowableList')]), isNull);
+      expect(refusal([call('sort', on: '_ImmutableList')]), isNotNull);
+      // A class the snapshot does not hold narrows nothing.
+      expect(refusal([call('sort', on: '_Gone')]), contains('_ImmutableList'));
+    });
+
+    test('a body the compiler threw away is no body', () {
+      const gone = 'dart:core#_GrowableList#sort';
+      expect(
+        refusal([call('sort', on: '_GrowableList')], removed: [gone]),
+        isNotNull,
+      );
+    });
+
+    test('falls back to the measured list where the analysis did not say', () {
+      expect(refusal([call('fill')], removed: null), isNotNull);
+    });
+
+    test('a field is looked up by its getter, once the patch makes one', () {
+      final key = {
+        ..._ref('instance', routeBCoreLibrary, cls: 'MapEntry', member: 'key'),
+        'accessor': 'get:key',
+      };
+      expect(refusal([key]), isNull);
+      expect(
+        refusal([
+          {...key, 'accessor': 'set:key'},
+        ]),
+        isNotNull,
+      );
+    });
+
+    test('a class named only as a type has to be in the snapshot', () {
+      expect(
+        refusal([_ref('class', routeBCoreLibrary, cls: 'MapEntry')]),
+        isNull,
+      );
+      expect(
+        refusal([_ref('class', routeBCoreLibrary, cls: 'Stopwatch')]),
+        isNotNull,
+      );
+    });
+
+    test('a class nobody makes is refused until the patch makes it', () {
+      final bare = RouteBSnapshotKept.fromProfileJson(
+        routeBProfile({
+          'Object': sdk('Object', parent: null, fns: {'==': '[Optimized] =='}),
+          'Buffer': sdk('StringBuffer'),
+        }),
+      );
+      const classes = RouteBSdkClasses(
+        abstract: {},
+        concrete: {'dart:core#StringBuffer'},
+      );
+      String? problem(RouteBSnapshotKept kept) => kept.problemForCall(
+        declaredLibrary: routeBCoreLibrary,
+        declaredClass: 'StringBuffer',
+        selector: 'clear',
+      );
+      expect(
+        problem(bare.withKernelClasses(classes)),
+        contains('makes no `StringBuffer`'),
+      );
+      expect(
+        problem(
+          bare.withKernelClasses(
+            classes,
+            constructed: {'dart:core#StringBuffer'},
+          ),
+        ),
+        contains('no `clear` on `StringBuffer`'),
+      );
+    });
+  });
+
+  group('a release that lets a patch call the built-ins it uses', () {
+    final snapshot = RouteBSnapshotKept.fromProfileJson(routeBStringProfile);
+
+    String? refusal(
+      String member, {
+      List<String>? removed = const [],
+      bool opened = true,
+    }) =>
+        RouteBRetention.parse(
+          opened
+              ? '$_interface\n'
+                    'callable-if-used:\n'
+                    "  - library: 'dart:core'\n"
+              : _interface,
+          measuredAccepted: const {},
+          measuredFailing: const {},
+          measuredVmClasses: const {},
+          kept: snapshot,
+        ).refusalForTarget(
+          _analysis(
+            [_ref('instance', 'dart:core', cls: 'String', member: member)],
+            version: 29,
+            releaseSdkClasses: {
+              'abstract': ['dart:core#String', 'dart:core#_StringBase'],
+              'concrete': ['dart:core#_OneByteString'],
+            },
+            releaseRemovedSdkMembers: removed,
+          ),
+          _target,
+        );
+
+    test('takes one nobody measured, if the snapshot has it', () {
+      expect(refusal('split'), isNull);
+      expect(refusal('split', opened: false), isNotNull);
+    });
+
+    test('refuses one it does not have, and says how to get it', () {
+      expect(
+        refusal('substring'),
+        allOf(
+          contains('`String.substring` (a built-in method'),
+          contains('cut a new release whose own code calls it'),
+          isNot(contains('measured')),
+        ),
+      );
+    });
+
+    test('is not believed without the list of removed bodies', () {
+      expect(refusal('split', removed: null), contains('SDK instance member'));
+    });
+
+    test('refuses one whose body the compiler threw away', () {
+      expect(
+        refusal('split', removed: ['dart:core#_StringBase#split']),
+        isNotNull,
+      );
     });
   });
 }

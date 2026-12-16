@@ -287,6 +287,19 @@ Nothing was uploaded.''',
             throw ProcessExit(ExitCode.software.code);
           }
         }
+        // A NEW CLASS, VARIABLE OR FILE is judged on the patched program before
+        // tree shaking: the shaken one lacks what only the new code names, and
+        // what an override answers to. Built when the analysis asks for it.
+        final patchedFullKernel = coverage.additions.needsFullKernel
+            ? _patchedFullKernel(compiler)
+            : null;
+        if (patchedFullKernel != null) {
+          coverage = _analyzeCoverage(
+            compiler,
+            releaseArtifacts,
+            patchedFullKernel: patchedFullKernel,
+          );
+        }
         // RETENTION, BEFORE THE VERDICT. A symbol the release did not keep is
         // the root cause of two different symptoms: a boot abort on the device,
         // and (for a dependency API the release never called) a coverage
@@ -330,8 +343,12 @@ Nothing was uploaded.''',
         coverage = carryRouteBCompanions(
           initial: coverage,
           survival: survival,
-          analyze: (carry) =>
-              _analyzeCoverage(compiler, releaseArtifacts, carry: carry),
+          analyze: (carry) => _analyzeCoverage(
+            compiler,
+            releaseArtifacts,
+            carry: carry,
+            patchedFullKernel: patchedFullKernel,
+          ),
           log: logger.detail,
         );
         if (coverage.verdict != RouteBVerdict.accept) {
@@ -362,8 +379,10 @@ Nothing was uploaded.''',
         routeBContainer = _produceRouteBContainer(
           compiler: compiler,
           coverage: coverage,
-          releaseImportKernel:
-              releaseArtifacts[routeBReleaseImportKernelFileName]!,
+          // With the constants the patch changed, where it changed any.
+          releaseImportKernel: coverage.additions.constants.isEmpty
+              ? releaseArtifacts[routeBReleaseImportKernelFileName]!
+              : _patchImportKernel(patchedFullKernel!),
           patchedVerificationKernel: patchedVerificationKernel,
           releaseBuildId: buildId,
           // WHAT THIS RELEASE GRANTED, from the release's own hash-verified
@@ -789,14 +808,21 @@ Nothing was uploaded.''',
     throw ProcessExit(ExitCode.software.code);
   }
 
+  /// Where the analysis writes the release's import kernel with the patch's
+  /// constants in it.
+  File _patchImportKernel(File patchedFullKernel) =>
+      File(p.join(patchedFullKernel.parent.path, 'patch_import.dill'));
+
   /// Classify what changed, against the release's own kernel.
   ///
   /// [carry] is passed only when non-empty, so an analysis that carries nothing
-  /// is the same invocation it was before carrying existed.
+  /// is the same invocation it was before carrying existed. [patchedFullKernel]
+  /// is [_patchedFullKernel]'s.
   RouteBCoverage _analyzeCoverage(
     RouteBCompiler compiler,
     Map<String, File> releaseArtifacts, {
     Set<String> carry = const {},
+    File? patchedFullKernel,
   }) {
     final patchKernel = File(appDillCopyPath);
     if (!patchKernel.existsSync()) {
@@ -818,7 +844,7 @@ Nothing was uploaded.''',
       // member would read as a changed framework member. An empty name is
       // refused rather than falling back to "every library is the app".
       final prefixes = routeBAppIncludePrefixes(_routeBAppPackageName());
-      return carry.isEmpty
+      return carry.isEmpty && patchedFullKernel == null
           ? routeBCoverageAnalyzer.analyze(
               compiler: compiler,
               baseDill: baseDill,
@@ -831,6 +857,13 @@ Nothing was uploaded.''',
               patchedDill: patchKernel,
               includePrefixes: prefixes,
               carry: carry,
+              patchedFullDill: patchedFullKernel,
+              releaseImportDill: patchedFullKernel == null
+                  ? null
+                  : releaseArtifacts[routeBReleaseImportKernelFileName],
+              patchImportDill: patchedFullKernel == null
+                  ? null
+                  : _patchImportKernel(patchedFullKernel),
             );
     } on RouteBCompilerException catch (error) {
       logger.err(error.message);
@@ -1034,6 +1067,33 @@ Nothing was uploaded. Create a new release and patch that instead.''',
       logger.err(error.message);
       throw ProcessExit(ExitCode.software.code);
     }
+  }
+
+  /// The patched program with nothing shaken out and the SDK linked in, which
+  /// the analysis judges a patch's new declarations on.
+  File _patchedFullKernel(RouteBCompiler compiler) {
+    final output = File(
+      p.join(shorebirdEnv.buildDirectory.path, 'route_b', 'patched_full.dill'),
+    )..parent.createSync(recursive: true);
+    final built = routeBReleaseKernelBuilder.build(
+      compiler: compiler,
+      projectRoot: projectRoot,
+      entrypoint: target ?? p.join('lib', 'main.dart'),
+      buildArgs: _patchBuildArgs,
+      outputFile: output,
+      flavor: _resolvedFlavor,
+      linkPlatform: true,
+    );
+    if (built == null) {
+      logger.err(
+        '''
+The kernel needed to check what this patch changes and adds could not be generated.
+
+Nothing was uploaded.''',
+      );
+      throw ProcessExit(ExitCode.software.code);
+    }
+    return built;
   }
 
   /// Refuse to proceed when the Route B producer is not available.

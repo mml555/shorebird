@@ -2958,10 +2958,12 @@ callable:
                 List<Map<String, Object?>> refs = const [],
                 bool noKeys = false,
                 bool reject = false,
+                bool needsFullKernel = false,
               }) {
                 final coverage = RouteBCoverage.fromJson(
                   jsonEncode({
                     'analysisVersion': version,
+                    if (needsFullKernel) 'needsFullKernel': true,
                     'verdict': reject ? 'reject' : 'accept',
                     'changed': ['package:app/main.dart#routeBValue'],
                     'carried': <String>[],
@@ -3093,6 +3095,75 @@ callable:
                   ),
                 );
                 expect(patcher.usedUncheckedSdkCalls, isFalse);
+              });
+
+              test('a patch that adds a class is judged again on its full '
+                  'kernel', () async {
+                release(snapshotProfile: profile(tickerThen: true));
+                coverageAt(29, needsFullKernel: true);
+                final full = File(p.join(projectRoot.path, 'full.dill'));
+                when(
+                  () => routeBReleaseKernelBuilder.build(
+                    compiler: any(named: 'compiler'),
+                    projectRoot: any(named: 'projectRoot'),
+                    entrypoint: any(named: 'entrypoint'),
+                    buildArgs: any(named: 'buildArgs'),
+                    outputFile: any(named: 'outputFile'),
+                    flavor: any(named: 'flavor'),
+                    linkPlatform: true,
+                  ),
+                ).thenReturn(full);
+                await patchAndSwallow();
+                verify(
+                  () => routeBCoverageAnalyzer.analyze(
+                    compiler: any(named: 'compiler'),
+                    baseDill: any(named: 'baseDill'),
+                    patchedDill: any(named: 'patchedDill'),
+                    includePrefixes: any(named: 'includePrefixes'),
+                    carry: any(named: 'carry'),
+                    patchedFullDill: full,
+                    releaseImportDill: any(
+                      named: 'releaseImportDill',
+                      that: isNotNull,
+                    ),
+                    patchImportDill: any(
+                      named: 'patchImportDill',
+                      that: isNotNull,
+                    ),
+                  ),
+                ).called(1);
+              });
+
+              test('a patch that adds a class stops when its full kernel does '
+                  'not build', () async {
+                release(snapshotProfile: profile(tickerThen: true));
+                coverageAt(29, needsFullKernel: true);
+                when(
+                  () => routeBReleaseKernelBuilder.build(
+                    compiler: any(named: 'compiler'),
+                    projectRoot: any(named: 'projectRoot'),
+                    entrypoint: any(named: 'entrypoint'),
+                    buildArgs: any(named: 'buildArgs'),
+                    outputFile: any(named: 'outputFile'),
+                    flavor: any(named: 'flavor'),
+                    linkPlatform: true,
+                  ),
+                ).thenReturn(null);
+                await expectLater(
+                  runWithOverrides(
+                    () => patcher.createPatchArtifacts(
+                      appId: appId,
+                      releaseId: releaseId,
+                      releaseArtifact: releaseArtifactFile,
+                      supplementDirectory: supplementDirectory,
+                    ),
+                  ),
+                  throwsA(isA<ProcessExit>()),
+                );
+                expect(
+                  errors.single,
+                  contains('changes and adds could not be generated'),
+                );
               });
 
               test('passes at 24 with the same release', () async {

@@ -47,6 +47,13 @@
 // in the snapshot, and is refused anyway because nothing at patch time says so.
 // The refusal is worded for that: the release's own code never used it.
 //
+// AN INSTANCE MEMBER OF A `dart:` CLASS, in a release built from analysis 29.
+// Its interface opens the public `dart:` libraries (`callable-if-used`), so its
+// SDK code is not fitted to its own calls, and its own snapshot profile answers
+// alone: the member must have real code on every class the value can be. No
+// device list is asked. See `_isOpen`. What follows about instance members of
+// `dart:` classes is the rule for every release before that.
+//
 // WHAT IT DOES NOT COVER, said once so nobody reads more into a pass:
 //
 //   * an instance member of a `dart:` class (`s.substring(1)`) is NOT decidable
@@ -112,6 +119,10 @@ class RouteBRetention {
     this.members = const {},
     this.classes = const {},
     this.wholeClasses = const {},
+    this.extendable = const {},
+    this.overridable = const {},
+    this.openSdkLibraries = const {},
+    this.removedSdkMembers,
     this.capabilities,
     this.measuredAccepted = routeBSdkMeasuredAccepted,
     this.measuredFailing = routeBSdkMeasuredFailing,
@@ -152,6 +163,8 @@ class RouteBRetention {
     final members = <String>{};
     final classes = <String>{};
     final wholeClasses = <String>{};
+    final extendable = <String>{};
+    final overridable = <String>{};
 
     List<YamlMap> items(String section) {
       final raw = document[section];
@@ -201,7 +214,27 @@ class RouteBRetention {
         if (name is String) classes.add('$library#$name');
       }
     }
+    for (final item in items('extendable')) {
+      final cls = item['class'];
+      for (final name in cls is YamlList ? cls : [cls]) {
+        if (name is String) extendable.add('${item['library']}#$name');
+      }
+    }
+    for (final item in items('can-be-overridden')) {
+      final member = item['member'];
+      overridable.add(
+        '${item['library']}#${item['class']}'
+        '${member == null ? '' : '#$member'}',
+      );
+    }
     return RouteBRetention(
+      extendable: extendable,
+      overridable: overridable,
+      openSdkLibraries: {
+        for (final item in items('callable-if-used'))
+          if (item['class'] == null && item['member'] == null)
+            if (item['library'] case final String library) library,
+      },
       wholeLibraries: whole,
       members: members,
       classes: classes,
@@ -252,6 +285,25 @@ class RouteBRetention {
 
   /// `library#Class` kept by a bare `class:` item: every public member too.
   final Set<String> wholeClasses;
+
+  /// Classes a patch's new class may extend, mix in or implement, as
+  /// `library#Class`: the interface's `extendable` section.
+  final Set<String> extendable;
+
+  /// Members a new class may override, as `library#Class#member`, or
+  /// `library#Class` for every public one the class declares: its
+  /// `can-be-overridden` section.
+  final Set<String> overridable;
+
+  /// The `dart:` libraries whose members the release was compiled to let a
+  /// patch call wherever it has them in use: the whole-library items of its
+  /// interface's `callable-if-used` section. Empty for a release built before
+  /// there was one, whose members may be fitted to its own calls.
+  final Set<String> openSdkLibraries;
+
+  /// The `dart:` members the release has without a body
+  /// ([RouteBCoverage.releaseRemovedSdkMembers]); null when not measured.
+  final Set<String>? removedSdkMembers;
 
   /// The release's capability manifest, if it published one.
   final RouteBCapabilities? capabilities;
@@ -339,10 +391,23 @@ class RouteBRetention {
       // An `await` or `return` of a provable `_Future` (analysis 25): the VM
       // chains a `_Future` without calling `then`, so nothing is looked up.
       if (_isAwaitOfFutureImpl(r)) return null;
-      final why = _sdkRefusal(_sdkKey(r), receiver: _receiverOf(r));
-      return why == null ? null : _describeSdkInstance(r, why);
+      final open = _isOpen(r);
+      final why = open
+          ? _openRefusal(r)
+          : _sdkRefusal(_sdkKey(r), receiver: _receiverOf(r));
+      return why == null ? null : _describeSdkInstance(r, why, open: open);
     }
     if (_retained(r)) return null;
+    // A class of an open library named as a type (`(MapEntry<K, V> e) =>`,
+    // often written by inference alone): the loader finds it by name, and the
+    // snapshot says whether it is there.
+    if (r.className != null &&
+        r.member == null &&
+        openSdkLibraries.contains(r.library) &&
+        !skipKeptCheck &&
+        (kept?.hasSdkClass(r.library, r.className!) ?? false)) {
+      return null;
+    }
     // An extension `#` member is answered by the snapshot profile alone, so
     // when there is none to read (missing, another release's, unreadable)
     // say why: under --allow-unchecked-sdk-calls the profile is still read
@@ -394,6 +459,39 @@ class RouteBRetention {
 
   static String _bareSelector(String sel) =>
       sel.replaceFirst(RegExp('^(get|set|tearoff):'), '');
+
+  /// Whether this release's own snapshot answers for [r] alone.
+  ///
+  /// The device-measured lists exist because a release's SDK code was fitted to
+  /// the calls the release makes: a function could be in the snapshot and still
+  /// stop the app when a patch called it. A release compiled with the member's
+  /// library open has none of that, so what is in its snapshot can be called,
+  /// on every class, whether or not anyone measured it. Two things the profile
+  /// cannot show, so both have to be known: a function whose body the compiler
+  /// threw away ([removedSdkMembers]), and which classes are abstract.
+  bool _isOpen(RouteBExternalReference r) =>
+      !skipKeptCheck &&
+      kept != null &&
+      removedSdkMembers != null &&
+      r.className != null &&
+      r.member != null &&
+      openSdkLibraries.contains(r.library);
+
+  String? _openRefusal(RouteBExternalReference r) {
+    final key = _sdkKey(r).replaceFirst('#tearoff:', '#');
+    if (members.contains(key) && !_snapshotCheckedWhenNamed.contains(key)) {
+      return null;
+    }
+    final library = r.targetLibrary;
+    final cls = r.targetClass;
+    return kept!.problemForCall(
+      declaredLibrary: r.receiverLibrary ?? r.library,
+      declaredClass: r.receiverClass ?? r.className!,
+      selector: r.accessor ?? _selectorOf(key),
+      target: library == null || cls == null ? null : (library, cls),
+      unreached: r.unreached,
+    );
+  }
 
   /// Why an instance member of a `dart:` class [key] cannot be shown to be kept
   /// by THIS release, or null when it can: the release's own interface names it
@@ -542,7 +640,13 @@ class RouteBRetention {
 
   bool _retained(RouteBExternalReference r) {
     final cls = r.className;
-    final member = r.member;
+    // A tear-off outside `dart:` is answered by the member itself: what the
+    // release keeps callable has code for the closure to run, and the VM makes
+    // the closure at run time (`Function::GetMethodExtractor`).
+    final named = r.member;
+    final member = named != null && named.startsWith('tearoff:')
+        ? named.substring('tearoff:'.length)
+        : named;
     final key = '${r.library}#${cls ?? ''}#${member ?? ''}';
     // An extension member named with `#` is not in any interface, and the
     // whole-library rule must not answer for it: the generator keeps an app
@@ -659,7 +763,13 @@ class RouteBRetention {
   }
 
   /// "the dart: method `String.toUpperCase` (an SDK instance member ...)".
-  String _describeSdkInstance(RouteBExternalReference r, String why) {
+  /// [open] when the release lets a patch call what it has in use
+  /// ([_isOpen]).
+  String _describeSdkInstance(
+    RouteBExternalReference r,
+    String why, {
+    bool open = false,
+  }) {
     final how = why.isEmpty ? '' : ', $why';
     final torn = r.member?.startsWith('tearoff:') ?? false;
     final name = torn
@@ -671,8 +781,10 @@ class RouteBRetention {
         ? ''
         : ' over ${_article(receiver)} `$receiver`';
     return 'the ${r.library.substring(0, r.library.indexOf(':'))}: method '
-        '`$name`$over (an SDK instance member$how)';
+        '`$name`$over (${open ? _openMarker : 'an SDK instance member'}$how)';
   }
+
+  static const _openMarker = 'a built-in method';
 
   /// "an" before `Iterable` or `_Array`, "a" before `List`.
   static String _article(String name) =>
@@ -697,11 +809,19 @@ class RouteBRetention {
     return '$what `${r.displayName}`$where';
   }
 
-  /// This retention asking the snapshot with the release kernel's [classes].
-  RouteBRetention _withKernelClasses(RouteBSdkClasses? classes) {
+  /// This retention with what [coverage] read of the release's kernel and of
+  /// the patch: which classes are abstract, which members lost their body, and
+  /// which classes the patch makes instances of.
+  RouteBRetention _forPatch(RouteBCoverage coverage) {
+    final classes = coverage.releaseSdkClasses;
     final snapshot = kept;
     if (classes == null || snapshot == null) return this;
+    final removed = coverage.releaseRemovedSdkMembers;
     return RouteBRetention(
+      extendable: extendable,
+      overridable: overridable,
+      openSdkLibraries: openSdkLibraries,
+      removedSdkMembers: removed,
       wholeLibraries: wholeLibraries,
       members: members,
       classes: this.classes,
@@ -710,7 +830,18 @@ class RouteBRetention {
       measuredAccepted: measuredAccepted,
       measuredFailing: measuredFailing,
       measuredVmClasses: measuredVmClasses,
-      kept: snapshot.withKernelClasses(classes),
+      kept: snapshot.withKernelClasses(
+        classes,
+        removed: removed ?? const {},
+        constructed: {
+          for (final references in [
+            ...?coverage.externalReferences?.values,
+            ...coverage.additions.references.values,
+          ])
+            for (final r in references)
+              if (r.kind == 'constructor') '${r.library}#${r.className}',
+        },
+      ),
       keptProblem: keptProblem,
       skipKeptCheck: skipKeptCheck,
     );
@@ -724,8 +855,17 @@ class RouteBRetention {
   }) {
     final all = coverage.externalReferences;
     if (all == null) return const [];
-    // The release kernel's answer (analysis 27) on which classes are abstract.
-    final scoped = _withKernelClasses(coverage.releaseSdkClasses);
+    return _unretained(coverage, all, keys, inlinedHolds: inlinedHolds);
+  }
+
+  List<String> _unretained(
+    RouteBCoverage coverage,
+    Map<String, List<RouteBExternalReference>> all,
+    Iterable<String> keys, {
+    bool Function(RouteBExternalReference)? inlinedHolds,
+    void Function(RouteBExternalReference)? onRefused,
+  }) {
+    final scoped = _forPatch(coverage);
     final out = <String>{};
     for (final key in keys) {
       final references = all[key];
@@ -738,15 +878,151 @@ class RouteBRetention {
         continue;
       }
       for (final r in references) {
+        if (_stopsOldLoader(coverage, r)) {
+          out.add('`${r.displayName}` $_factoryMarker');
+          continue;
+        }
         if (scoped.refuse(r, inlinedHolds: inlinedHolds) case final why?) {
           out.add(why);
+          onRefused?.call(r);
         }
       }
     }
     return out.toList();
   }
 
+  static final _widgetLibrary = RegExp(
+    '^package:flutter/src/(widgets|material|cupertino)/',
+  );
+
+  /// Why the release cannot take what [keys] use among [all], or null.
+  ///
+  /// A refused Flutter widget is followed by the setting that would have let it
+  /// through, where that setting does something: from version 29 on, and on a
+  /// release built without it.
+  String? _refusalIn(
+    RouteBCoverage coverage,
+    Map<String, List<RouteBExternalReference>> all,
+    Iterable<String> keys, {
+    bool Function(RouteBExternalReference)? inlinedHolds,
+  }) {
+    var widget = false;
+    final reason = _refusalOf(
+      _unretained(
+        coverage,
+        all,
+        keys,
+        inlinedHolds: inlinedHolds,
+        onRefused: (r) => widget |= _widgetLibrary.hasMatch(r.library),
+      ),
+    );
+    if (reason == null ||
+        !widget ||
+        coverage.analysisVersion < routeBOneModuleAnalysisVersion ||
+        (capabilities?.keepsFlutterWidgets ?? false)) {
+      return reason;
+    }
+    return '$reason. A release built with `$routeBKeepFlutterWidgetsKey: true` '
+        'in shorebird.yaml lets its patches use any Flutter widget the app '
+        'already contains';
+  }
+
+  /// Whether calling constructor [r] stops the app as the patch loads, on the
+  /// engine of a cell below [routeBFactoryCallsAnalysisVersion]: its class is
+  /// one the release never allocates, so the constructor is a factory.
+  bool _stopsOldLoader(RouteBCoverage coverage, RouteBExternalReference r) =>
+      coverage.analysisVersion < routeBFactoryCallsAnalysisVersion &&
+      r.kind == 'constructor' &&
+      !r.viaConstant &&
+      r.className != null &&
+      (kept?.neverAllocates(r.library, r.className!) ?? false);
+
+  static const _factoryMarker = '(a factory constructor)';
+
   static String _selector(String key) => key.substring(key.indexOf('#') + 1);
+
+  /// Why this release cannot take what the patch adds whole, with the key of
+  /// the declaration; null when it can.
+  ///
+  /// A use is judged by the rule every patched body is judged by ([refuse]).
+  /// Two things are asked here only. A NEW CLASS over a release class needs the
+  /// release to have been compiled for one it had never seen: without that a
+  /// type test misses it, or a call runs another class's override. And a
+  /// PRIVATE CONSTRUCTOR must be listed by the manifest: a patched body may
+  /// lean on the release's own version of the same method having made the same
+  /// call, and a declaration the release does not have has no such version.
+  ({String key, String reason})? refusalForAdditions(
+    RouteBCoverage coverage, {
+    bool Function(RouteBExternalReference)? inlinedHolds,
+  }) {
+    final additions = coverage.additions;
+    for (final r in additions.requirements) {
+      final base = r.bases.where((b) => !extendable.contains(b)).firstOrNull;
+      if (base != null) {
+        final name = base.substring(base.indexOf('#') + 1);
+        return (
+          key: r.classKey,
+          reason:
+              'is a new class over `$name`, and this release was not built to '
+              'take a new kind of `$name`: its own code would not treat the '
+              'new class as one. Cut a new release to add this class',
+        );
+      }
+      final member = r.overrides
+          .where(
+            (o) =>
+                !overridable.contains(o) &&
+                (o.contains('#_') ||
+                    !overridable.contains(o.substring(0, o.lastIndexOf('#')))),
+          )
+          .firstOrNull;
+      if (member != null) {
+        final name = member.substring(member.indexOf('#') + 1);
+        return (
+          key: r.classKey,
+          reason:
+              'is a new class that overrides `${name.replaceFirst('#', '.')}`, '
+              'and this release was not built to let a patch do that: its own '
+              'code could run another version of it. Cut a new release to add '
+              'this class',
+        );
+      }
+    }
+    for (final key in additions.references.keys) {
+      final references = additions.references[key]!;
+      final made = references
+          .where(
+            (r) =>
+                r.kind == 'constructor' &&
+                r.isPrivate &&
+                !r.viaConstant &&
+                !constructible(r),
+          )
+          .firstOrNull;
+      if (made != null) {
+        return (
+          key: key,
+          reason:
+              'constructs `${made.displayName}`, whose private constructor '
+              'this release did not keep for a patch',
+        );
+      }
+      final reason = _refusalIn(coverage, additions.references, [
+        key,
+      ], inlinedHolds: inlinedHolds);
+      if (reason != null) return (key: key, reason: reason);
+    }
+    return null;
+  }
+
+  /// Whether the manifest lists the private constructor [r] names.
+  bool constructible(RouteBExternalReference r) {
+    final name = (r.member ?? '').isEmpty ? 'new' : r.member;
+    return capabilities?.classesConstructible.contains(
+          '${r.library}#${r.className}.$name',
+        ) ??
+        false;
+  }
 
   /// [refusal] for [key] and the helpers its replacement library carries.
   String? refusalForTarget(
@@ -769,20 +1045,35 @@ class RouteBRetention {
     Iterable<String> keys, {
     bool Function(RouteBExternalReference)? inlinedHolds,
   }) {
-    final all = unretained(coverage, keys, inlinedHolds: inlinedHolds);
+    final all = coverage.externalReferences;
+    if (all == null) return null;
+    return _refusalIn(coverage, all, keys, inlinedHolds: inlinedHolds);
+  }
+
+  static String? _refusalOf(List<String> all) {
     final sdk = all
         .where((d) => d.contains('(an SDK instance member'))
         .toList();
+    final open = all.where((d) => d.contains('($_openMarker')).toList();
     final dynamicCalls = all
         .where((d) => d.contains('(a dynamic call'))
         .toList();
+    final factories = all.where((d) => d.endsWith(_factoryMarker)).toList();
     final rest = all
-        .where((d) => !sdk.contains(d) && !dynamicCalls.contains(d))
+        .where(
+          (d) =>
+              !sdk.contains(d) &&
+              !open.contains(d) &&
+              !dynamicCalls.contains(d) &&
+              !factories.contains(d),
+        )
         .toList();
     return [
       ?describeRouteBUnretained(rest),
       ?describeRouteBUnprovenSdkMembers(sdk),
+      ?describeRouteBUnusedSdkMembers(open),
       ?describeRouteBDynamicCalls(dynamicCalls),
+      if (factories.isNotEmpty) describeRouteBFactoryCalls(factories),
     ].join('. ').nullIfEmpty;
   }
 }
@@ -810,6 +1101,22 @@ String? describeRouteBUnretained(List<String> symbols) {
       'call is enough), then patch that';
 }
 
+/// The refusal for a patch that calls built-in methods this release does not
+/// have in use, or null for an empty [symbols]. For a release that lets a patch
+/// call any it has.
+String? describeRouteBUnusedSdkMembers(List<String> symbols) {
+  if (symbols.isEmpty) return null;
+  const shown = 5;
+  final named = symbols.take(shown).join(', ');
+  final more = symbols.length > shown
+      ? ', and ${symbols.length - shown} more'
+      : '';
+  return 'it calls $named$more. The release only contains the built-in methods '
+      'something in it uses, and the app throws NoSuchMethodError at a call of '
+      'one that is not there. Call something else, or cut a new release whose '
+      'own code calls it, then patch that';
+}
+
 /// The refusal for a patch that calls SDK instance members not on the
 /// device-measured list or that this release did not keep, or null for an
 /// empty [symbols].
@@ -828,7 +1135,8 @@ String? describeRouteBUnprovenSdkMembers(List<String> symbols) {
       'measured on a device. Only a refusal because the snapshot of this '
       'release does not keep the member (or its snapshot profile could not be '
       'checked) is skipped by `--allow-unchecked-sdk-calls`. To use a refused '
-      'member, call something else, or have it measured on a device and added '
+      'member, call something else, cut a new release whose own code calls it, '
+      'or have it measured on a device and added '
       'to the patcher list${_heavyMemberAdvice(symbols)}';
 }
 
@@ -874,6 +1182,14 @@ String? describeRouteBDynamicCalls(List<String> symbols) {
       'on that class. Cut a new release whose own code makes the same call, '
       'then patch that';
 }
+
+/// The refusal for a patch that calls [factories] on a release whose engine
+/// stops the app when one loads (below [routeBFactoryCallsAnalysisVersion]).
+String describeRouteBFactoryCalls(List<String> factories) =>
+    'it uses ${factories.take(5).join(', ')}, and the engine this release was '
+    'built with stops the app while it loads a patch that does. Write it '
+    'another way, or cut a new release with the current Flutter version, whose '
+    'engine loads it, then patch that';
 
 /// The refusal for a release whose interface is missing or unreadable, when the
 /// analysis is of a version that can check against one.
