@@ -67,6 +67,8 @@ PROTECTED_CELLS = [
     '213c9dfe0c66a2a78f845686ac85998ec7c9d903',   # minted cell over 6940024c's bytes (Flutter 3.50.2, Route B iOS)
     'ba2cd5ea102580a25144f170e216d4b83d2966d2',   # engine ba2cd5ea (Flutter 3.50.3, Dart c98d121f, built on Shorebird flutter_release/3.50.3)
     'ce959aa4a15befaa042051b4ad849cb790004ced',   # minted cell over ba2cd5ea's bytes (Flutter 3.50.3, Route B iOS)
+    'b3bb1e29883b1207e9f7bb619711e988092177e2',   # engine b3bb1e29 (Flutter 3.50.3, Dart 2167182d, built on Shorebird flutter_release/3.50.3)
+    'f14e16e432f8c69d3784bafdf0df4fc682e21a8a',   # minted cell over b3bb1e29's bytes (Flutter 3.50.3, Route B iOS)
 ]
 # Hashes that publish OUR linux-x64 host toolchain, so linux-x64/font-subset.zip
 # (it carries our const_finder) is owned for them and for no other hash.
@@ -111,6 +113,8 @@ LINUX_FONT_CELLS = [
     '213c9dfe0c66a2a78f845686ac85998ec7c9d903',   # minted cell over 6940024c's bytes (Flutter 3.50.2, Route B iOS)
     'ba2cd5ea102580a25144f170e216d4b83d2966d2',   # engine ba2cd5ea (Flutter 3.50.3, Dart c98d121f, built on Shorebird flutter_release/3.50.3)
     'ce959aa4a15befaa042051b4ad849cb790004ced',   # minted cell over ba2cd5ea's bytes (Flutter 3.50.3, Route B iOS)
+    'b3bb1e29883b1207e9f7bb619711e988092177e2',   # engine b3bb1e29 (Flutter 3.50.3, Dart 2167182d, built on Shorebird flutter_release/3.50.3)
+    'f14e16e432f8c69d3784bafdf0df4fc682e21a8a',   # minted cell over b3bb1e29's bytes (Flutter 3.50.3, Route B iOS)
 ]
 # Hashes that publish OUR darwin-x64 host toolchain.
 DARWIN_X64_FONT_CELLS = [
@@ -153,6 +157,8 @@ DARWIN_X64_FONT_CELLS = [
     '213c9dfe0c66a2a78f845686ac85998ec7c9d903',   # minted cell over 6940024c's bytes (Flutter 3.50.2, Route B iOS)
     'ba2cd5ea102580a25144f170e216d4b83d2966d2',   # engine ba2cd5ea (Flutter 3.50.3, Dart c98d121f, built on Shorebird flutter_release/3.50.3)
     'ce959aa4a15befaa042051b4ad849cb790004ced',   # minted cell over ba2cd5ea's bytes (Flutter 3.50.3, Route B iOS)
+    'b3bb1e29883b1207e9f7bb619711e988092177e2',   # engine b3bb1e29 (Flutter 3.50.3, Dart 2167182d, built on Shorebird flutter_release/3.50.3)
+    'f14e16e432f8c69d3784bafdf0df4fc682e21a8a',   # minted cell over b3bb1e29's bytes (Flutter 3.50.3, Route B iOS)
 ]
 # Cells whose sky/gpu packages are protected but whose iOS modes are not.
 SKY_ONLY_CELLS = [
