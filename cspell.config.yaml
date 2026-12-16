@@ -422,7 +422,7 @@ overrides:
   # The cell f14e16e4 runs: the same harness and log vocabulary.
   - filename: "selfhost/engine/route_b/evidence/android-cell-f14e16e4/**"
     # cspell:disable-next-line
-    ignoreWords: [KEYGUARD, Keyguard, NUMS, dumpsys, keyevent, keyguard, pubadd, unlaunchable, verif, resolv, debuggi]
+    ignoreWords: [KEYGUARD, Keyguard, NUMS, dumpsys, keyevent, keyguard, pubadd, unlaunchable, verif, resolv, debuggi, dwar]
   - filename: "selfhost/engine/route_b/evidence/ios-cell-f14e16e4/**"
     # cspell:disable-next-line
     ignoreWords: [DCTL, networkextension, vmfjjh, Ntbk, Qofl, VSEJ]

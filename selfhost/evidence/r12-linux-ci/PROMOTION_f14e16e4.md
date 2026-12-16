@@ -80,3 +80,28 @@ Every count is equal. The per-request URIs were not compared.
 
 The Linux chain does not run the darwin compiler archive. It shows that the new descriptor, its selector and the Dart SDK bootstrap and run as the earlier cells' do; it does not exercise the wider iOS edits or any device. The iPhone run does.
 
+## Engine, Dart and updater
+
+The engine and Dart moved; the updater did not. `updater_revision` stays `bfb0b2bb7836`, so the fixtures, `UPDATER_CONTRACT.md` and the pins checked by `tool/check_updater_pin.sh` are unchanged. `PolicyEpoch.b` still does not count the updater `bfb0b2bb`; that is still the owner's decision.
+
+## Device runs
+
+Both ran on 2026-12-16 with CLI `980cb875`, the CLI under test.
+
+- iPhone 7, iOS 15.8.8: [`ios-cell-f14e16e4`](../../engine/route_b/evidence/ios-cell-f14e16e4/RESULT.md). The releases verified against the published cell. Eleven signed patches applied and showed their changes, among them the wider edits of #518 and `keep_flutter_widgets`; three edits that must be refused were refused before upload; rollbacks to an earlier patch and to the release worked. One set of steps was run again after a fault in the test was fixed.
+- OnePlus CPH2551, Android 16: [`android-cell-f14e16e4`](../../engine/route_b/evidence/android-cell-f14e16e4/RESULT.md). A release, signed code and asset patches a1 and a2, and the rollback of a2 to patch 1. A forced SIGSEGV and SIGABRT; the next launch reported each to the server with stack frames (8 and 1). `flutter run --debug` and `--profile` built, installed and ran. The release and both patch builds had Hybrid Composition++ off; the APK was not read back from the phone.
+
+The earlier cells' runs are on different engines and are not evidence for this one.
+
+## Record checks
+
+`tool/check_supported_state_record.sh`, `tool/check_updater_pin.sh` and `tool/check_yaml_parses.py` pass on this record's final text (run on the Mac, 2026-12-16). `verify_supported_state.sh` was not run for this record (it needs a bootstrapped checkout at the recorded selector and the minted overlay; neither is in this worktree).
+
+## Not done
+
+- No iPhone 15 or x86_64 emulator run on this cell. iOS asset patches and the S3 backend were not run.
+- `verify_supported_state.sh` was not run; the release parts were not downloaded and hashed.
+- The server's `PATCH_ASSET_FLUTTER_REVISIONS` default (server 2.6.0) does not list `54173d77`; until a server that does ships, name it in the variable. The Android asset run set the variable by hand.
+- `PolicyEpoch.b` and `epoch_b_progress.sh` do not count updater `bfb0b2bb`.
+- `engine_updater_evidence_guard.sh --require-engine` and the engine host test `impeller_gles_without_surface_unittests` were not run for this record.
+- The `FlutterMacOS.framework.zip` overrides from upstream flutter#438 are not ported (#506).

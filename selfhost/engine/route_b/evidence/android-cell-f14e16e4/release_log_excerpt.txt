@@ -1,0 +1,72 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18385/download.shorebird.dev/shorebird/f14e16e432f8c69d3784bafdf0df4fc682e21a8a/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://localhost:18390/api/v1/apps/79dd5773-ccfd-6ac5-24e6-745671739cf7
+Done Fetching app
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+Using Flutter 54173d77e9 (default, no project pin)
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+
+stdout:
+refs/heads/stable
+
+Starting Running flutter precache...
+[Process.run] ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/flutter precache --android --verbose (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+
+stdout:
+[   +1 ms] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git -c log.showSignature=false log -n 1 --pretty=format:%H
+[  +19 ms] Exit code 0 from: git -c log.showSignature=false log -n 1 --pretty=format:%H
+[        ] 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git tag --points-at 54173d77e989dd09b5164f8393a10b88f7002ee4
+[  +13 ms] Exit code 0 from: git tag --points-at 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] selfhost-flutter-cell-f14e16e4
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/*
+[  +12 ms] Exit code 0 from: git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/*
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[  +21 ms] Exit code 0 from: git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[        ] 3.50.1
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git merge-base 54173d77e989dd09b5164f8393a10b88f7002ee4 3.50.1
+[  +20 ms] Exit code 0 from: git merge-base 54173d77e989dd09b5164f8393a10b88f7002ee4 3.50.1
+[... omitted ...]
+[HTTP] POST http://localhost:18390/api/v1/apps/79dd5773-ccfd-6ac5-24e6-745671739cf7/releases/1/symbols
+[HTTP] PUT http://localhost:18390/api/v1/symbol-uploads/a70a666f534a24d97bedf04b05a2e5cf
+Done Uploading x86_64 sbsymbols for release 1
+Build trace summary written to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/shorebird/debug/build-trace-android-summary.json
+Starting Updating release status...
+[HTTP] PATCH http://localhost:18390/api/v1/apps/79dd5773-ccfd-6ac5-24e6-745671739cf7/releases/1
+Done Updating release status
+
+✅ Published Release 1.0.0+1!
+Your next step is to upload the app bundle to the Play Store:
+~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/outputs/bundle/release/app-release.aab
+
+Or distribute the apk:
+~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/outputs/flutter-apk/app-release.apk
+
+For information on uploading to the Play Store, see:
+https://support.google.com/googleplay/android-developer/answer/9859152?hl=en
+
+To create a patch for this release, run shorebird patch --platforms=android --release-version=1.0.0+1
+[HTTP] POST http://localhost:18390/api/v1/apps/79dd5773-ccfd-6ac5-24e6-745671739cf7/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache)
+Exited with code 0
+
+stdout:
+refs/heads/selfhost/cell-f14e16e4
+

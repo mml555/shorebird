@@ -1,0 +1,11 @@
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+Shorebird 1.6.144+selfhost.1 • git@github.com:shorebirdtech/shorebird.git
+Flutter • revision 54173d77e989dd09b5164f8393a10b88f7002ee4
+Engine • revision f14e16e432f8c69d3784bafdf0df4fc682e21a8a
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache)
+Exited with code 0
+
+stdout:
+refs/heads/selfhost/cell-f14e16e4
+

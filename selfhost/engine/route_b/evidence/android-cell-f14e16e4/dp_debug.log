@@ -1,0 +1,1837 @@
+[   +4 ms] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git -c log.showSignature=false log -n 1 --pretty=format:%H
+[  +11 ms] Exit code 0 from: git -c log.showSignature=false log -n 1 --pretty=format:%H
+[        ] 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git tag --points-at 54173d77e989dd09b5164f8393a10b88f7002ee4
+[  +42 ms] Exit code 0 from: git tag --points-at 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] selfhost-flutter-cell-f14e16e4
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/*
+[   +9 ms] Exit code 0 from: git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/*
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[  +19 ms] Exit code 0 from: git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[        ] 3.50.1
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git merge-base 54173d77e989dd09b5164f8393a10b88f7002ee4 3.50.1
+[  +10 ms] Exit code 0 from: git merge-base 54173d77e989dd09b5164f8393a10b88f7002ee4 3.50.1
+[        ] ae9b586f34a8443573f82ef57c3bf914a908cbf7
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git rev-list --count ae9b586f34a8443573f82ef57c3bf914a908cbf7..54173d77e989dd09b5164f8393a10b88f7002ee4
+[   +9 ms] Exit code 0 from: git rev-list --count ae9b586f34a8443573f82ef57c3bf914a908cbf7..54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] 585
+[  +28 ms] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git symbolic-ref --short HEAD
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git symbolic-ref --short HEAD
+[   +7 ms] Exit code 0 from: git symbolic-ref --short HEAD
+[        ] stable
+[  +11 ms] Exit code 0 from: git symbolic-ref --short HEAD
+[        ] stable
+[ +122 ms] executing: /usr/bin/plutil -convert xml1 -o - /Applications/Android Studio.app/Contents/Info.plist
+[   +4 ms] Exit code 0 from: /usr/bin/plutil -convert xml1 -o - /Applications/Android Studio.app/Contents/Info.plist
+[        ] <?xml version="1.0" encoding="UTF-8"?>
+           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+           <plist version="1.0">
+           <dict>
+           	<key>CFBundleDevelopmentRegion</key>
+           	<string>English</string>
+           	<key>CFBundleDocumentTypes</key>
+           	<array>
+           		<dict>
+           			<key>CFBundleTypeExtensions</key>
+           			<array>
+           				<string>ipr</string>
+           			</array>
+           			<key>CFBundleTypeIconFile</key>
+           			<string>studio.icns</string>
+           			<key>CFBundleTypeName</key>
+           			<string>Android Studio Project File</string>
+           			<key>CFBundleTypeRole</key>
+           			<string>Editor</string>
+           		</dict>
+           		<dict>
+           			<key>CFBundleTypeExtensions</key>
+           			<array>
+           				<string>*</string>
+           			</array>
+           			<key>CFBundleTypeName</key>
+           			<string>All documents</string>
+           			<key>CFBundleTypeOSTypes</key>
+           			<array>
+           				<string>****</string>
+           			</array>
+           			<key>CFBundleTypeRole</key>
+           			<string>Editor</string>
+           			<key>LSTypeIsPackage</key>
+           			<false/>
+           		</dict>
+           	</array>
+           	<key>CFBundleExecutable</key>
+           	<string>studio</string>
+           	<key>CFBundleGetInfoString</key>
+           	<string>Android Studio 2026.2, build AI-262.9437.185.2621.16467767. Copyright JetBrains s.r.o., (c) 2000-2026</string>
+           	<key>CFBundleIconFile</key>
+           	<string>studio.icns</string>
+           	<key>CFBundleIdentifier</key>
+           	<string>com.google.android.studio</string>
+           	<key>CFBundleInfoDictionaryVersion</key>
+           	<string>6.0</string>
+           	<key>CFBundleName</key>
+           	<string>Android Studio</string>
+           	<key>CFBundlePackageType</key>
+           	<string>APPL</string>
+           	<key>CFBundleShortVersionString</key>
+           	<string>2026.2</string>
+           	<key>CFBundleURLTypes</key>
+           	<array>
+           		<dict>
+           			<key>CFBundleTypeRole</key>
+           			<string>Editor</string>
+           			<key>CFBundleURLName</key>
+           			<string>Stacktrace</string>
+           			<key>CFBundleURLSchemes</key>
+           			<array>
+           				<string>idea</string>
+           			</array>
+           		</dict>
+           	</array>
+           	<key>CFBundleVersion</key>
+           	<string>AI-262.9437.185.2621.16467767</string>
+           	<key>LSApplicationCategoryType</key>
+           	<string>public.app-category.developer-tools</string>
+           	<key>LSArchitecturePriority</key>
+           	<array>
+           		<string>arm64</string>
+           	</array>
+           	<key>LSMinimumSystemVersion</key>
+           	<string>10.13</string>
+           	<key>LSRequiresNativeExecution</key>
+           	<string>YES</string>
+           	<key>NSAppleEventsUsageDescription</key>
+           	<string>An application in Android Studio requests the ability to send Apple events.</string>
+           	<key>NSBluetoothAlwaysUsageDescription</key>
+           	<string>An application in Android Studio requests access to Bluetooth.</string>
+           	<key>NSCameraUsageDescription</key>
+           	<string>An application in Android Studio requests access to the device's camera.</string>
+           	<key>NSDesktopFolderUsageDescription</key>
+           	<string>An application in Android Studio requests access to the user's Desktop folder.</string>
+           	<key>NSDocumentsFolderUsageDescription</key>
+           	<string>An application in Android Studio requests access to the user's Documents folder.</string>
+           	<key>NSDownloadsFolderUsageDescription</key>
+           	<string>An application in Android Studio requests access to the user's Downloads folder.</string>
+           	<key>NSHighResolutionCapable</key>
+           	<true/>
+           	<key>NSLocalNetworkUsageDescription</key>
+           	<string>Android Studio's features, such as SSH and database connectivity, require permissions for accessing the local network and sending broadcast requests.</string>
+           	<key>NSLocationUsageDescription</key>
+           	<string>An application in Android Studio requests access to the user's location information.</string>
+           	<key>NSMicrophoneUsageDescription</key>
+           	<string>An application in Android Studio requests access to the device's microphone.</string>
+           	<key>NSNetworkVolumesUsageDescription</key>
+           	<string>An application in Android Studio requests access to files on a network volume.</string>
+           	<key>NSRemovableVolumesUsageDescription</key>
+           	<string>An application in Android Studio requests access to files on a removable volume.</string>
+           	<key>NSSupportsAutomaticGraphicsSwitching</key>
+           	<true/>
+           </dict>
+           </plist>
+[   +3 ms] executing: /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java -version
+[  +57 ms] Exit code 0 from: /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java -version
+[        ] Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=18388 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=18388 -Dhttp.nonProxyHosts=localhost|127.*|10.0.0.41
+           openjdk version "25.0.3" 2026-04-21
+           OpenJDK Runtime Environment (build 25.0.3+-15898627-b508.16)
+           OpenJDK 64-Bit Server VM (build 25.0.3+-15898627-b508.16, mixed mode)
+[   +6 ms] executing: sysctl hw.optional.arm64
+[   +2 ms] Exit code 0 from: sysctl hw.optional.arm64
+[        ] hw.optional.arm64: 1
+[   +4 ms] Artifact Instance of 'MaterialFonts' is not required, skipping update.
+[        ] Artifact Instance of 'GradleWrapper' is not required, skipping update.
+[        ] Artifact Instance of 'AndroidGenSnapshotArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterSdk' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FontSubsetArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'PubDependencies' is not required, skipping update.
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git rev-parse --abbrev-ref --symbolic @{upstream}
+[   +6 ms] Exit code 128 from: git rev-parse --abbrev-ref --symbolic @{upstream}
+[        ] fatal: no upstream configured for branch 'stable'
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git remote get-url origin
+[   +7 ms] Exit code 0 from: git remote get-url origin
+[        ] https://github.com/mml555/shorebird-flutter.git
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git -c log.showSignature=false log HEAD -n 1 --pretty=format:%ad --date=iso
+[   +8 ms] Exit code 0 from: git -c log.showSignature=false log HEAD -n 1 --pretty=format:%ad --date=iso
+[        ] 2026-12-16 00:37:17 -0500
+[  +15 ms] executing: sysctl hw.optional.arm64
+[   +2 ms] Exit code 0 from: sysctl hw.optional.arm64
+[        ] hw.optional.arm64: 1
+[        ] executing: /usr/bin/arch -arm64e xcrun xcodebuild -version
+[ +340 ms] Exit code 0 from: /usr/bin/arch -arm64e xcrun xcodebuild -version
+[        ] Xcode 27.2
+           Build version 27B52
+[   +2 ms] executing: /usr/bin/arch -arm64e xcrun xcdevice list --timeout 5
+[   +6 ms] Artifact Instance of 'AndroidGenSnapshotArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterEngineStamp' is not required, skipping update.
+[        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[   +4 ms] executing: sysctl hw.optional.arm64
+[   +2 ms] Exit code 0 from: sysctl hw.optional.arm64
+[        ] hw.optional.arm64: 1
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[  +63 ms] executing: ~/Library/Android/sdk/platform-tools/adb devices -l
+[        ] executing: /usr/bin/arch -arm64e xcrun xcdevice list --timeout 2
+[        ] executing: /usr/bin/arch -arm64e xcrun simctl list devices booted
+[ +364 ms] /usr/bin/arch -arm64e xcrun simctl list devices booted iOS --json
+[        ] executing: /usr/bin/arch -arm64e xcrun simctl list devices booted iOS --json
+[   +3 ms] ExtensionDevices polling active tool extension devices...
+[   +2 ms] ExtensionDevices found 0 active device extensions.
+[  +18 ms] List of devices attached
+           <serial>               device usb:34734080X product:CPH2551 model:CPH2551 device:OP5973L1 transport_id:120
+[   +2 ms] ~/Library/Android/sdk/platform-tools/adb -s <serial> shell getprop
+[  +73 ms] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterEngineStamp' is not required, skipping update.
+[        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[  +18 ms] executing: /usr/bin/arch -arm64e xcrun xcdevice list --timeout 2
+[        ] /usr/bin/arch -arm64e xcrun simctl list devices booted iOS --json
+[        ] executing: /usr/bin/arch -arm64e xcrun simctl list devices booted iOS --json
+[  +10 ms] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git -c log.showSignature=false log -n 1 --pretty=format:%H
+[   +8 ms] Exit code 0 from: git -c log.showSignature=false log -n 1 --pretty=format:%H
+[        ] 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git tag --points-at 54173d77e989dd09b5164f8393a10b88f7002ee4
+[   +9 ms] Exit code 0 from: git tag --points-at 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] selfhost-flutter-cell-f14e16e4
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/*
+[   +9 ms] Exit code 0 from: git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/*
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[  +18 ms] Exit code 0 from: git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[        ] 3.50.1
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git merge-base 54173d77e989dd09b5164f8393a10b88f7002ee4 3.50.1
+[   +8 ms] Exit code 0 from: git merge-base 54173d77e989dd09b5164f8393a10b88f7002ee4 3.50.1
+[        ] ae9b586f34a8443573f82ef57c3bf914a908cbf7
+[        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git rev-list --count ae9b586f34a8443573f82ef57c3bf914a908cbf7..54173d77e989dd09b5164f8393a10b88f7002ee4
+[   +8 ms] Exit code 0 from: git rev-list --count ae9b586f34a8443573f82ef57c3bf914a908cbf7..54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] 585
+[   +3 ms] executing: [~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/] ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/dart-sdk/bin/dart pub --suppress-analytics --directory . check-resolution-up-to-date
+[   +2 ms] {
+[... Apple device list JSON removed ...]
+[ +120 ms] Resolution is up-to-date
+[        ] Skipping pub get: resolution up-to-date.
+[  +53 ms] {
+[... Apple device list JSON removed ...]
+[  +56 ms] Generating ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+[   +7 ms] Skipping generating GeneratedPluginRegistrant.java because it is up-to-date.
+[   +1 ms] ro.hardware = qcom
+[  +58 ms] Initializing file store
+[   +8 ms] Skipping target: gen_localizations
+[   +2 ms] gen_dart_plugin_registrant: Starting due to {InvalidatedReasonKind.inputChanged: The following inputs have updated contents: ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/.dart_tool/package_config.json}
+[  +39 ms] gen_dart_plugin_registrant: Complete
+[   +1 ms] _composite: Starting due to {}
+[        ] _composite: Complete
+[        ] complete
+[   +1 ms] Launching lib/main.dart on CPH2551 in debug mode...
+[   +2 ms] ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/dart-sdk/bin/dartaotruntime ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot --sdk-root ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/artifacts/engine/common/flutter_patched_sdk/ --incremental --target=flutter --experimental-emit-debug-metadata -DFLUTTER_BUILD_NAME=1.0.0 -DFLUTTER_BUILD_NUMBER=1 -DFLUT
+[   +9 ms] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> shell -x logcat -v time -t 1
+[   +4 ms] <- compile package:assetsdemo/main.dart
+[  +74 ms] --------- beginning of main
+           12-16 02:32:09.671 I/adbd    ( 2177): adbd service requested 'shell:logcat -v time -t 1'
+[   +4 ms] executing: ~/Library/Android/sdk/platform-tools/adb version
+[  +18 ms] Android Debug Bridge version 1.0.41
+           Version 37.0.1-15733141
+           Installed as ~/Library/Android/sdk/platform-tools/adb
+           Running on Darwin 27.2.0 (arm64)
+[        ] executing: ~/Library/Android/sdk/platform-tools/adb start-server
+[  +16 ms] Building APK
+[   +5 ms] Top-level Gradle build file not found, skipping migration of task "clean".
+[        ] executing: /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java --version
+[  +66 ms] Exit code 0 from: /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java --version
+[        ] openjdk 25.0.3 2026-04-21
+           OpenJDK Runtime Environment (build 25.0.3+-15898627-b508.16)
+           OpenJDK 64-Bit Server VM (build 25.0.3+-15898627-b508.16, mixed mode)
+[        ] Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=18388 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=18388 -Dhttp.nonProxyHosts=localhost|127.*|10.0.0.41
+[        ] Version of Java is different than impacted version, no migration attempted.
+[   +1 ms] CMake project not found, skipping support Android 15 16k page size migration.
+[   +2 ms] The developer has already configured the Built-In Kotlin flag, skipping migration.
+[        ] The developer has already configured the new DSL flag, skipping migration.
+[   +2 ms] Using gradle from ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/gradlew.
+[  +11 ms] LocalFile: '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/build.gradle.kts' doesn't provide an AGP version. Checking settings.
+[        ] LocalFile: '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/settings.gradle.kts' provides AGP version: 9.3.1
+[  +12 ms] Running Gradle task 'assembleDebug'...
+[        ] executing: [~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/] ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/gradlew --full-stacktrace --info -Pverbose=true -Ptarget-platform=android-arm64 -Ptarget=~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/lib/main.dart -Pbase-application-name=android.app.Application -Pdart-defines=RkxVVFRFUl9CVUlMRF9OQU1FPTEuMC4w,RkxVVFRFUl9CVUlMRF9OVU1CRVI9MQ==,RkxVVFRFUl9WRVJTSU9OPTMuNTAuMi0wLjAucHJlLTU4NQ==,RkxVVFRFUl9DSEFOTkVMPXN0YWJsZQ==,RkxVVFRFUl9HSVRfVVJMPWh0dHBzOi8vZ2l
+[  +60 ms] Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=18388 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=18388 -Dhttp.nonProxyHosts=localhost|127.*|10.0.0.41
+[ +555 ms] Initialized native services in: ~/.gradle/native
+[   +1 ms] Initialized jansi services in: ~/.gradle/native
+[ +330 ms] The client will now receive all logging from the daemon (pid: 68302). The daemon log file: ~/.gradle/daemon/9.5.0/daemon-68302.out.log
+[        ] Starting 5th build in daemon [uptime: 10 mins 26.024 secs, performance: 99%, GC rate: 0.00/s, heap usage: 0% of 8 GiB, non-heap usage: 9% of 4 GiB]
+[        ] Using 10 worker leases.
+[        ] Operational build model parameters: {cachingModelBuilding=false, configurationCache=false, configurationCacheDisabledReason=null, configurationCacheParallelLoad=false, configurationCacheParallelStore=false, configureOnDemand=false, invalidateCoupledProjects=false, isolatedProjects=false, modelAsProjectDependency=false, modelBuilding=false, parallelModelBuilding=false, parallelProjectConfiguration=false, parallelProjectExecution=false, resilientModelBuilding=false}
+[        ] Now considering [~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android, ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/packages/flutter_tools/gradle] as hierarchies to watch
+[        ] Watching the file system is configured to be enabled if available
+[        ] File system watching is active
+[        ] Starting Build
+[        ] Now considering [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/packages/flutter_tools/gradle, ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android] as hierarchies to watch
+[ +199 ms] > Configure project :gradle
+[        ] Evaluating project ':gradle' using build file '~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/packages/flutter_tools/gradle/build.gradle.kts'.
+[        ] Resolved plugin [id: 'org.gradle.java-gradle-plugin']
+[        ] Resolved plugin [id: 'org.gradle.groovy']
+[        ] Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.7']
+[        ] Resolved plugin [id: 'org.jetbrains.kotlin.jvm', version: '2.2.20']
+[        ] Using Kotlin Gradle Plugin gradle813 variant
+[        ] kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+[        ] kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+[        ] file or directory '~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/packages/flutter_tools/gradle/src/main/java', not found
+[        ] Resolved plugin [id: 'dev.flutter.flutter-plugin-loader', version: '1.0.0']
+[        ] Resolved plugin [id: 'com.android.application', version: '9.3.1', apply: false]
+[        ] Resolved plugin [id: 'org.jetbrains.kotlin.android', version: '2.4.20', apply: false]
+[        ] Resolve mutations for :gradle:checkKotlinGradlePluginConfigurationErrors (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:checkKotlinGradlePluginConfigurationErrors (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :gradle:checkKotlinGradlePluginConfigurationErrors SKIPPED
+[        ] Skipping task ':gradle:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+[        ] Resolve mutations for :gradle:compileKotlin (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:compileKotlin (Thread[#454,Execution worker,5,main]) started.
+[  +93 ms] > Task :gradle:compileKotlin UP-TO-DATE
+[        ] Caching disabled for task ':gradle:compileKotlin' because:
+[        ]   Build cache is disabled
+[        ] Skipping task ':gradle:compileKotlin' as it is up-to-date.
+[        ] Resolve mutations for :gradle:compileJava (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:compileJava (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :gradle:compileJava NO-SOURCE
+[        ] Skipping task ':gradle:compileJava' as it has no source files and no previous output files.
+[        ] Resolve mutations for :gradle:compileGroovy (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:compileGroovy (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :gradle:compileGroovy NO-SOURCE
+[        ] Skipping task ':gradle:compileGroovy' as it has no source files and no previous output files.
+[        ] Resolve mutations for :gradle:pluginDescriptors (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:pluginDescriptors (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :gradle:pluginDescriptors UP-TO-DATE
+[        ] Caching disabled for task ':gradle:pluginDescriptors' because:
+[        ]   Build cache is disabled
+[        ]   Not worth caching
+[        ] Skipping task ':gradle:pluginDescriptors' as it is up-to-date.
+[        ] Resolve mutations for :gradle:processResources (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:processResources (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :gradle:processResources UP-TO-DATE
+[        ] Caching disabled for task ':gradle:processResources' because:
+[        ]   Build cache is disabled
+[        ]   Not worth caching
+[        ] Skipping task ':gradle:processResources' as it is up-to-date.
+[        ] Resolve mutations for :gradle:classes (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:classes (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :gradle:classes UP-TO-DATE
+[        ] Skipping task ':gradle:classes' as it has no actions.
+[   +1 ms] Resolve mutations for :gradle:jar (Thread[#454,Execution worker,5,main]) started.
+[        ] :gradle:jar (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :gradle:jar UP-TO-DATE
+[        ] Caching disabled for task ':gradle:jar' because:
+[        ]   Build cache is disabled
+[        ]   Not worth caching
+[        ] Skipping task ':gradle:jar' as it is up-to-date.
+[ +206 ms] Settings evaluated using settings file '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/settings.gradle.kts'.
+[        ] Projects loaded. Root project using build file '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/build.gradle.kts'.
+[        ] Included projects: [root project 'android', project ':app']
+[  +89 ms] > Configure project :app
+[        ] Evaluating project ':app' using build file '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/build.gradle.kts'.
+[        ] Resolved plugin [id: 'com.android.application']
+[        ] Resolved plugin [id: 'dev.flutter.flutter-gradle-plugin']
+[        ] WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+[        ] The current default is 'true'.
+[        ] It will be removed in version 10.0 of the Android Gradle plugin.
+[        ] Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+[        ] WARNING: The option setting 'android.newDsl=false' is deprecated.
+[        ] The current default is 'true'.
+[        ] It will be removed in version 10.0 of the Android Gradle plugin.
+[        ] Add android.sync.suppressAgpWarnings=UNSUPPORTED_PROJECT_OPTION_USE to the gradle.properties file to suppress this warning.
+[        ] Using default execution profile
+[        ] Using Kotlin Gradle Plugin gradle813 variant
+[        ] WARNING: API 'applicationVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] It will be removed in version 10.0 of the Android Gradle plugin.
+[        ] The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+[        ]     android.newDsl=false
+[        ] to this project's gradle.properties file.
+[        ] For more information, see http://developer.android.com/build/r/new-dsl.
+[        ] To determine what is calling applicationVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+[        ] Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+[        ] WARNING: API 'testVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] It will be removed in version 10.0 of the Android Gradle plugin.
+[        ] The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+[        ]     android.newDsl=false
+[        ] to this project's gradle.properties file.
+[        ] For more information, see http://developer.android.com/build/r/new-dsl.
+[        ] To determine what is calling testVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+[        ] Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+[        ] WARNING: API 'unitTestVariants' is obsolete and has been replaced with 'AndroidComponentsExtension'.
+[        ] It will be removed in version 10.0 of the Android Gradle plugin.
+[        ] The legacy variant API is disabled by default in AGP 9.0, but can be re-enabled by adding 
+[        ]     android.newDsl=false
+[        ] to this project's gradle.properties file.
+[        ] For more information, see http://developer.android.com/build/r/new-dsl.
+[        ] To determine what is calling unitTestVariants, use -Pandroid.debug.obsoleteApi=true on the command line to display more information.
+[        ] Add android.sync.suppressAgpWarnings=DEPRECATED_DSL to the gradle.properties file to suppress this warning.
+[        ] w: ⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage
+[        ] The 'org.jetbrains.kotlin.android' plugin in project ':app' is no longer required for Kotlin support since AGP 9.0.
+[        ] Solution:
+[        ] Remove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.
+[        ] See https://kotl.in/gradle/agp-built-in-kotlin for more details.
+[        ] > Configure project :
+[        ] Evaluating root project 'android' using build file '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/build.gradle.kts'.
+[        ] All projects evaluated.
+[        ] Task name matched 'assembleDebug'
+[        ] Selected primary task 'assembleDebug' from project :
+[        ] Adding -Xuse-inline-scopes-numbers Kotlin compiler flag for task :app:compileDebugKotlin
+[        ] Tasks to be executed: [task ':app:DebugMinSdkCheck', task ':app:checkKotlinGradlePluginConfigurationErrors', task ':app:validateCompileSdkVersion', task ':app:preBuild', task ':app:preDebugBuild', task ':app:generateDebugResources', task ':app:packageDebugResources', task ':app:processDebugNavigationResources', task ':app:parseDebugLocalResources', task ':app:generateDebugRFile', task ':app:compileDebugKotlin', task ':app:javaPreCompileDebug', task ':app:compileDebugJavaWithJavac', task ':app:compileFlutterBuildDebug', task ':app:generateDebugAssets', task ':app:mergeDebugAssets', t
+[        ] Tasks that were excluded: []
+[        ] Resolve mutations for :app:DebugMinSdkCheck (Thread[#453,included builds,5,main]) started.
+[        ] :app:DebugMinSdkCheck (Thread[#453,included builds,5,main]) started.
+[        ] > Task :app:DebugMinSdkCheck
+[        ] Caching disabled for task ':app:DebugMinSdkCheck' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:DebugMinSdkCheck' is not up-to-date because:
+[        ]   Task has not declared any outputs despite executing actions.
+[        ] Resolve mutations for :app:checkKotlinGradlePluginConfigurationErrors (Thread[#453,included builds,5,main]) started.
+[        ] :app:checkKotlinGradlePluginConfigurationErrors (Thread[#453,included builds,5,main]) started.
+[        ] > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+[        ] Skipping task ':app:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+[        ] Resolve mutations for :app:validateCompileSdkVersion (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:validateCompileSdkVersion (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:validateCompileSdkVersion
+[        ] Caching disabled for task ':app:validateCompileSdkVersion' because:
+[   +2 ms]   Build cache is disabled
+[        ] Task ':app:validateCompileSdkVersion' is not up-to-date because:
+[        ]   Task has not declared any outputs despite executing actions.
+[        ] Resolve mutations for :app:preBuild (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:preBuild (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:preBuild
+[        ] Skipping task ':app:preBuild' as it has no actions.
+[        ] Resolve mutations for :app:preDebugBuild (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:preDebugBuild (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:preDebugBuild
+[        ] Skipping task ':app:preDebugBuild' as it has no actions.
+[        ] Resolve mutations for :app:generateDebugResources (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:generateDebugResources (Thread[#454,Execution worker,5,main]) started.
+[ +100 ms] > Task :app:generateDebugResources
+[        ] Caching disabled for task ':app:generateDebugResources' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:generateDebugResources' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:packageDebugResources (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:packageDebugResources (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:packageDebugResources
+[        ] Caching disabled for task ':app:packageDebugResources' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:packageDebugResources' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:packageDebugResources'.
+[        ] [MergeResources] Inputs are non-incremental full task action.
+[        ] Resolve mutations for :app:processDebugNavigationResources (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:processDebugNavigationResources (Thread[#454,Execution worker,5,main]) started.
+[ +898 ms] > Task :app:processDebugNavigationResources
+[        ] Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/io/flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.pom]
+[        ] Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/io/flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.pom]
+[        ] Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/io/flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.pom]
+[        ] Downloading http://127.0.0.1:18385/download.flutter.io/io/flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.pom to ~/.gradle/.tmp/gradle_download15956170250551313436bin
+[        ] Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/io/flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.pom]
+[        ] Downloading http://127.0.0.1:18385/download.flutter.io/io/flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.pom to ~/.gradle/.tmp/gradle_download1486937498420543393bin
+[        ] Caching disabled for task ':app:processDebugNavigationResources' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:processDebugNavigationResources' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:parseDebugLocalResources (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:parseDebugLocalResources (Thread[#454,Execution worker,5,main]) started.
+[        ] Resolve mutations for :app:javaPreCompileDebug (Thread[#462,Execution worker Thread 8,5,main]) started.
+[        ] :app:javaPreCompileDebug (Thread[#462,Execution worker Thread 8,5,main]) started.
+[        ] Resolve mutations for :app:compileFlutterBuildDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:compileFlutterBuildDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[ +111 ms] > Task :app:javaPreCompileDebug
+[        ] Caching disabled for task ':app:javaPreCompileDebug' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:javaPreCompileDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] > Task :app:parseDebugLocalResources
+[   +1 ms] Caching disabled for task ':app:parseDebugLocalResources' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:parseDebugLocalResources' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:parseDebugLocalResources'.
+[ +205 ms] [
+[... Apple device list JSON removed ...]
+[   +3 ms] executing: /usr/bin/arch -arm64e xcrun devicectl --version
+[ +199 ms] executing: /usr/bin/arch -arm64e xcrun devicectl list devices --timeout 5 --json-output /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.IFKZsk/core_devices.alyO6Z/core_device_list.json
+[        ] [
+[... Apple device list JSON removed ...]
+[   +1 ms] executing: /usr/bin/arch -arm64e xcrun devicectl list devices --timeout 5 --json-output /var/folders/kw/82hmq60x5ynb8s67m_vmfjjh0000gn/T/flutter_tools.IFKZsk/core_devices.cyxjCa/core_device_list.json
+[ +236 ms] {
+[... Apple device list JSON removed ...]
+[  +17 ms] Error: Browsing on the local area network for <other-phone>. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+           The device must be opted into Developer Mode to connect wirelessly. (code -27)
+[        ] Error: Browsing on the local area network for iPhone. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+           The device must be opted into Developer Mode to connect wirelessly. (code -27)
+[  +10 ms] {
+[... Apple device list JSON removed ...]
+[   +5 ms] Error: Browsing on the local area network for <other-phone>. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+           The device must be opted into Developer Mode to connect wirelessly. (code -27)
+[        ] Error: Browsing on the local area network for iPhone. Ensure the device is unlocked and attached with a cable or associated with the same local area network as this Mac.
+           The device must be opted into Developer Mode to connect wirelessly. (code -27)
+[+1199 ms] > Task :app:compileFlutterBuildDebug
+[        ] Caching disabled for task ':app:compileFlutterBuildDebug' because:
+[        ]   Build cache is disabled
+[        ]   Caching has not been enabled for the task
+[        ] Task ':app:compileFlutterBuildDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] Starting process 'command '~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/flutter''. Working directory: ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo Command: ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/flutter --verbose assemble --no-version-check --depfile ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/flutter_build.d --output ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/a
+[        ] Successfully started process 'command '~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/flutter''
+[        ] [   +1 ms] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git -c log.showSignature=false log -n 1 --pretty=format:%H
+[        ] [  +11 ms] Exit code 0 from: git -c log.showSignature=false log -n 1 --pretty=format:%H
+[        ] [        ] 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git tag --points-at 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] [  +17 ms] Exit code 0 from: git tag --points-at 54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] [        ] selfhost-flutter-cell-f14e16e4
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/*
+[        ] [  +12 ms] Exit code 0 from: git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/*
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[        ] [  +24 ms] Exit code 0 from: git for-each-ref --sort=-v:refname --count=1 --format=%(refname:short) refs/tags/[0-9]*.*.*
+[        ] [        ] 3.50.1
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git merge-base 54173d77e989dd09b5164f8393a10b88f7002ee4 3.50.1
+[        ] [  +16 ms] Exit code 0 from: git merge-base 54173d77e989dd09b5164f8393a10b88f7002ee4 3.50.1
+[        ] [        ] ae9b586f34a8443573f82ef57c3bf914a908cbf7
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git rev-list --count ae9b586f34a8443573f82ef57c3bf914a908cbf7..54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] [  +26 ms] Exit code 0 from: git rev-list --count ae9b586f34a8443573f82ef57c3bf914a908cbf7..54173d77e989dd09b5164f8393a10b88f7002ee4
+[        ] [        ] 585
+[        ] [  +23 ms] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git symbolic-ref --short HEAD
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git symbolic-ref --short HEAD
+[        ] [  +10 ms] Exit code 0 from: git symbolic-ref --short HEAD
+[        ] [        ] stable
+[        ] [  +11 ms] Exit code 0 from: git symbolic-ref --short HEAD
+[        ] [        ] stable
+[        ] [ +148 ms] executing: /usr/bin/plutil -convert xml1 -o - /Applications/Android Studio.app/Contents/Info.plist
+[        ] [   +4 ms] Exit code 0 from: /usr/bin/plutil -convert xml1 -o - /Applications/Android Studio.app/Contents/Info.plist
+[        ] [        ] <?xml version="1.0" encoding="UTF-8"?>
+[        ]            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+[        ]            <plist version="1.0">
+[        ]            <dict>
+[        ]            	<key>CFBundleDevelopmentRegion</key>
+[        ]            	<string>English</string>
+[        ]            	<key>CFBundleDocumentTypes</key>
+[        ]            	<array>
+[        ]            		<dict>
+[        ]            			<key>CFBundleTypeExtensions</key>
+[        ]            			<array>
+[        ]            				<string>ipr</string>
+[        ]            			</array>
+[        ]            			<key>CFBundleTypeIconFile</key>
+[        ]            			<string>studio.icns</string>
+[        ]            			<key>CFBundleTypeName</key>
+[        ]            			<string>Android Studio Project File</string>
+[        ]            			<key>CFBundleTypeRole</key>
+[        ]            			<string>Editor</string>
+[        ]            		</dict>
+[        ]            		<dict>
+[        ]            			<key>CFBundleTypeExtensions</key>
+[        ]            			<array>
+[        ]            				<string>*</string>
+[        ]            			</array>
+[   +1 ms]            			<key>CFBundleTypeName</key>
+[        ]            			<string>All documents</string>
+[        ]            			<key>CFBundleTypeOSTypes</key>
+[        ]            			<array>
+[        ]            				<string>****</string>
+[        ]            			</array>
+[        ]            			<key>CFBundleTypeRole</key>
+[        ]            			<string>Editor</string>
+[        ]            			<key>LSTypeIsPackage</key>
+[        ]            			<false/>
+[        ]            		</dict>
+[        ]            	</array>
+[        ]            	<key>CFBundleExecutable</key>
+[        ]            	<string>studio</string>
+[        ]            	<key>CFBundleGetInfoString</key>
+[        ]            	<string>Android Studio 2026.2, build AI-262.9437.185.2621.16467767. Copyright JetBrains s.r.o., (c) 2000-2026</string>
+[        ]            	<key>CFBundleIconFile</key>
+[        ]            	<string>studio.icns</string>
+[        ]            	<key>CFBundleIdentifier</key>
+[        ]            	<string>com.google.android.studio</string>
+[        ]            	<key>CFBundleInfoDictionaryVersion</key>
+[        ]            	<string>6.0</string>
+[        ]            	<key>CFBundleName</key>
+[        ]            	<string>Android Studio</string>
+[        ]            	<key>CFBundlePackageType</key>
+[        ]            	<string>APPL</string>
+[        ]            	<key>CFBundleShortVersionString</key>
+[        ]            	<string>2026.2</string>
+[        ]            	<key>CFBundleURLTypes</key>
+[        ]            	<array>
+[        ]            		<dict>
+[        ]            			<key>CFBundleTypeRole</key>
+[        ]            			<string>Editor</string>
+[        ]            			<key>CFBundleURLName</key>
+[        ]            			<string>Stacktrace</string>
+[        ]            			<key>CFBundleURLSchemes</key>
+[        ]            			<array>
+[        ]            				<string>idea</string>
+[        ]            			</array>
+[        ]            		</dict>
+[        ]            	</array>
+[        ]            	<key>CFBundleVersion</key>
+[        ]            	<string>AI-262.9437.185.2621.16467767</string>
+[        ]            	<key>LSApplicationCategoryType</key>
+[        ]            	<string>public.app-category.developer-tools</string>
+[        ]            	<key>LSArchitecturePriority</key>
+[   +2 ms]            	<array>
+[        ]            		<string>arm64</string>
+[        ]            	</array>
+[        ]            	<key>LSMinimumSystemVersion</key>
+[        ]            	<string>10.13</string>
+[        ]            	<key>LSRequiresNativeExecution</key>
+[        ]            	<string>YES</string>
+[        ]            	<key>NSAppleEventsUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests the ability to send Apple events.</string>
+[        ]            	<key>NSBluetoothAlwaysUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to Bluetooth.</string>
+[        ]            	<key>NSCameraUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to the device's camera.</string>
+[        ]            	<key>NSDesktopFolderUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to the user's Desktop folder.</string>
+[        ]            	<key>NSDocumentsFolderUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to the user's Documents folder.</string>
+[        ]            	<key>NSDownloadsFolderUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to the user's Downloads folder.</string>
+[        ]            	<key>NSHighResolutionCapable</key>
+[        ]            	<true/>
+[        ]            	<key>NSLocalNetworkUsageDescription</key>
+[        ]            	<string>Android Studio's features, such as SSH and database connectivity, require permissions for accessing the local network and sending broadcast requests.</string>
+[        ]            	<key>NSLocationUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to the user's location information.</string>
+[        ]            	<key>NSMicrophoneUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to the device's microphone.</string>
+[        ]            	<key>NSNetworkVolumesUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to files on a network volume.</string>
+[        ]            	<key>NSRemovableVolumesUsageDescription</key>
+[        ]            	<string>An application in Android Studio requests access to files on a removable volume.</string>
+[        ]            	<key>NSSupportsAutomaticGraphicsSwitching</key>
+[        ]            	<true/>
+[        ]            </dict>
+[        ]            </plist>
+[        ] [   +4 ms] executing: /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java -version
+[        ] [  +71 ms] Exit code 0 from: /Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java -version
+[        ] [        ] Picked up JAVA_TOOL_OPTIONS: -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=18388 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=18388 -Dhttp.nonProxyHosts=localhost|127.*|10.0.0.41
+[        ]            openjdk version "25.0.3" 2026-04-21
+[        ]            OpenJDK Runtime Environment (build 25.0.3+-15898627-b508.16)
+[        ]            OpenJDK 64-Bit Server VM (build 25.0.3+-15898627-b508.16, mixed mode)
+[        ] [   +6 ms] executing: sysctl hw.optional.arm64
+[        ] [   +2 ms] Exit code 0 from: sysctl hw.optional.arm64
+[        ] [        ] hw.optional.arm64: 1
+[        ] [   +4 ms] Artifact Instance of 'MaterialFonts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'GradleWrapper' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'AndroidGenSnapshotArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterSdk' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FontSubsetArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'PubDependencies' is not required, skipping update.
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git rev-parse --abbrev-ref --symbolic @{upstream}
+[        ] [   +9 ms] Exit code 128 from: git rev-parse --abbrev-ref --symbolic @{upstream}
+[        ] [        ] fatal: no upstream configured for branch 'stable'
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git remote get-url origin
+[        ] [   +7 ms] Exit code 0 from: git remote get-url origin
+[        ] [        ] https://github.com/mml555/shorebird-flutter.git
+[        ] [        ] executing: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/] git -c log.showSignature=false log HEAD -n 1 --pretty=format:%ad --date=iso
+[        ] [  +10 ms] Exit code 0 from: git -c log.showSignature=false log HEAD -n 1 --pretty=format:%ad --date=iso
+[        ] [        ] 2026-12-16 00:37:17 -0500
+[        ] [   +7 ms] Artifact Instance of 'AndroidGenSnapshotArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterEngineStamp' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[        ] [   +3 ms] executing: sysctl hw.optional.arm64
+[        ] [   +3 ms] Exit code 0 from: sysctl hw.optional.arm64
+[        ] [        ] hw.optional.arm64: 1
+[        ] [        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[        ] [  +38 ms] Artifact Instance of 'MaterialFonts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'GradleWrapper' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'AndroidInternalBuildArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IOSEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterWebSdk' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterEngineStamp' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LegacyCanvasKitRemover' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterSdk' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'WindowsEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LinuxEngineArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'LinuxFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'MacOSFuchsiaSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerSDKArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FlutterRunnerDebugSymbols' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'IosUsbArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'FontSubsetArtifacts' is not required, skipping update.
+[        ] [        ] Artifact Instance of 'PubDependencies' is not required, skipping update.
+[        ] [  +25 ms] Initializing file store
+[        ] [  +23 ms] build_hooks: Starting due to {}
+[        ] [   +2 ms] Skipping target: gen_localizations
+[        ] [   +1 ms] gen_dart_plugin_registrant: Starting due to {InvalidatedReasonKind.inputChanged: The following inputs have updated contents: ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/.dart_tool/package_config.json}
+[        ] [  +44 ms] No packages with native assets. Skipping native assets compilation.
+[        ] [   +2 ms] build_hooks: Complete
+[        ] [  +32 ms] gen_dart_plugin_registrant: Complete
+[        ] [   +1 ms] kernel_snapshot_program: Starting due to {}
+[        ] [   +6 ms] ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/dart-sdk/bin/dartaotruntime ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/dart-sdk/bin/snapshots/frontend_server_aot.dart.snapshot --sdk-root ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/artifacts/engine/common/flutter_patched_sdk/ --target=flutter --no-print-incremental-dependencies -DFLUTTER_BUILD_NAME=1.0.0 -DFLUTTER_BUILD_NUMBER=1 -DFLUTTE
+[+1016 ms] [
+[... Apple device list JSON removed ...]
+[+1866 ms] [+3605 ms] kernel_snapshot_program: Complete
+[ +700 ms] [ +644 ms] link_hooks: Starting due to {}
+[        ] [  +17 ms] link_hooks: Complete
+[        ] [        ] install_code_assets: Starting due to {}
+[        ] [   +5 ms] Writing native assets json to file://~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/.dart_tool/flutter_build/4438c5c98b1d024cf332addc2e334321/native_assets.json.
+[        ] [   +1 ms] Writing ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/.dart_tool/flutter_build/4438c5c98b1d024cf332addc2e334321/native_assets.json done.
+[        ] [        ] install_code_assets: Complete
+[        ] [        ] debug_android_application: Starting due to {}
+[ +302 ms] [ +268 ms] impellerc command: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/artifacts/engine/darwin-x64/impellerc, --sksl, --runtime-stage-gles, --runtime-stage-gles3, --runtime-stage-vulkan, --iplr, --sl=~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag, --spirv=~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/flutter_assets/packages/material_ui
+[        ] [   +5 ms] impellerc command: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/artifacts/engine/darwin-x64/impellerc, --sksl, --runtime-stage-gles, --runtime-stage-gles3, --runtime-stage-vulkan, --iplr, --sl=~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/flutter_assets/shaders/ink_sparkle.frag, --spirv=~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/flutter_assets/shaders/ink_sparkle.frag.spirv, --input=~
+[        ] [        ] impellerc command: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/bin/cache/artifacts/engine/darwin-x64/impellerc, --sksl, --runtime-stage-gles, --runtime-stage-gles3, --runtime-stage-vulkan, --iplr, --sl=~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/flutter_assets/shaders/stretch_effect.frag, --spirv=~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/flutter_assets/shaders/stretch_effect.frag.spirv, --i
+[ +497 ms] [ +555 ms] debug_android_application: Complete
+[ +600 ms] [ +575 ms] Persisting file store
+[        ] [   +3 ms] Done persisting file store
+[        ] [   +7 ms] build succeeded.
+[        ] [   +2 ms] "flutter assemble" took 5,886ms.
+[        ] [  +24 ms] Running 2 shutdown hooks
+[        ] [        ] Shutdown hooks complete
+[ +301 ms] [ +259 ms] exiting with code 0
+[  +99 ms] Resolve mutations for :app:generateDebugRFile (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:generateDebugRFile (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] Resolve mutations for :app:generateDebugAssets (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:generateDebugAssets (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:generateDebugAssets UP-TO-DATE
+[        ] Skipping task ':app:generateDebugAssets' as it has no actions.
+[        ] Resolve mutations for :app:mergeDebugAssets (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:mergeDebugAssets (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:generateDebugRFile
+[        ] Caching disabled for task ':app:generateDebugRFile' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:generateDebugRFile' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:generateDebugRFile'.
+[        ] > Task :app:mergeDebugAssets
+[        ] Caching disabled for task ':app:mergeDebugAssets' because:
+[        ]   Build cache is disabled
+[        ]   Simple merging task
+[        ] Task ':app:mergeDebugAssets' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:mergeDebugAssets'.
+[        ] Resolve mutations for :app:compileDebugKotlin (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:compileDebugKotlin (Thread[#454,Execution worker,5,main]) started.
+[+1996 ms] > Task :app:compileDebugKotlin
+[        ] Downloading http://127.0.0.1:18385/download.flutter.io/io/flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar to ~/.gradle/.tmp/gradle_download2304151810998638088bin
+[        ] Caching disabled for IdentityTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/2e6ca9998b7d69aeff4deafe52aa3d8c52d4dc3c/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ]   Caching not enabled.
+[ +292 ms] Downloading http://127.0.0.1:18385/download.flutter.io/io/flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar to ~/.gradle/.tmp/gradle_download10454409261278800238bin
+[ +700 ms] Caching disabled for IdentityTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/f61be8f45b42e9b3e9a7cb3679347808c89f9af6/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ]   Caching not enabled.
+[        ] Adding -Xuse-inline-scopes-numbers Kotlin compiler flag for task :app:compileDebugAndroidTestKotlin
+[        ] Caching disabled for ClasspathEntrySnapshotTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/2e6ca9998b7d69aeff4deafe52aa3d8c52d4dc3c/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[+2803 ms] Caching disabled for ClasspathEntrySnapshotTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/f61be8f45b42e9b3e9a7cb3679347808c89f9af6/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ] Caching disabled for task ':app:compileDebugKotlin' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:compileDebugKotlin' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:compileDebugKotlin'.
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/kotlin', not found
+[        ] Kotlin source files: ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/kotlin/dev/selfhost/assetsdemo/MainActivity.kt
+[        ] Java source files: ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+[        ] Script source files: 
+[        ] Script file extensions: 
+[        ] Using Kotlin/JVM incremental compilation
+[        ] [KOTLIN] Kotlin compilation 'jdkHome' argument: null
+[        ] Resolve mutations for :app:copyFlutterAssetsDebug (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:copyFlutterAssetsDebug (Thread[#460,Execution worker Thread 6,5,main]) started.
+[ +322 ms] > Task :app:copyFlutterAssetsDebug
+[        ] Caching disabled for task ':app:copyFlutterAssetsDebug' because:
+[        ]   Build cache is disabled
+[        ]   Copying local asset directories is faster than unpacking cache archives
+[        ] Task ':app:copyFlutterAssetsDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:compressDebugAssets (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:compressDebugAssets (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] Resolve mutations for :app:generateDebugGlobalSynthetics (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:generateDebugGlobalSynthetics (Thread[#460,Execution worker Thread 6,5,main]) started.
+[+1075 ms] > Task :app:compressDebugAssets
+[        ] Caching disabled for task ':app:compressDebugAssets' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:compressDebugAssets' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:compressDebugAssets'.
+[        ] > Task :app:compileDebugKotlin
+[        ] i: Options for KOTLIN DAEMON: IncrementalCompilationOptions(super=CompilationOptions(compilerMode=INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0], reportSeverity=2, requestedCompilationResults=[0], kotlinScriptExtensions=[], generateCompilerRefIndex=false), sourceChanges=org.jetbrains.kotlin.buildtools.api.SourcesChanges$Unknown@7b58e47f, classpathChanges=NotAvailableDueToMissingClasspathSnapshot, workingDir=~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/kotlin/compileDebugKotlin/cacheable, multiModuleICSettings=null, icFeatures=Increm
+[        ] i: Finished executing kotlin compiler using DAEMON strategy
+[        ] > Task :app:generateDebugGlobalSynthetics
+[        ] Caching disabled for task ':app:generateDebugGlobalSynthetics' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:generateDebugGlobalSynthetics' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:compileDebugJavaWithJavac (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:compileDebugJavaWithJavac (Thread[#460,Execution worker Thread 6,5,main]) started.
+[  +96 ms] > Task :app:compileDebugJavaWithJavac
+[        ] Custom actions are attached to task ':app:compileDebugJavaWithJavac'.
+[        ] Caching disabled for task ':app:compileDebugJavaWithJavac' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:compileDebugJavaWithJavac' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:compileDebugJavaWithJavac'.
+[        ] Compilation mode: in-process compilation
+[        ] Full recompilation is required because no incremental change information is available. This is usually caused by clean builds or changing compiler arguments.
+[        ] Compiling with toolchain '/Applications/Android Studio.app/Contents/jbr/Contents/Home'.
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/java', not found
+[        ] Compiling with JDK Java compiler API.
+[        ] Class dependency analysis for incremental compilation took 0.0 secs.
+[        ] Created classpath snapshot for incremental compilation in 0.011 secs.
+[        ] Resolve mutations for :app:processDebugJavaRes (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:processDebugJavaRes (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] > Task :app:processDebugJavaRes
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/resources', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/resources', not found
+[        ] Caching disabled for task ':app:processDebugJavaRes' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:processDebugJavaRes' is not up-to-date because:
+[        ]   No history is available.
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/resources', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/resources', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/resources', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/resources', not found
+[        ] Resolve mutations for :app:mergeDebugJavaResource (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:mergeDebugJavaResource (Thread[#460,Execution worker Thread 6,5,main]) started.
+[+2799 ms] Resolve mutations for :app:checkDebugDuplicateClasses (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:checkDebugDuplicateClasses (Thread[#454,Execution worker,5,main]) started.
+[        ] Resolve mutations for :app:desugarDebugFileDependencies (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:desugarDebugFileDependencies (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] > Task :app:desugarDebugFileDependencies
+[        ] Caching disabled for task ':app:desugarDebugFileDependencies' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:desugarDebugFileDependencies' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:checkDebugAarMetadata (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:checkDebugAarMetadata (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] Resolve mutations for :app:mapDebugSourceSetPaths (Thread[#453,included builds,5,main]) started.
+[        ] :app:mapDebugSourceSetPaths (Thread[#453,included builds,5,main]) started.
+[        ] > Task :app:mapDebugSourceSetPaths
+[        ] Caching disabled for task ':app:mapDebugSourceSetPaths' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:mapDebugSourceSetPaths' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:compileDebugNavigationResources (Thread[#453,included builds,5,main]) started.
+[        ] :app:compileDebugNavigationResources (Thread[#453,included builds,5,main]) started.
+[        ] > Task :app:checkDebugAarMetadata
+[        ] Caching disabled for task ':app:checkDebugAarMetadata' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:checkDebugAarMetadata' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:mergeDebugResources (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:mergeDebugResources (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] > Task :app:checkDebugDuplicateClasses
+[        ] Caching disabled for EnumerateClassesTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/f61be8f45b42e9b3e9a7cb3679347808c89f9af6/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ] Caching disabled for EnumerateClassesTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/2e6ca9998b7d69aeff4deafe52aa3d8c52d4dc3c/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ] Caching disabled for task ':app:checkDebugDuplicateClasses' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:checkDebugDuplicateClasses' is not up-to-date because:
+[        ]   No history is available.
+[        ] > Task :app:compileDebugNavigationResources
+[        ] Caching disabled for task ':app:compileDebugNavigationResources' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:compileDebugNavigationResources' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:compileDebugNavigationResources'.
+[        ] > Task :app:mergeDebugJavaResource
+[        ] Caching disabled for task ':app:mergeDebugJavaResource' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:mergeDebugJavaResource' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:mergeDebugJavaResource'.
+[ +198 ms] Resolve mutations for :app:mergeExtDexDebug (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:mergeExtDexDebug (Thread[#454,Execution worker,5,main]) started.
+[ +202 ms] > Task :app:mergeDebugResources
+[        ] Caching disabled for task ':app:mergeDebugResources' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:mergeDebugResources' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:mergeDebugResources'.
+[        ] [MergeResources] Inputs are non-incremental full task action.
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values/values.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values_values.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-hi/values-hi.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-hi_values-hi.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ur/values-ur.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ur_values-ur.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-el/values-el.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-el_values-el.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-lo/values-lo.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-lo_values-lo.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-de/values-de.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-de_values-de.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-et/values-et.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-et_values-et.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ja/values-ja.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ja_values-ja.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-pt/values-pt.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-pt_values-pt.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ru/values-ru.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ru_values-ru.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sk/values-sk.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-sk_values-sk.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ml/values-ml.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ml_values-ml.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-uk/values-uk.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-uk_values-uk.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-zh-rHK/values-zh-rHK.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-zh-rHK_values-zh-rHK.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-mk/values-mk.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-mk_values-mk.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ar/values-ar.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ar_values-ar.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-pt-rPT/values-pt-rPT.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-pt-rPT_values-pt-rPT.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-bg/values-bg.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-bg_values-bg.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-lt/values-lt.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-lt_values-lt.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-zh-rTW/values-zh-rTW.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-zh-rTW_values-zh-rTW.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-eu/values-eu.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-eu_values-eu.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-az/values-az.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-az_values-az.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-en-rXC/values-en-rXC.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-en-rXC_values-en-rXC.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sl/values-sl.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-sl_values-sl.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-lv/values-lv.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-lv_values-lv.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ko/values-ko.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ko_values-ko.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-fr-rCA/values-fr-rCA.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-fr-rCA_values-fr-rCA.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ms/values-ms.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ms_values-ms.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-tl/values-tl.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-tl_values-tl.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-es/values-es.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-es_values-es.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ne/values-ne.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ne_values-ne.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sw/values-sw.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-sw_values-sw.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-hr/values-hr.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-hr_values-hr.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-hy/values-hy.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-hy_values-hy.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-uz/values-uz.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-uz_values-uz.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-th/values-th.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-th_values-th.arsc.flat
+[        ] Compiling xml file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/drawable-v21/launch_background.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/drawable-v21_launch_background.xml.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-it/values-it.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-it_values-it.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-fi/values-fi.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-fi_values-fi.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-vi/values-vi.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-vi_values-vi.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-si/values-si.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-si_values-si.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-fa/values-fa.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-fa_values-fa.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sv/values-sv.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-sv_values-sv.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-bn/values-bn.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-bn_values-bn.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-pa/values-pa.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-pa_values-pa.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sr/values-sr.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-sr_values-sr.arsc.flat
+[        ] Compiling image file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+[        ] Compiling file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-mdpi/ic_launcher.png to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/mipmap-mdpi_ic_launcher.png.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ky/values-ky.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ky_values-ky.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-tr/values-tr.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-tr_values-tr.arsc.flat
+[        ] Compiling image file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+[        ] Compiling file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/mipmap-xxxhdpi_ic_launcher.png.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-sq/values-sq.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-sq_values-sq.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-mn/values-mn.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-mn_values-mn.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-gl/values-gl.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-gl_values-gl.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-mr/values-mr.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-mr_values-mr.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-is/values-is.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-is_values-is.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-my/values-my.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-my_values-my.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-as/values-as.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-as_values-as.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-b+sr+Latn/values-b+sr+Latn.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-b+sr+Latn_values-b+sr+Latn.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-zu/values-zu.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-zu_values-zu.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-night-v8/values-night-v8.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-night-v8_values-night-v8.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-fr/values-fr.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-fr_values-fr.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-nb/values-nb.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-nb_values-nb.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-be/values-be.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-be_values-be.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-pl/values-pl.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-pl_values-pl.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ca/values-ca.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ca_values-ca.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ro/values-ro.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ro_values-ro.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ka/values-ka.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ka_values-ka.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-hu/values-hu.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-hu_values-hu.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-ta/values-ta.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-ta_values-ta.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-en-rIN/values-en-rIN.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-en-rIN_values-en-rIN.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-bs/values-bs.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-bs_values-bs.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-da/values-da.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-da_values-da.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-af/values-af.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-af_values-af.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-kk/values-kk.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-kk_values-kk.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-am/values-am.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-am_values-am.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-in/values-in.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-in_values-in.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-gu/values-gu.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-gu_values-gu.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-iw/values-iw.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-iw_values-iw.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-en-rAU/values-en-rAU.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-en-rAU_values-en-rAU.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-v21/values-v21.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-v21_values-v21.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-es-rUS/values-es-rUS.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-es-rUS_values-es-rUS.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-zh-rCN/values-zh-rCN.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-zh-rCN_values-zh-rCN.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-nl/values-nl.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-nl_values-nl.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-en-rGB/values-en-rGB.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-en-rGB_values-en-rGB.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-en-rCA/values-en-rCA.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-en-rCA_values-en-rCA.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-km/values-km.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-km_values-km.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-pt-rBR/values-pt-rBR.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-pt-rBR_values-pt-rBR.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-kn/values-kn.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-kn_values-kn.arsc.flat
+[        ] Compiling image file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+[        ] Compiling file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/mipmap-xhdpi_ic_launcher.png.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-cs/values-cs.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-cs_values-cs.arsc.flat
+[        ] Compiling image file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+[        ] Compiling file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-hdpi/ic_launcher.png to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/mipmap-hdpi_ic_launcher.png.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-or/values-or.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-or_values-or.arsc.flat
+[        ] Compiling XML table ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/incremental/debug/mergeDebugResources/merged.dir/values-te/values-te.xml to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/values-te_values-te.arsc.flat
+[        ] Compiling image file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+[        ] Compiling file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_res/debug/mergeDebugResources/mipmap-xxhdpi_ic_launcher.png.flat
+[+1398 ms] Resolve mutations for :app:mergeLibDexDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:mergeLibDexDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] Resolve mutations for :app:createDebugCompatibleScreenManifests (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:createDebugCompatibleScreenManifests (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] > Task :app:createDebugCompatibleScreenManifests
+[        ] Caching disabled for task ':app:createDebugCompatibleScreenManifests' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:createDebugCompatibleScreenManifests' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:extractDeepLinksDebug (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:extractDeepLinksDebug (Thread[#460,Execution worker Thread 6,5,main]) started.
+[  +94 ms] > Task :app:extractDeepLinksDebug
+[        ] Caching disabled for task ':app:extractDeepLinksDebug' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:extractDeepLinksDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:processDebugMainManifest (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:processDebugMainManifest (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] > Task :app:mergeLibDexDebug
+[        ] Caching disabled for task ':app:mergeLibDexDebug' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:mergeLibDexDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:mergeLibDexDebug'.
+[        ] > Task :app:processDebugMainManifest
+[        ] Caching disabled for task ':app:processDebugMainManifest' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:processDebugMainManifest' is not up-to-date because:
+[        ]   No history is available.
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/c39937421ec01832d23a0e7c4dadb285/transformed/fragment-1.7.1/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/053f63c7235c10de62497e69c82a6b81/transformed/window-1.2.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/04a82d85feb9c6bf5353225da9148cb5/transformed/window-java-1.2.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/49a644921d32b326e25af7cc7700f93f/transformed/activity-1.8.1/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/eafd9a280f40a44e293764a98c860d46/transformed/loader-1.0.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/081a88a0bc86caa0e98649a528a54ad3/transformed/viewpager-1.0.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/b3604e902ca7495fac63a5d16aa44f50/transformed/lifecycle-livedata-core-ktx-2.7.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/024a7337e33317436e0f8827596b5f28/transformed/lifecycle-livedata-2.7.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/308794041aeaef02453ef93b7502f386/transformed/lifecycle-viewmodel-2.7.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/b33500415b531c0dba9b4d4607bcbffe/transformed/lifecycle-livedata-core-2.7.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/01820a580413b6ff3b162e950d9c0f5c/transformed/lifecycle-viewmodel-savedstate-2.7.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/0c1f65abbf1adaac02af90329bbc0747/transformed/core-ktx-1.13.1/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/34d0032acb0af9b1cb45afadba45c583/transformed/customview-1.0.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/dc29051c74091487810c25381d9b3671/transformed/core-1.13.1/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/1c140f16266d59213fc4d323b9f4be62/transformed/lifecycle-runtime-2.7.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/ed4ea983ab826568e165670efa93da43/transformed/savedstate-1.2.1/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/78d689d1ad2a302479db510023dd69ea/transformed/annotation-experimental-1.4.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml
+[   +1 ms] Loading library manifest ~/.gradle/caches/9.5.0/transforms/cb455915611472ea793c94d5b0811529/transformed/startup-runtime-1.1.1/AndroidManifest.xml
+[   +1 ms] Loading library manifest ~/.gradle/caches/9.5.0/transforms/db462c7743fb8471d65b512a4ecc3696/transformed/tracing-1.2.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/d192bb02b9ae00ef234efb1602358c92/transformed/exifinterface-1.4.1/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/f02f2d10bd767961a203a790dfc235ba/transformed/core-runtime-2.2.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/f27a4fdb7f6da40277fdc327fde094cc/transformed/versionedparcelable-1.1.1/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/c34094272d213dc2a212cdf23b5e4ac4/transformed/interpolator-1.0.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/b808f6f47a0a2dedaded9fa574b3af43/transformed/core-1.0.0/AndroidManifest.xml
+[        ] Loading library manifest ~/.gradle/caches/9.5.0/transforms/0a822e02fc6fffa3169bb4750aa3fcb0/transformed/relinker-1.4.5/AndroidManifest.xml
+[        ] Merging flavors and build manifest ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/debug/AndroidManifest.xml 
+[        ] Merging main manifest ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml
+[        ] Merging manifest with lower AndroidManifest.xml:1:1-46:12
+[        ] uses-permission#android.permission.INTERNET defined in both files...
+[        ] Merging uses-permission#android.permission.INTERNET with lower AndroidManifest.xml:2:5-66
+[        ] Adopted [application: null]
+[        ] Adopted [queries: null]
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/c39937421ec01832d23a0e7c4dadb285/transformed/fragment-1.7.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.fragment:fragment:1.7.1] AndroidManifest.xml:2:1-7:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.fragment:fragment:1.7.1] AndroidManifest.xml:5:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/053f63c7235c10de62497e69c82a6b81/transformed/window-1.2.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.window:window:1.2.0] AndroidManifest.xml:17:1-31:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.window:window:1.2.0] AndroidManifest.xml:20:5-44
+[        ] application defined in both files...
+[        ] Merging application with lower [androidx.window:window:1.2.0] AndroidManifest.xml:22:5-29:19
+[        ] Adopted [uses-library: null]
+[        ] Adopted [uses-library: null]
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/04a82d85feb9c6bf5353225da9148cb5/transformed/window-java-1.2.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.window:window-java:1.2.0] AndroidManifest.xml:17:1-21:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.window:window-java:1.2.0] AndroidManifest.xml:19:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/49a644921d32b326e25af7cc7700f93f/transformed/activity-1.8.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.activity:activity:1.8.1] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.activity:activity:1.8.1] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/eafd9a280f40a44e293764a98c860d46/transformed/loader-1.0.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.loader:loader:1.0.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.loader:loader:1.0.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/081a88a0bc86caa0e98649a528a54ad3/transformed/viewpager-1.0.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.viewpager:viewpager:1.0.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.viewpager:viewpager:1.0.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/b3604e902ca7495fac63a5d16aa44f50/transformed/lifecycle-livedata-core-ktx-2.7.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.lifecycle:lifecycle-livedata-core-ktx:2.7.0] AndroidManifest.xml:2:1-7:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.lifecycle:lifecycle-livedata-core-ktx:2.7.0] AndroidManifest.xml:5:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/024a7337e33317436e0f8827596b5f28/transformed/lifecycle-livedata-2.7.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.lifecycle:lifecycle-livedata:2.7.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.lifecycle:lifecycle-livedata:2.7.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/308794041aeaef02453ef93b7502f386/transformed/lifecycle-viewmodel-2.7.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.lifecycle:lifecycle-viewmodel:2.7.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.lifecycle:lifecycle-viewmodel:2.7.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/b33500415b531c0dba9b4d4607bcbffe/transformed/lifecycle-livedata-core-2.7.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.lifecycle:lifecycle-livedata-core:2.7.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.lifecycle:lifecycle-livedata-core:2.7.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/01820a580413b6ff3b162e950d9c0f5c/transformed/lifecycle-viewmodel-savedstate-2.7.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.7.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[   +1 ms] Merging uses-sdk with lower [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.7.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/0c1f65abbf1adaac02af90329bbc0747/transformed/core-ktx-1.13.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.core:core-ktx:1.13.1] AndroidManifest.xml:2:1-7:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.core:core-ktx:1.13.1] AndroidManifest.xml:5:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/34d0032acb0af9b1cb45afadba45c583/transformed/customview-1.0.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.customview:customview:1.0.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.customview:customview:1.0.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/dc29051c74091487810c25381d9b3671/transformed/core-1.13.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.core:core:1.13.1] AndroidManifest.xml:17:1-30:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.core:core:1.13.1] AndroidManifest.xml:20:5-44
+[        ] Adopted [permission: null]
+[        ] Adopted [uses-permission: null]
+[        ] application defined in both files...
+[        ] Merging application with lower [androidx.core:core:1.13.1] AndroidManifest.xml:28:5-89
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/1c140f16266d59213fc4d323b9f4be62/transformed/lifecycle-runtime-2.7.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.lifecycle:lifecycle-runtime:2.7.0] AndroidManifest.xml:2:1-7:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.lifecycle:lifecycle-runtime:2.7.0] AndroidManifest.xml:5:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.lifecycle:lifecycle-process:2.7.0] AndroidManifest.xml:17:1-35:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.lifecycle:lifecycle-process:2.7.0] AndroidManifest.xml:21:5-44
+[        ] application defined in both files...
+[        ] Merging application with lower [androidx.lifecycle:lifecycle-process:2.7.0] AndroidManifest.xml:23:5-33:19
+[        ] Adopted [provider: null]
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/ed4ea983ab826568e165670efa93da43/transformed/savedstate-1.2.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.savedstate:savedstate:1.2.1] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.savedstate:savedstate:1.2.1] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/78d689d1ad2a302479db510023dd69ea/transformed/annotation-experimental-1.4.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.annotation:annotation-experimental:1.4.0] AndroidManifest.xml:2:1-7:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.annotation:annotation-experimental:1.4.0] AndroidManifest.xml:5:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.profileinstaller:profileinstaller:1.3.1] AndroidManifest.xml:17:1-55:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.profileinstaller:profileinstaller:1.3.1] AndroidManifest.xml:21:5-44
+[        ] application defined in both files...
+[        ] Merging application with lower [androidx.profileinstaller:profileinstaller:1.3.1] AndroidManifest.xml:23:5-53:19
+[        ] provider#androidx.startup.InitializationProvider defined in both files...
+[        ] Merging provider#androidx.startup.InitializationProvider with lower [androidx.profileinstaller:profileinstaller:1.3.1] AndroidManifest.xml:24:9-32:20
+[        ] Adopted [meta-data: null]
+[        ] Adopted [receiver: null]
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/cb455915611472ea793c94d5b0811529/transformed/startup-runtime-1.1.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.startup:startup-runtime:1.1.1] AndroidManifest.xml:17:1-33:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.startup:startup-runtime:1.1.1] AndroidManifest.xml:21:5-23:41
+[        ] application defined in both files...
+[        ] Merging application with lower [androidx.startup:startup-runtime:1.1.1] AndroidManifest.xml:25:5-31:19
+[        ] provider#androidx.startup.InitializationProvider defined in both files...
+[        ] Merging provider#androidx.startup.InitializationProvider with lower [androidx.startup:startup-runtime:1.1.1] AndroidManifest.xml:26:9-30:34
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/db462c7743fb8471d65b512a4ecc3696/transformed/tracing-1.2.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.tracing:tracing:1.2.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.tracing:tracing:1.2.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/d192bb02b9ae00ef234efb1602358c92/transformed/exifinterface-1.4.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.exifinterface:exifinterface:1.4.1] AndroidManifest.xml:2:1-7:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.exifinterface:exifinterface:1.4.1] AndroidManifest.xml:5:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/f02f2d10bd767961a203a790dfc235ba/transformed/core-runtime-2.2.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.arch.core:core-runtime:2.2.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.arch.core:core-runtime:2.2.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/f27a4fdb7f6da40277fdc327fde094cc/transformed/versionedparcelable-1.1.1/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.versionedparcelable:versionedparcelable:1.1.1] AndroidManifest.xml:17:1-27:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.versionedparcelable:versionedparcelable:1.1.1] AndroidManifest.xml:20:5-22:41
+[        ] application defined in both files...
+[        ] Merging application with lower [androidx.versionedparcelable:versionedparcelable:1.1.1] AndroidManifest.xml:24:5-25:19
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/c34094272d213dc2a212cdf23b5e4ac4/transformed/interpolator-1.0.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.interpolator:interpolator:1.0.0] AndroidManifest.xml:17:1-22:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.interpolator:interpolator:1.0.0] AndroidManifest.xml:20:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/b808f6f47a0a2dedaded9fa574b3af43/transformed/core-1.0.0/AndroidManifest.xml
+[        ] Merging manifest with lower [androidx.window.extensions.core:core:1.0.0] AndroidManifest.xml:2:1-7:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [androidx.window.extensions.core:core:1.0.0] AndroidManifest.xml:5:5-44
+[        ] Merging library manifest ~/.gradle/caches/9.5.0/transforms/0a822e02fc6fffa3169bb4750aa3fcb0/transformed/relinker-1.4.5/AndroidManifest.xml
+[        ] Merging manifest with lower [com.getkeepsafe.relinker:relinker:1.4.5] AndroidManifest.xml:2:1-7:12
+[        ] uses-sdk defined in both files...
+[        ] Merging uses-sdk with lower [com.getkeepsafe.relinker:relinker:1.4.5] AndroidManifest.xml:5:5-43
+[        ] Merging result: SUCCESS
+[        ] 1<?xml version="1.0" encoding="utf-8"?>
+[        ] 2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+[        ] 3    package="dev.selfhost.assets.android"
+[        ] 4    android:versionCode="1"
+[        ] 5    android:versionName="1.0.0" >
+[        ] 6
+[        ] 7    <uses-sdk
+[        ] 7-->INJECTED
+[        ] 8        android:minSdkVersion="24"
+[        ] 8-->INJECTED
+[        ] 9        android:targetSdkVersion="36" />
+[        ] 9-->INJECTED
+[        ] 10    <!--
+[        ] 11         The INTERNET permission is required for development. Specifically,
+[        ] 12         the Flutter tool needs it to communicate with the running application
+[        ] 13         to allow setting breakpoints, to provide hot reload, etc.
+[        ] 14    -->
+[        ] 15    <uses-permission android:name="android.permission.INTERNET" />
+[        ] 15-->~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml:2:5-66
+[        ] 15-->~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml:2:22-64
+[        ] 16    <!--
+[        ] 17     Required to query activities that can process text, see:
+[        ] 18         https://developer.android.com/training/package-visibility and
+[        ] 19         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+[        ] 20
+[        ] 21         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin.
+[        ] 22    -->
+[        ] 23    <queries>
+[        ] 23-->~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml:40:5-45:15
+[        ] 24        <intent>
+[        ] 24-->~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml:41:9-44:18
+[        ] 25            <action android:name="android.intent.action.PROCESS_TEXT" />
+[        ] 25-->~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml:42:13-72
+[        ] 25-->~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml:42:21-70
+[        ] 26
+[        ] 27            <data android:mimeType="text/plain" />
+[        ] 27-->~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml:43:13-50
+[        ] 27-->~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app/src/main/AndroidManifest.xml:43:19-48
+[        ] 28        </intent>
+[        ] 29    </queries>
+[        ] 30
+[        ] 31    <permission
+[        ] 31-->[androidx.core:core:1.13.1] ~/.gradle/caches/9.5.0/transforms/dc29051c74091487810c25381d9b3671/transformed/core-1.13.1/AndroidManifest.xml:22:5-24:47
+[        ] 32        android:name="dev.selfhost.assets.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+[        ] 32-->[androidx.core:core:1.13.1] ~/.gradle/caches/9.5.0/transforms/dc29051c74091487810c25381d9b3671/transformed/core-1.13.1/AndroidManifest.xml:23:9-81
+[        ] 33        android:protectionLevel="signature" />
+[        ] 33-->[androidx.core:core:1.13.1] ~/.gradle/caches/9.5.0/transforms/dc29051c74091487810c25381d9b3671/transformed/core-1.13.1/AndroidManifest.xml:24:9-44
+[        ] 34
+[        ] 35    <uses-permission android:name="dev.selfhost.assets.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+[        ] 35-->[androidx.core:core:1.13.1] ~/.gradle/caches/9.5.0/transforms/dc29051c74091487810c25381d9b3671/transformed/core-1.13.1/AndroidManifest.xml:26:5-97
+[        ] 35-->[androidx.core:core:1.13.1] ~/.gradle/caches/9.5.0/transforms/dc29051c74091487810c25381d9b3671/transformed/core-1.13.1/AndroidManifest.xml:26:22-94
+[        ] 36
+[        ] 37    <application
+[        ] 37-->INJECTED
+[        ] 38        android:name="android.app.Application"
+[        ] 38-->INJECTED
+[        ] 39        android:allowBackup="false"
+[        ] 40        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+[        ] 40-->[androidx.core:core:1.13.1] ~/.gradle/caches/9.5.0/transforms/dc29051c74091487810c25381d9b3671/transformed/core-1.13.1/AndroidManifest.xml:28:18-86
+[        ] 41        android:debuggable="true"
+[        ] 42        android:extractNativeLibs="false"
+[        ] 42-->INJECTED
+[        ] 43        android:icon="@mipmap/ic_launcher"
+[        ] 44        android:label="assets-android-f14e16e4"
+[   +1 ms] 45        android:usesCleartextTraffic="true" >
+[        ] 46        <activity
+[        ] 47            android:name="dev.selfhost.assetsdemo.MainActivity"
+[        ] 48            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+[        ] 49            android:exported="true"
+[        ] 50            android:hardwareAccelerated="true"
+[        ] 51            android:launchMode="singleTop"
+[        ] 52            android:taskAffinity=""
+[        ] 53            android:theme="@style/LaunchTheme"
+[        ] 54            android:windowSoftInputMode="adjustResize" >
+[        ] 55
+[        ] 56            <!--
+[        ] 57                 Specifies an Android theme to apply to this Activity as soon as
+[        ] 58                 the Android process has started. This theme is visible to the user
+[        ] 59                 while the Flutter UI initializes. After that, this theme continues
+[        ] 60                 to determine the Window background behind the Flutter UI.
+[        ] 61            -->
+[        ] 62            <meta-data
+[        ] 63                android:name="io.flutter.embedding.android.NormalTheme"
+[        ] 64                android:resource="@style/NormalTheme" />
+[        ] 65
+[        ] 66            <intent-filter>
+[        ] 67                <action android:name="android.intent.action.MAIN" />
+[        ] 68
+[        ] 69                <category android:name="android.intent.category.LAUNCHER" />
+[        ] 70            </intent-filter>
+[        ] 71        </activity>
+[        ] 72        <!--
+[        ] 73             Don't delete the meta-data below.
+[        ] 74             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java
+[        ] 75        -->
+[        ] 76        <meta-data
+[        ] 77            android:name="flutterEmbedding"
+[        ] 78            android:value="2" />
+[        ] 79
+[        ] 80        <uses-library
+[        ] 80-->[androidx.window:window:1.2.0] ~/.gradle/caches/9.5.0/transforms/053f63c7235c10de62497e69c82a6b81/transformed/window-1.2.0/AndroidManifest.xml:23:9-25:40
+[        ] 81            android:name="androidx.window.extensions"
+[        ] 81-->[androidx.window:window:1.2.0] ~/.gradle/caches/9.5.0/transforms/053f63c7235c10de62497e69c82a6b81/transformed/window-1.2.0/AndroidManifest.xml:24:13-54
+[        ] 82            android:required="false" />
+[        ] 82-->[androidx.window:window:1.2.0] ~/.gradle/caches/9.5.0/transforms/053f63c7235c10de62497e69c82a6b81/transformed/window-1.2.0/AndroidManifest.xml:25:13-37
+[        ] 83        <uses-library
+[        ] 83-->[androidx.window:window:1.2.0] ~/.gradle/caches/9.5.0/transforms/053f63c7235c10de62497e69c82a6b81/transformed/window-1.2.0/AndroidManifest.xml:26:9-28:40
+[        ] 84            android:name="androidx.window.sidecar"
+[        ] 84-->[androidx.window:window:1.2.0] ~/.gradle/caches/9.5.0/transforms/053f63c7235c10de62497e69c82a6b81/transformed/window-1.2.0/AndroidManifest.xml:27:13-51
+[        ] 85            android:required="false" />
+[        ] 85-->[androidx.window:window:1.2.0] ~/.gradle/caches/9.5.0/transforms/053f63c7235c10de62497e69c82a6b81/transformed/window-1.2.0/AndroidManifest.xml:28:13-37
+[        ] 86
+[        ] 87        <provider
+[        ] 87-->[androidx.lifecycle:lifecycle-process:2.7.0] ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:24:9-32:20
+[        ] 88            android:name="androidx.startup.InitializationProvider"
+[        ] 88-->[androidx.lifecycle:lifecycle-process:2.7.0] ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:25:13-67
+[        ] 89            android:authorities="dev.selfhost.assets.android.androidx-startup"
+[        ] 89-->[androidx.lifecycle:lifecycle-process:2.7.0] ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:26:13-68
+[        ] 90            android:exported="false" >
+[        ] 90-->[androidx.lifecycle:lifecycle-process:2.7.0] ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:27:13-37
+[        ] 91            <meta-data
+[        ] 91-->[androidx.lifecycle:lifecycle-process:2.7.0] ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:29:13-31:52
+[        ] 92                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+[        ] 92-->[androidx.lifecycle:lifecycle-process:2.7.0] ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:30:17-78
+[        ] 93                android:value="androidx.startup" />
+[        ] 93-->[androidx.lifecycle:lifecycle-process:2.7.0] ~/.gradle/caches/9.5.0/transforms/fef74cd6901015d33dd1849f8e6d423c/transformed/lifecycle-process-2.7.0/AndroidManifest.xml:31:17-49
+[        ] 94            <meta-data
+[        ] 94-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:29:13-31:52
+[        ] 95                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+[        ] 95-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:30:17-85
+[        ] 96                android:value="androidx.startup" />
+[        ] 96-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:31:17-49
+[        ] 97        </provider>
+[   +1 ms] 98
+[        ] 99        <receiver
+[        ] 99-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:34:9-52:20
+[        ] 100            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+[        ] 100-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:35:13-76
+[        ] 101            android:directBootAware="false"
+[        ] 101-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:36:13-44
+[        ] 102            android:enabled="true"
+[        ] 102-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:37:13-35
+[   +2 ms] 103            android:exported="true"
+[        ] 103-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:38:13-36
+[        ] 104            android:permission="android.permission.DUMP" >
+[        ] 104-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:39:13-57
+[        ] 105            <intent-filter>
+[        ] 105-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:40:13-42:29
+[        ] 106                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+[        ] 106-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:41:17-91
+[        ] 106-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:41:25-88
+[        ] 107            </intent-filter>
+[        ] 108            <intent-filter>
+[        ] 108-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:43:13-45:29
+[        ] 109                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+[        ] 109-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:44:17-85
+[        ] 109-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:44:25-82
+[        ] 110            </intent-filter>
+[        ] 111            <intent-filter>
+[        ] 111-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:46:13-48:29
+[        ] 112                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+[        ] 112-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:47:17-88
+[        ] 112-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:47:25-85
+[        ] 113            </intent-filter>
+[        ] 114            <intent-filter>
+[        ] 114-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:49:13-51:29
+[        ] 115                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+[        ] 115-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:50:17-95
+[        ] 115-->[androidx.profileinstaller:profileinstaller:1.3.1] ~/.gradle/caches/9.5.0/transforms/cd54a499111dcbf1d2355d5e56660905/transformed/profileinstaller-1.3.1/AndroidManifest.xml:50:25-92
+[        ] 116            </intent-filter>
+[        ] 117        </receiver>
+[        ] 118    </application>
+[        ] 119
+[        ] 120</manifest>
+[        ] Merged manifest saved to ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml
+[        ] Resolve mutations for :app:outputDebugAppLinkSettings (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:outputDebugAppLinkSettings (Thread[#460,Execution worker Thread 6,5,main]) started.
+[  +65 ms] > Task :app:outputDebugAppLinkSettings
+[        ] Caching disabled for task ':app:outputDebugAppLinkSettings' because:
+[        ]   Build cache is disabled
+[        ]   Gradle does not know how file '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/deeplink.json' was created (output property 'deepLinkJson'). Task output caching requires exclusive access to output paths to guarantee correctness (i.e. multiple tasks are not allowed to produce output in the same location).
+[        ] Task ':app:outputDebugAppLinkSettings' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:processDebugManifest (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:processDebugManifest (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] > Task :app:processDebugManifest
+[        ] Caching disabled for task ':app:processDebugManifest' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:processDebugManifest' is not up-to-date because:
+[        ]   No history is available.
+[   +1 ms] Resolve mutations for :app:processDebugManifestForPackage (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:processDebugManifestForPackage (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] Resolve mutations for :app:copyJniLibsflutterBuildDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:copyJniLibsflutterBuildDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] > Task :app:copyJniLibsflutterBuildDebug
+[        ] Caching disabled for task ':app:copyJniLibsflutterBuildDebug' because:
+[        ]   Build cache is disabled
+[        ]   Caching has not been enabled for the task
+[        ] Task ':app:copyJniLibsflutterBuildDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/arm64-v8a', not found
+[        ] file or directory '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/flutter/debug/native_assets/jniLibs/lib/arm64-v8a', not found
+[        ] Resolve mutations for :app:mergeDebugJniLibFolders (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:mergeDebugJniLibFolders (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] > Task :app:mergeDebugJniLibFolders
+[        ] Caching disabled for task ':app:mergeDebugJniLibFolders' because:
+[        ]   Build cache is disabled
+[        ]   Simple merging task
+[        ] Task ':app:mergeDebugJniLibFolders' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:mergeDebugJniLibFolders'.
+[        ] Resolve mutations for :app:mergeDebugNativeLibs (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:mergeDebugNativeLibs (Thread[#463,Execution worker Thread 9,5,main]) started.
+[ +199 ms] > Task :app:mergeExtDexDebug
+[        ] Caching disabled for DexingNoClasspathTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/2e6ca9998b7d69aeff4deafe52aa3d8c52d4dc3c/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ] Running dexing transform non-incrementally for '~/.gradle/caches/modules-2/files-2.1/io.flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/2e6ca9998b7d69aeff4deafe52aa3d8c52d4dc3c/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar'
+[        ] Caching disabled for DexingNoClasspathTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/f61be8f45b42e9b3e9a7cb3679347808c89f9af6/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ] Running dexing transform non-incrementally for '~/.gradle/caches/modules-2/files-2.1/io.flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/f61be8f45b42e9b3e9a7cb3679347808c89f9af6/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar'
+[        ] Caching disabled for DexingOutputSplitTransform: ~/.gradle/caches/9.5.0/transforms/052ad9ad9448f8639079980da3072c4e/transformed/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a because:
+[        ]   Build cache is disabled
+[        ]   Caching not enabled.
+[        ] Caching disabled for DexingOutputSplitTransform: ~/.gradle/caches/9.5.0/transforms/0984640850d3bce5bef8d0348d9b929a/transformed/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a because:
+[        ]   Build cache is disabled
+[        ]   Caching not enabled.
+[        ] Caching disabled for task ':app:mergeExtDexDebug' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:mergeExtDexDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:mergeExtDexDebug'.
+[        ] Merging to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/dex/debug/mergeExtDexDebug' with D8 from all or a subset of dex files in ~/.gradle/caches/9.5.0/transforms/0984640850d3bce5bef8d0348d9b929a/transformed/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a_dex, ~/.gradle/caches/9.5.0/transforms/05454a0922f6b5a492e749c72449a428/transformed/fragment-1.7.1-runtime/fragment-1.7.1-runtime_dex, ~/.gradle/caches/9.5.0/transforms/b6b2e381d5592f2ef1dd
+[+1695 ms] > Task :app:processDebugManifestForPackage
+[        ] Custom actions are attached to task ':app:processDebugManifestForPackage'.
+[        ] Caching disabled for task ':app:processDebugManifestForPackage' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:processDebugManifestForPackage' is not up-to-date because:
+[        ]   No history is available.
+[+2399 ms] Resolve mutations for :app:validateSigningDebug (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:validateSigningDebug (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:validateSigningDebug
+[        ] Caching disabled for task ':app:validateSigningDebug' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:validateSigningDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:writeDebugAppMetadata (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:writeDebugAppMetadata (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:writeDebugAppMetadata
+[        ] Caching disabled for task ':app:writeDebugAppMetadata' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:writeDebugAppMetadata' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:writeDebugSigningConfigVersions (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:writeDebugSigningConfigVersions (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:writeDebugSigningConfigVersions
+[        ] Caching disabled for task ':app:writeDebugSigningConfigVersions' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:writeDebugSigningConfigVersions' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:mergeDebugNativeDebugMetadata (Thread[#454,Execution worker,5,main]) started.
+[        ] :app:mergeDebugNativeDebugMetadata (Thread[#454,Execution worker,5,main]) started.
+[        ] > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+[        ] Skipping task ':app:mergeDebugNativeDebugMetadata' as it has no source files and no previous output files.
+[        ] Resolve mutations for :app:processDebugResources (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:processDebugResources (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] > Task :app:mergeDebugNativeLibs
+[        ] Caching disabled for ExtractJniTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/flutter_embedding_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/2e6ca9998b7d69aeff4deafe52aa3d8c52d4dc3c/flutter_embedding_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ] Caching disabled for ExtractJniTransform: ~/.gradle/caches/modules-2/files-2.1/io.flutter/arm64_v8a_debug/1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a/f61be8f45b42e9b3e9a7cb3679347808c89f9af6/arm64_v8a_debug-1.0.0-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.jar because:
+[        ]   Build cache is disabled
+[        ] Caching disabled for task ':app:mergeDebugNativeLibs' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:mergeDebugNativeLibs' is not up-to-date because:
+[        ]   No history is available.
+[ +593 ms] > Task :app:processDebugResources
+[        ] Caching disabled for task ':app:processDebugResources' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:processDebugResources' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:processDebugResources'.
+[        ] AAPT2 aapt2-9.3.1-15703166-osx Daemon #0: starting
+[        ] Aapt output file ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/linked_resources_binary_format/debug/processDebugResources/linked-resources-binary-format-debug.ap_
+[        ] Resolve mutations for :app:dexBuilderDebug (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:dexBuilderDebug (Thread[#460,Execution worker Thread 6,5,main]) started.
+[ +103 ms] > Task :app:dexBuilderDebug
+[        ] Caching disabled for task ':app:dexBuilderDebug' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:dexBuilderDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:dexBuilderDebug'.
+[        ] Dex builder is incremental : false 
+[        ] Processing input ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/tmp/kotlin-classes/debug
+[        ] Processing input ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/javac/debug/compileDebugJavaWithJavac/classes
+[        ] Dexing ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/tmp/kotlin-classes/debug
+[        ] Dexing ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/javac/debug/compileDebugJavaWithJavac/classes
+[        ] Processing input ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar
+[        ] Dexing ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/tmp/kotlin-classes/debug' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/javac/debug/compileDebugJavaWithJavac/classes' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/tmp/kotlin-classes/debug' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/javac/debug/compileDebugJavaWithJavac/classes' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out/d61a66362186cbc0407bb174c2fd88d2085bcb4a5e216db6d592b64bf9db158c_0.jar'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/tmp/kotlin-classes/debug' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/javac/debug/compileDebugJavaWithJavac/classes' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/tmp/kotlin-classes/debug' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/javac/debug/compileDebugJavaWithJavac/classes' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out/d61a66362186cbc0407bb174c2fd88d2085bcb4a5e216db6d592b64bf9db158c_1.jar'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/tmp/kotlin-classes/debug' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/javac/debug/compileDebugJavaWithJavac/classes' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out/d61a66362186cbc0407bb174c2fd88d2085bcb4a5e216db6d592b64bf9db158c_2.jar'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out/d61a66362186cbc0407bb174c2fd88d2085bcb4a5e216db6d592b64bf9db158c_3.jar'
+[        ] Dexing '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar' to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out/d61a66362186cbc0407bb174c2fd88d2085bcb4a5e216db6d592b64bf9db158c_4.jar'
+[        ] Done with all dex archive conversions
+[        ] Resolve mutations for :app:mergeProjectDexDebug (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] :app:mergeProjectDexDebug (Thread[#460,Execution worker Thread 6,5,main]) started.
+[        ] > Task :app:mergeProjectDexDebug
+[        ] Caching disabled for task ':app:mergeProjectDexDebug' because:
+[        ]   Build cache is disabled
+[        ] Task ':app:mergeProjectDexDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:mergeProjectDexDebug'.
+[        ] Merging to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/dex/debug/mergeProjectDexDebug/0' with D8 from all or a subset of dex files in ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out/d61a66362186cbc0407bb174c2fd88d2085bcb4a5e216db6d592b64bf9db158c_0.jar, ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out/d61a66362186cbc0407bb174c2fd88d2085bcb4a5e216db6d592
+[        ] Merging to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/dex/debug/mergeProjectDexDebug/1' with D8 from all or a subset of dex files in ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out, and from all global synthetics files in 
+[        ] Merging to '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/dex/debug/mergeProjectDexDebug/2' with D8 from all or a subset of dex files in ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/project_dex_archive/debug/dexBuilderDebug/out, and from all global synthetics files in 
+[+1693 ms] Resolve mutations for :app:stripDebugDebugSymbols (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:stripDebugDebugSymbols (Thread[#463,Execution worker Thread 9,5,main]) started.
+[ +299 ms] > Task :app:stripDebugDebugSymbols
+[        ] Caching disabled for task ':app:stripDebugDebugSymbols' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:stripDebugDebugSymbols' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:stripDebugDebugSymbols'.
+[        ] C/C++: android.ndkVersion from module build.gradle is [28.2.13676358]
+[        ] C/C++: android.ndkPath from module build.gradle is not set
+[        ] C/C++: android.ndkVersion from module build.gradle is [28.2.13676358]
+[        ] C/C++: android.ndkPath from module build.gradle is not set
+[        ] C/C++: ndk.dir in local.properties is not set
+[        ] C/C++: ndk.dir in local.properties is not set
+[        ] C/C++: Not considering ANDROID_NDK_HOME because support was removed after deprecation period.
+[        ] C/C++: sdkFolder is ~/Library/Android/sdk
+[        ] C/C++: Not considering ANDROID_NDK_HOME because support was removed after deprecation period.
+[        ] C/C++: sdkFolder is ~/Library/Android/sdk
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip''. Working directory: ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip --strip-unneeded -o ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/stripped_native_libs/debug/stripDebugDebugSymbols/out/lib/arm64-v8a/libVkLayer_khronos_validation.so ~/Developer/shorebird-wt/devrun/android-cell-f
+[        ] Starting process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip''. Working directory: ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android/app Command: ~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip --strip-unneeded -o ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/intermediates/stripped_native_libs/debug/stripDebugDebugSymbols/out/lib/arm64-v8a/libflutter.so ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assets
+[        ] Successfully started process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip''
+[        ] Successfully started process 'command '~/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin/llvm-strip''
+[        ] Resolve mutations for :app:packageDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:packageDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[ +294 ms] > Task :app:packageDebug
+[        ] Custom actions are attached to task ':app:packageDebug'.
+[        ] Caching disabled for task ':app:packageDebug' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:packageDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] The input changes require a full rebuild for incremental task ':app:packageDebug'.
+[        ] There are no .so files available to package in the APK for armeabi-v7a, x86_64.
+[        ] Resolve mutations for :app:copyFlutterApksDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:copyFlutterApksDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[ +201 ms] > Task :app:copyFlutterApksDebug
+[        ] Caching disabled for task ':app:copyFlutterApksDebug' because:
+[        ]   Build cache is disabled
+[        ]   Copies local APKs; a cache entry would only duplicate them
+[        ] Task ':app:copyFlutterApksDebug' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:createDebugApkListingFileRedirect (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:createDebugApkListingFileRedirect (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] > Task :app:createDebugApkListingFileRedirect
+[        ] Caching disabled for task ':app:createDebugApkListingFileRedirect' because:
+[        ]   Build cache is disabled
+[        ]   Caching has been disabled for the task
+[        ] Task ':app:createDebugApkListingFileRedirect' is not up-to-date because:
+[        ]   No history is available.
+[        ] Resolve mutations for :app:assembleDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] :app:assembleDebug (Thread[#463,Execution worker Thread 9,5,main]) started.
+[        ] > Task :app:assembleDebug
+[        ] Skipping task ':app:assembleDebug' as it has no actions.
+[        ] AAPT2 aapt2-9.3.1-15703166-osx Daemon #0: shutdown
+[        ] [Incubating] Problems report is available at: file://~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/reports/problems/problems-report.html
+[        ] Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+[        ] You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+[        ] For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+[        ] BUILD SUCCESSFUL in 29s
+[        ] 48 actionable tasks: 44 executed, 4 up-to-date
+[        ] Watched directory hierarchies: [~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4/packages/flutter_tools/gradle, ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/android]
+[   +7 ms] Running Gradle task 'assembleDebug'... (completed in 29.6s)
+[  +11 ms] Calculate SHA1: LocalDirectory: '~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/outputs/flutter-apk'/app-debug.apk
+[ +567 ms] ✓ Built build/app/outputs/flutter-apk/app-debug.apk
+[   +5 ms] executing: ~/Library/Android/sdk/build-tools/37.0.0/aapt dump xmltree ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/outputs/flutter-apk/app-debug.apk AndroidManifest.xml
+[  +53 ms] Exit code 0 from: ~/Library/Android/sdk/build-tools/37.0.0/aapt dump xmltree ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/outputs/flutter-apk/app-debug.apk AndroidManifest.xml
+[        ] N: android=http://schemas.android.com/apk/res/android
+             E: manifest (line=2)
+               A: android:versionCode(0x0101021b)=(type 0x10)0x1
+               A: android:versionName(0x0101021c)="1.0.0" (Raw: "1.0.0")
+               A: android:compileSdkVersion(0x01010572)=(type 0x10)0x24
+               A: android:compileSdkVersionCodename(0x01010573)="16" (Raw: "16")
+               A: package="dev.selfhost.assets.android" (Raw: "dev.selfhost.assets.android")
+               A: platformBuildVersionCode=(type 0x10)0x24
+               A: platformBuildVersionName=(type 0x10)0x10
+               E: uses-sdk (line=7)
+                 A: android:minSdkVersion(0x0101020c)=(type 0x10)0x18
+                 A: android:targetSdkVersion(0x01010270)=(type 0x10)0x24
+               E: uses-permission (line=15)
+                 A: android:name(0x01010003)="android.permission.INTERNET" (Raw: "android.permission.INTERNET")
+               E: queries (line=23)
+                 E: intent (line=24)
+                   E: action (line=25)
+                     A: android:name(0x01010003)="android.intent.action.PROCESS_TEXT" (Raw: "android.intent.action.PROCESS_TEXT")
+                   E: data (line=27)
+                     A: android:mimeType(0x01010026)="text/plain" (Raw: "text/plain")
+               E: permission (line=31)
+                 A: android:name(0x01010003)="dev.selfhost.assets.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "dev.selfhost.assets.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+                 A: android:protectionLevel(0x01010009)=(type 0x11)0x2
+               E: uses-permission (line=35)
+                 A: android:name(0x01010003)="dev.selfhost.assets.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "dev.selfhost.assets.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+               E: application (line=37)
+                 A: android:label(0x01010001)="assets-android-f14e16e4" (Raw: "assets-android-f14e16e4")
+                 A: android:icon(0x01010002)=@0x7f0a0000
+                 A: android:name(0x01010003)="android.app.Application" (Raw: "android.app.Application")
+                 A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff
+                 A: android:allowBackup(0x01010280)=(type 0x12)0x0
+                 A: android:extractNativeLibs(0x010104ea)=(type 0x12)0x0
+                 A: android:usesCleartextTraffic(0x010104ec)=(type 0x12)0xffffffff
+                 A: android:appComponentFactory(0x0101057a)="androidx.core.app.CoreComponentFactory" (Raw: "androidx.core.app.CoreComponentFactory")
+                 E: activity (line=46)
+                   A: android:theme(0x01010000)=@0x7f0c0000
+                   A: android:name(0x01010003)="dev.selfhost.assetsdemo.MainActivity" (Raw: "dev.selfhost.assetsdemo.MainActivity")
+                   A: android:exported(0x01010010)=(type 0x12)0xffffffff
+                   A: android:taskAffinity(0x01010012)="" (Raw: "")
+                   A: android:launchMode(0x0101001d)=(type 0x10)0x1
+                   A: android:configChanges(0x0101001f)=(type 0x11)0x40003fb4
+                   A: android:windowSoftInputMode(0x0101022b)=(type 0x11)0x10
+                   A: android:hardwareAccelerated(0x010102d3)=(type 0x12)0xffffffff
+                   E: meta-data (line=62)
+                     A: android:name(0x01010003)="io.flutter.embedding.android.NormalTheme" (Raw: "io.flutter.embedding.android.NormalTheme")
+                     A: android:resource(0x01010025)=@0x7f0c0001
+                   E: intent-filter (line=66)
+                     E: action (line=67)
+                       A: android:name(0x01010003)="android.intent.action.MAIN" (Raw: "android.intent.action.MAIN")
+                     E: category (line=69)
+                       A: android:name(0x01010003)="android.intent.category.LAUNCHER" (Raw: "android.intent.category.LAUNCHER")
+                 E: meta-data (line=76)
+                   A: android:name(0x01010003)="flutterEmbedding" (Raw: "flutterEmbedding")
+                   A: android:value(0x01010024)=(type 0x10)0x2
+                 E: uses-library (line=80)
+                   A: android:name(0x01010003)="androidx.window.extensions" (Raw: "androidx.window.extensions")
+                   A: android:required(0x0101028e)=(type 0x12)0x0
+                 E: uses-library (line=83)
+                   A: android:name(0x01010003)="androidx.window.sidecar" (Raw: "androidx.window.sidecar")
+                   A: android:required(0x0101028e)=(type 0x12)0x0
+                 E: provider (line=87)
+                   A: android:name(0x01010003)="androidx.startup.InitializationProvider" (Raw: "androidx.startup.InitializationProvider")
+                   A: android:exported(0x01010010)=(type 0x12)0x0
+                   A: android:authorities(0x01010018)="dev.selfhost.assets.android.androidx-startup" (Raw: "dev.selfhost.assets.android.androidx-startup")
+                   E: meta-data (line=91)
+                     A: android:name(0x01010003)="androidx.lifecycle.ProcessLifecycleInitializer" (Raw: "androidx.lifecycle.ProcessLifecycleInitializer")
+                     A: android:value(0x01010024)="androidx.startup" (Raw: "androidx.startup")
+                   E: meta-data (line=94)
+                     A: android:name(0x01010003)="androidx.profileinstaller.ProfileInstallerInitializer" (Raw: "androidx.profileinstaller.ProfileInstallerInitializer")
+                     A: android:value(0x01010024)="androidx.startup" (Raw: "androidx.startup")
+                 E: receiver (line=99)
+                   A: android:name(0x01010003)="androidx.profileinstaller.ProfileInstallReceiver" (Raw: "androidx.profileinstaller.ProfileInstallReceiver")
+                   A: android:permission(0x01010006)="android.permission.DUMP" (Raw: "android.permission.DUMP")
+                   A: android:enabled(0x0101000e)=(type 0x12)0xffffffff
+                   A: android:exported(0x01010010)=(type 0x12)0xffffffff
+                   A: android:directBootAware(0x01010505)=(type 0x12)0x0
+                   E: intent-filter (line=105)
+                     E: action (line=106)
+                       A: android:name(0x01010003)="androidx.profileinstaller.action.INSTALL_PROFILE" (Raw: "androidx.profileinstaller.action.INSTALL_PROFILE")
+                   E: intent-filter (line=108)
+                     E: action (line=109)
+                       A: android:name(0x01010003)="androidx.profileinstaller.action.SKIP_FILE" (Raw: "androidx.profileinstaller.action.SKIP_FILE")
+                   E: intent-filter (line=111)
+                     E: action (line=112)
+                       A: android:name(0x01010003)="androidx.profileinstaller.action.SAVE_PROFILE" (Raw: "androidx.profileinstaller.action.SAVE_PROFILE")
+                   E: intent-filter (line=114)
+                     E: action (line=115)
+                       A: android:name(0x01010003)="androidx.profileinstaller.action.BENCHMARK_OPERATION" (Raw: "androidx.profileinstaller.action.BENCHMARK_OPERATION")
+[   +1 ms] Stopping app 'app-debug.apk' on CPH2551.
+[        ] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> shell am force-stop dev.selfhost.assets.android
+[        ] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> shell am force-stop dev.selfhost.assets.android
+[ +172 ms] Installing APK.
+[        ] Installing build/app/outputs/flutter-apk/app-debug.apk...
+[        ] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> install -t -r ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/build/app/outputs/flutter-apk/app-debug.apk
+[+3779 ms] Performing Streamed Install
+           Success
+[        ] Installing build/app/outputs/flutter-apk/app-debug.apk... (completed in 3.8s)
+[        ] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> shell echo -n 8b2297fbb2a468901bfa441e68b8f2ecc48e990e > /data/local/tmp/sky.dev.selfhost.assets.android.sha1
+[  +50 ms] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> shell -x logcat -v time -t 1
+[  +51 ms] --------- beginning of system
+           12-16 02:32:44.100 D/ActivityThread(25491): Package [dev.selfhost.assets.android] reported as REPLACED, but missing application info. Assuming REMOVED.
+[   +2 ms] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x20000000 --ez enable-dart-profiling true --ez enable-checked-mode true --ez verify-entry-points true dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity
+[  +55 ms] Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x20000000 cmp=dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity (has extras) }
+[        ] Waiting for VM Service port to be available...
+[ +180 ms] D/FlutterJNI( 8377): Beginning load of flutter...
+[  +10 ms] D/FlutterJNI( 8377): flutter (null) was loaded normally!
+[ +265 ms] D/FlutterJNI( 8377): shorebird.yaml: app_id: 79dd5773-ccfd-6ac5-24e6-745671739cf7
+[        ] D/FlutterJNI( 8377): base_url: http://localhost:18390
+[        ] D/FlutterJNI( 8377): crash_reporting: true
+[  +36 ms] I/flutter ( 8377): [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(74)] Using the Impeller rendering backend (Vulkan).
+[  +68 ms] VM Service URL on device: http://127.0.0.1:41457/<token>=/
+[        ] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> forward tcp:0 tcp:41457
+[  +16 ms] 61708
+[        ] Forwarded host port 61708 to device port 41457 for VM Service
+[   +1 ms] Caching compiled dill
+[  +63 ms] Connecting to service protocol: http://127.0.0.1:61708/<token>=/
+[   +3 ms] D/FlutterRenderer( 8377): Width is zero. 0,0
+[  +85 ms] I/flutter ( 8377): shape:code=C3
+[  +27 ms] I/flutter ( 8377): shape:asset=hello from patch a1
+[   +9 ms] Launching a Dart Developer Service (DDS) instance at http://127.0.0.1:0, connecting to VM service at http://127.0.0.1:61708/<token>=/.
+[  +45 ms] I/flutter ( 8377): shape:blob=393216 55390ba669f6594a
+[  +25 ms] D/FlutterRenderer( 8377): Width is zero. 0,0
+[   +7 ms] D/FlutterJNI( 8377): Sending viewport metrics to the engine.
+[ +390 ms] Successfully connected to service protocol: http://127.0.0.1:61708/<token>=/
+[  +45 ms] DevFS: Creating new filesystem on the device (null)
+[  +10 ms] D/SurfaceView( 8377): 255819630 finishedDrawing
+[        ] D/SurfaceView( 8377): 255819630 performDrawFinished mAttachedToWindow true
+[   +5 ms] DevFS: Created new filesystem on the device (file:///data/user/0/dev.selfhost.assets.android/code_cache/assetsdemoJGRNTL/assetsdemo/)
+[   +1 ms] Updating assets for android
+[        ] runHooks() with {TargetFile: ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/work/assetsdemo/lib/main.dart, BuildMode: debug} and TargetPlatform.android_arm64
+[        ] runHooks() - will perform dart build
+[  +11 ms] I/SurfaceControl( 8377):  setExtendedRangeBrightness sc=Surface(name=dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity)/@0x2c0a01e,currentBufferRatio=1.0,desiredRatio=1.0
+[        ] D/SurfaceView( 8377): 255819630 dispatchDraw mDrawFinished true isAboveParent false (mPrivateFlags & PFLAG_SKIP_DRAW) 128
+[        ] D/SurfaceView( 8377): 255819630 clearSurfaceViewPort mCornerRadius 0.0
+[   +2 ms] No packages with native assets. Skipping native assets compilation.
+[        ] runHooks() - done
+[   +2 ms] D/BLASTBufferQueue( 8377): [VRI[MainActivity]#0](f:0,a:1) acquireNextBufferLocked size=1116x2484 mFrameNumber=1 applyTransaction=true mTimestamp=2352434608806624(auto) mPendingTransactions.size=0 graphicBufferId=35978941038609 transform=0
+[        ] D/VRI[MainActivity]( 8377): Received frameCommittedCallback lastAttemptedDrawFrameNum=1 didProduceBuffer=true syncBuffer=false
+[        ] D/ExtensionsLoader( 8377): createInstance(64bit) : createExtendedFactory
+[        ] D/ExtensionsLoader( 8377): Opened libSchedAssistExtImpl.so
+[        ] D/VRI[MainActivity]( 8377): draw finished. seqId=0
+[  +46 ms] Syncing files to device CPH2551...
+[        ] Compiling dart to kernel with 0 updated files
+[   +1 ms] Processing bundle.
+[   +2 ms] <- recompile package:assetsdemo/main.dart a603e835-8ba5-4fad-9b13-9e3caa8303f0
+[        ] <- a603e835-8ba5-4fad-9b13-9e3caa8303f0
+[   +1 ms] Bundle processing done.
+[        ] W/VRI[MainActivity]( 8377): handleResized, msg:, frameChanged:false, configChanged:false, displayChanged:false, attachedFrameChanged:false, compatScaleChanged:false, pendingDragResizing=false
+[        ] I/DynamicFramerate [FRTCConfigManager]( 8377): initFrameRateConfig: 
+[        ] I/DynamicFramerate [FRTCConfigManager]( 8377): 	levelsFor120hz: [120, 60]
+[        ] I/DynamicFramerate [FRTCConfigManager]( 8377): 	thresholdsFor120hz: [200]
+[        ] I/DynamicFramerate [FRTCConfigManager]( 8377): 	levelsFor90hz: [90]
+[        ] I/DynamicFramerate [FRTCConfigManager]( 8377): 	thresholdsFor90hz: []
+[        ] I/DynamicFramerate [FRTCConfigManager]( 8377): FRTCConfigManager: FRTC_CAPABILITY = 120, package name = dev.selfhost.assets.android, WINDOW_ANIMATION_SPEED_RATE = 10, SCROLL_ANIMATION_SPEED_RATE = 20, PACKAGE_ENABLE = false
+[        ] I/DynamicFramerate [DynamicFrameRateController]( 8377): init info: mPackageName = dev.selfhost.assets.android, mIsEnabled = false
+[        ] D/WindowLayoutComponentImpl( 8377): app addWindowLayoutInfoListener activity:dev.selfhost.assetsdemo.MainActivity@e8cb17c consumer :androidx.window.layout.adapter.extensions.MulticastConsumer@903d91
+[        ] D/WindowLayoutComponentImpl( 8377): Register WindowLayoutInfoListener on Context=dev.selfhost.assetsdemo.MainActivity@e8cb17c, of which baseContext=android.app.ContextImpl@f5294f6
+[        ] D/ViewRootImplExtImpl( 8377): wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=343, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1116, 2484), relayoutAsync=true, flags=0, newFlags=1302342368, title=dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity
+[        ] D/VRI[MainActivity]( 8377): relayoutWindow result, sizeChanged:false, surfaceControlChanged:false, transformHintChanged:false, mSurfaceSize:Point(1116, 2484), mLastSurfaceSize:Point(1116, 2484), mWidth:1116, mHeight:2484, requestedWidth:1116, requestedHeight:2484, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1116,2484] display=[0,0][1116,2484] parentFrame=[0,0][1116,2484]}, relayoutAsync:true, mSyncSeqId:0
+[        ] W/VRI[MainActivity]( 8377): updateBlastSurfaceIfNeeded, surfaceSize:Point(1116, 2484), lastSurfaceSize:Point(1116, 2484), format:-3, blastBufferQueue:android.graphics.BLASTBufferQueue@dea21cd
+[        ] D/FlutterJNI( 8377): Sending viewport metrics to the engine.
+[        ] I/SurfaceControl( 8377):  setExtendedRangeBrightness sc=Surface(name=dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity)/@0x2c0a01e,currentBufferRatio=1.0,desiredRatio=1.0
+[        ] D/VRI[MainActivity]( 8377): Received frameCommittedCallback lastAttemptedDrawFrameNum=2 didProduceBuffer=false syncBuffer=false
+[        ] D/VRI[MainActivity]( 8377): draw finished. seqId=0
+[        ] D/VRI[MainActivity]( 8377): onFocusEvent true
+[        ] D/FlutterJNI( 8377): Sending viewport metrics to the engine.
+[   +3 ms] D/InsetsController( 8377): hide(ime(), fromIme=false)
+[        ] I/ImeTracker( 8377): dev.selfhost.assets.android:d03dbf43: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+[  +38 ms] Updating files.
+[        ] Pending asset builds completed. Writing dirty entries.
+[        ] DevFS: Sync finished
+[        ] Syncing files to device CPH2551... (completed in 49ms)
+[        ] Synced 0.0MB.
+[        ] <- accept
+[   +4 ms] Connected to _flutterView/0xb400007d25682420.
+[   +1 ms] Flutter run key commands.
+[        ] r Hot reload. 🔥🔥🔥
+[        ] R Hot restart.
+[        ] h List all available interactive commands.
+[        ] d Detach (terminate "flutter run" but leave application running).
+[        ] c Clear the screen
+[        ] q Quit (terminate the application on the device).
+[        ] A Dart VM Service on CPH2551 is available at: http://127.0.0.1:61713/<token>=/
+[        ] The Flutter DevTools debugger and profiler on CPH2551 is available at: http://127.0.0.1:61713/<token>=/devtools/?uri=ws://127.0.0.1:61713/<token>=/ws
+[ +947 ms] D/OplusScrollToTopManager( 8377): dev.selfhost.assets.android/dev.selfhost.assetsdemo.MainActivity,This com.android.internal.policy.DecorView{1f5e20e V.E...... R....... 0,0-1116,2484 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+[+4375 ms] D/ProfileInstaller( 8377): Installing profile for dev.selfhost.assets.android
+[+12808 ms] DevFS: Deleting filesystem on the device (file:///data/user/0/dev.selfhost.assets.android/code_cache/assetsdemoJGRNTL/assetsdemo/)
+[  +13 ms] DevFS: Deleted filesystem on the device (file:///data/user/0/dev.selfhost.assets.android/code_cache/assetsdemoJGRNTL/assetsdemo/)
+[   +3 ms] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> shell am force-stop dev.selfhost.assetsdemo
+[        ] executing: ~/Library/Android/sdk/platform-tools/adb -s <serial> shell am force-stop dev.selfhost.assetsdemo
+[  +68 ms] Application finished.
+[   +2 ms] "flutter run" took 55,543ms.
+[  +31 ms] Running 3 shutdown hooks
+[        ] Shutdown hooks complete
+[   +1 ms] Service protocol connection closed.
+[ +254 ms] exiting with code 0

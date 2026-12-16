@@ -1,0 +1,4 @@
+# The HCPP Gradle property each build passed to gradlew (count of occurrences per log)
+release.log: 2 enable-hcpp=false
+patch_a1.log: 1 enable-hcpp=false
+patch_a2.log: 1 enable-hcpp=false
