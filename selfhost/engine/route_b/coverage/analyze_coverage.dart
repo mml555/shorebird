@@ -7353,6 +7353,43 @@ _CarriedUnits _carriedUnitsOf({
     }
   }
 
+  // The variables, typedefs and classes of other app libraries of the release
+  // that [lib] sees through its imports.
+  final imported = <Library, Map<String, Set<String>>>{};
+  Map<String, Set<String>> importedBy(Library lib) => imported[lib] ??= () {
+    final found = <String, Set<String>>{};
+    for (final d in lib.dependencies) {
+      if (!d.isImport || d.isDeferred) continue;
+      final seen = <Library>{};
+      void visit(Library? target, bool Function(String) shown) {
+        if (target == null || !isApp(target) || !seen.add(target)) return;
+        final from = '${target.importUri}';
+        if (!identical(target, lib) && baseLibraries.contains(from)) {
+          (found[from] ??= {}).addAll(
+            [
+              for (final f in target.fields) f.name.text,
+              for (final t in target.typedefs) t.name,
+              for (final c in target.classes) c.name,
+            ].where((n) => !n.startsWith('_') && shown(n)),
+          );
+        }
+        for (final e in target.dependencies) {
+          if (!e.isExport) continue;
+          visit(
+            e.importedLibraryReference.node as Library?,
+            (n) => shown(n) && _CarriedUnits._combined(e.combinators, n),
+          );
+        }
+      }
+
+      visit(
+        d.importedLibraryReference.node as Library?,
+        (n) => _CarriedUnits._combined(d.combinators, n),
+      );
+    }
+    return found;
+  }();
+
   // What the source between two offsets names and no kernel reference shows.
   void names(String uri, Uri fileUri, int start, int end) {
     final lib = fullLibraries[uri];
@@ -7364,8 +7401,16 @@ _CarriedUnits _carriedUnitsOf({
       for (final t in lib.typedefs) t.name,
       for (final c in lib.classes) c.name,
     ]) {
-      if (spelled.contains(name) && !kept.contains('$uri#$name')) {
+      if (spelled.remove(name) && !kept.contains('$uri#$name')) {
         addUnit(uri, name, byName: true);
+      }
+    }
+    // Or another library of the release declares it, and this one imports it.
+    for (final MapEntry(key: from, value: names) in importedBy(lib).entries) {
+      for (final name in names) {
+        if (spelled.contains(name) && !kept.contains('$from#$name')) {
+          addUnit(from, name, byName: true);
+        }
       }
     }
   }
@@ -7926,7 +7971,7 @@ class _CarriedUnits {
   List<Map<String, Object?>> visibility(Set<String> helpers) {
     final names = <String, Set<String>>{};
     for (final u in units.values) {
-      if (u.name.startsWith('_') || u.kind == 'typedef') continue;
+      if (u.name.startsWith('_')) continue;
       (names[u.library] ??= {}).add(u.name);
     }
     for (final key in helpers) {
@@ -8312,7 +8357,7 @@ class _AddedMembers {
     }
 
     // Who uses them.
-    final tearOffs = <Member, ({int own, int other})>{};
+    final tearOffs = <Member, _TearOffs>{};
     for (final lib in full.libraries.where(isApp)) {
       final uri = '${lib.importUri}';
       void scan(Member m, String key, {required bool runs}) {
@@ -8321,10 +8366,13 @@ class _AddedMembers {
         for (final e in uses.tearOffs.entries) {
           // The source of a new class is copied, its `this` too.
           final copied = units.ownsKey(key);
-          final had = tearOffs[e.key] ?? (own: 0, other: 0);
+          final had = tearOffs[e.key] ?? _noTearOffs;
+          final (:own, :other, :ownKept, :otherKept) = e.value;
           tearOffs[e.key] = (
-            own: had.own + (copied ? 0 : e.value.own),
-            other: had.other + e.value.other + (copied ? e.value.own : 0),
+            own: had.own + (copied ? 0 : own),
+            other: had.other + other + (copied ? own : 0),
+            ownKept: had.ownKept + (copied ? 0 : ownKept),
+            otherKept: had.otherKept + otherKept + (copied ? ownKept : 0),
           );
         }
         for (final s in uses.supers) {
@@ -8381,6 +8429,13 @@ class _AddedMembers {
           nodes[key],
           'it is used as a value (torn off) in more than one place, one of '
           'them on another object. The two would not be equal',
+        );
+      } else if (value.otherKept > 0) {
+        bad(
+          nodes[key],
+          'it is used as a value (torn off) on another object, and not '
+          'straight as an argument of a constructor. Each run of that code '
+          'would make a function that is not equal to the last',
         );
       }
     }
@@ -8644,6 +8699,12 @@ class _AddedMembers {
   }
 }
 
+/// How often an added method is used as a value: on `this` and on another
+/// object, and how many of each are not straight an argument of a constructor.
+typedef _TearOffs = ({int own, int other, int ownKept, int otherKept});
+
+const _TearOffs _noTearOffs = (own: 0, other: 0, ownKept: 0, otherKept: 0);
+
 /// How a body uses the members in [targets].
 class _AddedUses extends RecursiveVisitor {
   _AddedUses(this.targets);
@@ -8651,7 +8712,16 @@ class _AddedUses extends RecursiveVisitor {
   final Map<Member, String> targets;
   final used = <Member>{};
   final supers = <Member>{};
-  final tearOffs = <Member, ({int own, int other})>{};
+  final tearOffs = <Member, _TearOffs>{};
+
+  /// `Button(onTap: item.open)` hands the function to a new object. Anywhere
+  /// else it may be returned, stored or compared, and the same code run twice
+  /// is then expected to give equal functions.
+  static bool _toConstructor(TreeNode node) {
+    final named = node.parent;
+    final arguments = named is NamedExpression ? named.parent : named;
+    return arguments is Arguments && arguments.parent is ConstructorInvocation;
+  }
 
   @override
   void defaultMemberReference(Member node) {
@@ -8662,10 +8732,15 @@ class _AddedUses extends RecursiveVisitor {
   void visitInstanceTearOff(InstanceTearOff node) {
     final target = node.interfaceTarget;
     if (targets.containsKey(target)) {
-      final had = tearOffs[target] ?? (own: 0, other: 0);
-      tearOffs[target] = node.receiver is ThisExpression
-          ? (own: had.own + 1, other: had.other)
-          : (own: had.own, other: had.other + 1);
+      final had = tearOffs[target] ?? _noTearOffs;
+      final own = node.receiver is ThisExpression ? 1 : 0;
+      final kept = _toConstructor(node) ? 0 : 1;
+      tearOffs[target] = (
+        own: had.own + own,
+        other: had.other + 1 - own,
+        ownKept: had.ownKept + own * kept,
+        otherKept: had.otherKept + (1 - own) * kept,
+      );
     }
     super.visitInstanceTearOff(node);
   }

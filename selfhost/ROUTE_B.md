@@ -77,6 +77,7 @@ typedefs, and whole files. A new class may be a widget. It may also:
 | a whole number passed to a `double` parameter of `super.m(...)`, as in `super.m(2)` | in the patch it is an `int`. Write `2.0` |
 | `super.x = v`, a torn-off `super.m`, and `super` inside a closure | not built |
 | a local `const` with the name of a constant of its class | the two cannot be told apart once the compiler has worked them out. Rename it, or write `Class.name` for the other |
+| an added method used as a value on another object (`return peer.onTap;`), unless it goes straight to a constructor (`Button(onTap: peer.onTap)`) | each run would make a new function, not equal to the last. Write the constructor call, or a closure |
 | a type test of `this`, and a torn-off method whose own default changed | the rewritten code could not be shown to mean the same |
 | native code, plugins, assets an app has not opted in to | not Dart |
 
