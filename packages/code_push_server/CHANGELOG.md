@@ -6,7 +6,7 @@ All notable changes to `code_push_server` are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.7.0 — 2026-12-16
 
 A default changes, so this is a minor version. No migrations run, and no
 setting becomes mandatory or invalid.
