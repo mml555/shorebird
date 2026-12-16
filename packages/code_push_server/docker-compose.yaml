@@ -52,8 +52,8 @@ services:
       LOGIN_EMAIL: "${LOGIN_EMAIL:-you@example.com}"
       # Asset patching is on by default for Flutter revisions 928dcecd... (cell
       # 314f80c5), 31f6e6c4... (cell 96785ad1), 273720ba... (cell 992d30f0),
-      # 0fcf42b4... (cell 213c9dfe) and 6dd819cb... (cell ce959aa4;
-      # selfhost/ASSET_PATCHING.md).
+      # 0fcf42b4... (cell 213c9dfe), 6dd819cb... (cell ce959aa4) and
+      # 54173d77... (cell f14e16e4; selfhost/ASSET_PATCHING.md).
       # Set PATCH_ASSET_PATCHING=off in .env to turn it off. This file stores on disk, so no S3_PUBLIC_ENDPOINT.
       PATCH_ASSET_PATCHING: "${PATCH_ASSET_PATCHING:-}"
       # PATCH_ASSET_FLUTTER_REVISIONS is deliberately not forwarded: compose
