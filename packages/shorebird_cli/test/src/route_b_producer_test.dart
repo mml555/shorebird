@@ -530,6 +530,60 @@ callable:
       });
     });
 
+    group('a replacement compiled with a map literal', () {
+      // The engine of a cell below version 29 stops the app while it loads a
+      // patch that calls a factory of `Map`. Apps in the field have it.
+      Object produce({required bool mapLiteral}) => runWithOverrides(
+        () => const RouteBProducer().produce(
+          compiler: compiler(),
+          coverage: coverage(
+            externalReferences: {'package:app/main.dart#routeBValue': []},
+            analysisVersion: routeBFactoryCallsAnalysisVersion - 1,
+          ),
+          retention: RouteBRetention.parse(
+            "callable:\n  - library: 'package:app/main.dart'\n",
+          ),
+          releaseImportKernel: File(p.join(cell.path, 'release_import.dill')),
+          releaseBuildId: 'deadbeef',
+          workingDirectory: work,
+          projectRoot: project,
+          run: (executable, args) {
+            final result = compileOk(executable, args);
+            File(args[args.indexOf('-o') + 1]).writeAsBytesSync(
+              // 0xFF: not text, as bytecode is not.
+              [0xFF, if (mapLiteral) ...latin1.encode('_fromLiteral')],
+              mode: FileMode.append,
+            );
+            return result;
+          },
+        ),
+      );
+
+      test('is refused for a release built before version 29', () {
+        expect(
+          () => produce(mapLiteral: true),
+          throwsA(
+            isA<RouteBUnsupportedTarget>().having(
+              (e) => e.reason,
+              'reason',
+              allOf(
+                contains('a map literal'),
+                contains('stops the app while it loads'),
+                contains('cut a new release'),
+              ),
+            ),
+          ),
+        );
+      });
+
+      test('is why: the same patch without one is taken', () {
+        expect(
+          () => produce(mapLiteral: false),
+          returnsNormally,
+        );
+      });
+    });
+
     group('the compiled replacement checks an `inlined` claim', () {
       const target = 'package:app/main.dart#routeBValue';
 

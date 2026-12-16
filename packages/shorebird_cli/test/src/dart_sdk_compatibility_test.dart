@@ -127,6 +127,18 @@ void main() {
           '64abe347da9ba3901b8c235aaf1f97dcda7f28eb',
           '97f91aff85e1db8b724afb51ff0e91466b78764c',
         ];
+        test('the refusal names the newest cell', () {
+          // A new cell is added at the end of the map. Three went in without
+          // this constant following them.
+          expect(
+            WithdrawnEngineException.supportedCell,
+            DartSdkCompatibility.expectedDartSdkRevisions.keys.last,
+            reason:
+                'Set WithdrawnEngineException.supportedCell to the cell this '
+                'change supports, and keep that cell last in the map.',
+          );
+        });
+
         for (final hash in withdrawn) {
           for (final revision in [hash, hash.substring(0, 8)]) {
             test('refuses $revision', () {
@@ -144,7 +156,7 @@ void main() {
                         'message',
                         allOf(
                           contains(revision),
-                          contains('992d30f0'),
+                          contains(WithdrawnEngineException.supportedCell),
                           contains('selfhost-v'),
                         ),
                       ),

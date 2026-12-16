@@ -112,7 +112,8 @@ class DartSdkCompatibility {
   /// withdrawn. 64abe347 and 97f91aff stay in [expectedDartSdkRevisions] as a
   /// record of their Dart SDK pairing, though [validate] refuses them first.
   /// 88a7bf8c and 83198f59 are superseded (by c9208259, then e987fc45, then
-  /// e6e7c334, 70f295fa, 314f80c5, 96785ad1, now 992d30f0) but are not
+  /// e6e7c334, 70f295fa, 314f80c5, 96785ad1, 992d30f0, 213c9dfe, ce959aa4,
+  /// now f14e16e4) but are not
   /// listed: refusing them would block patching apps already released on them,
   /// and their defect (an app aborts before main when a patch payload does not
   /// load) needs a payload that the matching compiler does not produce.
@@ -303,8 +304,9 @@ class WithdrawnEngineException implements Exception {
   /// Why it is withdrawn, in one line.
   final String reason;
 
-  /// The supported cell.
-  static const supportedCell = '992d30f0';
+  /// The supported cell: the last entry of
+  /// [DartSdkCompatibility.expectedDartSdkRevisions], which a test checks.
+  static const supportedCell = 'f14e16e4';
 
   @override
   String toString() =>
