@@ -1,0 +1,12 @@
+combo 1
+trio 2
+refuse_field 
+h1 3
+m1 4
+m2 5
+r2 6
+refuse_r1 
+add3 7
+change3 8
+drop3 
+refuse_field3 

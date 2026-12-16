@@ -1,0 +1,54 @@
+Dec 16 01:20:09.866576 Runner(Flutter)[84479] <Notice>: SANITY CHECK: Running precompiled code.
+Dec 16 01:20:09.866630 Runner(Flutter)[84479] <Notice>: Using App.framework from /private/var/containers/Bundle/Application/EC91DA84-BFB1-4E25-8546-A4BC1733B09E/Runner.app/Frameworks/App.framework
+Dec 16 01:20:09.867054 Runner(Flutter)[84479] <Notice>: ASSET PATH /var/containers/Bundle/Application/EC91DA84-BFB1-4E25-8546-A4BC1733B09E/Runner.app/Frameworks/App.framework/flutter_assets
+Dec 16 01:20:09.871989 Runner(Flutter)[84479] <Notice>: [shorebird] release_version changed 1.0.0+93 -> 1.0.0+94, creating new state
+Dec 16 01:20:09.884699 Runner(Flutter)[84479] <Notice>: [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+Dec 16 01:20:09.884719 Runner(Flutter)[84479] <Notice>: [shorebird] Preparing next boot.
+Dec 16 01:20:09.884737 Runner(Flutter)[84479] <Notice>: [shorebird] Prepared boot of the base release.
+Dec 16 01:20:09.884756 Runner(Flutter)[84479] <Notice>: [INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+Dec 16 01:20:09.911073 Runner(Flutter)[84479] <Notice>: [IMPORTANT:flutter/shell/platform/darwin/graphics/FlutterDarwinContextMetalImpeller.mm(45)] Using the Impeller rendering backend (Metal).
+Dec 16 01:20:10.116670 Runner(Flutter)[84479] <Notice>: [shorebird] Reporting successful launch.
+Dec 16 01:20:10.126311 Runner(Flutter)[84479] <Notice>: flutter: shape:init=I1
+Dec 16 01:20:10.126346 Runner(Flutter)[84479] <Notice>: flutter: shape:home-build=H1 0
+Dec 16 01:20:10.126389 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 null
+Dec 16 01:20:10.126453 Runner(Flutter)[84479] <Notice>: flutter: shape:label=L1
+Dec 16 01:20:10.128877 Runner(Flutter)[84479] <Notice>: [shorebird] Sending patch check request: app_id: 0a81783c-4845-8857-e092-5b25e29c5ffb, channel: stable, release_version: 1.0.0+94, host_bundle_id: dev.selfhost.untab, platform: ios, arch: aarch64, current_patch_number: None
+Dec 16 01:20:10.264643 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:20:10.348695 Runner(Flutter)[84479] <Notice>: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([]) }
+Dec 16 01:20:10.348756 Runner(Flutter)[84479] <Notice>: [shorebird] Update thread finished with status: No update
+Dec 16 01:20:10.352018 Runner(Flutter)[84479] <Notice>: flutter: shape:count=1
+Dec 16 01:20:10.364442 Runner(Flutter)[84479] <Notice>: flutter: shape:home-build=H1 1
+Dec 16 01:20:10.364975 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:20:10.581530 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:20:10.668166 Runner(Flutter)[84479] <Notice>: flutter: shape:count=2
+Dec 16 01:20:10.671374 Runner(Flutter)[84479] <Notice>: flutter: shape:home-build=H1 2
+Dec 16 01:20:10.671833 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:20:10.880311 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:20:10.959258 Runner(Flutter)[84479] <Notice>: flutter: shape:count=3
+Dec 16 01:20:10.968035 Runner(Flutter)[84479] <Notice>: flutter: shape:home-build=H1 3
+Dec 16 01:20:10.968293 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:20:11.162870 Runner(Flutter)[84479] <Notice>: flutter: shape:greeting=G1
+Dec 16 01:20:11.164794 Runner(Flutter)[84479] <Notice>: flutter: shape:home-build=H1 3
+Dec 16 01:20:11.166241 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:20:11.216794 Runner(Flutter)[84479] <Notice>: flutter: shape:stream=T0
+Dec 16 01:20:11.270473 Runner(Flutter)[84479] <Notice>: flutter: shape:stream=T1
+Dec 16 01:20:11.323048 Runner(Flutter)[84479] <Notice>: flutter: shape:stream=T2
+Dec 16 01:20:11.324343 Runner(Flutter)[84479] <Notice>: flutter: shape:poly=circle1
+Dec 16 01:20:11.325668 Runner(Flutter)[84479] <Notice>: flutter: shape:poly=square1
+Dec 16 01:20:11.326976 Runner(Flutter)[84479] <Notice>: flutter: shape:mood=M1
+Dec 16 01:20:11.328089 Runner(Flutter)[84479] <Notice>: flutter: shape:const=KT1
+Dec 16 01:20:11.328810 Runner(Flutter)[84479] <Notice>: flutter: shape:started=ok 1
+Dec 16 01:20:11.329500 Runner(Flutter)[84479] <Notice>: flutter: shape:level=hi1
+Dec 16 01:20:11.330283 Runner(Flutter)[84479] <Notice>: flutter: shape:result=ok 7
+Dec 16 01:20:11.330840 Runner(Flutter)[84479] <Notice>: flutter: shape:stars=***
+Dec 16 01:20:11.331694 Runner(Flutter)[84479] <Notice>: flutter: shape:static=S1
+Dec 16 01:20:11.332796 Runner(Flutter)[84479] <Notice>: flutter: shape:generic=F1
+Dec 16 01:20:11.333384 Runner(Flutter)[84479] <Notice>: flutter: shape:stamp=2026-11-15
+Dec 16 01:20:11.333524 Runner(Flutter)[84479] <Notice>: flutter: shape:tally=K1 3 |||
+Dec 16 01:20:11.333818 Runner(Flutter)[84479] <Notice>: flutter: shape:events=0
+Dec 16 01:20:11.334106 Runner(Flutter)[84479] <Notice>: flutter: shape:contains=true
+Dec 16 01:20:11.334242 Runner(Flutter)[84479] <Notice>: flutter: shape:done=START-DONE
+Dec 16 01:20:11.349072 Runner(Flutter)[84479] <Notice>: flutter: shape:route=R1 /detail
+Dec 16 01:20:11.371038 Runner(Flutter)[84479] <Notice>: flutter: shape:detail=D1
+Dec 16 01:20:11.388415 Runner(Flutter)[84479] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:20:11.389174 Runner(Flutter)[84479] <Notice>: flutter: shape:paint=P1

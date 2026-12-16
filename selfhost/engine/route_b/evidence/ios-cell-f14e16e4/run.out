@@ -1,0 +1,13 @@
+RC up 0
+RC release 0
+RC steps 0
+RC steps2 0
+RC steps3 1
+RC release_widgets 0
+RC steps4 0
+ALL_DONE
+second run: steps3 on 1.0.0+96
+RC up3 0
+RC release3 0
+RC steps3 0
+ALL_DONE3

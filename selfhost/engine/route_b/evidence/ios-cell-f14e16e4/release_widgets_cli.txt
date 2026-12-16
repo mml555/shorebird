@@ -1,0 +1,53 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/f14e16e432f8c69d3784bafdf0df4fc682e21a8a/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/9a93f0e0-a41f-5eda-e832-31a89119fd1d
+Done Fetching app
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+Using Flutter 54173d77e9 (default, no project pin)
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+
+[... omitted ...]
+COHERENT platform=ios engine=f14e16e432f8c69d3784bafdf0df4fc682e21a8a | iOS engine identity: VERIFIED against the published cell
+Route B retention: 61 named SDK members kept (default set only; set keep_sdk_collection_methods: true in shorebird.yaml to also keep Iterable.where, map, toList, List.addAll, sort and the other heavy methods), and every Flutter widget in the app, from keep_flutter_widgets, interface 123913 bytes.
+                export EXTRA_GEN_SNAPSHOT_OPTIONS=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/build/route_b_snapshot_profile.json
+                export EXTRA_GEN_SNAPSHOT_OPTIONS\=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to\=~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/build/route_b_snapshot_profile.json
+            [  +49 ms] LinkSupplement: copied App.ct.link
+            [        ] LinkSupplement: copied App.class_table.json
+            [        ] LinkSupplement: copied App.dt.link
+            [        ] LinkSupplement: copied App.dispatch_table.json
+            [        ] LinkSupplement: copied App.ft.link
+            [        ] LinkSupplement: copied App.field_table.json
+            [        ] LinkSupplement: missing App.dd.link at ~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/.dart_tool/flutter_build/f97b089ec3b84e52d13cd80ee4c03f90/App.dd.link
+            [        ] LinkSupplement: missing App.dd_callers.link at ~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/.dart_tool/flutter_build/f97b089ec3b84e52d13cd80ee4c03f90/App.dd_callers.link
+[... tail ...]
+
+✅ Published Release 1.0.0+95!
+
+Your next step is to submit the archive at build/ios/archive/Runner.xcarchive to the App Store using Xcode.
+
+You can open the archive in Xcode by running:
+    open build/ios/archive/Runner.xcarchive
+
+Make sure to uncheck "Manage Version and Build Number" in the Distribute App dialog.
+If left checked, Xcode will rewrite the build number in the uploaded IPA, so the version that ships will not match the one Shorebird recorded for this release, and patches will fail to apply.
+
+To create a patch for this release, run shorebird patch --platforms=ios --release-version=1.0.0+95
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/9a93f0e0-a41f-5eda-e832-31a89119fd1d/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache)
+Exited with code 0
+
+stdout:
+refs/heads/selfhost/cell-f14e16e4
+
