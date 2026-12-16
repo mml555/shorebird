@@ -1,0 +1,42 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promoting it.
+No checksum provided for patch, skipping file corruption validation
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/f14e16e432f8c69d3784bafdf0df4fc682e21a8a/aot-tools.dill
+[cache] optional artifact: "aot-tools.dill" was not found, skipping...
+Cancelled Downloading aot-tools.dill...
+No checksum provided for analyze-snapshot-macos-arm64, skipping file corruption validation
+No checksum provided for analyze-snapshot-macos-x64, skipping file corruption validation
+Starting Fetching app...
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/0a81783c-4845-8857-e092-5b25e29c5ffb
+Done Fetching app
+Starting Fetching releases...
+[HTTP] GET http://<mac-lan-ip>:18290/api/v1/apps/0a81783c-4845-8857-e092-5b25e29c5ffb/releases
+Done Fetching releases
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+
+stdout:
+[... omitted ...]
+            [+1222 ms] lib/main.dart:155:42: Error: The getter 'mood' isn't defined for the type '_HomeState'.
+               [+1222 ms] lib/main.dart:155:42: Error: The getter 'mood' isn't defined for the type '_HomeState'.
+
+• If `flutter build` completes successfully, please ensure that you are
+providing the desired flutter version to the release command via
+the `--flutter-version` option. If you do not specify a `--flutter-version`
+Shorebird will default to the latest stable version of Flutter.
+We strongly encourage always specifying an explicit Flutter version:
+
+shorebird release <platform> --flutter-version=3.29.0
+
+• If `flutter build` completes successfully and `shorebird release`
+fails when using the same flutter version, please file an issue:
+https://github.com/shorebirdtech/shorebird/issues/new
+
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache)
+Exited with code 0
+
+stdout:
+refs/heads/selfhost/cell-f14e16e4
+

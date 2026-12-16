@@ -1,0 +1,3 @@
+# aapt2 dump xmltree --file AndroidManifest.xml of release.apk (the base.apk was not pulled back from the phone on this run)
+== release.apk sha256 828929cf3e5141bceaa6f8ebe4f3dd3e4c41cac441695092a5a0b5af62003958
+EnableHcpp entries: 0

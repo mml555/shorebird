@@ -1,0 +1,29 @@
+== mirror serves the candidate 2026-12-16T07:07:46Z
+r12-flutter-git: serving refs/heads/selfhost/3.50.3-cell-f14e16e4 -> 54173d77e989dd09b5164f8393a10b88f7002ee4
+== control plane: arm A's volume and secrets, not a fresh one 2026-12-16T07:07:53Z
+curl: (7) Failed to connect to 172.17.0.1 port 18081 after 0 ms: Couldn't connect to server
+{"apps":[{"app_id":"2a476c0c-a4d1-0d8d-c791-74f2a78ad127","organization_id":1,"display_name":"r12 fixture","latest_release_version":"1.0.0+1","latest_patch_number":3,"created_at":"2026-12-16T06:41:59.436Z","updated_at":"2026-12-16T06:41:59.436Z","platforms":["android"]}]}
+== 8b R12 arm B 2026-12-16T07:07:56Z
+ Container r12-cdn-sealed Created 
+ Container r12cold-artifact-proxy-1 Starting 
+ Container r12cold-artifact-proxy-1 Started 
+ Container r12-cdn-sealed Starting 
+ Container r12-cdn-sealed Started 
+local     r12cold_cold-cache
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Content-Length: 246
+Content-Type: application/json
+Etag: "dnlww9htn3eo-6u"
+Last-Modified: Wed, 16 Dec 2026 05:35:57 GMT
+Server: Caddy
+Vary: Accept-Encoding
+X-Engine-Hash: f14e16e432f8c69d3784bafdf0df4fc682e21a8a
+X-Overlay: hit
+Date: Wed, 16 Dec 2026 07:08:03 GMT
+
+   evidence                 : /srv/ci-cache/shorebird-engine/promo-f14e16e4/evidence/arms/arm-B
+
+== arm B exit 0 ==
+EXIT=0
+== ARMB_DONE 2026-12-16T07:21:25Z

@@ -1,0 +1,53 @@
+[env] SHOREBIRD_TOKEN detected
+[env] SHOREBIRD_TOKEN parsed as API key
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+Starting Downloading patch......
+[Process.run] git for-each-ref --contains 54173d77e989dd09b5164f8393a10b88f7002ee4 --format %(refname:short) refs/remotes/origin/flutter_release/* (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/flutter/54173d77e989dd09b5164f8393a10b88f7002ee4)
+Exited with code 0
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/f14e16e432f8c69d3784bafdf0df4fc682e21a8a/patch-darwin-arm64.zip
+Done Downloading patch...
+Starting Extracting patch......
+No checksum provided for patch, skipping file corruption validation
+[Process.start] chmod +x ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache/artifacts/patch/patch
+Done Extracting patch...
+Starting Downloading bundletool.jar......
+[HTTP] GET https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+Done Downloading bundletool.jar...
+Starting Extracting bundletool.jar......
+Done Extracting bundletool.jar...
+Starting Downloading aot-tools.dill......
+[HTTP] GET http://127.0.0.1:18185/download.shorebird.dev/shorebird/f14e16e432f8c69d3784bafdf0df4fc682e21a8a/aot-tools.dill
+[... omitted ...]
+COHERENT platform=ios engine=f14e16e432f8c69d3784bafdf0df4fc682e21a8a | iOS engine identity: VERIFIED against the published cell
+                export EXTRA_GEN_SNAPSHOT_OPTIONS=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to=~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/build/route_b_snapshot_profile.json
+                export EXTRA_GEN_SNAPSHOT_OPTIONS\=--patchable_static_calls,--route_b_untabled_overrides,--write-v8-snapshot-profile-to\=~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/build/route_b_snapshot_profile.json
+            [  +65 ms] LinkSupplement: copied App.ct.link
+            [   +1 ms] LinkSupplement: copied App.class_table.json
+            [        ] LinkSupplement: copied App.dt.link
+            [   +1 ms] LinkSupplement: copied App.dispatch_table.json
+            [   +1 ms] LinkSupplement: copied App.ft.link
+            [        ] LinkSupplement: copied App.field_table.json
+            [        ] LinkSupplement: missing App.dd.link at ~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/.dart_tool/flutter_build/9b24183c41567fbfed61d7b1d423ec1a/App.dd.link
+            [        ] LinkSupplement: missing App.dd_callers.link at ~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/.dart_tool/flutter_build/9b24183c41567fbfed61d7b1d423ec1a/App.dd_callers.link
+            [        ] LinkSupplement: missing App.dd_identity.link at ~/Developer/shorebird-wt/devrun/ios-cell-f14e16e4/work/untab/.dart_tool/flutter_build/9b24183c41567fbfed61d7b1d423ec1a/App.dd_identity.link
+[... tail ...]
+
+✅ Published Release 1.0.0+94!
+
+Your next step is to submit the archive at build/ios/archive/Runner.xcarchive to the App Store using Xcode.
+
+You can open the archive in Xcode by running:
+    open build/ios/archive/Runner.xcarchive
+
+Make sure to uncheck "Manage Version and Build Number" in the Distribute App dialog.
+If left checked, Xcode will rewrite the build number in the uploaded IPA, so the version that ships will not match the one Shorebird recorded for this release, and patches will fail to apply.
+
+To create a patch for this release, run shorebird patch --platforms=ios --release-version=1.0.0+94
+[HTTP] POST http://<mac-lan-ip>:18290/api/v1/apps/0a81783c-4845-8857-e092-5b25e29c5ffb/runs
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache)
+Exited with code 0
+
+stdout:
+refs/heads/selfhost/cell-f14e16e4
+

@@ -419,6 +419,13 @@ overrides:
   - filename: "selfhost/engine/route_b/evidence/ios-cell-ce959aa4/**"
     # cspell:disable-next-line
     ignoreWords: [DCTL, networkextension, vmfjjh]
+  # The cell f14e16e4 runs: the same harness and log vocabulary.
+  - filename: "selfhost/engine/route_b/evidence/android-cell-f14e16e4/**"
+    # cspell:disable-next-line
+    ignoreWords: [KEYGUARD, Keyguard, NUMS, dumpsys, keyevent, keyguard, pubadd, unlaunchable, verif, resolv, debuggi, dwar]
+  - filename: "selfhost/engine/route_b/evidence/ios-cell-f14e16e4/**"
+    # cspell:disable-next-line
+    ignoreWords: [DCTL, networkextension, vmfjjh, Ntbk, Qofl, VSEJ]
   # The cell e6e7c334 x86_64 emulator run: the same harness, the emulator's CPU-variant and loader lines, and temp-dir names in the release log.
   - filename: "selfhost/engine/route_b/evidence/android-x64-cell-e6e7c334/**"
     ignoreWords: [Bcrz, DQJL, Davey, Gralloc, KEYGUARD, Keyguard, NUMS, RRNS, Ujses, andr, andro, androi, artifa, clns, dataspace, debugsymbols, downloa, dumpsys, goldmont, jdwp, kabylake, keyevent, keyguard, libappsdh, libappsk, nativeloader, objcopy, opsec, pubadd, sandybridge, scontext, silvermont, sysdir, tclass, tcontext, tremont, unlaunchable, verif, vmfjjh, zuol]

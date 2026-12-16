@@ -1,0 +1,69 @@
+Dec 16 01:52:59.777329 Runner(Flutter)[84890] <Notice>: SANITY CHECK: Running precompiled code.
+Dec 16 01:52:59.792193 Runner(Flutter)[84890] <Notice>: Using App.framework from /private/var/containers/Bundle/Application/EC91DA84-BFB1-4E25-8546-A4BC1733B09E/Runner.app/Frameworks/App.framework
+Dec 16 01:52:59.795681 Runner(Flutter)[84890] <Notice>: ASSET PATH /var/containers/Bundle/Application/EC91DA84-BFB1-4E25-8546-A4BC1733B09E/Runner.app/Frameworks/App.framework/flutter_assets
+Dec 16 01:52:59.795858 Runner(Flutter)[84890] <Notice>: [INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+Dec 16 01:52:59.795896 Runner(Flutter)[84890] <Notice>: [shorebird] Preparing next boot.
+Dec 16 01:52:59.796368 Runner(Flutter)[84890] <Notice>: [shorebird] Prepared boot of patch 8.
+Dec 16 01:52:59.796414 Runner(Flutter)[84890] <Notice>: [INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/F3BD0E7E-87CE-4EC3-857F-B91211DC118C/Library/Application Support/shorebird/shorebird_updater/patches/8/dlc.vmcode
+Dec 16 01:52:59.796472 Runner(Flutter)[84890] <Notice>: [INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+Dec 16 01:52:59.812135 Runner(Flutter)[84890] <Notice>: [shorebird] Reporting launch paused.
+Dec 16 01:52:59.814376 Runner(Flutter)[84890] <Notice>: [IMPORTANT:flutter/shell/platform/darwin/graphics/FlutterDarwinContextMetalImpeller.mm(45)] Using the Impeller rendering backend (Metal).
+Dec 16 01:52:59.822203 Runner(Flutter)[84890] <Notice>: [shorebird] Reporting launch resumed.
+Dec 16 01:52:59.822932 Runner(Flutter)[84890] <Notice>: [ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+Dec 16 01:52:59.823054 Runner(Flutter)[84890] <Notice>: [ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=5, built-for=46ce9f54600b4a1125a02073e4837196
+Dec 16 01:52:59.823134 Runner(Flutter)[84890] <Notice>: [ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+Dec 16 01:52:59.823256 Runner(Flutter)[84890] <Notice>: [ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+Dec 16 01:52:59.823317 Runner(Flutter)[84890] <Notice>: ROUTEB: activated DetailPage.build in package:untab/main.dart before main
+Dec 16 01:52:59.823971 Runner(Flutter)[84890] <Notice>: ROUTEB: activated _HomeState._start in package:untab/main.dart before main
+Dec 16 01:52:59.824079 Runner(Flutter)[84890] <Notice>: ROUTEB: activated _HomeState.build in package:untab/main.dart before main
+Dec 16 01:52:59.824187 Runner(Flutter)[84890] <Notice>: ROUTEB: activated _HomeState.didChangeDependencies in package:untab/main.dart before main
+Dec 16 01:52:59.825970 Runner(Flutter)[84890] <Notice>: ROUTEB: activated init:startedAs in package:untab/main.dart before main
+Dec 16 01:52:59.827657 Runner(Flutter)[84890] <Notice>: [ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: applied 5/5 targets, entering main
+Dec 16 01:52:59.929218 Runner(Flutter)[84890] <Notice>: [shorebird] Reporting successful launch.
+Dec 16 01:52:59.932666 Runner(Flutter)[84890] <Notice>: [shorebird] Launch success for patch 8: prior_ambiguous_attempts=0 (recovery event suppressed: no prior ambiguity)
+Dec 16 01:52:59.933629 Runner(Flutter)[84890] <Notice>: flutter: shape:init=I1
+Dec 16 01:52:59.933646 Runner(Flutter)[84890] <Notice>: flutter: shape:deps=DC1 true
+Dec 16 01:52:59.933663 Runner(Flutter)[84890] <Notice>: flutter: shape:home-build=H1 0 5
+Dec 16 01:52:59.933689 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 null
+Dec 16 01:52:59.933706 Runner(Flutter)[84890] <Notice>: flutter: shape:label=L1
+Dec 16 01:52:59.935094 Runner(Flutter)[84890] <Notice>: [shorebird] Sending patch check request: app_id: 0a81783c-4845-8857-e092-5b25e29c5ffb, channel: stable, release_version: 1.0.0+94, host_bundle_id: dev.selfhost.untab, platform: ios, arch: aarch64, current_patch_number: Some(8)
+Dec 16 01:52:59.957158 Runner(Flutter)[84890] <Notice>: [shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([2, 6]) }
+Dec 16 01:52:59.957477 Runner(Flutter)[84890] <Notice>: [shorebird] Update thread finished with status: No update
+Dec 16 01:53:00.104539 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:53:00.177994 Runner(Flutter)[84890] <Notice>: flutter: shape:count=1
+Dec 16 01:53:00.192767 Runner(Flutter)[84890] <Notice>: flutter: shape:home-build=H1 1 5
+Dec 16 01:53:00.192992 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:53:00.406225 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:53:00.481131 Runner(Flutter)[84890] <Notice>: flutter: shape:count=2
+Dec 16 01:53:00.489618 Runner(Flutter)[84890] <Notice>: flutter: shape:home-build=H1 2 5
+Dec 16 01:53:00.490072 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:53:00.706722 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:53:00.782917 Runner(Flutter)[84890] <Notice>: flutter: shape:count=3
+Dec 16 01:53:00.789952 Runner(Flutter)[84890] <Notice>: flutter: shape:home-build=H1 3 5
+Dec 16 01:53:00.790378 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:53:00.986913 Runner(Flutter)[84890] <Notice>: flutter: shape:greeting=G1
+Dec 16 01:53:00.990664 Runner(Flutter)[84890] <Notice>: flutter: shape:home-build=H1 3 5
+Dec 16 01:53:00.992062 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:53:01.041005 Runner(Flutter)[84890] <Notice>: flutter: shape:stream=T0
+Dec 16 01:53:01.094389 Runner(Flutter)[84890] <Notice>: flutter: shape:stream=T1
+Dec 16 01:53:01.146659 Runner(Flutter)[84890] <Notice>: flutter: shape:stream=T2
+Dec 16 01:53:01.148089 Runner(Flutter)[84890] <Notice>: flutter: shape:poly=circle1
+Dec 16 01:53:01.149040 Runner(Flutter)[84890] <Notice>: flutter: shape:poly=square1
+Dec 16 01:53:01.150014 Runner(Flutter)[84890] <Notice>: flutter: shape:mood=M1
+Dec 16 01:53:01.151238 Runner(Flutter)[84890] <Notice>: flutter: shape:const=KT2
+Dec 16 01:53:01.152052 Runner(Flutter)[84890] <Notice>: flutter: shape:started=err!
+Dec 16 01:53:01.152688 Runner(Flutter)[84890] <Notice>: flutter: shape:level=hi1
+Dec 16 01:53:01.153302 Runner(Flutter)[84890] <Notice>: flutter: shape:result=ok 7
+Dec 16 01:53:01.153985 Runner(Flutter)[84890] <Notice>: flutter: shape:stars=***
+Dec 16 01:53:01.154933 Runner(Flutter)[84890] <Notice>: flutter: shape:static=S1
+Dec 16 01:53:01.156499 Runner(Flutter)[84890] <Notice>: flutter: shape:generic=F1
+Dec 16 01:53:01.157484 Runner(Flutter)[84890] <Notice>: flutter: shape:stamp=2026-11-15
+Dec 16 01:53:01.157963 Runner(Flutter)[84890] <Notice>: flutter: shape:tally=K1 3 |||
+Dec 16 01:53:01.158578 Runner(Flutter)[84890] <Notice>: flutter: shape:events=0
+Dec 16 01:53:01.158794 Runner(Flutter)[84890] <Notice>: flutter: shape:contains=true
+Dec 16 01:53:01.158983 Runner(Flutter)[84890] <Notice>: flutter: shape:shout=a3! b3! true
+Dec 16 01:53:01.159277 Runner(Flutter)[84890] <Notice>: flutter: shape:done=START-DONE
+Dec 16 01:53:01.176270 Runner(Flutter)[84890] <Notice>: flutter: shape:route=R1 /detail
+Dec 16 01:53:01.196358 Runner(Flutter)[84890] <Notice>: flutter: shape:detail=D1 64.0
+Dec 16 01:53:01.210545 Runner(Flutter)[84890] <Notice>: flutter: shape:future-builder=FB1 G1
+Dec 16 01:53:01.211443 Runner(Flutter)[84890] <Notice>: flutter: shape:paint=P1

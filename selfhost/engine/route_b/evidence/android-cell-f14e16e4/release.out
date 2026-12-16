@@ -1,0 +1,23 @@
+  added shorebird.yaml to flutter assets
+55:  assets:
+56-    - shorebird.yaml
+57-    - assets/greeting.txt
+58-    - assets/blob.bin
+59-
+wrote code=C1 greeting='hello from the release' blob=262144 20d3effbc34432ed
+INTERNET manifest entries: 1
+release exit=0
+[Process.run] git symbolic-ref HEAD (in ~/Developer/shorebird-wt/cell-f14e16e4/bin/cache)
+Exited with code 0
+
+stdout:
+refs/heads/selfhost/cell-f14e16e4
+
+{"releases":[{"platforms":{"android":{"status":"active","signing_mode":"customer"}},"id":1,"app_id":"79dd5773-ccfd-6ac5-24e6-745671739cf7","version":"1.0.0+1","flutter_revision":"54173d77e989dd09b5164f8393a10b88f7002ee4","flutter_version":null,"display_name":null,"platform_statuses":{"android":"active"},"created_at":"2026-12-16T07:23:24.339Z","updated_at":"2026-12-16T07:23:26.060Z","notes":null,"metadata":{"release_platform":"android","flutter_version_override":"latest","generated_apks":true,"includes_public_key":true,"environment":{"flutter_revision":"54173d77e989dd09b5164f8393a10b88f7002ee4"
+APK=build/app/outputs/apk/release/app-release.apk
+828929cf3e5141bceaa6f8ebe4f3dd3e4c41cac441695092a5a0b5af62003958  ~/Developer/shorebird-wt/devrun/android-cell-f14e16e4/release.apk
+Success
+Performing Streamed Install
+Success
+RELEASE_DONE
+release exit=0

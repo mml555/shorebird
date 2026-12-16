@@ -358,7 +358,9 @@ lineage:
   # files (route_b_producer.dart, route_b_release_kernels.dart, the route_b_scope
   # fixture pair and route_b_producer_test.dart), the iOS release and patch path,
   # which the Linux chain's steps do not run.
-  cli_revision: 2c5ded301045618082437346d23125adf266066e   # the supported CLI for cell ce959aa4: the merge of PR #509 (2026-12-14T18:11:28Z; bin/internal/flutter.version 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc, the ba2cd5ea and ce959aa4 pairings in DartSdkCompatibility, the Caddyfile and experimental_hashes.map entries, the cell descriptor). The promotion chain ran #509's head 7e11e2c7e6bf9d30d20622a05927c981fefaba8c (R12_REPO_SHA in promo-ce959aa4/env.r12; PROMOTION_ce959aa4.md), whose trees equal this merge's (git rev-parse on both; git diff --stat over the three paths is empty). Its trees: packages/shorebird_cli 49e16d79478fa68b55cb8fe6c5cb915664ed0860, bin/internal 211b0ef7d11d6b8cfb9eaa7719d1511b9a78a1f3, packages/code_push_server 8385fb8371b2b0b947b4d7db0921e4fb1618a095. Against c1f5afa0: bin/internal differs by flutter.version alone; packages/shorebird_cli by the new pairings in dart_sdk_compatibility.dart (ba2cd5ea and ce959aa4 to Dart c98d121f; c98d121f in the snapshot-order list) and its test; packages/code_push_server is the same (2.5.0). The OnePlus and iPhone 7 runs of 2026-12-14 used a detached checkout of this revision. The OnePlus run also checked Hybrid Composition++ in the release build, both patch builds and the installed APK: off (evidence/android-cell-ce959aa4/RESULT.md; an app that sets EnableHcpp in its own manifest was not tried). cli_version 1.6.144+selfhost.1.
+  cli_revision: 19cd4dcc17183e66c04c87b254d921834b072236   # the supported CLI for cell f14e16e4: the merge of PR #520 (2026-12-16T07:40:57Z; bin/internal/flutter.version 54173d77e989dd09b5164f8393a10b88f7002ee4, the b3bb1e29 and f14e16e4 pairings in DartSdkCompatibility, the Caddyfile and experimental_hashes.map entries, the cell descriptor). The promotion chain and both device runs of 2026-12-16 used #520's head 980cb875c57b724c2a5160ef09200c7bbd798bbf (PROMOTION_f14e16e4.md), whose trees equal this merge's (git rev-parse on both). Its trees: packages/shorebird_cli 2e22280d2c6ac16e6c67f9ba78734f09bf32c21e, bin/internal 487569626ae2e54526fac570cb697cadbd938e20, packages/code_push_server 52dc54917086b185cac2cff01ba04bee4b34a98e. Against 2c5ded30: bin/internal differs by flutter.version alone; packages/shorebird_cli by #518 (the wider iOS patch edits (analysis version 29: a patch may add classes, widgets, files and members that only the patch uses, change most constants, and call SDK members the release uses; the limits are in selfhost/ROUTE_B.md) and the opt-in keep_flutter_widgets), and the new pairings; packages/code_push_server by the 2.6.0 release (#510). verify_supported_state.sh was not run. cli_version 1.6.144+selfhost.1.
+  # 2c5ded30's line, kept as written:
+  # cli_revision: 2c5ded301045618082437346d23125adf266066e   # the supported CLI for cell ce959aa4: the merge of PR #509 (2026-12-14T18:11:28Z; bin/internal/flutter.version 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc, the ba2cd5ea and ce959aa4 pairings in DartSdkCompatibility, the Caddyfile and experimental_hashes.map entries, the cell descriptor). The promotion chain ran #509's head 7e11e2c7e6bf9d30d20622a05927c981fefaba8c (R12_REPO_SHA in promo-ce959aa4/env.r12; PROMOTION_ce959aa4.md), whose trees equal this merge's (git rev-parse on both; git diff --stat over the three paths is empty). Its trees: packages/shorebird_cli 49e16d79478fa68b55cb8fe6c5cb915664ed0860, bin/internal 211b0ef7d11d6b8cfb9eaa7719d1511b9a78a1f3, packages/code_push_server 8385fb8371b2b0b947b4d7db0921e4fb1618a095. Against c1f5afa0: bin/internal differs by flutter.version alone; packages/shorebird_cli by the new pairings in dart_sdk_compatibility.dart (ba2cd5ea and ce959aa4 to Dart c98d121f; c98d121f in the snapshot-order list) and its test; packages/code_push_server is the same (2.5.0). The OnePlus and iPhone 7 runs of 2026-12-14 used a detached checkout of this revision. The OnePlus run also checked Hybrid Composition++ in the release build, both patch builds and the installed APK: off (evidence/android-cell-ce959aa4/RESULT.md; an app that sets EnableHcpp in its own manifest was not tried). cli_version 1.6.144+selfhost.1.
   # c1f5afa0's line, kept as written:
   # cli_revision: c1f5afa085a8de6f1f414c3d61c5615d5cdb8c91   # the supported CLI for cell 213c9dfe, the merge of PR #498, the head of main when this was written (2026-12-13). Against c5d1d1d0 it adds the upstream ports #497 (upstream #4644: the CLI checks the cached Flutter out on a local stable branch, so flutter_tools reports channel stable instead of [user-branch] and takes stable feature-flag defaults, among them the Hybrid Composition++ platform-view mode, on by default for master and beta and off for stable in this Flutter; upstream #4623: dSYM subprogram names through DW_AT_abstract_origin and DW_AT_specification; upstream #4652: the executable-code asset refusal ported from #4639 in #458 is removed, on the manifest and --assets paths) and #498 (upstream #4646: the --shorebird-trace probe cache is keyed by Flutter revision, stale Apple link supplements are deleted, pubspec.lock is restored after a patch build, and createPatch returns on --dry-run instead of exiting). Its bin/internal (b7e3013f) equals c5d1d1d0's, so flutter.version still selects 0fcf42b4; third_party/flutter/bin/internal/shared.sh and bin/shorebird.ps1 change for #4644; packages/shorebird_cli is 1d785d2c (was 48826d90); packages/code_push_server is 8385fb83 (was d2623c3a; the 2.5.0 release, #495). No promotion chain and no device run used this CLI. Checked 2026-12-13 on the Mac: a fresh bootstrap of this revision against the ci-build mirror (SHOREBIRD_ARTIFACT_ORIGIN=http://10.0.0.41:8085) printed Flutter 0fcf42b4 and engine 213c9dfe and left the Flutter checkout on branch stable, and flutter --version reported channel stable, where a detached checkout of the same revision reports [user-branch]; the framework version is 3.50.2-0.0.pre-571 either way. A release APK built on 2026-12-13 had no EnableHcpp entry, so HCPP was off; the same build from a detached checkout had EnableHcpp=true (evidence/android-cli-c1f5afa0-hcpp). verify_supported_state.sh was not run. cli_version 1.6.144+selfhost.1.
   # c5d1d1d0's line, kept as written:
@@ -444,7 +446,8 @@ lineage:
   #   superseded: flutter_selector 654a8fe252ccc1e40fc99487d304c752175649bd
   #   superseded: flutter_selector 273720bac6c184009837cd4376f41b93a76ae7a1
   #   superseded: flutter_selector 0fcf42b4b1d0b2f010ea016365e0d80e1c57845c
-  flutter_selector: 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc
+  #   superseded: flutter_selector 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc
+  flutter_selector: 54173d77e989dd09b5164f8393a10b88f7002ee4
   # 213c9dfe selector's line, kept as written:
   # flutter_selector: 0fcf42b4b1d0b2f010ea016365e0d80e1c57845c
   # 992d30f0's selector line, kept as written (it is also in the superseded list above):
@@ -462,8 +465,11 @@ lineage:
   flutter_selector_durability:
     remote: https://github.com/mml555/shorebird-flutter.git
     refs:
-      - refs/heads/selfhost/3.50.3-cell-ce959aa4
-      - refs/tags/selfhost-flutter-cell-ce959aa4   # annotated; immutable intent; annotated tag object f2889d489de671793b147c7a1269eb4711436369 at 6dd819cb (tagger date 2026-12-14T16:57:34Z); commit date 2026-12-14T16:51:51Z (given by the minting run; not read again for this record)
+      - refs/heads/selfhost/3.50.3-cell-f14e16e4
+      - refs/tags/selfhost-flutter-cell-f14e16e4   # annotated; immutable intent; annotated tag object 4627366e2a7a323e666c4af5eb39b2a9de3f1480 at 54173d77 (tagger date 2026-12-16T06:02:20Z); commit date 2026-12-16T05:37:17Z (read from the local clone that pushed them)
+      # ce959aa4's refs, kept as written:
+      # - refs/heads/selfhost/3.50.3-cell-ce959aa4
+      # - refs/tags/selfhost-flutter-cell-ce959aa4   # annotated; immutable intent; annotated tag object f2889d489de671793b147c7a1269eb4711436369 at 6dd819cb (tagger date 2026-12-14T16:57:34Z); commit date 2026-12-14T16:51:51Z (given by the minting run; not read again for this record)
       # 213c9dfe's refs, kept as written:
       # - refs/heads/selfhost/3.50.2-cell-213c9dfe
       # - refs/tags/selfhost-flutter-cell-213c9dfe   # annotated; immutable intent; annotated tag object 4ce16e856974767a848bc97cd174f2bad34dd08c at 0fcf42b4 (tagger date 2026-12-13T08:09:45Z), read with gh api 2026-12-13; commit date 2026-12-13T07:43:19Z
@@ -476,7 +482,9 @@ lineage:
       # 314f80c5's refs, kept as written:
       # - refs/heads/selfhost/3.50.1-cell-314f80c5
       # - refs/tags/selfhost-flutter-cell-314f80c5   # annotated; immutable intent; annotated tag object 878bb4deb03b97f2dd3ef47b3ce6e8794717133f at 928dcecd, read with git ls-remote (peeled ref 928dcecd) and gh api 2026-12-06; commit date 2026-12-06T20:10:59Z
-    parent: ba2cd5ea102580a25144f170e216d4b83d2966d2   # the engine commit itself (Flutter 3.50.3): engine.version names the engine, there is no pin commit in between
+    parent: b3bb1e29883b1207e9f7bb619711e988092177e2   # the engine commit itself (Flutter 3.50.3): engine.version names the engine, there is no pin commit in between
+    # ce959aa4's line, kept as written:
+    # parent: ba2cd5ea102580a25144f170e216d4b83d2966d2   # the engine commit itself (Flutter 3.50.3): engine.version names the engine, there is no pin commit in between
     # 213c9dfe's line, kept as written:
     # parent: 6940024c4aecd33c3818ba7c1880d23ad62f92de   # the engine commit itself (Flutter 3.50.2): engine.version names the engine, there is no pin commit in between
     # 992d30f0's line, kept as written:
@@ -485,7 +493,9 @@ lineage:
     # parent: bd6f12820bba9bee0398a3928f4273c006e1a88f   # the engine commit itself (Flutter 3.50.1): engine.version names the engine, there is no pin commit in between
     # 314f80c5's parent line, kept as written:
     # parent: 8aaf1a53f15eabf8736e02f895f55122b57a472d   # the engine commit itself (Flutter 3.50.1): engine.version names the engine, there is no pin commit in between
-    tree: 3aaa29646c04e4255511a10de6fe20c5cd83aabf
+    tree: 93389e632541db050cfeb15b88d19d2f566f0ea8
+    # ce959aa4's line, kept as written:
+    # tree: 3aaa29646c04e4255511a10de6fe20c5cd83aabf
     # 213c9dfe's line, kept as written:
     # tree: 9e18b132563775d5b88297b345efe658529534f2
     # 992d30f0's line, kept as written:
@@ -496,7 +506,11 @@ lineage:
     # tree: c82f022066832843bab4d65b847c42ee5a0bd2f2
     delta_from_parent: >-
       exactly one file and one line -- bin/internal/engine.version,
-      ba2cd5ea102580a25144f170e216d4b83d2966d2 -> ce959aa4…. Nothing else (the commit's file list is bin/internal/engine.version alone; parent ba2cd5ea102580a25144f170e216d4b83d2966d2; given by the minting run, not read again for this record).
+      4eedb81e060082317769f309723cf7950b8571a3 (the fallback engine, which the file names at the parent) -> f14e16e4…. Nothing else (the commit's file list is bin/internal/engine.version alone; parent b3bb1e29883b1207e9f7bb619711e988092177e2).
+    # ce959aa4's delta, kept as written:
+    # delta_from_parent: >-
+    # exactly one file and one line -- bin/internal/engine.version,
+    # ba2cd5ea102580a25144f170e216d4b83d2966d2 -> ce959aa4…. Nothing else (the commit's file list is bin/internal/engine.version alone; parent ba2cd5ea102580a25144f170e216d4b83d2966d2; given by the minting run, not read again for this record).
     # 213c9dfe's delta, kept as written:
     # delta_from_parent: >-
     # exactly one file and one line -- bin/internal/engine.version,
@@ -580,7 +594,9 @@ lineage:
     # version_tags_on_remote: 1127   # re-counted 2026-11-27 (git ls-remote --tags, peeled ^{} refs excluded); was 1125 for the 83198f59 record, 1118 for a377ecb7
     # 83198f59's line, kept as written:
     # version_tags_on_remote: 1125   # re-counted 2026-11-27; was 1118 for the a377ecb7 record. Originally: `git ls-remote --tags https://github.com/mml555/shorebird-flutter.git`, peeled ^{} refs excluded, counted 2026-11-22 after the 3.50.0 tag was pushed; was 1115 for the a377ecb7 record
-    version_resolves_to: 3.50.2-0.0.pre-584   # what `flutter --version` prints at the selector 6dd819cb (cell ce959aa4 over engine ba2cd5ea, Flutter 3.50.3), measured in the cold bootstrap, evidence/r12-linux-ci/promotion-ce959aa4/arms/arm-BOOT1/bootstrap.log. The fork has no 3.50.2 or 3.50.3 tag to count from, so it still says 3.50.2 (git describe gives 3.50.3-562-g6dd819cb)
+    version_resolves_to: 3.50.2-0.0.pre-585   # what `flutter --version` prints at the selector 54173d77 (cell f14e16e4 over engine b3bb1e29, Flutter 3.50.3), measured in the cold bootstrap, evidence/r12-linux-ci/promotion-f14e16e4/arms/arm-BOOT1/bootstrap.log. The fork has no 3.50.2 or 3.50.3 tag to count from, so it still says 3.50.2
+    # ce959aa4's line, kept as written:
+    # version_resolves_to: 3.50.2-0.0.pre-584   # what `flutter --version` prints at the selector 6dd819cb (cell ce959aa4 over engine ba2cd5ea, Flutter 3.50.3), measured in the cold bootstrap, evidence/r12-linux-ci/promotion-ce959aa4/arms/arm-BOOT1/bootstrap.log. The fork has no 3.50.2 or 3.50.3 tag to count from, so it still says 3.50.2 (git describe gives 3.50.3-562-g6dd819cb)
     # 213c9dfe's line, kept as written:
     # version_resolves_to: 3.50.2-0.0.pre-571   # what `flutter --version` prints at the selector 0fcf42b4 (cell 213c9dfe over engine 6940024c, Flutter 3.50.2), measured in the cold bootstrap, evidence/r12-linux-ci/promotion-213c9dfe/fresh_bootstrap_launch.log
     # 992d30f0's line, kept as written:
@@ -685,7 +701,9 @@ lineage:
   #
   # The 16 macOS/iOS members are the BYTE-IDENTICAL bytes cd848320 published, so
   # this move does not disturb any iOS claim in this file; it widens the cell.
-  cell_address: ce959aa4a15befaa042051b4ad849cb790004ced
+  cell_address: f14e16e432f8c69d3784bafdf0df4fc682e21a8a
+  # ce959aa4's line, kept as written:
+  # cell_address: ce959aa4a15befaa042051b4ad849cb790004ced
   # 213c9dfe's line, kept as written:
   # cell_address: 213c9dfe0c66a2a78f845686ac85998ec7c9d903
   # 992d30f0's line, kept as written:
@@ -704,7 +722,9 @@ lineage:
   # cell_address: c920825972cdc7e096fa114bbb616b306914c4c7
   # 83198f59's cell_address, kept as written:
   # cell_address: 83198f598d638fb2b5848f64bb377f504185a3da
-  compiler_archive_sha256: 29fa16059bfbc79500a445865e5168bab7503bc188863c9e421c6e32355f9093   # this cell's own archive over engine ba2cd5ea (its PROVENANCE.txt: engine ba2cd5ea, Dart c98d121f, built 2026-12-14T07:46:37Z, host_release_arm64_ddm), sha256 of mint-3503/in/route-b-compiler-darwin-arm64.zip (shasum 2026-12-14); the descriptor's compiler line agrees; audit_route_b_compiler.sh over the mint: AUDIT CLEAN (mint audit.log, last line). Was 99bdad2e… in 213c9dfe
+  compiler_archive_sha256: 3c56ab04801a99f9191e0c7ad9eb8ecf69c918aeab6d4900c000107c6df73534   # this cell's own archive over engine b3bb1e29 (its PROVENANCE.txt: engine b3bb1e29, Dart 2167182d, built 2026-12-16T05:11:46Z, host_release_arm64_ddm), sha256 of mint-wider/in/route-b-compiler-darwin-arm64.zip (shasum 2026-12-16); the descriptor's compiler line agrees; audit_route_b_compiler.sh over the mint: AUDIT CLEAN (mint audit.log, last line). Was 29fa1605… in ce959aa4
+  # ce959aa4's line, kept as written:
+  # compiler_archive_sha256: 29fa16059bfbc79500a445865e5168bab7503bc188863c9e421c6e32355f9093   # this cell's own archive over engine ba2cd5ea (its PROVENANCE.txt: engine ba2cd5ea, Dart c98d121f, built 2026-12-14T07:46:37Z, host_release_arm64_ddm), sha256 of mint-3503/in/route-b-compiler-darwin-arm64.zip (shasum 2026-12-14); the descriptor's compiler line agrees; audit_route_b_compiler.sh over the mint: AUDIT CLEAN (mint audit.log, last line). Was 99bdad2e… in 213c9dfe
   # 213c9dfe's line, kept as written:
   # compiler_archive_sha256: 99bdad2e758bb9f58dc17cf4d69a841243e0791ea05c690f51829bf49ed79c44   # this cell's own archive over engine 6940024c (its PROVENANCE.txt: engine 6940024c, Dart 52375874, built 2026-12-13T06:51:05Z, host_release_arm64_ddm), sha256 of mint-6940024c/in/route-b-compiler-darwin-arm64.zip (compiler.log line 90); the descriptor's compiler line agrees; audit_route_b_compiler.sh over the mint: AUDIT CLEAN (mint audit.log, last line). Was 8f2b37bb… in 992d30f0
   # 992d30f0's line, kept as written:
@@ -723,7 +743,9 @@ lineage:
   # compiler_archive_sha256: 8fc9712898dbe4c9badd768ec36b74acc65adcc7fbf809431dbd270d51000fb7   # this cell's own archive over engine 93adf4fb (PROVENANCE.txt: engine 93adf4fb, Dart e3f6fa90, built 2026-11-27T15:40:22Z); the same digest is listed in the overlay's PROVENANCE.txt; audit_route_b_compiler.sh over the merged overlay clean (AUDIT CLEAN, Dart e3f6fa90); was 36e59039f75932646ee66492b547e643a2ee7f54516b25fff6673ed1af6c9d37 in 83198f59
   # 83198f59's line, kept as written:
   # compiler_archive_sha256: 36e59039f75932646ee66492b547e643a2ee7f54516b25fff6673ed1af6c9d37   # this cell's own archive over engine 88a7bf8c (PROVENANCE.txt: engine 88a7bf8c, Dart a42323e3, built 2026-11-26T23:45:56Z); audit_route_b_compiler.sh clean; was bf5aabae2ab1cf5c78563e9974f2904a16b5cd2a3dae879fbba367b25724f53b in 9995f957 (19767236 B): f2458551's archive with route_b_analyze.aot replaced (analysis 24, #277), repacked by mint_cell_v2.sh (#283) (was 1edabab1b56f6d139ffe62a179b36a1bca2cb12c6a82ad09c93539e101639dc2 (19938491 B) in f2458551; 8eb8438e41d26791ca4220293e817e3f1d6d3a6e48ffc278436163e37857de3c (19938443 B) in a377ecb7; a new engine's archive (was e44ac8e6… (19976827 B) in 54117a2f, 1ca11779… in a6a48cf6; the older ones follow) (20028870 B) in a6a48cf6, 768ad4b8… in 2fc41d3f, 70f72462… in aab9fd07, 3adce5e4… in 5f6efd98, c79e606d… in 82fc78a8)
-  compiler_archive_bytes: 19954975   # the archive's size (ls -l of the mint input, 2026-12-14); was 19955016 in 213c9dfe
+  compiler_archive_bytes: 20366660   # the archive's size (ls -l of the mint input, 2026-12-16); was 19954975 in ce959aa4
+  # ce959aa4's line, kept as written:
+  # compiler_archive_bytes: 19954975   # the archive's size (ls -l of the mint input, 2026-12-14); was 19955016 in 213c9dfe
   # 213c9dfe's line, kept as written:
   # compiler_archive_bytes: 19955016   # the archive's size (ls -l of the mint input, 2026-12-13); was 19955087 in 992d30f0
   # 992d30f0's line, kept as written:
@@ -742,7 +764,9 @@ lineage:
   # compiler_archive_bytes: 19947858   # was 19947818 in 83198f59, 19767236 in 9995f957
   # 83198f59's line, kept as written:
   # compiler_archive_bytes: 19947818   # was 19767236 in 9995f957, 19938491 in f2458551, 19938443 in a377ecb7
-  analyzer_sha256: 0bacca06fbd755ce718769f15a7702f4d33a4a0e84b8246215884e3ed3b7796b   # route_b_analyze.aot in the archive (unzipped and hashed 2026-12-14; the archive's PROVENANCE.txt lists the same digest); the .aot's own analysisVersion was not read; was 049ade17… in 213c9dfe
+  analyzer_sha256: e7956df1184f0874bef083f984d0317d2da22267678fb00d508a6eab04313f46   # route_b_analyze.aot in the archive (unzipped and hashed 2026-12-16; the archive's PROVENANCE.txt lists the same digest); analysis version 29 (#518; selfhost/ROUTE_B.md); was 0bacca06… in ce959aa4
+  # ce959aa4's line, kept as written:
+  # analyzer_sha256: 0bacca06fbd755ce718769f15a7702f4d33a4a0e84b8246215884e3ed3b7796b   # route_b_analyze.aot in the archive (unzipped and hashed 2026-12-14; the archive's PROVENANCE.txt lists the same digest); the .aot's own analysisVersion was not read; was 049ade17… in 213c9dfe
   # 213c9dfe's line, kept as written:
   # analyzer_sha256: 049ade1705700a104d2a7f2c76f1f5ab82c5622469c1cc1c1b0fe7f1fa22e5c1   # route_b_analyze.aot in the archive (unzipped and hashed 2026-12-13; the archive's PROVENANCE.txt lists the same digest); the .aot's own analysisVersion was not read; was e51c2a48… in 992d30f0
   # 992d30f0's line, kept as written:
@@ -763,6 +787,7 @@ lineage:
   # analyzer_sha256: 6db21b87e04bd0d6babef0fa054ae3fa475e12194eb5eb1142589cc82c595dd9   # route_b_analyze.aot in the archive: analysis version 24 (unchanged), rebuilt for the engine 88a7bf8c / Dart a42323e3 host tree (PROVENANCE.txt line; the file's own analysisVersion was not re-read for this record); was 24d20ed19d7be27041d90997e9ffcaba6964010d99c7a0b3294a2d4a25a99493 in 9995f957: analysis 24, built from main 8e5014c1 (#277) against the 3.50 host tree, analysisVersion 24 as the file self-reports; was 7fde93ed3a2954b3ec824a2b145cb72f42c809ee3c70745af3f82258a0de1a3e in f2458551, 05ef9ae874cb3adf7a3ab9c5233db4cebdee6a73f9c16f6bcd9b09c313d2128a in a377ecb7, cd4d2663… (v23) in 54117a2f, 768c0109… (v21) in a6a48cf6, c3898f45… (v17) in 2fc41d3f, a7c2663c… (v15) in aab9fd07, 0ad7cd52… (v14)
   updater_revision: bfb0b2bb7836   # MOVED in this record: engine 6940024c's DEPS updater_rev is bfb0b2bb783648a07cf8ee7612686c447e7f00d4 (read with gh api 2026-12-13; mml555/updater #2: upstream crash stack walking, the ports of upstream #488, #492 and #490, and the #486 block-buffer bump; mml555/shorebird-flutter #43). The updater is not vendored here: tool/fetch_updater.sh fetches it at this pin, and compatibility.yaml's updater_revision says the same (12 hex digits in both, as fetch_updater.sh requires; the fixtures carry the full SHA; it was the 12-digit d19ecdf6f019 before); the fixtures' shorebird_code_push ref names it. The PolicyEpoch.b entry for it is not in this record (the owner's call).
   # UNCHANGED at engine ba2cd5ea (cell ce959aa4): the updater is the same bfb0b2bb783648a07cf8ee7612686c447e7f00d4 (PR #509 and the mint's notes; read with gh api 2026-12-14: DEPS dart_sdk_revision c98d121f5b75b355939f4d761f4da6d77a21cd68, updater_rev bfb0b2bb783648a07cf8ee7612686c447e7f00d4), so the fixtures' ref is unchanged. The text above is the record of 6940024c, kept as written.
+  # UNCHANGED at engine b3bb1e29 (cell f14e16e4): the updater is the same bfb0b2bb783648a07cf8ee7612686c447e7f00d4 (read with gh api 2026-12-16: DEPS dart_sdk_revision 2167182d3f7576c66b7457305b24a86e147b8d41, updater_rev bfb0b2bb783648a07cf8ee7612686c447e7f00d4), so the fixtures' ref is unchanged. The text above is kept as written.
   # 992d30f0's line, kept as written:
   # updater_revision: d19ecdf6f019   # MOVED in this record: engine bd6f1282's DEPS updater_rev is d19ecdf6f01967767f279c0f57bfc60364d8b907 (read with gh api 2026-12-10; mml555/updater, the merge of its PR #23, 2026-12-08: upstream #482 to #485, a short cached patch is downloaded again, and serde_json 1.0.157, which clears RUSTSEC-2026-0649, -0650 and -0659; mml555/shorebird-flutter #40). The updater is not vendored here: tool/fetch_updater.sh fetches it at this pin, and compatibility.yaml's updater_revision says the same; verify_supported_state.sh compares them. The PolicyEpoch.b entry for it is not in this record (the owner's call).
   # UNCHANGED at engine c15dd1de (cell 992d30f0): its DEPS updater_rev is d19ecdf6f01967767f279c0f57bfc60364d8b907, the same as bd6f1282's (read with gh api 2026-12-11). The line above is 96785ad1's text, kept as written.
@@ -792,7 +817,9 @@ lineage:
   # is a change to what "qualified" was established against. Re-qualifying is a
   # matter of re-running the verifier and updating two lines here.
   cli_product_tree:
-    packages_shorebird_cli: 49e16d79478fa68b55cb8fe6c5cb915664ed0860   # at 2c5ded30 (the merge of #509; see lineage.cli_revision) and at its head 7e11e2c7, which the chain ran (equal); differs from 1d785d2c (c1f5afa0) by the new pairings in dart_sdk_compatibility.dart and its test
+    packages_shorebird_cli: 2e22280d2c6ac16e6c67f9ba78734f09bf32c21e   # at 19cd4dcc (the merge of #520; see lineage.cli_revision) and at its head 980cb875, which the chain and the device runs used (equal); differs from 49e16d79 (2c5ded30) by #518 and the new pairings in dart_sdk_compatibility.dart
+    # 2c5ded30's line, kept as written:
+    # packages_shorebird_cli: 49e16d79478fa68b55cb8fe6c5cb915664ed0860   # at 2c5ded30 (the merge of #509; see lineage.cli_revision) and at its head 7e11e2c7, which the chain ran (equal); differs from 1d785d2c (c1f5afa0) by the new pairings in dart_sdk_compatibility.dart and its test
     # c1f5afa0's line, kept as written:
     # packages_shorebird_cli: 1d785d2cfc7f477aae60fe86966cfe33a6fabb8a   # at c1f5afa0 (the merge of #498; see lineage.cli_revision); differs from 48826d90 (c5d1d1d0, and ca2864b6, the head of #490, which the chain and device runs ran) by the upstream ports in #497 (#4644, #4623, #4652) and #498 (#4646)
     # 37fc8527's line, kept as written:
@@ -827,7 +854,9 @@ lineage:
     # packages_shorebird_cli: 9b4f836e6c70a2be909659d73d021ce42dc7e311   # at 4a7b75ee and #313's head 4a3adb1d (the chain's and both device runs' CLI); was dea83097 at 910ff250
   # 83198f59's line, kept as written:
     # packages_shorebird_cli: dea8309747d62f29737890d11ad339ad60ab8aaa   # at 910ff250 and #307's head 6885b3fc (the chain's and the iPhone run's CLI); was d3f8639e at bd050aea (and #295's final head 9e1653f7; its first head a4f84392, the iPhone run's CLI, is 9b1d42c5, two comments apart); was f01bbc54 at 668ce3f0 (and #291's head 037e2975); was 2ac28976 at 2f0b38a6 and a120bf7f, the chain's CLI; was 368f4a2e at c212f715 and dfdc86cc, e8cc324c at 64a64473 and 3001a355, 26b63664 at 37a0434b, ae8bb363 at e7384444, 1c278a2c at 1ab7f5d3, 24de761d at 3f10d18e, was 01cf7cb6 at f9c56698, 2b6455b6 at dd93e875, d25369bc at 22f14441
-    bin_internal: 211b0ef7d11d6b8cfb9eaa7719d1511b9a78a1f3             # at 2c5ded30 and 7e11e2c7 (equal); differs from b7e3013f (c1f5afa0, c5d1d1d0, ca2864b6) by flutter.version alone
+    bin_internal: 487569626ae2e54526fac570cb697cadbd938e20             # at 19cd4dcc and 980cb875 (equal); differs from 211b0ef7 (2c5ded30) by flutter.version alone
+    # 2c5ded30's line, kept as written:
+    # bin_internal: 211b0ef7d11d6b8cfb9eaa7719d1511b9a78a1f3             # at 2c5ded30 and 7e11e2c7 (equal); differs from b7e3013f (c1f5afa0, c5d1d1d0, ca2864b6) by flutter.version alone
     # c1f5afa0's line, kept as written:
     # bin_internal: b7e3013f14532d6e78becbbb26b5823816841244             # at c1f5afa0, the same as at c5d1d1d0 and ca2864b6; differs from 6b09b444 (37fc8527) by flutter.version alone
     # 37fc8527's line, kept as written:
@@ -846,7 +875,9 @@ lineage:
     # bin_internal: 58bdb1f8ce849231a0a28b4efc623d2dbac6ab46             # at 4a7b75ee and 4a3adb1d (equal); was 05364f8d at 910ff250
     # 83198f59's line, kept as written:
     # bin_internal: 05364f8d7bdfebaf33f2f955057598c03385d1ca             # at 910ff250 and 6885b3fc (equal); was 5fd95eb8 at bd050aea, 668ce3f0, 2f0b38a6 and a120bf7f (equal); was b891c868 at c212f715 and dfdc86cc, 7eab49a5 at 64a64473 and 3001a355, 06cce90c at 37a0434b and f66e3c21, 75d549a4 at e7384444, 1ab7f5d3 and 3f10d18e, 4330e357 at f9c56698, ca202b07 at dd93e875, 2ffb6e8b
-  producer_engine_revision: ba2cd5ea102580a25144f170e216d4b83d2966d2   # was 6940024c for 213c9dfe; built in; NOT the address. Read from the archive's PROVENANCE.txt
+  producer_engine_revision: b3bb1e29883b1207e9f7bb619711e988092177e2   # was ba2cd5ea for ce959aa4; built in; NOT the address. Read from the archive's PROVENANCE.txt
+  # ce959aa4's line, kept as written:
+  # producer_engine_revision: ba2cd5ea102580a25144f170e216d4b83d2966d2   # was 6940024c for 213c9dfe; built in; NOT the address. Read from the archive's PROVENANCE.txt
   # 213c9dfe's line, kept as written:
   # producer_engine_revision: 6940024c4aecd33c3818ba7c1880d23ad62f92de   # was c15dd1de for 992d30f0; built in; NOT the address. Read from the archive's PROVENANCE.txt
   # 992d30f0's line, kept as written:
@@ -870,7 +901,9 @@ lineage:
   # fallback_engine_revision: 12266459c26067c9772a6e175db6163007032885   # Shorebird flutter_release/3.50.1 (was f0a7d291 for 3.50.0); the cell descriptor's fallback_engine_revision line and experimental_hashes.map
   # e987fc45's line, kept as written:
   # fallback_engine_revision: f0a7d29193ea6e077e02080a3511b405a4401b6f   # Shorebird flutter_release/3.50.0 (was 38855c84 for d0714887); as e737ede3's and 09c6f422's own experimental_hashes.map entries
-  dart_revision: c98d121f5b75b355939f4d761f4da6d77a21cd68   # MOVED at engine ba2cd5ea (cell ce959aa4): Dart 3.14.3, stock 3.14.3 merged into 52375874 (mml555/dart-sdk-shorebird-lineage #16, which adds upstream commit f1cd837b). Taken from PR #509, the mint's mint.env and notes, and the archive's PROVENANCE.txt (dart revision c98d121f5b75b355939f4d761f4da6d77a21cd68); the three Dart SDK zips in the mint say c98d121f (snapshot_order.log). The engine's DEPS dart_sdk_revision says the same (read with gh api 2026-12-14). Was 52375874 for 213c9dfe
+  dart_revision: 2167182d3f7576c66b7457305b24a86e147b8d41   # MOVED at engine b3bb1e29 (cell f14e16e4): still Dart 3.14.3, with the compiler and VM changes the wider iOS patches need (mml555/dart-sdk-shorebird-lineage #17). The archive's PROVENANCE.txt and the engine's DEPS dart_sdk_revision say the same (read with gh api 2026-12-16). Was c98d121f for ce959aa4
+  # ce959aa4's line, kept as written:
+  # dart_revision: c98d121f5b75b355939f4d761f4da6d77a21cd68   # MOVED at engine ba2cd5ea (cell ce959aa4): Dart 3.14.3, stock 3.14.3 merged into 52375874 (mml555/dart-sdk-shorebird-lineage #16, which adds upstream commit f1cd837b). Taken from PR #509, the mint's mint.env and notes, and the archive's PROVENANCE.txt (dart revision c98d121f5b75b355939f4d761f4da6d77a21cd68); the three Dart SDK zips in the mint say c98d121f (snapshot_order.log). The engine's DEPS dart_sdk_revision says the same (read with gh api 2026-12-14). Was 52375874 for 213c9dfe
   # 213c9dfe's line, kept as written:
   # dart_revision: 52375874b0e4074147b0bdf08f499f2cb5ec51bd   # DEPS dart_sdk_revision at engine c15dd1de (read with gh api 2026-12-11; Dart 3.14.2, mml555/dart-sdk-shorebird-lineage #15); was 07733a14036c1fbafbef5efb7f97c8c128b5b6bc for 96785ad1
   # UNCHANGED at engine 6940024c (cell 213c9dfe): its DEPS dart_sdk_revision is 52375874b0e4074147b0bdf08f499f2cb5ec51bd (read with gh api 2026-12-13); the fallback engine c18c60ef is unchanged too (descriptor line). The Dart SDK zips in the mint say 52375874 (mint-6940024c/snapshot_order.log).
@@ -926,12 +959,37 @@ cells:
   # and in experimental_hashes.map, and 64abe347 and 97f91aff stay in DartSdkCompatibility's pairing table. The CLI refuses all four (owner decision 2026-11-27, #311).
   # Cell 83198f59 (engine 88a7bf8c) is SUPERSEDED by c9208259 but NOT WITHDRAWN and not refused by the CLI: refusing it would block patching apps already released on it,
   # and its defect (an app aborts before main when a patch payload does not load) needs a payload that the matching compiler does not produce.
+  f14e16e432f8c69d3784bafdf0df4fc682e21a8a:
+    scope: macos-ios-android
+    members: 30
+    minted: 2026-12-16 (ROUTE-B-CELL-F14E16E4)
+    status: >-
+      SELECTED -- this is lineage.cell_address (moved here 2026-12-16). A NEW engine, b3bb1e29 (Flutter 3.50.3, unchanged; Dart 2167182d, Dart 3.14.3, was c98d121f; updater bfb0b2bb and fallback engine 4eedb81e, unchanged; mml555/shorebird-flutter #45). It brings the wider iOS patch edits (analysis version 29: a patch may add classes, widgets, files and members that only the patch uses, change most constants, and call SDK members the release uses; the limits are in selfhost/ROUTE_B.md) and the opt-in keep_flutter_widgets (#518).
+      The promotion chain ran once on ci-build in workspace promo-f14e16e4 (chain.log 2026-12-16T06:34:55Z to CHAIN_DONE 07:07:46Z; no resume), then R12 arm B (ARMB_DONE 07:21:25Z). Step 7's harness verdict was FAIL on one check by design (arm 3 exited 0 where 64 was expected: the discovery control plane has one release, so the chooser is never reached); check_rp_arms reports ok.
+      Device runs, 2026-12-16, both with CLI 980cb875: the OnePlus (evidence/android-cell-f14e16e4) and the iPhone 7 (evidence/ios-cell-f14e16e4). No iPhone 15 run. Supersedes ce959aa4, which is NOT withdrawn.
+    # route-b-cell-v2, macos-ios-android, 30 members; descriptor cell_manifests/f14e16e4....v2 (4141 B, sha256 f14e16e432f8c69d3784bafdf0df4fc682e21a8abb72d9a6f4def10bc7b6bcf2).
+    # Selector 54173d77 (branch selfhost/3.50.3-cell-f14e16e4, tag selfhost-flutter-cell-f14e16e4); engine release engine-b3bb1e29... on mml555/shorebird-flutter; release cell-f14e16e4 on mml555/shorebird.
+    # The 103-file overlay is released in parts (see cell_distribution).
+    pin_flutter_revision: b3bb1e29883b1207e9f7bb619711e988092177e2   # the selector's parent is the engine commit itself; no pin commit
+    pin_engine_version: b3bb1e29883b1207e9f7bb619711e988092177e2     # Flutter 3.50.3; Dart 2167182d; updater bfb0b2bb
+    qualified: >-
+      Run for this cell by the mint (mint-wider, on the Mac; not in this repository): snapshot_order.log ends SNAPSHOT_ORDER_CHECK_PASS; audit.log ends AUDIT CLEAN (audit_route_b_compiler.sh); the repack says CELL HYDRATED FROM THE DURABLE DISTRIBUTION; publish_cell.sh --run installed 103 files, all new, and read them back as served.
+      Not run for this record: verify_supported_state.sh (it needs a bootstrapped checkout at the recorded selector and the minted overlay), and a download and hash of the release's parts from GitHub. Every release digest is GitHub's (gh release view cell-f14e16e4).
+    proven: >-
+      sealed cold bootstrap (0 additions), bootstrap_closure_guard (CLOSURE OK 54173d77 -> f14e16e4, 2 artifacts, size and sha256), fresh sealed cold bootstrap (arm BOOT1 exit 0),
+      sealed release/patch discovery (check_rp_arms ok) and R12 arm A (exit 0, CHAIN_DONE 2026-12-16T07:07:46Z), then R12 arm B (exit 0, ARMB_DONE 2026-12-16T07:21:25Z), run with #520's head 980cb875, whose CLI trees equal lineage.cli_revision's.
+      One run, no resume. Request counts equal ce959aa4's per file (counts only; the URIs were not compared). See evidence/r12-linux-ci/PROMOTION_f14e16e4.md.
+    physically_qualified: >-
+      2026-12-16: an Android run on the OnePlus CPH2551 (Android 16) with CLI 980cb875: a release, signed code and asset patches a1 and a2, and the rollback of a2 to patch 1 (asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to 54173d77); a forced SIGSEGV and SIGABRT, each reported to the server on the next launch with stack frames; flutter run --debug and --profile, which built, installed and ran; and Hybrid Composition++ off in the release build and both patch builds; the installed APK was not read back (evidence/android-cell-f14e16e4/RESULT.md). 2026-12-16: an iPhone 7 (iOS 15.8.8) run with CLI 980cb875: three releases verified against the published cell, eleven signed patches with the wider edits each showing its change on two launches, three edits refused (exit 70, nothing uploaded), rollbacks to an earlier patch and to the release (evidence/ios-cell-f14e16e4/RESULT.md). Not run: an iPhone 15.
+    producer_lineage: b3bb1e29883b1207e9f7bb619711e988092177e2
+    fallback_engine_revision: 4eedb81e060082317769f309723cf7950b8571a3
+    evidence: evidence/r12-linux-ci/PROMOTION_f14e16e4.md
   ce959aa4a15befaa042051b4ad849cb790004ced:
     scope: macos-ios-android
     members: 30
     minted: 2026-12-14 (ROUTE-B-CELL-CE959AA4)
     status: >-
-      SELECTED -- this is lineage.cell_address (moved here 2026-12-14). A NEW engine, ba2cd5ea (Flutter 3.50.3, was 3.50.2; Dart c98d121f, Dart 3.14.3, was 52375874; updater bfb0b2bb, unchanged; mml555/shorebird-flutter #44; fallback engine 4eedb81e, was c18c60ef). The Dart and updater values match the engine's DEPS (read with gh api 2026-12-14: DEPS dart_sdk_revision c98d121f5b75b355939f4d761f4da6d77a21cd68, updater_rev bfb0b2bb783648a07cf8ee7612686c447e7f00d4; see lineage.dart_revision).
+      SUPERSEDED 2026-12-16 by f14e16e4 (a new engine, b3bb1e29: wider iOS patch edits), NOT withdrawn: it stays published and releases cut on it keep working. It was the selected cell from 2026-12-14. A NEW engine, ba2cd5ea (Flutter 3.50.3, was 3.50.2; Dart c98d121f, Dart 3.14.3, was 52375874; updater bfb0b2bb, unchanged; mml555/shorebird-flutter #44; fallback engine 4eedb81e, was c18c60ef). The Dart and updater values match the engine's DEPS (read with gh api 2026-12-14: DEPS dart_sdk_revision c98d121f5b75b355939f4d761f4da6d77a21cd68, updater_rev bfb0b2bb783648a07cf8ee7612686c447e7f00d4; see lineage.dart_revision).
       The promotion chain ran once on ci-build in workspace promo-ce959aa4 (chain.log 2026-12-14T17:13:49Z to CHAIN_DONE 17:43:58Z; no resume), then R12 arm B (armB.log, ARMB_DONE 17:58:23Z). Step 7's harness verdict was FAIL on one check by design (arm 3 exited 0 where 64 was expected: the discovery control plane has one release, so the chooser is never reached); check_rp_arms reports ok.
       Device runs, 2026-12-14, both with CLI 2c5ded30: the OnePlus (evidence/android-cell-ce959aa4) and the iPhone 7 (evidence/ios-cell-ce959aa4). No iPhone 15 run. Supersedes 213c9dfe, which has no defect and is NOT withdrawn.
     # route-b-cell-v2, macos-ios-android, 30 members; descriptor cell_manifests/ce959aa4....v2 (4141 B, sha256 ce959aa4a15befaa042051b4ad849cb790004cedadded64e9cfd1c09153d9b51).
@@ -1728,9 +1786,13 @@ cells:
 # The chain a build actually walks. Each link was read from the artifact itself.
 selector_chain:
   links:
-    - "CLI bin/internal/flutter.version        -> 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc"
-    - "F15 bin/internal/engine.version         -> ce959aa4a15befaa042051b4ad849cb790004ced"
-    - "cell ce959aa4 route-b-compiler-darwin-arm64.zip -> 29fa1605…"
+    - "CLI bin/internal/flutter.version        -> 54173d77e989dd09b5164f8393a10b88f7002ee4"
+    - "F15 bin/internal/engine.version         -> f14e16e432f8c69d3784bafdf0df4fc682e21a8a"
+    - "cell f14e16e4 route-b-compiler-darwin-arm64.zip -> 3c56ab04…"
+  # The engine and the compiler archive CHANGED on 2026-12-16 (29fa1605…, 19954975 B -> 3c56ab04…, 20366660 B): a new engine, b3bb1e29, Dart 2167182d (Flutter 3.50.3), updater bfb0b2bb unchanged.
+  #   superseded: CLI flutter.version -> 6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc
+  #   superseded: F15 engine.version -> ce959aa4a15befaa042051b4ad849cb790004ced
+  #   superseded: cell ce959aa4 route-b-compiler-darwin-arm64.zip -> 29fa1605…
   # The engine and the compiler archive CHANGED on 2026-12-14 (99bdad2e…, 19955016 B -> 29fa1605…, 19954975 B): a new engine, ba2cd5ea, Dart c98d121f (Flutter 3.50.3), updater bfb0b2bb unchanged.
   #   superseded: CLI flutter.version -> 0fcf42b4b1d0b2f010ea016365e0d80e1c57845c
   #   superseded: F15 engine.version -> 213c9dfe0c66a2a78f845686ac85998ec7c9d903
@@ -1872,52 +1934,74 @@ unsupported:
 # the ones already published and qualified -- not a rebuild, which would be a
 # different cell.
 cell_distribution:
-  cell_address: ce959aa4a15befaa042051b4ad849cb790004ced
+  cell_address: f14e16e432f8c69d3784bafdf0df4fc682e21a8a
+  # ce959aa4's line, kept as written:
+  # cell_address: ce959aa4a15befaa042051b4ad849cb790004ced
   # 213c9dfe's line, kept as written:
   # cell_address: 213c9dfe0c66a2a78f845686ac85998ec7c9d903
   # 992d30f0's line, kept as written:
   # cell_address: 992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a
   members: 30
-  bundle: cell-ce959aa4a15befaa042051b4ad849cb790004ced.tar
+  bundle: cell-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.tar
+  # ce959aa4's line, kept as written:
+  # bundle: cell-ce959aa4a15befaa042051b4ad849cb790004ced.tar
   # 213c9dfe's line, kept as written:
   # bundle: cell-213c9dfe0c66a2a78f845686ac85998ec7c9d903.tar
   # 992d30f0's line, kept as written:
   # bundle: cell-992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a.tar
-  bundle_sha256: 0e9896ad6bf23fbe22a8c101ca8fc5ec686446d1d6dbe2f58012c341340c9036   # GitHub's digest (gh release view, 2026-12-14); the local repack build's CELL.txt was not compared for this record
+  bundle_sha256: 27dd2b93ae72323652dc31c6c6410075ecd493cf08eea2c618bc9c92a695d8e1   # GitHub's digest (gh release view), equal to the local repack build's (mint-wider/out/repack/dist/CELL.txt)
+  # ce959aa4's line, kept as written:
+  # bundle_sha256: 0e9896ad6bf23fbe22a8c101ca8fc5ec686446d1d6dbe2f58012c341340c9036   # GitHub's digest (gh release view, 2026-12-14); the local repack build's CELL.txt was not compared for this record
   # 213c9dfe's line, kept as written:
   # bundle_sha256: 1d0a8dc26e89e9a6659a24e5ac9a95e0660a1f039f365bdd41c67c3f31430393   # GitHub's digest (gh release view, 2026-12-13), equal to the local repack build's (mint-6940024c/out/repack/dist/CELL.txt)
   # 992d30f0's line, kept as written:
   # bundle_sha256: 1c2bc996d8445f09b2419b89ed3bda598c5651f75e69deef0ee6ce816dfeeb7e   # GitHub's digest (gh release view, 2026-12-11), equal to the local repack build's
-  bundle_bytes: 751604224
+  bundle_bytes: 752141312
+  # ce959aa4's line, kept as written:
+  # bundle_bytes: 751604224
   # 213c9dfe's line, kept as written:
   # bundle_bytes: 751568384
   # 992d30f0's line, kept as written:
   # bundle_bytes: 751566336
-  layout_sha256: e25843c034a79f4596d1b50fb90ac93b528090a840adbbed277f174882e69ddb   # LAYOUT.txt (5990 B); GitHub's digest
+  layout_sha256: 4035d2fcc424a90f9a6bda5856d6db20c800e223a1a9f61c911e6daf777d344c   # LAYOUT.txt (5990 B); GitHub's digest
+  # ce959aa4's line, kept as written:
+  # layout_sha256: e25843c034a79f4596d1b50fb90ac93b528090a840adbbed277f174882e69ddb   # LAYOUT.txt (5990 B); GitHub's digest
   # 213c9dfe's line, kept as written:
   # layout_sha256: 8e4986d0408afc766a73075afddd90b2c906737d443900f4198f0c8cf20f6a70   # LAYOUT.txt (5990 B); GitHub's digest, equal to the local build's
   # 992d30f0's line, kept as written:
   # layout_sha256: 64e8b4e21a86233e99e869952f93706ce3a0e0c263747338cb85ed5749b5871d   # LAYOUT.txt (5990 B); GitHub's digest, equal to the local build's
-  descriptor_sha256: ce959aa4a15befaa042051b4ad849cb790004cedadded64e9cfd1c09153d9b51   # cell_manifest.v2 (4141 B); GitHub's digest equals the file in this repository (shasum -a 256, 2026-12-14)
+  descriptor_sha256: f14e16e432f8c69d3784bafdf0df4fc682e21a8abb72d9a6f4def10bc7b6bcf2   # cell_manifest.v2 (4141 B); GitHub's digest equals the file in this repository (shasum -a 256)
+  # ce959aa4's line, kept as written:
+  # descriptor_sha256: ce959aa4a15befaa042051b4ad849cb790004cedadded64e9cfd1c09153d9b51   # cell_manifest.v2 (4141 B); GitHub's digest equals the file in this repository (shasum -a 256, 2026-12-14)
   # 213c9dfe's line, kept as written:
   # descriptor_sha256: 213c9dfe0c66a2a78f845686ac85998ec7c9d903befe5aff51d56a6bea0bb752   # cell_manifest.v2 (4141 B); GitHub's digest equals the file in this repository
   # 992d30f0's line, kept as written:
   # descriptor_sha256: 992d30f00e0c52ea3de5dc4e9fa3e255b0141d4a94517367cb543e9ff8f1e01e   # cell_manifest.v2 (4141 B); GitHub's digest equals the file in this repository
-  host_extras_sha256: bad250b63c8f795163d97623f7ad48e22a5513ecce3256e17122dbbbd8a707bc   # host-extras-<address>.tar, 852145664 B, 27 host files; GitHub's digest; additive, not addressed
+  host_extras_sha256: d52692e94db352b82d67d2b84aadc1a0e252041ad02ddb3a42787f566194f9eb   # host-extras-<address>.tar, 852339200 B, 27 host files; GitHub's digest; additive, not addressed
+  # ce959aa4's line, kept as written:
+  # host_extras_sha256: bad250b63c8f795163d97623f7ad48e22a5513ecce3256e17122dbbbd8a707bc   # host-extras-<address>.tar, 852145664 B, 27 host files; GitHub's digest; additive, not addressed
   # 213c9dfe's line, kept as written:
   # host_extras_sha256: 9711cd70969a71c877f173653a857865eb84ef04591b5ccb115f042d0643a4fb   # host-extras-<address>.tar, 852122624 B, 27 host files; GitHub's digest, equal to the local build's; additive, not addressed
   # 992d30f0's line, kept as written:
   # host_extras_sha256: 44e3013dc05656ee241bc22643f991f6194abe455d3a46c548d19a618940069f   # host-extras-<address>.tar, 850321408 B; GitHub's digest, equal to the local build's; additive, not addressed
-  parts_sha256: 3f6a6697336f477c3cdc47109fc12f05b83530d4c96a1897bf5fc4fed5aa39d9   # PARTS.sha256 (248 B); GitHub's digest; checked by bootstrap_selfhost.sh --android-debug-profile
+  parts_sha256: 7cdf31e17fd2a5d72f090876a71d2738c8ce95773c2fef95e971237402039e36   # PARTS.sha256 (248 B); GitHub's digest; checked by bootstrap_selfhost.sh --android-debug-profile
+  # ce959aa4's line, kept as written:
+  # parts_sha256: 3f6a6697336f477c3cdc47109fc12f05b83530d4c96a1897bf5fc4fed5aa39d9   # PARTS.sha256 (248 B); GitHub's digest; checked by bootstrap_selfhost.sh --android-debug-profile
   # 213c9dfe's line, kept as written:
   # parts_sha256: 57043cd6b444a377cb794b22691399d6b5e054d98143add25a46932efa066e5d   # PARTS.sha256 (248 B); GitHub's digest; checked by bootstrap_selfhost.sh --android-debug-profile
   # 992d30f0's line, kept as written:
   # parts_sha256: e7c00c9cc741af36f4a01f82f8f71c2f9444b18c3d982aea25fbe53fee575381   # PARTS.sha256 (248 B); GitHub's digest; checked by bootstrap_selfhost.sh --android-debug-profile
-  files_sha256: 99939005dd6946abc2f369f7b5a64fbf453c581279a4b11e00a14ff2ac9f7c01   # files.sha256 (19998 B), the 103 files of the full overlay; same
+  files_sha256: 9421406f31738832d70b834815bec395abf35007b89d7d1f22ef7cce69d3b88a   # files.sha256 (19998 B), the 103 files of the full overlay; same
+  # ce959aa4's line, kept as written:
+  # files_sha256: 99939005dd6946abc2f369f7b5a64fbf453c581279a4b11e00a14ff2ac9f7c01   # files.sha256 (19998 B), the 103 files of the full overlay; same
   # 213c9dfe's line, kept as written:
   # files_sha256: 088fd0903aadff7a58550bbc3b30f7c650ef568f325cbbc232bb56058166dc9c   # files.sha256 (19998 B), the 103 files of the full overlay; same
   # 992d30f0's line, kept as written:
   # files_sha256: dc00440ab18bd51680967055878605e8985985d01c26b8d5fe82f219c54b173d   # files.sha256 (20395 B), the 107 files of the full overlay; same
+  # Release cell-f14e16e4: createdAt 2026-12-16T05:38:14Z, publishedAt 2026-12-16T06:13:04Z, targets 980cb875 (#520's head), not a prerelease, not a draft. GitHub's digests (gh release view, 2026-12-16):
+  # CELL.txt (386 B) f2db5442b6c9b6cd3a66c7425c7e49ed429a09f2649c66dce9f99dcc98489191, MANIFEST.sha256 (276 B) 9d09992bc58b1d8bf87cd95c052c75064bfeabef26fc791f5dcc7af4bbe10e81,
+  # cell-f14e16e4....tar.part-aa (1992294400 B, sha256 2b90aab835b2eadd7e8ac3bbf845ecc0551bfef1ae450120bdf153c556b1d213), .part-ab (1270089728 B, sha256 ef045c57a3738d945658cde8c3e32957d7d67d97737da4383b9c0205ad0eefc6). The parts joined are 3262384128 B (the sum), sha256 9a4aea3393ced0621d3978e0f6d09179e9d5f1707a0621950e9b7ab616b2bda1 from the mint notes, not re-hashed. Nothing was downloaded and hashed for this record.
+  # ce959aa4's distribution notes, kept as written:
   # Release cell-ce959aa4: createdAt 2026-12-14T16:53:42Z, publishedAt 2026-12-14T17:09:45Z, targets 7e11e2c7 (#509's head), not a prerelease, not a draft. GitHub's digests (gh release view, 2026-12-14):
   # CELL.txt (386 B) 8b9a5bbfded79e224584b4bb487ca9d6439cff48c2ce7cc8d7a8de40cf6c7f9b, MANIFEST.sha256 (276 B) 0414b135e6edad0ec803dc6f7432f48b3df4d37113c12bacc2407e3fa025de65,
   # cell-ce959aa4....tar.part-aa (1992294400 B, sha256 eaa9ea8a11964b1a0b54eb77e90938de824f83ea13016ea5d40af922d9606c30), .part-ab (1269341184 B, sha256 ec6938429f2c2a50d2ba1250368fee87902db53e2029ad78f03fe9f5348be001),
@@ -2089,7 +2173,9 @@ cell_distribution:
   location:
     kind: github-release-asset
     repo: https://github.com/mml555/shorebird
-    tag: cell-ce959aa4   # GitHub createdAt 2026-12-14T16:53:42Z, publishedAt 2026-12-14T17:09:45Z, targets 7e11e2c7 (#509's head), not a prerelease. The previous tags cell-213c9dfe, cell-992d30f0, cell-96785ad1, cell-314f80c5, cell-70f295fa, cell-e6e7c334 and cell-e987fc45 are still published.
+    tag: cell-f14e16e4   # GitHub createdAt 2026-12-16T05:38:14Z, publishedAt 2026-12-16T06:13:04Z, targets 980cb875 (#520's head), not a prerelease. The previous tags, cell-ce959aa4 and older, are still published.
+    # ce959aa4's line, kept as written:
+    # tag: cell-ce959aa4   # GitHub createdAt 2026-12-14T16:53:42Z, publishedAt 2026-12-14T17:09:45Z, targets 7e11e2c7 (#509's head), not a prerelease. The previous tags cell-213c9dfe, cell-992d30f0, cell-96785ad1, cell-314f80c5, cell-70f295fa, cell-e6e7c334 and cell-e987fc45 are still published.
     # 213c9dfe's line, kept as written:
     # tag: cell-213c9dfe   # GitHub createdAt 2026-12-13T07:45:22Z, publishedAt 2026-12-13T08:18:57Z, targets ca2864b6 (#490's head), not a prerelease. The previous tags cell-992d30f0, cell-96785ad1, cell-314f80c5, cell-70f295fa, cell-e6e7c334 and cell-e987fc45 are still published.
     # 992d30f0's line, kept as written:
@@ -2106,17 +2192,29 @@ cell_distribution:
     # tag: cell-e987fc45   # GitHub createdAt 2026-11-29T00:13:24Z, publishedAt 2026-11-29T00:31:34Z, targets 312e26d2 (#321's head), not a prerelease. The previous tag cell-c9208259 is still published.
     # c9208259's line, kept as written:
     # tag: cell-c9208259   # GitHub createdAt 2026-11-27T17:15:37Z, publishedAt 2026-11-27T17:29:13Z, targets 4a3adb1d (#313's head), not a prerelease. Was cell-83198f59 (createdAt 2026-11-27T00:07:37Z, publishedAt 2026-11-27T00:25:48Z, targets 6885b3fc, #307's head)
-    assets:   # the 10 assets gh release view cell-ce959aa4 lists (2026-12-14)
-      - cell-ce959aa4a15befaa042051b4ad849cb790004ced.tar   # the 30 members
-      - host-extras-ce959aa4a15befaa042051b4ad849cb790004ced.tar
+    assets:   # the 10 assets gh release view cell-f14e16e4 lists (2026-12-16)
+      - cell-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.tar   # the 30 members
+      - host-extras-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.tar
       - cell_manifest.v2
       - LAYOUT.txt
       - MANIFEST.sha256
       - CELL.txt
-      - cell-ce959aa4a15befaa042051b4ad849cb790004ced.tar.part-aa   # the full 103-file overlay, in parts
-      - cell-ce959aa4a15befaa042051b4ad849cb790004ced.tar.part-ab
+      - cell-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.tar.part-aa   # the full 103-file overlay, in parts
+      - cell-f14e16e432f8c69d3784bafdf0df4fc682e21a8a.tar.part-ab
       - PARTS.sha256
       - files.sha256
+      # ce959aa4's list, kept as written:
+      # assets:   # the 10 assets gh release view cell-ce959aa4 lists (2026-12-14)
+      # - cell-ce959aa4a15befaa042051b4ad849cb790004ced.tar   # the 30 members
+      # - host-extras-ce959aa4a15befaa042051b4ad849cb790004ced.tar
+      # - cell_manifest.v2
+      # - LAYOUT.txt
+      # - MANIFEST.sha256
+      # - CELL.txt
+      # - cell-ce959aa4a15befaa042051b4ad849cb790004ced.tar.part-aa   # the full 103-file overlay, in parts
+      # - cell-ce959aa4a15befaa042051b4ad849cb790004ced.tar.part-ab
+      # - PARTS.sha256
+      # - files.sha256
       # 213c9dfe's list, kept as written:
       # assets:   # the 10 assets gh release view cell-213c9dfe lists (2026-12-13)
       # - cell-213c9dfe0c66a2a78f845686ac85998ec7c9d903.tar   # the 30 members
@@ -2407,7 +2505,7 @@ product_surfaces:
   # surface" have different remediations and collapsing them hides the second.
   standalone_flutter_app:
     ios: >-
-      SUPPORTED — the supported cell ce959aa4 (engine ba2cd5ea, Flutter 3.50.3, Dart c98d121f, updater bfb0b2bb) has the Linux promotion chain (2026-12-14, one run, no resume; evidence/r12-linux-ci/PROMOTION_ce959aa4.md). On 2026-12-14, with CLI 2c5ded30, an Android run on the OnePlus CPH2551 (Android 16): a release, signed code and asset patches a1 and a2, and the rollback of a2 to patch 1 (asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to 6dd819cb); a forced SIGSEGV and SIGABRT, each reported to the server on the next launch with stack frames (8 and 1); flutter run --debug and --profile, which built, installed and ran with the Maven poms served stamped; and Hybrid Composition++ off in the release build, both patch builds and the installed APK (evidence/android-cell-ce959aa4/RESULT.md); and an iPhone 7 (iOS 15.8.8) run: the release verified against the published cell, a signed 3-target patch applied, three patches refused, rollback to the release (evidence/ios-cell-ce959aa4/RESULT.md). Before it, the cell 213c9dfe (engine 6940024c, Flutter 3.50.2, Dart 52375874, updater bfb0b2bb) has the Linux promotion chain (2026-12-13, one run, no resume; evidence/r12-linux-ci/PROMOTION_213c9dfe.md). On 2026-12-13, with CLI ca2864b6, an Android run on the OnePlus CPH2551 (Android 16) with CLI ca2864b6: a release, signed code and asset patches a1 and a2, and the rollback of a2 to patch 1 (asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to 0fcf42b4); a forced SIGSEGV and SIGABRT, each reported to the server on the next launch with stack frames (8 and 1); and flutter run --debug and --profile, which built, installed and ran, with the debug and profile Maven poms rewritten in flight because the mirror serves them unstamped (#491) (evidence/android-cell-213c9dfe/RESULT.md), and an iPhone 15 (iOS 27.2.1) regression run with CLI ca2864b6: a signed 3-target patch applied, three patches refused, rollback to the release (evidence/ios15-cell-213c9dfe/RESULT.md). Before it, the cell 992d30f0 (engine c15dd1de, Flutter 3.50.2, Dart 52375874) has the Linux promotion chain (2026-12-11, resumed once after the cold mirror's certificate expired) and, on the evening of 2026-12-10 with CLI fbba2099, an Android run on the OnePlus (signed code and asset patches, rollback; asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to its revision; engine/route_b/evidence/android-cell-992d30f0/RESULT.md) and an iPhone 15 regression run (a signed 3-target patch applied, three patches refused, rollback to the release; engine/route_b/evidence/ios15-cell-992d30f0/RESULT.md; cells.992d30f0….physically_qualified), and an iPhone 7 run of the same steps on 2026-12-11 (engine/route_b/evidence/ios-cell-992d30f0/RESULT.md). Before it, the cell 96785ad1 (engine bd6f1282, Flutter 3.50.1, Dart 07733a14) has the Linux promotion chain (2026-12-10) and, on 2026-12-10 with CLI 9f34f78b, an Android run on the OnePlus (signed code and asset patches, rollback; asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to its revision; engine/route_b/evidence/android-cell-96785ad1/RESULT.md) and an iPhone 7 regression run (a signed 3-target patch applied, three patches refused, rollback to the release; engine/route_b/evidence/ios-cell-96785ad1/RESULT.md; cells.96785ad1….physically_qualified). Before it, the cell 314f80c5 (engine 8aaf1a53, Flutter 3.50.1, Dart 07733a14) has the Linux promotion chain and, on 2026-12-06, Android device runs on the OnePlus (signed patches, rollback, and asset patching); an iPhone 7 regression run on 2026-12-06 (a signed 3-target patch applied, three patches refused, rollback to the release; cells.314f80c5….physically_qualified); and on 2026-12-08 with CLI f4039ac5 the chain re-run (evidence/r12-linux-ci/PROMOTION_314f80c5_CLI_f4039ac5.md), an Android run (engine/route_b/evidence/android-cli-f4039ac5/RESULT.md: ordering and asset patching on by default, filesystem backend) and an iPhone 7 run (engine/route_b/evidence/ios-cli-f4039ac5/RESULT.md; #430 and #432 not isolated, no iOS asset step). Before: the cell 70f295fa (engine bbe9ed8e, Flutter 3.50.1, Dart 07733a14) has the Linux promotion chain and, on 2026-12-03, an iPhone 7 REGRESSION CHECK: a signed 3-target patch ran, the combo, p20 and p30 were refused, and the rollback returned to the release; an Android run on the OnePlus too (cells.70f295fa….physically_qualified). Before: the supported cell e6e7c334 (engine 7db2878e, Flutter 3.50.1, Dart f4d110d2) has the Linux promotion chain and, on 2026-12-01, an iPhone 7 REGRESSION CHECK: a signed 3-target patch ran and the combo set was refused; Android runs on the OnePlus and an x86_64 emulator too (cells.e6e7c334….physically_qualified). Cell e987fc45 is superseded, NOT withdrawn, and its runs stand. Before: the supported cell e987fc45 (engine 93adf4fb, Dart e3f6fa90, a compiler carrying analysis 25); iPhone-run 2026-11-28 is a REGRESSION CHECK: a signed 3-target patch applied 3/3 as patch 1, the combo, p20 and p30 were refused, no rollback exercised (cells.e987fc45….physically_qualified). Cell c9208259 is superseded, NOT withdrawn, and its runs stand. Before: the supported cell c9208259 (engine 93adf4fb, Dart e3f6fa90; a payload that does not load is refused with invalid-bytecode and rolled back instead of aborting the app before main); iPhone-run 2026-11-27 — five forged partial patches refused and rolled back as a whole, patch 1 kept at 3/3, no crash, signed with a fresh key, forged patches only (cells.c9208259….physically_qualified). Android-run too, 2026-11-27 (signed; patches 1 and 2 ran, rollback fell back to patch 1; cells.c9208259….physically_qualified). Cell 83198f59 (engine 88a7bf8c) is SUPERSEDED, not withdrawn: on that engine a patch whose payload did not load aborted the app before main. Before that, kept as written: the supported cell 83198f59 (engine 88a7bf8c, Dart a42323e3; all-or-nothing container rollback, and an already-loaded payload library refused instead of crashing); iPhone-run 2026-11-26 — forged partial patches refused and rolled back as a whole, patch 1 kept at 3/3, no crash, signed with a fresh key, forged patches only (cells.83198f59….physically_qualified). Android-run too, 2026-11-26 (signed; patches 1 and 2 ran, rollback fell back to patch 1; cells.83198f59….physically_qualified). Ordinary-patch device runs on the previous cell 9995f957 (engine 09c6f422) do not carry over to a new engine. 9995f957 is SUPERSEDED: it has f2458551's device-bound bytes and a new analyzer (analysis 24); iPhone-run on 2026-11-23 with CLI 668ce3f0 (the merge of #291): await patches published and ran; on 2026-11-24 with #295 (supported CLI bd050aea): patches calling timeout, whenComplete and catchError published and ran, with limits (cells.9995f957….physically_qualified); Android-run on 2026-11-24 (unsigned, CLI 2f0b38a6; #291 and #295 are iOS-only), with limits (cells.9995f957….physically_qualified). f2458551 is device-qualified (iPhone 7, 2026-11-22, unsigned and signed patches, with limits, cells.f2458551….physically_qualified); the previous device-qualified cell is a377ecb7 (cells.a377ecb7….physically_qualified); earlier cells were physically qualified too, see physical_device_qualification
+      SUPPORTED — the supported cell f14e16e4 (engine b3bb1e29, Flutter 3.50.3, Dart 2167182d, updater bfb0b2bb) has the Linux promotion chain (2026-12-16, one run, no resume; evidence/r12-linux-ci/PROMOTION_f14e16e4.md), an Android run on the OnePlus CPH2551 (Android 16) with CLI 980cb875: a release, signed code and asset patches a1 and a2, and the rollback of a2 to patch 1 (asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to 54173d77); a forced SIGSEGV and SIGABRT, each reported to the server on the next launch with stack frames; flutter run --debug and --profile, which built, installed and ran; and Hybrid Composition++ off in the release build and both patch builds; the installed APK was not read back (evidence/android-cell-f14e16e4/RESULT.md), and an iPhone 7 (iOS 15.8.8) run with CLI 980cb875: three releases verified against the published cell, eleven signed patches with the wider edits each showing its change on two launches, three edits refused (exit 70, nothing uploaded), rollbacks to an earlier patch and to the release (evidence/ios-cell-f14e16e4/RESULT.md). Before it, the cell ce959aa4 (engine ba2cd5ea, Flutter 3.50.3, Dart c98d121f, updater bfb0b2bb) has the Linux promotion chain (2026-12-14, one run, no resume; evidence/r12-linux-ci/PROMOTION_ce959aa4.md). On 2026-12-14, with CLI 2c5ded30, an Android run on the OnePlus CPH2551 (Android 16): a release, signed code and asset patches a1 and a2, and the rollback of a2 to patch 1 (asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to 6dd819cb); a forced SIGSEGV and SIGABRT, each reported to the server on the next launch with stack frames (8 and 1); flutter run --debug and --profile, which built, installed and ran with the Maven poms served stamped; and Hybrid Composition++ off in the release build, both patch builds and the installed APK (evidence/android-cell-ce959aa4/RESULT.md); and an iPhone 7 (iOS 15.8.8) run: the release verified against the published cell, a signed 3-target patch applied, three patches refused, rollback to the release (evidence/ios-cell-ce959aa4/RESULT.md). Before it, the cell 213c9dfe (engine 6940024c, Flutter 3.50.2, Dart 52375874, updater bfb0b2bb) has the Linux promotion chain (2026-12-13, one run, no resume; evidence/r12-linux-ci/PROMOTION_213c9dfe.md). On 2026-12-13, with CLI ca2864b6, an Android run on the OnePlus CPH2551 (Android 16) with CLI ca2864b6: a release, signed code and asset patches a1 and a2, and the rollback of a2 to patch 1 (asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to 0fcf42b4); a forced SIGSEGV and SIGABRT, each reported to the server on the next launch with stack frames (8 and 1); and flutter run --debug and --profile, which built, installed and ran, with the debug and profile Maven poms rewritten in flight because the mirror serves them unstamped (#491) (evidence/android-cell-213c9dfe/RESULT.md), and an iPhone 15 (iOS 27.2.1) regression run with CLI ca2864b6: a signed 3-target patch applied, three patches refused, rollback to the release (evidence/ios15-cell-213c9dfe/RESULT.md). Before it, the cell 992d30f0 (engine c15dd1de, Flutter 3.50.2, Dart 52375874) has the Linux promotion chain (2026-12-11, resumed once after the cold mirror's certificate expired) and, on the evening of 2026-12-10 with CLI fbba2099, an Android run on the OnePlus (signed code and asset patches, rollback; asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to its revision; engine/route_b/evidence/android-cell-992d30f0/RESULT.md) and an iPhone 15 regression run (a signed 3-target patch applied, three patches refused, rollback to the release; engine/route_b/evidence/ios15-cell-992d30f0/RESULT.md; cells.992d30f0….physically_qualified), and an iPhone 7 run of the same steps on 2026-12-11 (engine/route_b/evidence/ios-cell-992d30f0/RESULT.md). Before it, the cell 96785ad1 (engine bd6f1282, Flutter 3.50.1, Dart 07733a14) has the Linux promotion chain (2026-12-10) and, on 2026-12-10 with CLI 9f34f78b, an Android run on the OnePlus (signed code and asset patches, rollback; asset patching with PATCH_ASSET_FLUTTER_REVISIONS set to its revision; engine/route_b/evidence/android-cell-96785ad1/RESULT.md) and an iPhone 7 regression run (a signed 3-target patch applied, three patches refused, rollback to the release; engine/route_b/evidence/ios-cell-96785ad1/RESULT.md; cells.96785ad1….physically_qualified). Before it, the cell 314f80c5 (engine 8aaf1a53, Flutter 3.50.1, Dart 07733a14) has the Linux promotion chain and, on 2026-12-06, Android device runs on the OnePlus (signed patches, rollback, and asset patching); an iPhone 7 regression run on 2026-12-06 (a signed 3-target patch applied, three patches refused, rollback to the release; cells.314f80c5….physically_qualified); and on 2026-12-08 with CLI f4039ac5 the chain re-run (evidence/r12-linux-ci/PROMOTION_314f80c5_CLI_f4039ac5.md), an Android run (engine/route_b/evidence/android-cli-f4039ac5/RESULT.md: ordering and asset patching on by default, filesystem backend) and an iPhone 7 run (engine/route_b/evidence/ios-cli-f4039ac5/RESULT.md; #430 and #432 not isolated, no iOS asset step). Before: the cell 70f295fa (engine bbe9ed8e, Flutter 3.50.1, Dart 07733a14) has the Linux promotion chain and, on 2026-12-03, an iPhone 7 REGRESSION CHECK: a signed 3-target patch ran, the combo, p20 and p30 were refused, and the rollback returned to the release; an Android run on the OnePlus too (cells.70f295fa….physically_qualified). Before: the supported cell e6e7c334 (engine 7db2878e, Flutter 3.50.1, Dart f4d110d2) has the Linux promotion chain and, on 2026-12-01, an iPhone 7 REGRESSION CHECK: a signed 3-target patch ran and the combo set was refused; Android runs on the OnePlus and an x86_64 emulator too (cells.e6e7c334….physically_qualified). Cell e987fc45 is superseded, NOT withdrawn, and its runs stand. Before: the supported cell e987fc45 (engine 93adf4fb, Dart e3f6fa90, a compiler carrying analysis 25); iPhone-run 2026-11-28 is a REGRESSION CHECK: a signed 3-target patch applied 3/3 as patch 1, the combo, p20 and p30 were refused, no rollback exercised (cells.e987fc45….physically_qualified). Cell c9208259 is superseded, NOT withdrawn, and its runs stand. Before: the supported cell c9208259 (engine 93adf4fb, Dart e3f6fa90; a payload that does not load is refused with invalid-bytecode and rolled back instead of aborting the app before main); iPhone-run 2026-11-27 — five forged partial patches refused and rolled back as a whole, patch 1 kept at 3/3, no crash, signed with a fresh key, forged patches only (cells.c9208259….physically_qualified). Android-run too, 2026-11-27 (signed; patches 1 and 2 ran, rollback fell back to patch 1; cells.c9208259….physically_qualified). Cell 83198f59 (engine 88a7bf8c) is SUPERSEDED, not withdrawn: on that engine a patch whose payload did not load aborted the app before main. Before that, kept as written: the supported cell 83198f59 (engine 88a7bf8c, Dart a42323e3; all-or-nothing container rollback, and an already-loaded payload library refused instead of crashing); iPhone-run 2026-11-26 — forged partial patches refused and rolled back as a whole, patch 1 kept at 3/3, no crash, signed with a fresh key, forged patches only (cells.83198f59….physically_qualified). Android-run too, 2026-11-26 (signed; patches 1 and 2 ran, rollback fell back to patch 1; cells.83198f59….physically_qualified). Ordinary-patch device runs on the previous cell 9995f957 (engine 09c6f422) do not carry over to a new engine. 9995f957 is SUPERSEDED: it has f2458551's device-bound bytes and a new analyzer (analysis 24); iPhone-run on 2026-11-23 with CLI 668ce3f0 (the merge of #291): await patches published and ran; on 2026-11-24 with #295 (supported CLI bd050aea): patches calling timeout, whenComplete and catchError published and ran, with limits (cells.9995f957….physically_qualified); Android-run on 2026-11-24 (unsigned, CLI 2f0b38a6; #291 and #295 are iOS-only), with limits (cells.9995f957….physically_qualified). f2458551 is device-qualified (iPhone 7, 2026-11-22, unsigned and signed patches, with limits, cells.f2458551….physically_qualified); the previous device-qualified cell is a377ecb7 (cells.a377ecb7….physically_qualified); earlier cells were physically qualified too, see physical_device_qualification
     android:
       status: SUPPORTED — physically qualified 2026-09-04 against cell f85251f3…
       qualified: 2026-09-04 (ANDROID-FINAL-STACK-2)

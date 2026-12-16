@@ -1,0 +1,523 @@
+patch add3 exit=0
+3:[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promotin
+127:                                                        This flag cannot be combined with "--analyze-size".
+134:                                                        This flag cannot be combined with "--split-debug-info".
+6262:refuses to start ("Wrong full snapshot version") or, worse, runs and produces
+6307:✅ Published Patch 1!
+--- add3_download: current_patch_number: None;no active patch;
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+[shorebird] Sending patch check request: app_id: b7c38791-3f56-0ce5-1b0e-f72a235053fd, channel: stable, release_version: 1.0.0+96, host_bundle_id: dev.selfhost.untab, platform: ios, arch: aarch64, current_patch_number: N
+[shorebird] Patch check response: PatchCheckResponse { patch_available: true, patch: Some(Patch { number: 1, hash: Some("b09abc12bc4e07b7e6cb629aea92d5e78479627093a8261da9c647e20ccfd1ad"), download_url: Some("http://10.0
+[shorebird] Verifying patch signature...
+[shorebird] Patch signature is valid
+[shorebird] Downloading patch 1 for app b7c38791-3f56-0ce5-1b0e-f72a235053fd (version 1.0.0+96)
+[shorebird] Downloading patch from: http://<mac-lan-ip>:18290/download/797929836dc0997f2fe2fa15aa530e32?exp=1797405243&sig=REDACTED
+shape:const=KT1
+shape:contains=true
+shape:count=1
+shape:count=2
+shape:count=3
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:paint=P1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+--- add3_boot: applied 4/4 targets;current_patch_number: Some(1);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 1.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=4, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:badge=B2
+shape:const=KT1
+shape:contains=false
+shape:count=1
+shape:count=2
+shape:count=3
+shape:done=START-DONE
+shape:events=0
+shape:extra=X2
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:notes=quiet,SHOUT
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+shape:tapper=W3
+shape:tapper=W4
+--- add3_boot2: applied 4/4 targets;current_patch_number: Some(1);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 1.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=4, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:badge=B2
+shape:const=KT1
+shape:contains=false
+shape:count=1
+shape:count=2
+shape:count=3
+shape:done=START-DONE
+shape:events=0
+shape:extra=X2
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:notes=quiet,SHOUT
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+shape:tapper=W3
+shape:tapper=W4
+patch change3 exit=0
+3:[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promotin
+123:                                                        This flag cannot be combined with "--analyze-size".
+130:                                                        This flag cannot be combined with "--split-debug-info".
+6257:refuses to start ("Wrong full snapshot version") or, worse, runs and produces
+6299:✅ Published Patch 2!
+--- change3_download: applied 4/4 targets;current_patch_number: Some(1);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 1.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=4, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:badge=B2
+shape:const=KT1
+shape:contains=false
+shape:count=1
+shape:count=2
+shape:count=3
+shape:done=START-DONE
+shape:events=0
+shape:extra=X2
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:notes=quiet,SHOUT
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+shape:tapper=W3
+shape:tapper=W4
+--- change3_boot: applied 5/5 targets;current_patch_number: Some(2);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 2.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=5, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:const=KT2
+shape:contains=true
+shape:count=1
+shape:count=2
+shape:count=3
+shape:deps=DC1 true
+shape:detail=D1 64.0
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0 5
+shape:home-build=H1 1 5
+shape:home-build=H1 2 5
+shape:home-build=H1 3 5
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:paint=P1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:shout=a3! b3! true
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=err!
+shape:static=S1
+shape:tally=K1 3 |||
+--- change3_boot2: applied 5/5 targets;current_patch_number: Some(2);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 2.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=5, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:const=KT2
+shape:contains=true
+shape:count=1
+shape:count=2
+shape:count=3
+shape:deps=DC1 true
+shape:detail=D1 64.0
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0 5
+shape:home-build=H1 1 5
+shape:home-build=H1 2 5
+shape:home-build=H1 3 5
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:paint=P1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:shout=a3! b3! true
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=err!
+shape:static=S1
+shape:tally=K1 3 |||
+patch drop3 exit=0
+3:[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promotin
+123:                                                        This flag cannot be combined with "--analyze-size".
+130:                                                        This flag cannot be combined with "--split-debug-info".
+6257:refuses to start ("Wrong full snapshot version") or, worse, runs and produces
+6299:✅ Published Patch 3!
+--- drop3_download: applied 5/5 targets;current_patch_number: Some(2);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 2.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=5, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:const=KT2
+shape:contains=true
+shape:count=1
+shape:count=2
+shape:count=3
+shape:deps=DC1 true
+shape:detail=D1 64.0
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0 5
+shape:home-build=H1 1 5
+shape:home-build=H1 2 5
+shape:home-build=H1 3 5
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:paint=P1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:shout=a3! b3! true
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=err!
+shape:static=S1
+shape:tally=K1 3 |||
+--- drop3_boot: applied 1/1 targets;current_patch_number: Some(3);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 3.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=1, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:const=KT1
+shape:contains=gone
+shape:count=1
+shape:count=2
+shape:count=3
+shape:count=4
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:home-build=H1 4
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:map={count: 4, events: 0}
+shape:mood=gone
+shape:paint=P1
+shape:poly=circle1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+shape:torn=4 true
+--- drop3_boot2: applied 1/1 targets;current_patch_number: Some(3);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 3.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=1, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:const=KT1
+shape:contains=gone
+shape:count=1
+shape:count=2
+shape:count=3
+shape:count=4
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:home-build=H1 4
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:map={count: 4, events: 0}
+shape:mood=gone
+shape:paint=P1
+shape:poly=circle1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+shape:torn=4 true
+patch refuse_field3 exit=70
+3:[WARN] No --track given, so this patch is published to the stable track, which reaches all users. A future release will require --track when it cannot ask. Pass --track=stable to keep publishing to stable, or --track=staging to test the patch before promotin
+123:                                                        This flag cannot be combined with "--analyze-size".
+130:                                                        This flag cannot be combined with "--split-debug-info".
+6257:refuses to start ("Wrong full snapshot version") or, worse, runs and produces
+6261:This patch cannot be built: 1 of 1 changed members cannot be carried by a Route B patch.
+6263:  package:untab/main.dart#_HomeState.new
+6266:The whole patch is refused, not the part that failed. Shipping the rest would leave your app running some functions from the patch and some from the release. Nothing was uploaded.
+rollback of patch 3 exit=0
+Rolled back: yes
+Artifacts:
+  ios      aarch64      2.86 KB
+rollback of patch 2 exit=0
+Rolled back: yes
+Artifacts:
+  ios      aarch64      5.59 KB
+rollback of patch 1 exit=0
+Rolled back: yes
+Artifacts:
+  ios      aarch64      6.41 KB
+--- rb3_learn: applied 1/1 targets;current_patch_number: Some(3);
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[shorebird] Prepared boot of patch 3.
+[INFO:flutter/shell/common/shorebird/shorebird.cc(701)] Shorebird updater: patch path: /private/var/mobile/Containers/Data/Application/00F45244-324C-4614-9ECB-C494C7370314/Library/Application Support/shorebird/shorebird_
+[INFO:flutter/shell/common/shorebird/shorebird.cc(801)] Shorebird updater: active patch is a Route B container
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: hook entered
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: parsed, targets=1, built-for=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: running=46ce9f54600b4a1125a02073e4837196
+[ERROR:flutter/shell/common/shorebird/shorebird.cc(190)] ROUTEB: assert-pool-offset supplied=0xd4a8
+shape:const=KT1
+shape:contains=gone
+shape:count=1
+shape:count=2
+shape:count=3
+shape:count=4
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:home-build=H1 4
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:map={count: 4, events: 0}
+shape:mood=gone
+shape:paint=P1
+shape:poly=circle1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+shape:torn=4 true
+--- rb3_boot: current_patch_number: None;no active patch;
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+[shorebird] Sending patch check request: app_id: b7c38791-3f56-0ce5-1b0e-f72a235053fd, channel: stable, release_version: 1.0.0+96, host_bundle_id: dev.selfhost.untab, platform: ios, arch: aarch64, current_patch_number: N
+[shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([1, 2, 3]) }
+shape:const=KT1
+shape:contains=true
+shape:count=1
+shape:count=2
+shape:count=3
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:paint=P1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+--- rb3_boot2: current_patch_number: None;no active patch;
+[INFO:flutter/shell/common/shorebird/shorebird.cc(685)] Checking for active patch
+[INFO:flutter/shell/common/shorebird/shorebird.cc(703)] Shorebird updater: no active patch.
+[shorebird] Sending patch check request: app_id: b7c38791-3f56-0ce5-1b0e-f72a235053fd, channel: stable, release_version: 1.0.0+96, host_bundle_id: dev.selfhost.untab, platform: ios, arch: aarch64, current_patch_number: N
+[shorebird] Patch check response: PatchCheckResponse { patch_available: false, patch: None, rolled_back_patch_numbers: Some([1, 2, 3]) }
+shape:const=KT1
+shape:contains=true
+shape:count=1
+shape:count=2
+shape:count=3
+shape:detail=D1
+shape:done=START-DONE
+shape:events=0
+shape:future-builder=FB1 G1
+shape:future-builder=FB1 null
+shape:generic=F1
+shape:greeting=G1
+shape:home-build=H1 0
+shape:home-build=H1 1
+shape:home-build=H1 2
+shape:home-build=H1 3
+shape:init=I1
+shape:label=L1
+shape:level=hi1
+shape:mood=M1
+shape:paint=P1
+shape:poly=circle1
+shape:poly=square1
+shape:result=ok 7
+shape:route=R1 /detail
+shape:stamp=2026-11-15
+shape:stars=***
+shape:started=ok 1
+shape:static=S1
+shape:tally=K1 3 |||
+STEPS3_DONE
