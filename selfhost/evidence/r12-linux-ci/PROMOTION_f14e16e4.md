@@ -34,7 +34,7 @@ The release is `cell-f14e16e4` on `mml555/shorebird`. From `gh release view cell
 | Asset | Bytes | SHA-256 |
 |---|---|---|
 | `cell_manifest.v2` | 4141 | `f14e16e432f8c69d3784bafdf0df4fc682e21a8abb72d9a6f4def10bc7b6bcf2` |
-| `MANIFEST.sha256` | 278 | `2253ff18b8ce456d57a92e450b6c26ce8102887022f32886051d7045ca0df9cf` |
+| `MANIFEST.sha256` | 276 | `9d09992bc58b1d8bf87cd95c052c75064bfeabef26fc791f5dcc7af4bbe10e81` |
 | `PARTS.sha256` | 248 | `7cdf31e17fd2a5d72f090876a71d2738c8ce95773c2fef95e971237402039e36` |
 | `files.sha256` | 19998 | `9421406f31738832d70b834815bec395abf35007b89d7d1f22ef7cce69d3b88a` |
 | `LAYOUT.txt` | 5990 | `4035d2fcc424a90f9a6bda5856d6db20c800e223a1a9f61c911e6daf777d344c` |
