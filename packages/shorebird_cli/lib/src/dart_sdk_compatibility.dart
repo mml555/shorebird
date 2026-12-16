@@ -99,6 +99,9 @@ class DartSdkCompatibility {
     // Flutter 3.50.3 engine ba2cd5ea and the cell ce959aa4 minted over it (Dart c98d121f). selfhost/cdn/experimental_hashes.map.
     'ba2cd5ea': 'c98d121f',
     'ce959aa4': 'c98d121f',
+    // Flutter 3.50.3 engine b3bb1e29 and the cell f14e16e4 minted over it (Dart 2167182d). selfhost/cdn/experimental_hashes.map.
+    'b3bb1e29': '2167182d',
+    'f14e16e4': '2167182d',
   };
 
   /// Engines and cells that were published and must never be built against,
@@ -134,11 +137,13 @@ class DartSdkCompatibility {
   /// `52375874` is `07733a14` with stock Dart 3.14.2 merged in
   /// (dart-sdk-shorebird-lineage #15), checked by `check_snapshot_order.sh`,
   /// and `c98d121f` is `52375874` with stock Dart 3.14.3 merged in (#16),
+  /// and `2167182d` is `c98d121f` with the wider iOS patches (#17), both
   /// checked the same way.
   static const snapshotOrderDartSdkRevisions = <String>{
     '07733a14',
     '52375874',
     'c98d121f',
+    '2167182d',
   };
 
   /// Whether the engine currently selected by `bin/internal/engine.version`

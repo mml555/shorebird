@@ -90,6 +90,12 @@ void main() {
         }
       });
 
+      test('is true for the engine and cell with Dart 2167182d', () {
+        for (final engine in ['b3bb1e29', 'f14e16e4']) {
+          expect(has('${engine}0000000000000000000000000000000'), isTrue);
+        }
+      });
+
       test('is false for Dart f4d110d2, whose ordering is not fixed', () {
         expect(has('7db2878e0000000000000000000000000000000a'), isFalse);
         expect(has('e6e7c3340000000000000000000000000000000a'), isFalse);
@@ -274,6 +280,31 @@ void main() {
           );
         }
       });
+
+      test(
+        'pairs the wider iOS patches engine and cell with Dart 2167182d',
+        () {
+          for (final engine in [
+            'b3bb1e29883b1207e9f7bb619711e988092177e2',
+            'f14e16e432f8c69d3784bafdf0df4fc682e21a8a',
+          ]) {
+            when(() => shorebirdEnv.shorebirdEngineRevision).thenReturn(engine);
+            writeSdkRevision('2167182d3f7576c66b7457305b24a86e147b8d41');
+            expect(
+              () => runWithOverrides(compatibility.validate),
+              returnsNormally,
+              reason: engine,
+            );
+            // The Dart of the other Flutter 3.50.3 engine and cell.
+            writeSdkRevision('c98d121f');
+            expect(
+              () => runWithOverrides(compatibility.validate),
+              throwsA(isA<DartSdkMismatchException>()),
+              reason: engine,
+            );
+          }
+        },
+      );
 
       test('checks every engine in the table', () {
         for (final entry
