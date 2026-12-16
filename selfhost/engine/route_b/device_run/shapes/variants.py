@@ -158,7 +158,7 @@ V = {
         ('main', '            const Label(),\n', '            const Label(),\n            const Tapper(start: 3),\n'),
         ('main', '\nclass DetailPage', TAPPER + '\nclass DetailPage')],
     'n2_map_literal': [('main', "log('contains', mood.contains('M'));",
-                        "log('contains', mood.contains('M'));\n    log('map', {'count': _count, 'mood': mood});")],
+                        "log('contains', mood.contains('M'));\n    log('map', {'count': _count, 'events': _events.length});")],
     # The release's `contains` calls all leave the start position out.
     'n3_sdk_other_args': [('main', "log('contains', mood.contains('M'));", "log('contains', mood.contains('M', 1));")],
     'n4_method_as_callback': [('main', "log('contains', mood.contains('M'));",
