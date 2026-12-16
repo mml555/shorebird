@@ -859,6 +859,9 @@ ARMS = [
     # A new name for a type, used from another library of the app.
     ('new_typedef_two_libraries', [("=> '$s$times';", "{\n  final Joiner j = greet;\n  return j(s);\n}"), ('extra.dart', 'const kGap = 16', 'typedef Joiner = String Function(String);\nconst kGap = 16')], {'free': 'hif,hif'}),
     ('new_const_two_libraries', [("=> '$s$times';", "=> '$s$kNew${Fresh.tag}';"), ('extra.dart', 'const kGap = 16', "const kNew = 7;\n\nclass Fresh {\n  static const tag = 'T';\n}\n\nconst kGap = 16")], {'free': 'f7T,f7T'}),
+    # The same name in both, one of them behind a prefix.
+    ('new_const_same_name', [("import 'extra.dart';", "import 'extra.dart';\nimport 'extra.dart' as ex;"), ("=> '$s$times';", "=> '$s$kNew${ex.kNew}';"), (NEXT, '\nconst kNew = 1;\n' + NEXT),
+                             ('extra.dart', 'const kGap = 16', 'const kNew = 7;\nconst kGap = 16')], {'free': 'f17,f17'}),
     # A package the release never had.
     ('new_package', [("import 'extra.dart';", "import 'extra.dart';\nimport 'package:stray/stray.dart';"),
                      ("=> '$s$times';", "=> stray('$s$times');")], None),
@@ -913,6 +916,8 @@ ARMS = [
     # One place in the source, run twice for one object: the two must be equal, and would not be.
     ('added_torn_returned', [(FIELD, FIELD + '  void _tap2() => _count += 100;\n'), ("=> state._tag('r');", "=> '${_tapOf(state) == _tapOf(state)}';"), (NEXT, '\nVoidCallback _tapOf(_HomeState s) => s._tap2;\n' + NEXT)], None),
     ('added_torn_to_widget', [(FIELD, FIELD + '  void _tap2() => _count += 100;\n'), ("=> state._tag('r');", "{\n    final was = state._count;\n    Button(label: 'x', onTap: state._tap2).onTap();\n    final by = state._count - was;\n    state._count = was;\n    return 'by$by';\n  }")], {'peer': 'by100'}),
+    ('added_torn_to_factory', [(FIELD, FIELD + '  void _tap2() => _count += 100;\n'), ("=> state._tag('r');", "{\n    final was = state._count;\n    Knob.of(state._tap2).onTap();\n    final by = state._count - was;\n    state._count = was;\n    return 'by$by';\n  }"),
+                               (NEXT, '\nclass Knob {\n  Knob(this.onTap);\n  factory Knob.of(VoidCallback f) => Knob(f);\n  final VoidCallback onTap;\n}\n' + NEXT)], {'peer': 'by100'}),
     ('added_called_by_name', member("  String pong() => 'p';", 'return (this as dynamic).pong() as String;'), None),
     ('added_field_timer', [("import 'extra.dart';", "import 'dart:async';\nimport 'extra.dart';"), *member('  final Timer _at = Timer(Duration.zero, () {});', "return '${_at.isActive}';")], None),
     ('added_field_now', member('  final DateTime _at = DateTime.now();', "return '${_at.year > 2000}';"), None),

@@ -7401,11 +7401,12 @@ _CarriedUnits _carriedUnitsOf({
       for (final t in lib.typedefs) t.name,
       for (final c in lib.classes) c.name,
     ]) {
-      if (spelled.remove(name) && !kept.contains('$uri#$name')) {
+      if (spelled.contains(name) && !kept.contains('$uri#$name')) {
         addUnit(uri, name, byName: true);
       }
     }
-    // Or another library of the release declares it, and this one imports it.
+    // Or another library of the release declares it, and this one imports it. A
+    // name both declare is taken from both: `a.k` and `k` are spelled alike.
     for (final MapEntry(key: from, value: names) in importedBy(lib).entries) {
       for (final name in names) {
         if (spelled.contains(name) && !kept.contains('$from#$name')) {
@@ -8720,7 +8721,12 @@ class _AddedUses extends RecursiveVisitor {
   static bool _toConstructor(TreeNode node) {
     final named = node.parent;
     final arguments = named is NamedExpression ? named.parent : named;
-    return arguments is Arguments && arguments.parent is ConstructorInvocation;
+    if (arguments is! Arguments) return false;
+    return switch (arguments.parent) {
+      ConstructorInvocation() || SuperInitializer() => true,
+      StaticInvocation(:final target) => target.isFactory,
+      _ => false,
+    };
   }
 
   @override
