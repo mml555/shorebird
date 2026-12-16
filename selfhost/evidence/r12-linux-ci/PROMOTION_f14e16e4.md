@@ -20,7 +20,7 @@ The selector `54173d77e989dd09b5164f8393a10b88f7002ee4` is on mml555/shorebird-f
 - commit date 05:37:17Z, tree `93389e632541db050cfeb15b88d19d2f566f0ea8`, parent the engine commit `b3bb1e29`;
 - the commit changes `bin/internal/engine.version` alone.
 
-It is selected by PR mml555/shorebird #520, which sets `bin/internal/flutter.version` to `54173d77`, adds the `b3bb1e29` and `f14e16e4` pairings to `DartSdkCompatibility` (both to Dart `2167182d`, and `2167182d` to the snapshot-order list), and carries the Caddyfile, `check_protection_matchers.py`, `experimental_hashes.map` and the cell descriptor. The CLI under test was `980cb875c57b724c2a5160ef09200c7bbd798bbf`, the head of #520 (`armA.log` and `armB.log` lines 63 and 64 show it checked out). Its CLI trees: `packages/shorebird_cli` `2e22280d2c6ac16e6c67f9ba78734f09bf32c21e`, `bin/internal` `487569626ae2e54526fac570cb697cadbd938e20`, `packages/code_push_server` `52dc54917086b185cac2cff01ba04bee4b34a98e`.
+It is selected by PR mml555/shorebird #520 (merged 2026-12-16T07:40:57Z as `19cd4dcc17183e66c04c87b254d921834b072236`, with the same CLI trees as its head), which sets `bin/internal/flutter.version` to `54173d77`, adds the `b3bb1e29` and `f14e16e4` pairings to `DartSdkCompatibility` (both to Dart `2167182d`, and `2167182d` to the snapshot-order list), and carries the Caddyfile, `check_protection_matchers.py`, `experimental_hashes.map` and the cell descriptor. The CLI under test was `980cb875c57b724c2a5160ef09200c7bbd798bbf`, the head of #520 (`armA.log` and `armB.log` lines 63 and 64 show it checked out). Its CLI trees: `packages/shorebird_cli` `2e22280d2c6ac16e6c67f9ba78734f09bf32c21e`, `bin/internal` `487569626ae2e54526fac570cb697cadbd938e20`, `packages/code_push_server` `52dc54917086b185cac2cff01ba04bee4b34a98e`.
 
 ## What was minted
 
@@ -29,7 +29,7 @@ The mint's outputs are in `~/Developer/shorebird-wt/mint-wider` on the owner's M
 - `snapshot_order.log` ends `SNAPSHOT_ORDER_CHECK_PASS`. `audit.log` ends `AUDIT CLEAN — this compiler cell is reconstructible`.
 - `publish_cell.sh --run` installed 103 files, all new, and read them back from the mirror as served. The setup package built from the release (`repack.sh --build`) says `CELL HYDRATED FROM THE DURABLE DISTRIBUTION`.
 
-The release is `cell-f14e16e4` on `mml555/shorebird`. From `gh release view cell-f14e16e4`: `createdAt` 05:38:14Z, `publishedAt` 06:13:04Z, target `980cb875`. When this was written it held 6 assets. Every digest below is GitHub's.
+The release is `cell-f14e16e4` on `mml555/shorebird`. From `gh release view cell-f14e16e4`: `createdAt` 05:38:14Z, `publishedAt` 06:13:04Z, target `980cb875`. It holds 10 assets. Every digest below is GitHub's.
 
 | Asset | Bytes | SHA-256 |
 |---|---|---|
@@ -37,11 +37,15 @@ The release is `cell-f14e16e4` on `mml555/shorebird`. From `gh release view cell
 | `MANIFEST.sha256` | 278 | `2253ff18b8ce456d57a92e450b6c26ce8102887022f32886051d7045ca0df9cf` |
 | `PARTS.sha256` | 248 | `7cdf31e17fd2a5d72f090876a71d2738c8ce95773c2fef95e971237402039e36` |
 | `files.sha256` | 19998 | `9421406f31738832d70b834815bec395abf35007b89d7d1f22ef7cce69d3b88a` |
+| `LAYOUT.txt` | 5990 | `4035d2fcc424a90f9a6bda5856d6db20c800e223a1a9f61c911e6daf777d344c` |
+| `CELL.txt` | 386 | `f2db5442b6c9b6cd3a66c7425c7e49ed429a09f2649c66dce9f99dcc98489191` |
+| `cell-f14e16e4....tar` (the 30 members) | 752141312 | `27dd2b93ae72323652dc31c6c6410075ecd493cf08eea2c618bc9c92a695d8e1` |
+| `host-extras-f14e16e4....tar` | 852339200 | `d52692e94db352b82d67d2b84aadc1a0e252041ad02ddb3a42787f566194f9eb` |
 | `cell-f14e16e4....tar.part-aa` | 1992294400 | `2b90aab835b2eadd7e8ac3bbf845ecc0551bfef1ae450120bdf153c556b1d213` |
 | `cell-f14e16e4....tar.part-ab` | 1270089728 | `ef045c57a3738d945658cde8c3e32957d7d67d97737da4383b9c0205ad0eefc6` |
 | the parts joined | 3262384128 (the sum) | `9a4aea3393ced0621d3978e0f6d09179e9d5f1707a0621950e9b7ab616b2bda1` (the mint's notes; not re-hashed here) |
 
-The setup package (what `bootstrap_selfhost.sh` downloads) is built and not yet uploaded: `repack.sh --run` is the owner's. Its digests, from the mint's notes: `cell-f14e16e4....tar` (752141312 B, the 30 members) `27dd2b93ae72323652dc31c6c6410075ecd493cf08eea2c618bc9c92a695d8e1`; `host-extras-f14e16e4....tar` (852339200 B) `d52692e94db352b82d67d2b84aadc1a0e252041ad02ddb3a42787f566194f9eb`; `LAYOUT.txt` `4035d2fcc424a90f9a6bda5856d6db20c800e223a1a9f61c911e6daf777d344c`.
+The setup package (the two tars, `LAYOUT.txt` and `CELL.txt`, what `bootstrap_selfhost.sh` downloads) was added after the chain ran. Its digests equal the local build's.
 
 The chain does not download the release: it reads `dart-sdk-linux-x64.zip` and `engine_stamp.json` from the sealed overlay on ci-build.
 
