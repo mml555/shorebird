@@ -382,8 +382,9 @@ supports_assets(release) =
   engine+updater cell speaks the manifest format. **Unset, it is `928dcecd110aef5dc0bf7618cd3d0b0c0954f0a3`
   (cell `314f80c5`), `31f6e6c4a296ff8459ef0256289a37c31870c010` (cell `96785ad1`),
   `273720bac6c184009837cd4376f41b93a76ae7a1` (cell `992d30f0`),
-  `0fcf42b4b1d0b2f010ea016365e0d80e1c57845c` (cell `213c9dfe`) and
-  `6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc` (cell `ce959aa4`): on by default for releases built on those revisions, false for every
+  `0fcf42b4b1d0b2f010ea016365e0d80e1c57845c` (cell `213c9dfe`),
+  `6dd819cb2e27cd98eaf1fd88480f41d2fe5268bc` (cell `ce959aa4`) and
+  `54173d77e989dd09b5164f8393a10b88f7002ee4` (cell `f14e16e4`): on by default for releases built on those revisions, false for every
   other revision.**
   The owner decided this for `928dcecd` on 2026-12-07, after the device runs in
   [`asset-patching-android-314f80c5`](engine/route_b/evidence/asset-patching-android-314f80c5/RESULT.md) and
@@ -394,8 +395,10 @@ supports_assets(release) =
   [`android-cell-992d30f0`](engine/route_b/evidence/android-cell-992d30f0/RESULT.md) (filesystem backend only),
   and so do `0fcf42b4`, after the OnePlus run in
   [`android-cell-213c9dfe`](engine/route_b/evidence/android-cell-213c9dfe/RESULT.md) (filesystem backend only),
-  and `6dd819cb`, after the OnePlus run in
-  [`android-cell-ce959aa4`](engine/route_b/evidence/android-cell-ce959aa4/RESULT.md) (filesystem backend only).
+  `6dd819cb`, after the OnePlus run in
+  [`android-cell-ce959aa4`](engine/route_b/evidence/android-cell-ce959aa4/RESULT.md) (filesystem backend only),
+  and `54173d77`, after the OnePlus run in
+  [`android-cell-f14e16e4`](engine/route_b/evidence/android-cell-f14e16e4/RESULT.md) (filesystem backend only).
   `654a8fe2` (cell `70f295fa`) is not in the default: its updater reads the wrong assets root.
   **A set value replaces the default entirely**, so `PATCH_ASSET_FLUTTER_REVISIONS=` (empty) turns asset
   patching off, and a list lets you add a revision only by naming the default ones too. The list may hold
