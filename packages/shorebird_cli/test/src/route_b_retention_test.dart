@@ -989,6 +989,51 @@ callable:
         });
       });
 
+      group('a constructor of a class the release never allocates', () {
+        // A factory: `Timer` is abstract, and what it returns is a `_Timer`.
+        final ref = _ref(
+          'constructor',
+          'dart:async',
+          cls: 'Timer',
+          member: '',
+        );
+        String? at(int version, {required bool allocated}) =>
+            RouteBRetention.parse(
+              "callable:\n  - library: 'dart:async'\n    class: 'Timer'\n",
+              kept: RouteBSnapshotKept.fromProfileJson(
+                routeBProfile({
+                  'Timer': RouteBProfileClass(
+                    'Timer',
+                    'dart:async',
+                    allocated: allocated,
+                  ),
+                }),
+              ),
+            ).refusalForTarget(_analysis([ref], version: version), _target);
+        const before = routeBFactoryCallsAnalysisVersion - 1;
+
+        test('is refused before version 29, whose engine stops the app', () {
+          expect(
+            at(before, allocated: false),
+            allOf(contains('Timer'), contains('stops the app while it loads')),
+          );
+        });
+
+        test('is not said of a class the release allocates', () {
+          expect(
+            at(before, allocated: true),
+            isNot(contains('stops the app while it loads')),
+          );
+        });
+
+        test('is not said from version 29 on', () {
+          expect(
+            at(routeBFactoryCallsAnalysisVersion, allocated: false),
+            isNot(contains('stops the app while it loads')),
+          );
+        });
+      });
+
       group('an extension getter the release called itself', () {
         const lib = 'package:app/main.dart';
         const fn = 'Stars|get#stars';

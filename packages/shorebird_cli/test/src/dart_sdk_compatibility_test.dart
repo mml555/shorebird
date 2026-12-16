@@ -133,6 +133,9 @@ void main() {
           expect(
             WithdrawnEngineException.supportedCell,
             DartSdkCompatibility.expectedDartSdkRevisions.keys.last,
+            reason:
+                'Set WithdrawnEngineException.supportedCell to the cell this '
+                'change supports, and keep that cell last in the map.',
           );
         });
 
